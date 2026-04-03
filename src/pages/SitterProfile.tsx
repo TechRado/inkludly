@@ -1,0 +1,391 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useToast } from "@/hooks/use-toast";
+import Navbar from "@/components/Navbar";
+import TrustScore from "@/components/TrustScore";
+import {
+  Shield, Upload, CheckCircle2, FileText, Sparkles, Star, AlertTriangle, Loader2
+} from "lucide-react";
+import type { Database } from "@/integrations/supabase/types";
+
+type SpecType = Database["public"]["Enums"]["specialization_type"];
+
+const SPECIALIZATIONS: { value: SpecType; label: string }[] = [
+  { value: "autismus_buddy", label: "Autismus-Buddy" },
+  { value: "uk_profi", label: "UK-Profi" },
+  { value: "krisensicher", label: "Krisensicher" },
+  { value: "pflege_erfahren", label: "Pflege-erfahren" },
+];
+
+const SitterProfile = () => {
+  const { user, profile, roles, loading: authLoading } = useAuth();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+
+  const [sitterProfile, setSitterProfile] = useState<Database["public"]["Tables"]["sitter_profiles"]["Row"] | null>(null);
+  const [documents, setDocuments] = useState<Database["public"]["Tables"]["sitter_documents"]["Row"][]>([]);
+  const [specializations, setSpecializations] = useState<SpecType[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  // Form state
+  const [fullName, setFullName] = useState("");
+  const [bio, setBio] = useState("");
+  const [city, setCity] = useState("");
+  const [postalCode, setPostalCode] = useState("");
+  const [experienceYears, setExperienceYears] = useState(0);
+  const [hourlyRate, setHourlyRate] = useState("");
+  const [qualifications, setQualifications] = useState("");
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) { navigate("/auth"); return; }
+    if (!roles.includes("fachkraft")) { navigate("/"); return; }
+    fetchData();
+  }, [user, roles, authLoading]);
+
+  const fetchData = async () => {
+    if (!user || !profile) return;
+    setLoading(true);
+
+    // Get sitter profile
+    const { data: sp } = await supabase
+      .from("sitter_profiles")
+      .select("*")
+      .eq("profile_id", profile.id)
+      .single();
+
+    if (sp) {
+      setSitterProfile(sp);
+      setExperienceYears(sp.experience_years ?? 0);
+      setHourlyRate(sp.hourly_rate?.toString() ?? "");
+      setQualifications(sp.qualifications ?? "");
+
+      // Get documents
+      const { data: docs } = await supabase
+        .from("sitter_documents")
+        .select("*")
+        .eq("sitter_profile_id", sp.id);
+      if (docs) setDocuments(docs);
+
+      // Get specializations
+      const { data: specs } = await supabase
+        .from("sitter_profile_specializations")
+        .select("specialization")
+        .eq("sitter_profile_id", sp.id);
+      if (specs) setSpecializations(specs.map((s) => s.specialization));
+    }
+
+    setFullName(profile.full_name);
+    setBio(profile.bio ?? "");
+    setCity(profile.city ?? "");
+    setPostalCode(profile.postal_code ?? "");
+    setLoading(false);
+  };
+
+  const handleSave = async () => {
+    if (!user || !profile || !sitterProfile) return;
+    setSaving(true);
+
+    // Update profile
+    await supabase.from("profiles").update({
+      full_name: fullName, bio, city, postal_code: postalCode,
+    }).eq("id", profile.id);
+
+    // Update sitter profile
+    await supabase.from("sitter_profiles").update({
+      experience_years: experienceYears,
+      hourly_rate: hourlyRate ? parseFloat(hourlyRate) : null,
+      qualifications,
+    }).eq("id", sitterProfile.id);
+
+    // Update specializations
+    await supabase.from("sitter_profile_specializations")
+      .delete()
+      .eq("sitter_profile_id", sitterProfile.id);
+
+    if (specializations.length > 0) {
+      await supabase.from("sitter_profile_specializations").insert(
+        specializations.map((s) => ({ sitter_profile_id: sitterProfile.id, specialization: s }))
+      );
+    }
+
+    toast({ title: "Profil gespeichert!" });
+    setSaving(false);
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files?.[0] || !user || !sitterProfile) return;
+    const file = e.target.files[0];
+    setUploading(true);
+
+    const filePath = `${user.id}/${Date.now()}_${file.name}`;
+    const { error: uploadError } = await supabase.storage
+      .from("sitter-documents")
+      .upload(filePath, file);
+
+    if (uploadError) {
+      toast({ title: "Upload fehlgeschlagen", description: uploadError.message, variant: "destructive" });
+      setUploading(false);
+      return;
+    }
+
+    const { error: dbError } = await supabase.from("sitter_documents").insert({
+      sitter_profile_id: sitterProfile.id,
+      file_path: filePath,
+      document_type: "qualification",
+    });
+
+    if (dbError) {
+      toast({ title: "Fehler", description: dbError.message, variant: "destructive" });
+    } else {
+      toast({ title: "Dokument hochgeladen", description: "Wir prüfen es schnellstmöglich." });
+      fetchData();
+    }
+    setUploading(false);
+  };
+
+  const toggleSpecialization = (spec: SpecType) => {
+    setSpecializations((prev) =>
+      prev.includes(spec) ? prev.filter((s) => s !== spec) : [...prev, spec]
+    );
+  };
+
+  // Calculate trust score
+  const calcTrustScore = () => {
+    let score = 0;
+    if (profile?.full_name) score += 10;
+    if (bio) score += 10;
+    const validatedDocs = documents.filter((d) => d.validation_status === "validated").length;
+    score += validatedDocs * 30;
+    score += Math.min(experienceYears * 2, 20);
+    return Math.min(score, 100);
+  };
+
+  if (authLoading || loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navbar />
+      <div className="pt-24 pb-16">
+        <div className="container mx-auto px-4 max-w-4xl">
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <h1 className="font-heading text-3xl font-bold text-foreground">Mein Fachkraft-Profil</h1>
+              <p className="text-muted-foreground mt-1">Bearbeite dein Profil und lade Dokumente hoch.</p>
+            </div>
+            <TrustScore score={calcTrustScore()} size="sm" />
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-6">
+            {/* Main Form */}
+            <div className="md:col-span-2 space-y-6">
+              {/* Personal Info */}
+              <div className="bg-card rounded-xl p-6 border border-border">
+                <h2 className="font-heading font-semibold text-foreground mb-4">Persönliche Daten</h2>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="fullName">Vollständiger Name</Label>
+                    <Input id="fullName" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+                  </div>
+                  <div>
+                    <Label htmlFor="city">Stadt</Label>
+                    <Input id="city" value={city} onChange={(e) => setCity(e.target.value)} />
+                  </div>
+                  <div>
+                    <Label htmlFor="postalCode">PLZ</Label>
+                    <Input id="postalCode" value={postalCode} onChange={(e) => setPostalCode(e.target.value)} />
+                  </div>
+                  <div>
+                    <Label htmlFor="experienceYears">Erfahrung (Jahre)</Label>
+                    <Input id="experienceYears" type="number" min={0} value={experienceYears} onChange={(e) => setExperienceYears(parseInt(e.target.value) || 0)} />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Label htmlFor="hourlyRate">Stundensatz (€)</Label>
+                    <Input id="hourlyRate" type="number" step="0.50" value={hourlyRate} onChange={(e) => setHourlyRate(e.target.value)} placeholder="z.B. 25.00" />
+                  </div>
+                </div>
+                <div className="mt-4">
+                  <Label htmlFor="bio">Über mich</Label>
+                  <Textarea id="bio" value={bio} onChange={(e) => setBio(e.target.value)} rows={4} placeholder="Erzähle Familien etwas über dich und deine Erfahrung..." />
+                </div>
+                <div className="mt-4">
+                  <Label htmlFor="qualifications">Qualifikationen</Label>
+                  <Textarea id="qualifications" value={qualifications} onChange={(e) => setQualifications(e.target.value)} rows={3} placeholder="z.B. HEP-Abschluss, Sonderpädagogik-Studium..." />
+                </div>
+              </div>
+
+              {/* Specializations */}
+              <div className="bg-card rounded-xl p-6 border border-border">
+                <h2 className="font-heading font-semibold text-foreground mb-4">Spezialisierungen</h2>
+                <div className="grid grid-cols-2 gap-3">
+                  {SPECIALIZATIONS.map((spec) => (
+                    <label
+                      key={spec.value}
+                      className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
+                        specializations.includes(spec.value)
+                          ? "border-primary bg-primary/5"
+                          : "border-border hover:border-primary/30"
+                      }`}
+                    >
+                      <Checkbox
+                        checked={specializations.includes(spec.value)}
+                        onCheckedChange={() => toggleSpecialization(spec.value)}
+                      />
+                      <span className="text-sm font-medium text-foreground">{spec.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              {/* Documents */}
+              <div className="bg-card rounded-xl p-6 border border-border">
+                <h2 className="font-heading font-semibold text-foreground mb-4">Dokumente</h2>
+                <p className="text-sm text-muted-foreground mb-4">
+                  Lade Qualifikationsnachweise hoch (HEP-Urkunde, Zeugnisse etc.). Der Admin prüft sie und du erhältst ein „Geprüft"-Siegel.
+                </p>
+
+                {documents.length > 0 && (
+                  <div className="space-y-2 mb-4">
+                    {documents.map((doc) => (
+                      <div key={doc.id} className="flex items-center justify-between p-3 bg-background rounded-lg border border-border">
+                        <div className="flex items-center gap-3">
+                          <FileText className="w-4 h-4 text-muted-foreground" />
+                          <span className="text-sm text-foreground">{doc.file_path.split("/").pop()}</span>
+                        </div>
+                        <span className={`text-xs font-medium px-2 py-1 rounded-full ${
+                          doc.validation_status === "validated"
+                            ? "bg-sage/10 text-sage-foreground"
+                            : doc.validation_status === "rejected"
+                            ? "bg-destructive/10 text-destructive"
+                            : "bg-warm/10 text-warm-foreground"
+                        }`}>
+                          {doc.validation_status === "validated" ? "Geprüft ✓" : doc.validation_status === "rejected" ? "Abgelehnt" : "In Prüfung"}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <label className="flex items-center justify-center gap-2 p-4 border-2 border-dashed border-border rounded-lg cursor-pointer hover:border-primary/50 transition-colors">
+                  {uploading ? (
+                    <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                  ) : (
+                    <Upload className="w-5 h-5 text-muted-foreground" />
+                  )}
+                  <span className="text-sm text-muted-foreground">
+                    {uploading ? "Wird hochgeladen..." : "Dokument hochladen (PDF, JPG, PNG)"}
+                  </span>
+                  <input type="file" className="hidden" accept=".pdf,.jpg,.jpeg,.png" onChange={handleFileUpload} disabled={uploading} />
+                </label>
+              </div>
+
+              <Button onClick={handleSave} disabled={saving} className="w-full">
+                {saving ? "Speichern..." : "Profil speichern"}
+              </Button>
+            </div>
+
+            {/* Sidebar */}
+            <div className="space-y-6">
+              {/* Trust Score */}
+              <div className="bg-card rounded-xl p-6 border border-border text-center">
+                <h3 className="font-heading font-semibold text-foreground mb-3">Dein Trust-Score</h3>
+                <TrustScore score={calcTrustScore()} size="lg" />
+                <div className="mt-4 space-y-2 text-left">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-sage" />
+                    Profil ausgefüllt: +10
+                  </div>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-sage" />
+                    Bio hinzugefügt: +10
+                  </div>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-sage" />
+                    Validiertes Dokument: +30
+                  </div>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-sage" />
+                    Erfahrung: bis +20
+                  </div>
+                </div>
+              </div>
+
+              {/* Premium Features */}
+              <div className="bg-card rounded-xl p-6 border border-border">
+                <h3 className="font-heading font-semibold text-foreground mb-3 flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-warm" />
+                  Premium-Features
+                </h3>
+
+                <div className="space-y-3">
+                  <div className="p-3 bg-background rounded-lg border border-border">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Star className="w-4 h-4 text-warm" />
+                      <span className="text-sm font-medium text-foreground">Top-Sitter Highlight</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mb-2">
+                      30 Tage ganz oben in den Suchergebnissen.
+                    </p>
+                    {sitterProfile?.is_highlighted ? (
+                      <span className="text-xs text-sage font-medium">Aktiv ✓</span>
+                    ) : (
+                      <Button size="sm" variant="outline" className="w-full text-xs" disabled>
+                        Bald verfügbar
+                      </Button>
+                    )}
+                  </div>
+
+                  <div className="p-3 bg-background rounded-lg border border-border">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Shield className="w-4 h-4 text-primary" />
+                      <span className="text-sm font-medium text-foreground">Validierungs-Service</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mb-2">
+                      Admin prüft deine Dokumente – „Geprüft"-Siegel.
+                    </p>
+                    {documents.some((d) => d.validation_status === "validated") ? (
+                      <span className="text-xs text-sage font-medium">Geprüft ✓</span>
+                    ) : documents.length > 0 ? (
+                      <span className="text-xs text-warm font-medium">In Prüfung...</span>
+                    ) : (
+                      <Button size="sm" variant="outline" className="w-full text-xs" disabled>
+                        Erst Dokument hochladen
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Disclaimer */}
+              <div className="p-4 bg-accent/30 rounded-lg border border-border">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-warm mt-0.5" />
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    SpezialSitter ist ein reiner Vermittler. Die Richtigkeit deiner Angaben liegt in deiner Verantwortung.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default SitterProfile;
