@@ -39,9 +39,9 @@
     /* Custom tokens */
     --trust: 211 42% 50%;
     --trust-foreground: 0 0% 100%;
-    --sage: 146 22% 60%;
-    --sage-light: 146 22% 95%;
-    --sage-foreground: 146 30% 28%;
+    --sage: 152 40% 42%;
+    --sage-light: 152 35% 95%;
+    --sage-foreground: 152 40% 24%;
     --warm: 35 80% 56%;
     --warm-foreground: 35 90% 20%;
     --hero-gradient: linear-gradient(135deg, hsl(211 42% 50%), hsl(211 50% 38%));
