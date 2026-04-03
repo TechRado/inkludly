@@ -7,6 +7,7 @@ import { AuthProvider } from "@/hooks/useAuth";
 import Index from "./pages/Index.tsx";
 import Auth from "./pages/Auth.tsx";
 import SitterProfile from "./pages/SitterProfile.tsx";
+import ElternProfile from "./pages/ElternProfile.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
 const queryClient = new QueryClient();
@@ -24,6 +25,7 @@ const App = () => (
             <Route path="/login" element={<Auth />} />
             <Route path="/registrieren" element={<Auth />} />
             <Route path="/sitter/profil" element={<SitterProfile />} />
+            <Route path="/eltern/profil" element={<ElternProfile />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
