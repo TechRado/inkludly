@@ -1,0 +1,370 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useToast } from "@/hooks/use-toast";
+import Navbar from "@/components/Navbar";
+import { Plus, Trash2, Loader2, Baby, Heart } from "lucide-react";
+import type { Database } from "@/integrations/supabase/types";
+
+type DiagnosisType = Database["public"]["Enums"]["diagnosis_type"];
+type CommunicationType = Database["public"]["Enums"]["communication_type"];
+
+const DIAGNOSES: { value: DiagnosisType; label: string }[] = [
+  { value: "autismus", label: "Autismus-Spektrum" },
+  { value: "adhs", label: "ADHS" },
+  { value: "down_syndrom", label: "Down-Syndrom" },
+  { value: "koerperliche_behinderung", label: "Körperliche Behinderung" },
+  { value: "geistige_behinderung", label: "Geistige Behinderung" },
+  { value: "sonstige", label: "Sonstige" },
+];
+
+const COMMUNICATION_METHODS: { value: CommunicationType; label: string }[] = [
+  { value: "verbal", label: "Verbal" },
+  { value: "nonverbal", label: "Nonverbal" },
+  { value: "talker", label: "Talker / UK-Gerät" },
+  { value: "gebaerden", label: "Gebärden" },
+];
+
+const MENTAL_COGNITIVE_OPTIONS = [
+  "Reizschutz / Reizreduktion",
+  "Strukturhilfe / Tagesablauf",
+  "Meltdown-Begleitung",
+  "Emotionsregulation",
+  "Soziale Begleitung",
+  "Aufmerksamkeitssteuerung",
+];
+
+const PHYSICAL_MEDICAL_OPTIONS = [
+  "Grundpflege (Waschen, Anziehen)",
+  "Mobilität / Transfer",
+  "Medikamentengabe",
+  "Nahrungsaufnahme / Sonde",
+  "Lagerung / Positionswechsel",
+  "Begleitung bei Anfällen",
+];
+
+interface ChildForm {
+  id?: string;
+  first_name: string;
+  birth_year: number | null;
+  diagnoses: DiagnosisType[];
+  communication_methods: CommunicationType[];
+  mental_cognitive_needs: string[];
+  physical_medical_needs: string[];
+  notes: string;
+}
+
+const emptyChild = (): ChildForm => ({
+  first_name: "",
+  birth_year: null,
+  diagnoses: [],
+  communication_methods: [],
+  mental_cognitive_needs: [],
+  physical_medical_needs: [],
+  notes: "",
+});
+
+const ElternProfile = () => {
+  const { user, profile, roles, loading: authLoading } = useAuth();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+
+  const [children, setChildren] = useState<ChildForm[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  // Profile form
+  const [fullName, setFullName] = useState("");
+  const [bio, setBio] = useState("");
+  const [city, setCity] = useState("");
+  const [postalCode, setPostalCode] = useState("");
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) { navigate("/auth"); return; }
+    if (!roles.includes("eltern")) { navigate("/"); return; }
+    fetchData();
+  }, [user, roles, authLoading]);
+
+  const fetchData = async () => {
+    if (!user || !profile) return;
+    setLoading(true);
+
+    setFullName(profile.full_name);
+    setBio(profile.bio ?? "");
+    setCity(profile.city ?? "");
+    setPostalCode(profile.postal_code ?? "");
+
+    const { data: kids } = await supabase
+      .from("children")
+      .select("*")
+      .eq("parent_id", user.id)
+      .order("created_at");
+
+    if (kids) {
+      setChildren(kids.map((k) => ({
+        id: k.id,
+        first_name: k.first_name,
+        birth_year: k.birth_year,
+        diagnoses: k.diagnoses,
+        communication_methods: k.communication_methods,
+        mental_cognitive_needs: k.mental_cognitive_needs,
+        physical_medical_needs: k.physical_medical_needs,
+        notes: k.notes ?? "",
+      })));
+    }
+    setLoading(false);
+  };
+
+  const handleSave = async () => {
+    if (!user || !profile) return;
+    setSaving(true);
+
+    // Update profile
+    await supabase.from("profiles").update({
+      full_name: fullName, bio, city, postal_code: postalCode,
+    }).eq("id", profile.id);
+
+    // Upsert children
+    for (const child of children) {
+      if (child.id) {
+        await supabase.from("children").update({
+          first_name: child.first_name,
+          birth_year: child.birth_year,
+          diagnoses: child.diagnoses,
+          communication_methods: child.communication_methods,
+          mental_cognitive_needs: child.mental_cognitive_needs,
+          physical_medical_needs: child.physical_medical_needs,
+          notes: child.notes,
+        }).eq("id", child.id);
+      } else {
+        const { data } = await supabase.from("children").insert({
+          parent_id: user.id,
+          first_name: child.first_name,
+          birth_year: child.birth_year,
+          diagnoses: child.diagnoses,
+          communication_methods: child.communication_methods,
+          mental_cognitive_needs: child.mental_cognitive_needs,
+          physical_medical_needs: child.physical_medical_needs,
+          notes: child.notes,
+        }).select("id").single();
+        if (data) child.id = data.id;
+      }
+    }
+
+    toast({ title: "Profil gespeichert!" });
+    setSaving(false);
+  };
+
+  const addChild = () => setChildren([...children, emptyChild()]);
+
+  const removeChild = async (index: number) => {
+    const child = children[index];
+    if (child.id) {
+      await supabase.from("children").delete().eq("id", child.id);
+    }
+    setChildren(children.filter((_, i) => i !== index));
+  };
+
+  const updateChild = (index: number, updates: Partial<ChildForm>) => {
+    setChildren(children.map((c, i) => i === index ? { ...c, ...updates } : c));
+  };
+
+  const toggleArrayItem = <T,>(arr: T[], item: T): T[] =>
+    arr.includes(item) ? arr.filter((v) => v !== item) : [...arr, item];
+
+  if (authLoading || loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navbar />
+      <div className="pt-24 pb-16">
+        <div className="container mx-auto px-4 max-w-3xl">
+          <div className="mb-8">
+            <h1 className="font-heading text-3xl font-bold text-foreground">Mein Eltern-Profil</h1>
+            <p className="text-muted-foreground mt-1">Verwalte dein Profil und die Angaben zu deinem Kind.</p>
+          </div>
+
+          {/* Personal Info */}
+          <div className="bg-card rounded-xl p-6 border border-border mb-6">
+            <h2 className="font-heading font-semibold text-foreground mb-4">Persönliche Daten</h2>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="fullName">Vollständiger Name</Label>
+                <Input id="fullName" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+              </div>
+              <div>
+                <Label htmlFor="city">Stadt</Label>
+                <Input id="city" value={city} onChange={(e) => setCity(e.target.value)} />
+              </div>
+              <div>
+                <Label htmlFor="postalCode">PLZ</Label>
+                <Input id="postalCode" value={postalCode} onChange={(e) => setPostalCode(e.target.value)} />
+              </div>
+            </div>
+            <div className="mt-4">
+              <Label htmlFor="bio">Über unsere Familie</Label>
+              <Textarea id="bio" value={bio} onChange={(e) => setBio(e.target.value)} rows={3} placeholder="Optional: Erzähle kurz etwas über eure Situation..." />
+            </div>
+          </div>
+
+          {/* Children */}
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <h2 className="font-heading text-xl font-semibold text-foreground flex items-center gap-2">
+                <Baby className="w-5 h-5 text-primary" />
+                Kinder
+              </h2>
+              <Button variant="outline" size="sm" onClick={addChild}>
+                <Plus className="w-4 h-4 mr-1" />
+                Kind hinzufügen
+              </Button>
+            </div>
+
+            {children.length === 0 && (
+              <div className="bg-card rounded-xl p-8 border border-border text-center">
+                <Baby className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+                <p className="text-muted-foreground">Noch kein Kind angelegt.</p>
+                <Button variant="outline" size="sm" className="mt-3" onClick={addChild}>
+                  <Plus className="w-4 h-4 mr-1" />
+                  Kind hinzufügen
+                </Button>
+              </div>
+            )}
+
+            {children.map((child, index) => (
+              <div key={child.id ?? index} className="bg-card rounded-xl p-6 border border-border space-y-5">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-heading font-semibold text-foreground">
+                    {child.first_name || `Kind ${index + 1}`}
+                  </h3>
+                  <Button variant="ghost" size="icon" onClick={() => removeChild(index)}>
+                    <Trash2 className="w-4 h-4 text-destructive" />
+                  </Button>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <Label>Vorname</Label>
+                    <Input value={child.first_name} onChange={(e) => updateChild(index, { first_name: e.target.value })} />
+                  </div>
+                  <div>
+                    <Label>Geburtsjahr</Label>
+                    <Input type="number" min={2000} max={new Date().getFullYear()} value={child.birth_year ?? ""} onChange={(e) => updateChild(index, { birth_year: e.target.value ? parseInt(e.target.value) : null })} />
+                  </div>
+                </div>
+
+                {/* Diagnoses */}
+                <div>
+                  <Label className="mb-2 block">Diagnosen</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {DIAGNOSES.map((d) => (
+                      <label key={d.value} className={`flex items-center gap-2 p-2.5 rounded-lg border cursor-pointer text-sm transition-colors ${
+                        child.diagnoses.includes(d.value) ? "border-primary bg-primary/5" : "border-border hover:border-primary/30"
+                      }`}>
+                        <Checkbox
+                          checked={child.diagnoses.includes(d.value)}
+                          onCheckedChange={() => updateChild(index, { diagnoses: toggleArrayItem(child.diagnoses, d.value) })}
+                        />
+                        {d.label}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Communication Methods */}
+                <div>
+                  <Label className="mb-2 block">Kommunikationsart</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {COMMUNICATION_METHODS.map((c) => (
+                      <label key={c.value} className={`flex items-center gap-2 p-2.5 rounded-lg border cursor-pointer text-sm transition-colors ${
+                        child.communication_methods.includes(c.value) ? "border-sage bg-sage/5" : "border-border hover:border-sage/30"
+                      }`}>
+                        <Checkbox
+                          checked={child.communication_methods.includes(c.value)}
+                          onCheckedChange={() => updateChild(index, { communication_methods: toggleArrayItem(child.communication_methods, c.value) })}
+                        />
+                        {c.label}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Mental/Cognitive Needs */}
+                <div>
+                  <Label className="mb-2 block flex items-center gap-2">
+                    <Heart className="w-4 h-4 text-primary" />
+                    Mentale / Kognitive Begleitung
+                  </Label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {MENTAL_COGNITIVE_OPTIONS.map((opt) => (
+                      <label key={opt} className={`flex items-center gap-2 p-2.5 rounded-lg border cursor-pointer text-sm transition-colors ${
+                        child.mental_cognitive_needs.includes(opt) ? "border-primary bg-primary/5" : "border-border hover:border-primary/30"
+                      }`}>
+                        <Checkbox
+                          checked={child.mental_cognitive_needs.includes(opt)}
+                          onCheckedChange={() => updateChild(index, { mental_cognitive_needs: toggleArrayItem(child.mental_cognitive_needs, opt) })}
+                        />
+                        {opt}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Physical/Medical Needs */}
+                <div>
+                  <Label className="mb-2 block flex items-center gap-2">
+                    <Plus className="w-4 h-4 text-sage" />
+                    Physische / Medizinische Hilfe
+                  </Label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {PHYSICAL_MEDICAL_OPTIONS.map((opt) => (
+                      <label key={opt} className={`flex items-center gap-2 p-2.5 rounded-lg border cursor-pointer text-sm transition-colors ${
+                        child.physical_medical_needs.includes(opt) ? "border-sage bg-sage/5" : "border-border hover:border-sage/30"
+                      }`}>
+                        <Checkbox
+                          checked={child.physical_medical_needs.includes(opt)}
+                          onCheckedChange={() => updateChild(index, { physical_medical_needs: toggleArrayItem(child.physical_medical_needs, opt) })}
+                        />
+                        {opt}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Notes */}
+                <div>
+                  <Label>Zusätzliche Hinweise</Label>
+                  <Textarea
+                    value={child.notes}
+                    onChange={(e) => updateChild(index, { notes: e.target.value })}
+                    rows={2}
+                    placeholder="z.B. besondere Bedürfnisse, Trigger, Lieblingsbeschäftigungen..."
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <Button onClick={handleSave} disabled={saving} className="w-full mt-6">
+            {saving ? "Speichern..." : "Profil speichern"}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ElternProfile;

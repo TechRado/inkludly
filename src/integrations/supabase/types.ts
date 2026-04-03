@@ -17,6 +17,7 @@ export type Database = {
       children: {
         Row: {
           birth_year: number | null
+          communication_methods: Database["public"]["Enums"]["communication_type"][]
           created_at: string
           diagnoses: Database["public"]["Enums"]["diagnosis_type"][]
           first_name: string
@@ -29,6 +30,7 @@ export type Database = {
         }
         Insert: {
           birth_year?: number | null
+          communication_methods?: Database["public"]["Enums"]["communication_type"][]
           created_at?: string
           diagnoses?: Database["public"]["Enums"]["diagnosis_type"][]
           first_name: string
@@ -41,6 +43,7 @@ export type Database = {
         }
         Update: {
           birth_year?: number | null
+          communication_methods?: Database["public"]["Enums"]["communication_type"][]
           created_at?: string
           diagnoses?: Database["public"]["Enums"]["diagnosis_type"][]
           first_name?: string
@@ -244,6 +247,7 @@ export type Database = {
     }
     Enums: {
       app_role: "eltern" | "fachkraft" | "admin"
+      communication_type: "nonverbal" | "verbal" | "talker" | "gebaerden"
       diagnosis_type:
         | "autismus"
         | "adhs"
@@ -385,6 +389,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["eltern", "fachkraft", "admin"],
+      communication_type: ["nonverbal", "verbal", "talker", "gebaerden"],
       diagnosis_type: [
         "autismus",
         "adhs",
