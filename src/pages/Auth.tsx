@@ -29,9 +29,21 @@ const Auth = () => {
 
     try {
       if (isLogin) {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { data: signInData, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        navigate("/dashboard");
+
+        // Check role and redirect accordingly
+        if (signInData.user) {
+          const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", signInData.user.id);
+          const userRoles = roles?.map(r => r.role) ?? [];
+          if (userRoles.includes("fachkraft")) {
+            navigate("/sitter/profil");
+          } else if (userRoles.includes("eltern")) {
+            navigate("/eltern/profil");
+          } else {
+            navigate("/");
+          }
+        }
       } else {
         if (!disclaimerAccepted) {
           toast({ title: "Bitte bestätige den Haftungsausschluss.", variant: "destructive" });
