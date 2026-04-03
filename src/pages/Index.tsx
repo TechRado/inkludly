@@ -184,7 +184,7 @@ const Index = () => {
               index={4}
               icon={ShieldCheck}
               title="Validierungs-Service"
-              description="Sitter können ihre Dokumente (HEP-Urkunde etc.) vom Admin prüfen lassen und erhalten ein „Geprüft"-Siegel."
+              description={'Sitter können ihre Dokumente (HEP-Urkunde etc.) vom Admin prüfen lassen und erhalten ein „Geprüft"-Siegel.'}
             />
             <FeatureCard
               index={5}
