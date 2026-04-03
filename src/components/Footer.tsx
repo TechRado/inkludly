@@ -13,7 +13,7 @@ const Footer = () => (
             <span className="font-heading font-bold text-foreground">SpezialSitter</span>
           </Link>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            Sichere Betreuung für besondere Kinder – von validierten Fachkräften.
+            Der Marktplatz für Inklusions-Betreuung – kostenlos für Eltern.
           </p>
         </div>
         <div>

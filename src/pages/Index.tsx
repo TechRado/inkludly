@@ -1,8 +1,8 @@
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import {
-  Shield, ShieldCheck, FileText, CreditCard, Video, Heart,
-  CheckCircle2, Users, Star, ArrowRight
+  Shield, ShieldCheck, FileText, Video, Heart, Search,
+  CheckCircle2, Users, Star, ArrowRight, Sparkles, AlertTriangle
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Navbar from "@/components/Navbar";
@@ -32,8 +32,8 @@ const Index = () => {
             <motion.div initial="hidden" animate="visible" className="space-y-6">
               <motion.div custom={0} variants={fadeUp}>
                 <span className="badge-sage">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  Validierte Fachkräfte
+                  <Search className="w-3.5 h-3.5" />
+                  Kostenlos für Eltern
                 </span>
               </motion.div>
               <motion.h1
@@ -41,17 +41,16 @@ const Index = () => {
                 variants={fadeUp}
                 className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold text-foreground leading-tight"
               >
-                Betreuung, die Ihr Kind{" "}
-                <span className="text-primary">wirklich versteht.</span>
+                Finde die passende{" "}
+                <span className="text-primary">Fachkraft für dein Kind.</span>
               </motion.h1>
               <motion.p
                 custom={2}
                 variants={fadeUp}
                 className="text-lg text-muted-foreground max-w-lg leading-relaxed"
               >
-                SpezialSitter verbindet Eltern neurodivergenter und behinderter Kinder
-                mit geprüften Fachkräften – sicher, versichert und mit automatischer
-                Erstattung über die Pflegekasse.
+                SpezialSitter ist das digitale Schwarze Brett für Inklusions-Betreuung.
+                Eltern suchen kostenlos – Fachkräfte präsentieren ihre Expertise.
               </motion.p>
               <motion.div custom={3} variants={fadeUp} className="flex flex-col sm:flex-row gap-3">
                 <Button size="lg" asChild>
@@ -67,7 +66,7 @@ const Index = () => {
               <motion.div custom={4} variants={fadeUp} className="flex items-center gap-6 pt-2">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <CheckCircle2 className="w-4 h-4 text-sage" />
-                  Kein Abo nötig
+                  100% kostenlos für Eltern
                 </div>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <CheckCircle2 className="w-4 h-4 text-sage" />
@@ -75,7 +74,7 @@ const Index = () => {
                 </div>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <CheckCircle2 className="w-4 h-4 text-sage" />
-                  Versichert
+                  Kein Abo
                 </div>
               </motion.div>
             </motion.div>
@@ -89,7 +88,6 @@ const Index = () => {
               <div className="rounded-2xl overflow-hidden card-elevated">
                 <img src={heroImage} alt="Fachkraft betreut Kind in sicherer Umgebung" className="w-full h-auto" />
               </div>
-              {/* Floating trust card */}
               <motion.div
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
@@ -98,8 +96,8 @@ const Index = () => {
               >
                 <TrustScore score={92} size="sm" />
                 <div>
-                  <p className="text-sm font-heading font-semibold text-foreground">Trust Score</p>
-                  <p className="text-xs text-muted-foreground">Validiert & verifiziert</p>
+                  <p className="text-sm font-heading font-semibold text-foreground">Geprüft ✓</p>
+                  <p className="text-xs text-muted-foreground">Dokumente validiert</p>
                 </div>
               </motion.div>
             </motion.div>
@@ -113,11 +111,11 @@ const Index = () => {
           <div className="flex flex-wrap items-center justify-center gap-8 md:gap-16">
             <div className="text-center">
               <p className="font-heading text-3xl font-bold text-foreground">250+</p>
-              <p className="text-sm text-muted-foreground">Validierte Fachkräfte</p>
+              <p className="text-sm text-muted-foreground">Registrierte Fachkräfte</p>
             </div>
             <div className="text-center">
               <p className="font-heading text-3xl font-bold text-foreground">1.200+</p>
-              <p className="text-sm text-muted-foreground">Betreute Familien</p>
+              <p className="text-sm text-muted-foreground">Suchende Familien</p>
             </div>
             <div className="text-center">
               <p className="font-heading text-3xl font-bold text-foreground">4.9</p>
@@ -129,8 +127,8 @@ const Index = () => {
               <p className="text-sm text-muted-foreground">Bewertung</p>
             </div>
             <div className="text-center">
-              <p className="font-heading text-3xl font-bold text-foreground">98%</p>
-              <p className="text-sm text-muted-foreground">Erstattungsquote</p>
+              <p className="font-heading text-3xl font-bold text-foreground">15+</p>
+              <p className="text-sm text-muted-foreground">Diagnose-Kategorien</p>
             </div>
           </div>
         </div>
@@ -147,57 +145,58 @@ const Index = () => {
           >
             <span className="badge-trust mb-4 inline-flex">
               <Shield className="w-3.5 h-3.5" />
-              Unsere Lösung
+              Unsere Plattform
             </span>
             <h2 className="font-heading text-3xl md:text-4xl font-bold text-foreground mt-3">
               Mehr als ein Babysitter-Portal
             </h2>
             <p className="text-muted-foreground mt-3 max-w-2xl mx-auto">
-              SpezialSitter wurde speziell für Familien mit besonderen Betreuungsbedarfen entwickelt.
+              SpezialSitter wurde speziell für Familien mit besonderen Betreuungsbedarfen entwickelt –
+              als reiner Vermittler ohne Haftungsrisiko.
             </p>
           </motion.div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             <FeatureCard
               index={0}
-              icon={ShieldCheck}
-              title="Validierte Fachkräfte"
-              description="Jeder Sitter wird manuell geprüft. Qualifikationsnachweise, Identitäts-Check und persönliches Kennlerngespräch."
+              icon={Search}
+              title="Kostenlose Suche für Eltern"
+              description="Eltern suchen, chatten und kontaktieren Fachkräfte komplett kostenlos. Keine versteckten Gebühren."
             />
             <FeatureCard
               index={1}
               icon={Heart}
-              title="Spezial-Diagnostik-Matching"
-              description="Detaillierte Bedarfs-Matrix: Von Reizschutz über Meltdown-Begleitung bis zur Medikamentengabe – passgenaue Vermittlung."
+              title="Diagnose-Matching"
+              description="Filter für Autismus, ADHS, Down-Syndrom und mehr. Finde Fachkräfte, die dein Kind wirklich verstehen."
             />
             <FeatureCard
               index={2}
               icon={Video}
               title="Video-Kennenlernen"
-              description="15-minütiges Video-Gespräch direkt in der App. Kein Austausch privater Daten vor der Buchung."
+              description="15-minütiges Video-Gespräch direkt in der App. Kein Austausch privater Daten vor dem Kennenlernen."
             />
             <FeatureCard
               index={3}
-              icon={CreditCard}
-              title="Fair-Pay ohne Abo"
-              description="Zahlen Sie nur bei tatsächlicher Buchung. Sichere Abwicklung über Stripe Connect mit transparenter Servicegebühr."
+              icon={Sparkles}
+              title="Top-Sitter Highlight"
+              description="Fachkräfte können ihr Profil hervorheben und ganz oben in den Suchergebnissen erscheinen – für 30 Tage."
             />
             <FeatureCard
               index={4}
-              icon={FileText}
-              title="Abrechnungs-Assistent"
-              description="Automatischer PDF-Export für die Pflegekasse (§ 39 SGB XI). Vorausgefüllter Antrag auf Verhinderungspflege."
+              icon={ShieldCheck}
+              title="Validierungs-Service"
+              description="Sitter können ihre Dokumente (HEP-Urkunde etc.) vom Admin prüfen lassen und erhalten ein „Geprüft"-Siegel."
             />
             <FeatureCard
               index={5}
-              icon={Users}
-              title="Trust-Score System"
-              description="Transparenter Vertrauens-Score (0-100) basierend auf Identitäts-Check, Dokumentenvalidierung und Erfahrung."
+              icon={FileText}
+              title="PDF-Abrechnungstool"
+              description="Kostenloser Service für Eltern: Antrag auf Verhinderungspflege (§ 39 SGB XI) automatisch als PDF generieren."
             />
           </div>
         </div>
       </section>
 
-      {/* Trust Engine Preview */}
+      {/* How it works for Sitters */}
       <section className="py-20 bg-card/50 border-y border-border">
         <div className="container mx-auto px-4">
           <div className="grid md:grid-cols-2 gap-12 items-center">
@@ -206,27 +205,27 @@ const Index = () => {
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}
             >
-              <span className="badge-sage mb-4 inline-flex">Trust-Engine</span>
+              <span className="badge-sage mb-4 inline-flex">Für Fachkräfte</span>
               <h2 className="font-heading text-3xl font-bold text-foreground mt-3 mb-4">
-                Vertrauen ist nicht optional – es ist messbar.
+                Dein Profil – deine Sichtbarkeit.
               </h2>
               <p className="text-muted-foreground mb-6 leading-relaxed">
-                Unser Trust-Score macht die Qualifikation jeder Fachkraft transparent.
-                Je mehr Nachweise validiert werden, desto höher der Score.
+                Erstelle kostenlos ein Basis-Profil. Mit Premium-Features hebst du dich ab
+                und erreichst mehr Familien.
               </p>
               <div className="space-y-3">
                 {[
-                  { label: "Identitäts-Check bestanden", points: "+50 Punkte" },
-                  { label: "Dokumente vom Betreiber validiert", points: "+30 Punkte" },
-                  { label: "Video-Kennlerngespräch absolviert", points: "+5 Punkte" },
-                  { label: "Verifizierte Buchungsstunden", points: "+variabel" },
+                  { label: "Basis-Profil erstellen", info: "Kostenlos" },
+                  { label: "Dokumente validieren lassen", info: "Geprüft-Siegel" },
+                  { label: "Top-Sitter Highlight buchen", info: "30 Tage Sichtbarkeit" },
+                  { label: "Von Familien gefunden werden", info: "Direkter Kontakt" },
                 ].map((item) => (
                   <div key={item.label} className="flex items-center justify-between bg-background rounded-lg px-4 py-3 border border-border">
                     <div className="flex items-center gap-3">
                       <CheckCircle2 className="w-4 h-4 text-sage" />
                       <span className="text-sm text-foreground">{item.label}</span>
                     </div>
-                    <span className="text-xs font-medium text-primary">{item.points}</span>
+                    <span className="text-xs font-medium text-primary">{item.info}</span>
                   </div>
                 ))}
               </div>
@@ -252,7 +251,7 @@ const Index = () => {
                   <TrustScore score={85} size="lg" />
                 </div>
                 <p className="text-xs text-center text-muted-foreground mb-4">
-                  Fachliche Dokumente vom Betreiber validiert
+                  Dokumente vom Admin geprüft ✓
                 </p>
                 <div className="flex flex-wrap gap-2 justify-center">
                   <SpecializationBadge type="autismus-buddy" variant="trust" />
@@ -265,7 +264,7 @@ const Index = () => {
         </div>
       </section>
 
-      {/* Insurance Anchor */}
+      {/* Disclaimer / Legal */}
       <section className="py-16">
         <div className="container mx-auto px-4">
           <motion.div
@@ -274,13 +273,14 @@ const Index = () => {
             viewport={{ once: true }}
             className="bg-primary/5 border border-primary/10 rounded-2xl p-8 md:p-12 text-center max-w-3xl mx-auto"
           >
-            <Shield className="w-10 h-10 text-primary mx-auto mb-4" />
+            <AlertTriangle className="w-10 h-10 text-warm mx-auto mb-4" />
             <h3 className="font-heading text-xl md:text-2xl font-bold text-foreground mb-3">
-              Versicherungsschutz inklusive
+              Reiner Vermittler – keine Haftung
             </h3>
             <p className="text-muted-foreground leading-relaxed">
-              Haftpflichtversicherungsschutz für diesen Einsatz nur bei aktiver Buchung über die App gewährleistet.
-              So sind Ihr Kind und die Fachkraft optimal abgesichert.
+              SpezialSitter ist ein digitales Schwarzes Brett. Verträge und Haftung liegen zu 100 % bei Eltern und Fachkräften.
+              Hochgeladene Dokumente müssen beim persönlichen Kennenlernen im Original geprüft werden.
+              SpezialSitter übernimmt keine Haftung für die Betreuungsqualität oder die Richtigkeit der Angaben.
             </p>
           </motion.div>
         </div>
@@ -296,10 +296,10 @@ const Index = () => {
             className="max-w-2xl mx-auto"
           >
             <h2 className="font-heading text-3xl md:text-4xl font-bold text-foreground mb-4">
-              Bereit für Entlastung?
+              Bereit loszulegen?
             </h2>
             <p className="text-muted-foreground mb-8 text-lg">
-              Registrieren Sie sich kostenlos und finden Sie die passende Fachkraft für Ihr Kind.
+              Eltern suchen kostenlos. Fachkräfte erstellen ihr Profil in wenigen Minuten.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Button size="lg" asChild>
