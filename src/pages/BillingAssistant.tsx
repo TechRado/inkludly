@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import Navbar from "@/components/Navbar";
@@ -128,7 +129,7 @@ const BillingAssistant = () => {
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [successAmount, setSuccessAmount] = useState(0);
   const [billingHistory, setBillingHistory] = useState<BillingRecord[]>([]);
-
+  const [showBounce, setShowBounce] = useState(false);
   const selectedChild = useMemo(
     () => children.find((c) => c.id === selectedChildId) ?? null,
     [children, selectedChildId]
@@ -466,7 +467,9 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
     // 🎉 Success moment
     setSuccessAmount(selectedTotal);
     setShowSuccessModal(true);
+    setShowBounce(true);
     fireConfetti();
+    setTimeout(() => setShowBounce(false), 800);
   };
 
   const filteredKassen = useMemo(
@@ -508,7 +511,38 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
             </div>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-6">
+          {/* Status-Leiste: Letzte Abrechnung */}
+          {selectedChild && (
+            <div className={`rounded-lg px-4 py-3 mb-6 text-sm flex items-center gap-2 ${
+              selectedChild.last_billing_generated_at
+                ? "bg-sage/10 border border-sage/20 text-foreground"
+                : "bg-muted border border-border text-muted-foreground"
+            }`}>
+              {selectedChild.last_billing_generated_at ? (
+                <>
+                  <CalendarCheck className="w-4 h-4 text-sage shrink-0" />
+                  <span>
+                    ✅ Zuletzt erfolgreich abgerechnet am:{" "}
+                    <span className="font-semibold">
+                      {new Date(selectedChild.last_billing_generated_at).toLocaleDateString("de-DE", {
+                        day: "2-digit",
+                        month: "2-digit",
+                        year: "numeric",
+                      })}
+                    </span>
+                  </span>
+                </>
+              ) : (
+                <span>ℹ️ Du hast für diesen Zeitraum noch keinen Beleg erstellt.</span>
+              )}
+            </div>
+          )}
+
+          <motion.div
+            animate={showBounce ? { scale: [1, 1.02, 0.98, 1] } : {}}
+            transition={{ duration: 0.6, ease: "easeInOut" }}
+            className="grid md:grid-cols-3 gap-6"
+          >
             <div className="md:col-span-2 space-y-6">
 
               {/* Kind-Auswahl & Stammdaten */}
@@ -908,6 +942,7 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
                 </CardContent>
               </Card>
             </div>
+          </motion.div>
           </div>
         </div>
       </div>
@@ -916,22 +951,40 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
       <Dialog open={showSuccessModal} onOpenChange={setShowSuccessModal}>
         <DialogContent className="sm:max-w-md text-center">
           <DialogHeader className="items-center">
-            <div className="w-16 h-16 rounded-full bg-sage/15 flex items-center justify-center mx-auto mb-3">
-              <PartyPopper className="w-8 h-8 text-sage" />
-            </div>
-            <DialogTitle className="text-xl font-heading">Hervorragend! 🚀</DialogTitle>
+            <motion.div
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ type: "spring", stiffness: 200, damping: 12, delay: 0.2 }}
+              className="w-20 h-20 rounded-full bg-sage/15 flex items-center justify-center mx-auto mb-3"
+            >
+              <motion.div
+                initial={{ pathLength: 0, opacity: 0 }}
+                animate={{ pathLength: 1, opacity: 1 }}
+                transition={{ delay: 0.5, duration: 0.5 }}
+              >
+                <Check className="w-10 h-10 text-sage" strokeWidth={3} />
+              </motion.div>
+            </motion.div>
+            <DialogTitle className="text-xl font-heading">Bürokratie besiegt! 🚀</DialogTitle>
             <DialogDescription className="text-base text-foreground/80 pt-2">
-              Dein Abrechnungsbeleg wurde erstellt. Du hast soeben{" "}
+              Hervorragend! Du hast soeben den Abrechnungsbeleg für{" "}
+              <span className="font-bold text-foreground">{selectedChild?.first_name || "dein Kind"}</span>{" "}
+              erstellt und damit{" "}
               <span className="font-bold text-primary">{successAmount.toFixed(2)} €</span>{" "}
-              für die Pflege deines Kindes gesichert.
+              zur Erstattung bei der{" "}
+              <span className="font-semibold">{effectiveKasse}</span>{" "}
+              vorbereitet.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 pt-2">
             <p className="text-sm text-muted-foreground">
               Vergiss nicht, den Nachweis zusammen mit dem E-Mail-Text an deine Pflegekasse zu senden.
             </p>
-            <Button onClick={() => setShowSuccessModal(false)} className="w-full">
-              Verstanden
+            <Button onClick={() => { setShowSuccessModal(false); navigate("/eltern/profil"); }} className="w-full">
+              Zurück zum Dashboard
+            </Button>
+            <Button variant="outline" onClick={() => setShowSuccessModal(false)} className="w-full">
+              Weitere Belege erstellen
             </Button>
           </div>
         </DialogContent>
