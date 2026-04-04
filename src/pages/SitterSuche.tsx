@@ -130,6 +130,7 @@ const SitterSuche = () => {
       const specs = allSpecs?.filter((s) => s.sitter_profile_id === sp.id).map((s) => s.specialization) ?? [];
       const validDocs = allDocs?.filter((d) => d.sitter_profile_id === sp.id).length ?? 0;
       const days = [...new Set(allSlots?.filter((s) => s.sitter_profile_id === sp.id).map((s) => s.day_of_week) ?? [])];
+      const comps = allCompetencies?.filter((c) => c.sitter_profile_id === sp.id).map((c) => c.care_need_type as CareNeedType) ?? [];
 
       return {
         sitter_profile_id: sp.id,
@@ -145,6 +146,7 @@ const SitterSuche = () => {
         specializations: specs,
         validated_docs_count: validDocs,
         available_days: days,
+        care_competencies: comps,
       };
     });
 
