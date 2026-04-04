@@ -10,6 +10,7 @@ import Footer from "@/components/Footer";
 import FeatureCard from "@/components/FeatureCard";
 import TrustScore from "@/components/TrustScore";
 import SpecializationBadge from "@/components/SpecializationBadge";
+import InclusionDeco from "@/components/InclusionDeco";
 import heroImage from "@/assets/hero-illustration.jpg";
 
 const fadeUp = {
@@ -20,14 +21,27 @@ const fadeUp = {
   }),
 };
 
+const RAINBOW_COLORS = [
+  "hsl(0 78% 62%)",
+  "hsl(28 90% 58%)",
+  "hsl(48 96% 53%)",
+  "hsl(142 60% 45%)",
+  "hsl(211 55% 52%)",
+  "hsl(270 60% 58%)",
+];
+
 const Index = () => {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
 
       {/* Hero */}
-      <section className="pt-24 pb-16 md:pt-32 md:pb-24">
-        <div className="container mx-auto px-4">
+      <section className="pt-24 pb-16 md:pt-32 md:pb-24 relative overflow-hidden">
+        {/* Subtle rainbow arc in background */}
+        <div className="absolute top-8 left-1/2 -translate-x-1/2 opacity-[0.12] pointer-events-none">
+          <InclusionDeco type="rainbow-arc" size={320} />
+        </div>
+        <div className="container mx-auto px-4 relative">
           <div className="grid md:grid-cols-2 gap-12 items-center">
             <motion.div initial="hidden" animate="visible" className="space-y-6">
               <motion.div custom={0} variants={fadeUp}>
@@ -105,9 +119,10 @@ const Index = () => {
         </div>
       </section>
 
-      {/* Social Proof */}
-      <section className="py-12 border-y border-border bg-card/50">
-        <div className="container mx-auto px-4">
+      {/* Social Proof — rainbow gradient borders */}
+      <section className="py-12 bg-card/50">
+        <div className="rainbow-gradient h-[2px] w-full" />
+        <div className="container mx-auto px-4 py-10">
           <div className="flex flex-wrap items-center justify-center gap-8 md:gap-16">
             <div className="text-center">
               <p className="font-heading text-3xl font-bold text-foreground">250+</p>
@@ -132,7 +147,13 @@ const Index = () => {
             </div>
           </div>
         </div>
+        <div className="rainbow-gradient h-[2px] w-full" />
       </section>
+
+      {/* Deco separator */}
+      <div className="flex justify-center py-6">
+        <InclusionDeco type="hearts" size={48} className="opacity-60" />
+      </div>
 
       {/* Features */}
       <section className="py-20">
@@ -148,53 +169,46 @@ const Index = () => {
               Unsere Plattform
             </span>
             <h2 className="font-heading text-3xl md:text-4xl font-bold text-foreground mt-3">
-              Mehr als ein Babysitter-Portal
+              <span className="rainbow-underline">Mehr als ein Babysitter-Portal</span>
             </h2>
-            <p className="text-muted-foreground mt-3 max-w-2xl mx-auto">
+            <p className="text-muted-foreground mt-5 max-w-2xl mx-auto">
               SpezialSitter wurde speziell für Familien mit besonderen Betreuungsbedarfen entwickelt –
               als reiner Vermittler ohne Haftungsrisiko.
             </p>
           </motion.div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            <FeatureCard
-              index={0}
-              icon={Search}
+            <FeatureCard index={0} icon={Search} accentColor={RAINBOW_COLORS[0]}
               title="Kostenlose Suche für Eltern"
               description="Eltern suchen, chatten und kontaktieren Fachkräfte komplett kostenlos. Keine versteckten Gebühren."
             />
-            <FeatureCard
-              index={1}
-              icon={Heart}
+            <FeatureCard index={1} icon={Heart} accentColor={RAINBOW_COLORS[1]}
               title="Diagnose-Matching"
               description="Filter für Autismus, ADHS, Down-Syndrom und mehr. Finde Fachkräfte, die dein Kind wirklich verstehen."
             />
-            <FeatureCard
-              index={2}
-              icon={Video}
+            <FeatureCard index={2} icon={Video} accentColor={RAINBOW_COLORS[2]}
               title="Video-Kennenlernen"
               description="15-minütiges Video-Gespräch direkt in der App. Kein Austausch privater Daten vor dem Kennenlernen."
             />
-            <FeatureCard
-              index={3}
-              icon={Sparkles}
+            <FeatureCard index={3} icon={Sparkles} accentColor={RAINBOW_COLORS[3]}
               title="Top-Sitter Highlight"
               description="Fachkräfte können ihr Profil hervorheben und ganz oben in den Suchergebnissen erscheinen – für 30 Tage."
             />
-            <FeatureCard
-              index={4}
-              icon={ShieldCheck}
+            <FeatureCard index={4} icon={ShieldCheck} accentColor={RAINBOW_COLORS[4]}
               title="Validierungs-Service"
               description={'Sitter können ihre Dokumente (HEP-Urkunde etc.) vom Admin prüfen lassen und erhalten ein „Geprüft"-Siegel.'}
             />
-            <FeatureCard
-              index={5}
-              icon={FileText}
+            <FeatureCard index={5} icon={FileText} accentColor={RAINBOW_COLORS[5]}
               title="PDF-Abrechnungstool"
               description="Kostenloser Service für Eltern: Antrag auf Verhinderungspflege (§ 39 SGB XI) automatisch als PDF generieren."
             />
           </div>
         </div>
       </section>
+
+      {/* Deco separator */}
+      <div className="flex justify-center py-4">
+        <InclusionDeco type="stars" size={64} className="opacity-50" />
+      </div>
 
       {/* How it works for Sitters */}
       <section className="py-20 bg-card/50 border-y border-border">
@@ -293,8 +307,15 @@ const Index = () => {
             initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="max-w-2xl mx-auto"
+            className="max-w-2xl mx-auto relative"
           >
+            {/* Sunflower decorations */}
+            <div className="absolute -left-12 top-0 hidden lg:block opacity-60">
+              <InclusionDeco type="sunflower" size={44} />
+            </div>
+            <div className="absolute -right-12 top-2 hidden lg:block opacity-60">
+              <InclusionDeco type="sunflower" size={36} />
+            </div>
             <h2 className="font-heading text-3xl md:text-4xl font-bold text-foreground mb-4">
               Bereit loszulegen?
             </h2>

@@ -2,8 +2,10 @@ import { Link } from "react-router-dom";
 import { Shield } from "lucide-react";
 
 const Footer = () => (
-  <footer className="bg-card border-t border-border py-12">
-    <div className="container mx-auto px-4">
+  <footer className="bg-card py-12">
+    {/* Rainbow top border */}
+    <div className="rainbow-gradient h-[3px] w-full" />
+    <div className="container mx-auto px-4 pt-8">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
         <div>
           <Link to="/" className="flex items-center gap-2 mb-3">
