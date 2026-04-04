@@ -51,6 +51,9 @@ const App = () => (
             <Route path="/antrag-verhinderungspflege" element={<AntragVerhinderungspflege />} />
             <Route path="/abrechnung" element={<BillingAssistant />} />
             <Route path="/passwort-zuruecksetzen" element={<PasswortZuruecksetzen />} />
+            <Route path="/kind/:id" element={<KindDetail />} />
+            <Route path="/buchungen" element={<Buchungen />} />
+            <Route path="/termine" element={<Termine />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
