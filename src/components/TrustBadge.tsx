@@ -45,15 +45,24 @@ export function computeDynamicBadges({
   completedBookings,
   confirmedBookings,
   totalBookings,
+  noShowCount = 0,
 }: {
   completedBookings: number;
   confirmedBookings: number;
   totalBookings: number;
+  noShowCount?: number;
 }): TrustBadgeData[] {
   const badges: TrustBadgeData[] = [];
 
-  if (totalBookings >= 5) {
-    const rate = ((confirmedBookings + completedBookings) / totalBookings) * 100;
+  // Exclude cancelled from reliability calculation — only count meaningful bookings
+  // cancelled is neutral, no_show stays in total but doesn't count as positive
+  const relevantTotal = totalBookings; // cancelled already excluded upstream if needed
+
+  if (noShowCount >= 2) {
+    // 2+ no-shows: no reliability badge at all
+    // fall through without adding "Zuverlässig"
+  } else if (relevantTotal >= 5) {
+    const rate = ((confirmedBookings + completedBookings) / relevantTotal) * 100;
     if (rate >= 95) {
       badges.push({
         id: "zuverlaessig",

@@ -7,7 +7,7 @@ import { CalendarDays, CheckCircle2, XCircle, Clock, Loader2, MessageSquare } fr
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 
-type BookingStatus = "pending" | "confirmed" | "rejected" | "completed";
+type BookingStatus = "pending" | "confirmed" | "rejected" | "completed" | "cancelled" | "no_show";
 
 interface Booking {
   id: string;
@@ -82,9 +82,24 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
     setUpdating(false);
   };
 
+  const handleCancel = async (bookingId: string) => {
+    setUpdating(true);
+    const { error } = await supabase
+      .from("bookings")
+      .update({ status: "cancelled" as any, response_note: "Vom Sitter storniert" })
+      .eq("id", bookingId);
+
+    if (error) {
+      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Buchung storniert." });
+      fetchBookings();
+    }
+    setUpdating(false);
+  };
+
   const handleComplete = async (booking: Booking) => {
     setUpdating(true);
-    // Fetch sitter's current hourly_rate for snapshot
     const { data: sitterProfile } = await supabase
       .from("sitter_profiles")
       .select("hourly_rate")
@@ -119,13 +134,15 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
 
   const pending = bookings.filter((b) => b.status === "pending");
   const confirmed = bookings.filter((b) => b.status === "confirmed");
-  const handled = bookings.filter((b) => b.status === "rejected" || b.status === "completed");
+  const handled = bookings.filter((b) => ["rejected", "completed", "cancelled", "no_show"].includes(b.status));
 
   const statusBadge: Record<BookingStatus, { text: string; class: string }> = {
     pending: { text: "Ausstehend", class: "text-yellow-600 bg-yellow-50" },
     confirmed: { text: "Bestätigt", class: "text-sage bg-sage/10" },
     rejected: { text: "Abgelehnt", class: "text-destructive bg-destructive/10" },
     completed: { text: "Abgeschlossen", class: "text-primary bg-primary/10" },
+    cancelled: { text: "Storniert", class: "text-muted-foreground bg-muted" },
+    no_show: { text: "Nicht erschienen", class: "text-destructive bg-destructive/10" },
   };
 
   if (loading) {
@@ -229,16 +246,28 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
                         {statusBadge.confirmed.text}
                       </span>
                     </div>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleComplete(b)}
-                      disabled={updating}
-                      className="border-primary/30 text-primary hover:bg-primary/5"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
-                      Einsatz abschließen
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleComplete(b)}
+                        disabled={updating}
+                        className="border-primary/30 text-primary hover:bg-primary/5"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
+                        Einsatz abschließen
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleCancel(b.id)}
+                        disabled={updating}
+                        className="border-destructive/30 text-destructive hover:bg-destructive/5"
+                      >
+                        <XCircle className="w-3.5 h-3.5 mr-1" />
+                        Stornieren
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </div>

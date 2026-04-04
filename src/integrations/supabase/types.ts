@@ -554,7 +554,13 @@ export type Database = {
     }
     Enums: {
       app_role: "eltern" | "fachkraft" | "admin"
-      booking_status: "pending" | "confirmed" | "rejected" | "completed"
+      booking_status:
+        | "pending"
+        | "confirmed"
+        | "rejected"
+        | "completed"
+        | "cancelled"
+        | "no_show"
       care_need_category:
         | "neurodivergenz"
         | "kognition_entwicklung"
@@ -724,7 +730,14 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["eltern", "fachkraft", "admin"],
-      booking_status: ["pending", "confirmed", "rejected", "completed"],
+      booking_status: [
+        "pending",
+        "confirmed",
+        "rejected",
+        "completed",
+        "cancelled",
+        "no_show",
+      ],
       care_need_category: [
         "neurodivergenz",
         "kognition_entwicklung",
