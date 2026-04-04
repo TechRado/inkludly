@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
 import AvailabilityCalendar from "@/components/AvailabilityCalendar";
+import BookingManager from "@/components/BookingManager";
 
 type SpecType = Database["public"]["Enums"]["specialization_type"];
 
