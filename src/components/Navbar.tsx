@@ -62,7 +62,6 @@ const Navbar = () => {
       ? [
           { label: "Nachrichten", href: "/nachrichten", icon: MessageSquare, badge: unreadCount },
           ...(profileLink ? [{ label: "Mein Profil", href: profileLink, icon: User }] : []),
-          ...(isEltern ? [{ label: "VP-Antrag", href: "/antrag-verhinderungspflege", icon: FileText }] : []),
           ...(isAdmin ? [{ label: "Admin", href: "/admin", icon: Shield }] : []),
         ]
       : []),
