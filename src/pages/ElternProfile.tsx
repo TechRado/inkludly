@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
-import { Plus, Trash2, Loader2, Baby, Heart, FileText } from "lucide-react";
+import { Plus, Trash2, Loader2, Baby, Heart, FileText, Camera, UserRound } from "lucide-react";
 import MyBookingsList from "@/components/MyBookingsList";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -79,6 +79,8 @@ const ElternProfile = () => {
   const [children, setChildren] = useState<ChildForm[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
   // Profile form
   const [fullName, setFullName] = useState("");
@@ -101,6 +103,7 @@ const ElternProfile = () => {
     setBio(profile.bio ?? "");
     setCity(profile.city ?? "");
     setPostalCode(profile.postal_code ?? "");
+    setAvatarUrl(profile.avatar_url ?? null);
 
     const { data: kids } = await supabase
       .from("children")
@@ -180,6 +183,46 @@ const ElternProfile = () => {
   const toggleArrayItem = <T,>(arr: T[], item: T): T[] =>
     arr.includes(item) ? arr.filter((v) => v !== item) : [...arr, item];
 
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files?.[0] || !user || !profile) return;
+    const file = e.target.files[0];
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Nur Bilddateien erlaubt", variant: "destructive" });
+      return;
+    }
+    setUploadingAvatar(true);
+    const ext = file.name.split(".").pop();
+    const filePath = `${user.id}/avatar.${ext}`;
+    await supabase.storage.from("avatars").remove([filePath]);
+    const { error: uploadError } = await supabase.storage
+      .from("avatars")
+      .upload(filePath, file, { upsert: true });
+    if (uploadError) {
+      toast({ title: "Upload fehlgeschlagen", description: uploadError.message, variant: "destructive" });
+      setUploadingAvatar(false);
+      return;
+    }
+    const { data: publicUrlData } = supabase.storage.from("avatars").getPublicUrl(filePath);
+    const newUrl = publicUrlData.publicUrl + "?t=" + Date.now();
+    await supabase.from("profiles").update({ avatar_url: newUrl }).eq("id", profile.id);
+    setAvatarUrl(newUrl);
+    toast({ title: "Profilbild aktualisiert!" });
+    setUploadingAvatar(false);
+  };
+
+  const handleAvatarDelete = async () => {
+    if (!user || !profile) return;
+    setUploadingAvatar(true);
+    const { data: files } = await supabase.storage.from("avatars").list(user.id);
+    if (files && files.length > 0) {
+      await supabase.storage.from("avatars").remove(files.map((f) => `${user.id}/${f.name}`));
+    }
+    await supabase.from("profiles").update({ avatar_url: null }).eq("id", profile.id);
+    setAvatarUrl(null);
+    toast({ title: "Profilbild entfernt" });
+    setUploadingAvatar(false);
+  };
+
   if (authLoading || loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -201,6 +244,37 @@ const ElternProfile = () => {
           {/* Personal Info */}
           <div className="bg-card rounded-xl p-6 border border-border mb-6">
             <h2 className="font-heading font-semibold text-foreground mb-4">Persönliche Daten</h2>
+            
+            {/* Avatar */}
+            <div className="flex items-center gap-4 mb-6">
+              <div className="relative group">
+                <div className="w-20 h-20 rounded-full overflow-hidden bg-muted flex items-center justify-center border-2 border-border">
+                  {avatarUrl ? (
+                    <img src={avatarUrl} alt="Profilbild" className="w-full h-full object-cover" />
+                  ) : (
+                    <UserRound className="w-8 h-8 text-muted-foreground" />
+                  )}
+                  {uploadingAvatar && (
+                    <div className="absolute inset-0 bg-background/60 flex items-center justify-center rounded-full">
+                      <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                    </div>
+                  )}
+                </div>
+                <label className="absolute inset-0 flex items-center justify-center bg-background/60 rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+                  <Camera className="w-5 h-5 text-foreground" />
+                  <input type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} disabled={uploadingAvatar} />
+                </label>
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-foreground">Profilbild</p>
+                <p className="text-xs text-muted-foreground">Klicke auf das Bild zum Ändern</p>
+                {avatarUrl && (
+                  <button onClick={handleAvatarDelete} disabled={uploadingAvatar} className="text-xs text-destructive hover:underline flex items-center gap-1">
+                    <Trash2 className="w-3 h-3" /> Entfernen
+                  </button>
+                )}
+              </div>
+            </div>
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="fullName">Vollständiger Name</Label>
