@@ -209,41 +209,67 @@ const SitterSuche = () => {
               >
                 <Filter className="w-4 h-4" />
                 Filter
-                {selectedSpecs.length > 0 && (
+                {(selectedSpecs.length + selectedDays.length) > 0 && (
                   <span className="ml-1 bg-primary text-primary-foreground text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                    {selectedSpecs.length}
+                    {selectedSpecs.length + selectedDays.length}
                   </span>
                 )}
               </Button>
             </div>
 
             {showFilters && (
-              <div className="pt-3 border-t border-border">
-                <Label className="text-sm font-medium text-foreground mb-3 block">Spezialisierungen</Label>
-                <div className="flex flex-wrap gap-3">
-                  {SPECIALIZATIONS.map((spec) => (
-                    <label
-                      key={spec.value}
-                      className={`flex items-center gap-2 px-3 py-2 rounded-lg border cursor-pointer transition-colors text-sm ${
-                        selectedSpecs.includes(spec.value)
-                          ? "border-primary bg-primary/5 text-foreground"
-                          : "border-border hover:border-primary/30 text-muted-foreground"
-                      }`}
-                    >
-                      <Checkbox
-                        checked={selectedSpecs.includes(spec.value)}
-                        onCheckedChange={() => toggleSpec(spec.value)}
-                      />
-                      {spec.label}
-                    </label>
-                  ))}
+              <div className="pt-3 border-t border-border space-y-4">
+                <div>
+                  <Label className="text-sm font-medium text-foreground mb-3 block">Spezialisierungen</Label>
+                  <div className="flex flex-wrap gap-3">
+                    {SPECIALIZATIONS.map((spec) => (
+                      <label
+                        key={spec.value}
+                        className={`flex items-center gap-2 px-3 py-2 rounded-lg border cursor-pointer transition-colors text-sm ${
+                          selectedSpecs.includes(spec.value)
+                            ? "border-primary bg-primary/5 text-foreground"
+                            : "border-border hover:border-primary/30 text-muted-foreground"
+                        }`}
+                      >
+                        <Checkbox
+                          checked={selectedSpecs.includes(spec.value)}
+                          onCheckedChange={() => toggleSpec(spec.value)}
+                        />
+                        {spec.label}
+                      </label>
+                    ))}
+                  </div>
                 </div>
-                {selectedSpecs.length > 0 && (
+
+                <div>
+                  <Label className="text-sm font-medium text-foreground mb-3 flex items-center gap-1.5">
+                    <CalendarDays className="w-4 h-4" />
+                    Verfügbarkeit (Wochentage)
+                  </Label>
+                  <div className="flex flex-wrap gap-2">
+                    {DAYS.map((day) => (
+                      <button
+                        key={day.value}
+                        type="button"
+                        onClick={() => toggleDay(day.value)}
+                        className={`w-10 h-10 rounded-lg border text-sm font-medium transition-colors ${
+                          selectedDays.includes(day.value)
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border hover:border-primary/30 text-muted-foreground"
+                        }`}
+                      >
+                        {day.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {(selectedSpecs.length + selectedDays.length) > 0 && (
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => setSelectedSpecs([])}
-                    className="mt-2 text-xs text-muted-foreground"
+                    onClick={() => { setSelectedSpecs([]); setSelectedDays([]); }}
+                    className="text-xs text-muted-foreground"
                   >
                     <X className="w-3 h-3 mr-1" /> Filter zurücksetzen
                   </Button>
