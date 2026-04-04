@@ -295,10 +295,10 @@ const BillingAssistant = () => {
   };
 
   const toggleAll = () => {
-    if (selectedBookingIds.size === bookings.length) {
+    if (selectedBookingIds.size === billableBookings.length) {
       setSelectedBookingIds(new Set());
     } else {
-      setSelectedBookingIds(new Set(bookings.map((b) => b.id)));
+      setSelectedBookingIds(new Set(billableBookings.map((b) => b.id)));
     }
   };
 
