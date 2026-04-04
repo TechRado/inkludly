@@ -257,9 +257,9 @@ const SitterSuche = () => {
               >
                 <Filter className="w-4 h-4" />
                 Filter
-                {(selectedSpecs.length + selectedDays.length) > 0 && (
+                {(selectedSpecs.length + selectedDays.length + selectedCareNeeds.length) > 0 && (
                   <span className="ml-1 bg-primary text-primary-foreground text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                    {selectedSpecs.length + selectedDays.length}
+                    {selectedSpecs.length + selectedDays.length + selectedCareNeeds.length}
                   </span>
                 )}
               </Button>
