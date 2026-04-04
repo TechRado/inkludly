@@ -359,6 +359,9 @@ const ElternProfile = () => {
             ))}
           </div>
 
+          {/* My Bookings */}
+          {user && <MyBookingsList parentId={user.id} />}
+
           <Button onClick={handleSave} disabled={saving} className="w-full mt-6">
             {saving ? "Speichern..." : "Profil speichern"}
           </Button>
