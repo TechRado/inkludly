@@ -126,7 +126,7 @@ const Dashboard = () => {
     {
       label: "Meine Buchungen",
       description: "Abgeschlossene Buchungen",
-      href: "/eltern/profil",
+      href: "/buchungen",
       icon: ClipboardList,
       color: "bg-warm/10 text-warm",
     },
