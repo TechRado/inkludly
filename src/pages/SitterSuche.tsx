@@ -85,10 +85,14 @@ const SitterSuche = () => {
   const [childCareNeeds, setChildCareNeeds] = useState<CareNeedType[]>([]);
   const [plzCache, setPlzCache] = useState<Map<string, PlzGeo>>(new Map());
   const [expandedCategories, setExpandedCategories] = useState<CareNeedCategory[]>([]);
+  const [unlockedSitterUserIds, setUnlockedSitterUserIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     fetchSitters();
-    if (user) fetchChildCareNeeds();
+    if (user) {
+      fetchChildCareNeeds();
+      fetchUnlockedContacts();
+    }
   }, [user]);
 
   const fetchPlzGeo = async (plzList: string[]): Promise<Map<string, PlzGeo>> => {
