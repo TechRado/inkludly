@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
 import TrustScore from "@/components/TrustScore";
 import {
-  Shield, Upload, CheckCircle2, FileText, Sparkles, Star, AlertTriangle, Loader2, CalendarDays
+  Shield, Upload, CheckCircle2, FileText, Sparkles, Star, AlertTriangle, Loader2, CalendarDays, Trash2
 } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
 import AvailabilityCalendar from "@/components/AvailabilityCalendar";
@@ -191,6 +191,21 @@ const SitterProfile = () => {
     toast({ title: "Profilbild aktualisiert!" });
     setUploadingAvatar(false);
   };
+  const handleAvatarDelete = async () => {
+    if (!user || !profile) return;
+    setUploadingAvatar(true);
+
+    // List and remove files in user's avatar folder
+    const { data: files } = await supabase.storage.from("avatars").list(user.id);
+    if (files && files.length > 0) {
+      await supabase.storage.from("avatars").remove(files.map((f) => `${user.id}/${f.name}`));
+    }
+
+    await supabase.from("profiles").update({ avatar_url: null }).eq("id", profile.id);
+    setAvatarUrl(null);
+    toast({ title: "Profilbild entfernt" });
+    setUploadingAvatar(false);
+  };
 
   const toggleSpecialization = (spec: SpecType) => {
     setSpecializations((prev) =>
@@ -257,6 +272,16 @@ const SitterProfile = () => {
                   <div>
                     <p className="text-sm text-foreground font-medium">Lade ein Foto von dir hoch</p>
                     <p className="text-xs text-muted-foreground mt-1">Ein echtes Foto schafft Vertrauen bei Familien. JPG oder PNG, max. 5 MB.</p>
+                    {avatarUrl && (
+                      <button
+                        onClick={handleAvatarDelete}
+                        disabled={uploadingAvatar}
+                        className="flex items-center gap-1 text-xs text-destructive hover:text-destructive/80 mt-2 transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Profilbild entfernen
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
