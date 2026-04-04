@@ -124,6 +124,7 @@ const SitterSuche = () => {
         bio: profile?.bio,
         city: profile?.city,
         postal_code: profile?.postal_code,
+        avatar_url: profile?.avatar_url ?? null,
         experience_years: sp.experience_years,
         hourly_rate: sp.hourly_rate,
         qualifications: sp.qualifications,
