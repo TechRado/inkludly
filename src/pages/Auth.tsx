@@ -152,6 +152,18 @@ const Auth = () => {
               <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
             </div>
 
+            {isLogin && (
+              <div className="text-right">
+                <button
+                  type="button"
+                  onClick={() => setShowForgot(true)}
+                  className="text-xs text-primary hover:underline"
+                >
+                  Passwort vergessen?
+                </button>
+              </div>
+            )}
+
             {!isLogin && (
               <div className="flex items-start gap-3 p-3 bg-accent/50 rounded-lg border border-border">
                 <Checkbox
