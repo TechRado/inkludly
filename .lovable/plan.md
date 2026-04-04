@@ -1,28 +1,38 @@
-## Matching-System Implementation Plan
 
-### Step 1: Database Migration
-- Create enum `care_need_category` with 5 clusters (neurodivergenz, kognition_entwicklung, koerper_mobilitaet, medizinische_begleitung, sinne_kommunikation)
-- Create enum `care_need_type` with all ~20 specific needs
-- Create table `care_needs_catalog` (id, category, need_type, label) as reference catalog
-- Create table `sitter_care_competencies` (sitter_profile_id, care_need_type) - what sitters can handle
-- Create table `child_care_needs` (child_id, care_need_type) - what children need
-- RLS policies for all tables
+## Triple-Match System: Zeit, Ort & Qualifikation
 
-### Step 2: Seed the catalog data
-- Insert all 20 care needs into the catalog table
+### 1. Datenbank-Migration
+- **Neue Tabelle `sitter_time_slots`**: `sitter_profile_id`, `day_of_week` (0-6), `time_slot` (enum: `vormittags`, `nachmittags`, `abends`)
+- **Neue Spalte `sitter_profiles.max_radius_km`**: integer (5, 10, 25, 50), Default 10
+- **Neue Tabelle `plz_geodata`**: `plz` (text, PK), `lat` (numeric), `lon` (numeric) – für PLZ→Koordinaten Lookup
+- **Neue DB-Funktion `calculate_distance_km`**: Haversine-Formel zwischen zwei PLZ-Koordinaten
+- RLS-Policies für neue Tabellen
 
-### Step 3: Update Sitter Profile page
-- Add "Meine Fachgebiete & Erfahrungen" section with grouped checkboxes by cluster
-- Load/save from `sitter_care_competencies`
+### 2. PLZ-Geodaten befüllen
+- Deutsche PLZ-Koordinaten via Edge Function oder Seed-Daten laden
+- Einfache Geocoding-Lösung: PLZ-Mittelpunkt-Koordinaten
 
-### Step 4: Update Children Profile (ElternProfile page)
-- Add "Besondere Bedürfnisse meines Kindes" section with identical grouped checkboxes
-- Load/save from `child_care_needs`
+### 3. UI-Änderungen
 
-### Step 5: Update SitterSuche (Search)
-- Replace/extend filter section with the 5 clusters
-- Add matching logic: prioritize sitters whose competencies overlap with selected child's needs
-- Show match badges on sitter cards
+**Sitter-Profil (`SitterProfile.tsx`)**:
+- Interaktive 7×3 Wochenübersicht (Mo-So × Vormittags/Nachmittags/Abends) als Checkbox-Grid
+- Dropdown für max. Einsatzradius (5/10/25/50 km)
+- PLZ ist bereits vorhanden
 
-### Step 6: Update SitterDetail page
-- Show care competency badges grouped by cluster
+**Eltern-Suche (`SitterSuche.tsx`)**:
+- PLZ-Eingabe + Radius-Dropdown als Filter
+- Zeitfenster-Filter (gleiche 7×3 Grid, kompakter)
+- Triple-Match-Score Anzeige pro Sitter-Karte
+
+### 4. Triple-Match Logik
+- **Qualifikation (40%)**: Anteil der Kind-Bedürfnisse, die der Sitter abdeckt
+- **Zeit (30%)**: Überlappung der gewünschten Zeitfenster mit Sitter-Verfügbarkeit  
+- **Ort (30%)**: Binär (im Radius = volle Punkte) + Bonus für Nähe
+- Gesamtscore als Prozent auf der Sitter-Karte anzeigen
+
+### 5. Reihenfolge
+1. DB-Migration (Tabellen + Funktion)
+2. PLZ-Geodaten laden
+3. Sitter-Profil: Zeitfenster-Grid + Radius
+4. Suche: Filter + Triple-Match Score
+5. Sitter-Karten: Match-Rating Badge

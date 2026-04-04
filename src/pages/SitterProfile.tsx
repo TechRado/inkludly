@@ -11,12 +11,14 @@ import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
 import TrustScore from "@/components/TrustScore";
 import {
-  Shield, Upload, CheckCircle2, FileText, Sparkles, Star, AlertTriangle, Loader2, CalendarDays, Trash2
+  Shield, Upload, CheckCircle2, FileText, Sparkles, Star, AlertTriangle, Loader2, CalendarDays, Trash2, Clock
 } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
 import AvailabilityCalendar from "@/components/AvailabilityCalendar";
 import BookingManager from "@/components/BookingManager";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
+import TimeSlotGrid, { type TimeSlotEntry } from "@/components/TimeSlotGrid";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type SpecType = Database["public"]["Enums"]["specialization_type"];
 
@@ -36,6 +38,8 @@ const SitterProfile = () => {
   const [documents, setDocuments] = useState<Database["public"]["Tables"]["sitter_documents"]["Row"][]>([]);
   const [specializations, setSpecializations] = useState<SpecType[]>([]);
   const [careCompetencies, setCareCompetencies] = useState<CareNeedType[]>([]);
+  const [timeSlots, setTimeSlots] = useState<TimeSlotEntry[]>([]);
+  const [maxRadiusKm, setMaxRadiusKm] = useState(10);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -74,6 +78,7 @@ const SitterProfile = () => {
       setExperienceYears(sp.experience_years ?? 0);
       setHourlyRate(sp.hourly_rate?.toString() ?? "");
       setQualifications(sp.qualifications ?? "");
+      setMaxRadiusKm(sp.max_radius_km ?? 10);
 
       // Get documents
       const { data: docs } = await supabase
@@ -95,6 +100,13 @@ const SitterProfile = () => {
         .select("care_need_type")
         .eq("sitter_profile_id", sp.id);
       if (comps) setCareCompetencies(comps.map((c) => c.care_need_type as CareNeedType));
+
+      // Get time slots
+      const { data: slots } = await supabase
+        .from("sitter_time_slots")
+        .select("day_of_week, time_slot")
+        .eq("sitter_profile_id", sp.id);
+      if (slots) setTimeSlots(slots.map((s) => ({ day_of_week: s.day_of_week, time_slot: s.time_slot as TimeSlotEntry["time_slot"] })));
     }
 
     setFullName(profile.full_name);
@@ -119,6 +131,7 @@ const SitterProfile = () => {
       experience_years: experienceYears,
       hourly_rate: hourlyRate ? parseFloat(hourlyRate) : null,
       qualifications,
+      max_radius_km: maxRadiusKm,
     }).eq("id", sitterProfile.id);
 
     // Update specializations
@@ -140,6 +153,17 @@ const SitterProfile = () => {
     if (careCompetencies.length > 0) {
       await supabase.from("sitter_care_competencies").insert(
         careCompetencies.map((c) => ({ sitter_profile_id: sitterProfile.id, care_need_type: c }))
+      );
+    }
+
+    // Update time slots
+    await supabase.from("sitter_time_slots")
+      .delete()
+      .eq("sitter_profile_id", sitterProfile.id);
+
+    if (timeSlots.length > 0) {
+      await supabase.from("sitter_time_slots").insert(
+        timeSlots.map((s) => ({ sitter_profile_id: sitterProfile.id, day_of_week: s.day_of_week, time_slot: s.time_slot }))
       );
     }
 
@@ -323,10 +347,24 @@ const SitterProfile = () => {
                     <Input id="postalCode" value={postalCode} onChange={(e) => setPostalCode(e.target.value)} />
                   </div>
                   <div>
+                    <Label htmlFor="maxRadius">Einsatzradius</Label>
+                    <Select value={maxRadiusKm.toString()} onValueChange={(v) => setMaxRadiusKm(parseInt(v))}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="5">5 km</SelectItem>
+                        <SelectItem value="10">10 km</SelectItem>
+                        <SelectItem value="25">25 km</SelectItem>
+                        <SelectItem value="50">50 km</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
                     <Label htmlFor="experienceYears">Erfahrung (Jahre)</Label>
                     <Input id="experienceYears" type="number" min={0} value={experienceYears} onChange={(e) => setExperienceYears(parseInt(e.target.value) || 0)} />
                   </div>
-                  <div className="sm:col-span-2">
+                  <div>
                     <Label htmlFor="hourlyRate">Stundensatz (€)</Label>
                     <Input id="hourlyRate" type="number" step="0.50" value={hourlyRate} onChange={(e) => setHourlyRate(e.target.value)} placeholder="z.B. 25.00" />
                   </div>
@@ -373,6 +411,21 @@ const SitterProfile = () => {
                 <CareNeedsSelector
                   selected={careCompetencies}
                   onChange={setCareCompetencies}
+                />
+              </div>
+
+              {/* Time Slots */}
+              <div className="bg-card rounded-xl p-6 border border-border">
+                <h2 className="font-heading font-semibold text-foreground mb-4 flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-primary" />
+                  Einsatzzeiten
+                </h2>
+                <p className="text-sm text-muted-foreground mb-4">
+                  Markiere, wann du generell für Einsätze verfügbar bist.
+                </p>
+                <TimeSlotGrid
+                  selected={timeSlots}
+                  onChange={setTimeSlots}
                 />
               </div>
 
