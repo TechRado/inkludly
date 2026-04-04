@@ -3,7 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import ParentLayout from "@/components/ParentLayout";
-import { MessageSquare, Receipt, Search, CalendarCheck, Loader2, Baby } from "lucide-react";
+import { MessageSquare, Receipt, CalendarCheck, Loader2, Baby, ClipboardList } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 
@@ -116,19 +116,19 @@ const Dashboard = () => {
       color: "bg-sage/10 text-sage",
     },
     {
-      label: "Fachkraft suchen",
-      description: "Betreuung finden",
-      href: "/suche",
-      icon: Search,
-      color: "bg-warm/10 text-warm",
-    },
-    {
       label: "Termine",
       description: upcomingCount > 0 ? `${upcomingCount} anstehend` : "Keine Termine",
       href: "/eltern/profil",
       icon: CalendarCheck,
       badge: upcomingCount > 0 ? upcomingCount : undefined,
       color: "bg-primary/10 text-primary",
+    },
+    {
+      label: "Meine Buchungen",
+      description: "Abgeschlossene Buchungen",
+      href: "/eltern/profil",
+      icon: ClipboardList,
+      color: "bg-warm/10 text-warm",
     },
   ];
 
@@ -156,20 +156,24 @@ const Dashboard = () => {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.1 }}
-            className="flex gap-3 mb-8 overflow-x-auto pb-1"
+            className="grid grid-cols-2 gap-4 mb-8"
           >
             {children.map((child) => (
-              <div
+              <Link
                 key={child.id}
-                className="flex flex-col items-center gap-1.5 flex-shrink-0"
+                to="/eltern/profil"
+                className="group flex flex-col items-center text-center p-6 rounded-2xl bg-card border border-border hover:border-primary/30 hover:shadow-md transition-all duration-200 active:scale-[0.97]"
               >
-                <div className="w-14 h-14 rounded-full bg-primary/10 border-2 border-primary/20 flex items-center justify-center">
-                  <Baby className="w-6 h-6 text-primary" />
+                <div className="w-16 h-16 rounded-full bg-primary/10 border-2 border-primary/20 flex items-center justify-center mb-3 transition-transform duration-200 group-hover:scale-110">
+                  <Baby className="w-8 h-8 text-primary" />
                 </div>
-                <span className="text-xs font-medium text-foreground max-w-[72px] truncate">
+                <span className="text-sm font-semibold text-foreground">
                   {child.first_name}
                 </span>
-              </div>
+                <span className="text-[11px] text-muted-foreground mt-0.5">
+                  Infos & Bedürfnisse
+                </span>
+              </Link>
             ))}
           </motion.div>
         )}
