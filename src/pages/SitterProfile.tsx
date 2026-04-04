@@ -452,10 +452,6 @@ const SitterProfile = () => {
                 </div>
               )}
 
-              {/* Booking Manager */}
-              {sitterProfile && (
-                <BookingManager sitterProfileId={sitterProfile.id} />
-              )}
 
               <div className="bg-card rounded-xl p-6 border border-border">
                 <h2 className="font-heading font-semibold text-foreground mb-4">Dokumente</h2>
