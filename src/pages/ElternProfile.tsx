@@ -167,26 +167,6 @@ const ElternProfile = () => {
       })));
     }
 
-    // Fetch confirmed/completed bookings for budget display
-    const { data: confirmedBk } = await supabase
-      .from("bookings")
-      .select("sitter_earnings, total_price, hourly_rate_at_booking, start_time, end_time, platform_fee")
-      .eq("parent_id", user.id)
-      .in("status", ["confirmed", "completed"]);
-
-    if (confirmedBk) {
-      const total = confirmedBk.reduce((sum, b: any) => {
-        // Use sitter_earnings if available, otherwise fallback
-        if (b.sitter_earnings != null) return sum + Number(b.sitter_earnings);
-        const rate = b.hourly_rate_at_booking ?? 0;
-        const [sh, sm] = (b.start_time || "0:0").split(":").map(Number);
-        const [eh, em] = (b.end_time || "0:0").split(":").map(Number);
-        const hours = Math.max(0, (eh * 60 + em - (sh * 60 + sm)) / 60);
-        return sum + rate * hours;
-      }, 0);
-      setConfirmedBookingsTotal(total);
-    }
-
     setLoading(false);
   };
 
