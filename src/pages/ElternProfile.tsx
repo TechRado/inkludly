@@ -586,6 +586,27 @@ const ElternProfile = () => {
             </div>
           </Link>
 
+          {/* Budget-Übersicht */}
+          <div className="bg-card rounded-xl p-5 border border-border mb-4">
+            <div className="flex items-center gap-2 mb-3">
+              <Receipt className="w-5 h-5 text-primary" />
+              <h3 className="font-heading font-semibold text-foreground">Abrechenbares Budget für die Pflegekasse</h3>
+            </div>
+            <div className="flex items-center justify-between text-sm mb-2">
+              <span className="text-muted-foreground">Bestätigte Termine {new Date().getFullYear()}</span>
+              <span className={`font-bold ${confirmedBookingsTotal >= 1612 ? "text-destructive" : confirmedBookingsTotal >= 1400 ? "text-yellow-600" : "text-sage"}`}>
+                {confirmedBookingsTotal.toFixed(2)} € / 1.612,00 €
+              </span>
+            </div>
+            <Progress
+              value={Math.min((confirmedBookingsTotal / 1612) * 100, 100)}
+              className={`h-2.5 ${confirmedBookingsTotal >= 1612 ? "[&>div]:bg-destructive" : confirmedBookingsTotal >= 1400 ? "[&>div]:bg-yellow-500" : "[&>div]:bg-sage"}`}
+            />
+            <p className="text-[11px] text-muted-foreground mt-2">
+              Summe aller bestätigten und abgeschlossenen Termine (Sitter-Lohn, ohne Service-Gebühr).
+            </p>
+          </div>
+
           <Link
             to="/abrechnung"
             className="flex items-center gap-4 p-4 rounded-xl border border-border bg-card hover:border-primary/30 transition-colors"
