@@ -35,6 +35,7 @@ const SitterProfile = () => {
   const [sitterProfile, setSitterProfile] = useState<Database["public"]["Tables"]["sitter_profiles"]["Row"] | null>(null);
   const [documents, setDocuments] = useState<Database["public"]["Tables"]["sitter_documents"]["Row"][]>([]);
   const [specializations, setSpecializations] = useState<SpecType[]>([]);
+  const [careCompetencies, setCareCompetencies] = useState<CareNeedType[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
