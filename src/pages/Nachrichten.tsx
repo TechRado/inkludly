@@ -13,6 +13,7 @@ interface Conversation {
   sitter_user_id: string;
   updated_at: string;
   other_name: string;
+  other_avatar: string | null;
 }
 
 interface Message {
@@ -105,14 +106,15 @@ const Nachrichten = () => {
 
     const { data: profiles } = await supabase
       .from("profiles")
-      .select("user_id, full_name")
+      .select("user_id, full_name, avatar_url")
       .in("user_id", uniqueIds);
 
-    const nameMap = new Map(profiles?.map((p) => [p.user_id, p.full_name]) ?? []);
+    const profileMap = new Map(profiles?.map((p) => [p.user_id, p]) ?? []);
 
     const mapped: Conversation[] = convs.map((c) => {
       const otherId = c.parent_id === user.id ? c.sitter_user_id : c.parent_id;
-      return { ...c, other_name: nameMap.get(otherId) ?? "Unbekannt" };
+      const otherProfile = profileMap.get(otherId);
+      return { ...c, other_name: otherProfile?.full_name ?? "Unbekannt", other_avatar: otherProfile?.avatar_url ?? null };
     });
 
     setConversations(mapped);
@@ -217,8 +219,12 @@ const Nachrichten = () => {
                         }`}
                       >
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                            <UserRound className="w-5 h-5 text-primary/60" />
+                          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                            {conv.other_avatar ? (
+                              <img src={conv.other_avatar} alt={conv.other_name} className="w-full h-full object-cover" />
+                            ) : (
+                              <UserRound className="w-5 h-5 text-primary/60" />
+                            )}
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium text-foreground truncate">{conv.other_name}</p>
@@ -243,8 +249,12 @@ const Nachrichten = () => {
                       >
                         <ArrowLeft className="w-5 h-5" />
                       </button>
-                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                        <UserRound className="w-4 h-4 text-primary/60" />
+                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center overflow-hidden">
+                        {activeConversation.other_avatar ? (
+                          <img src={activeConversation.other_avatar} alt={activeConversation.other_name} className="w-full h-full object-cover" />
+                        ) : (
+                          <UserRound className="w-4 h-4 text-primary/60" />
+                        )}
                       </div>
                       <p className="font-medium text-foreground text-sm">{activeConversation.other_name}</p>
                     </div>
