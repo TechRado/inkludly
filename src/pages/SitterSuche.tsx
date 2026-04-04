@@ -510,7 +510,11 @@ const SitterSuche = () => {
                 const matchInfo = calcMatchScore(sitter);
                 const showMatch = matchInfo.total > 0 && hasActiveFilters;
                 const isUnlocked = !user || !sitter.sitter_user_id || unlockedSitterUserIds.has(sitter.sitter_user_id);
-                const displayName = isUnlocked ? sitter.full_name : `${sitter.full_name.charAt(0)}${"•".repeat(6)}`;
+                // Always show first name, anonymize last name
+                const nameParts = sitter.full_name.trim().split(/\s+/);
+                const displayName = nameParts.length > 1
+                  ? `${nameParts[0]} ${nameParts[nameParts.length - 1].charAt(0)}.`
+                  : nameParts[0];
 
                 return (
                   <Link
