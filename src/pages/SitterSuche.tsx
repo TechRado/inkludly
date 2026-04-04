@@ -12,7 +12,8 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, MapPin, Clock, Euro, Filter, X, Loader2, UserRound, CalendarDays, CheckCircle2, Target, Shield } from "lucide-react";
+import { Search, MapPin, Clock, Euro, Filter, X, Loader2, UserRound, CalendarDays, CheckCircle2, Target, Shield, Star } from "lucide-react";
+import StarRating from "@/components/StarRating";
 import type { Database } from "@/integrations/supabase/types";
 
 type SpecType = Database["public"]["Enums"]["specialization_type"];
@@ -55,6 +56,8 @@ interface SitterResult {
   match_score?: number;
   sitter_user_id?: string;
   completed_bookings: number;
+  avg_rating: number | null;
+  review_count: number;
 }
 
 interface PlzGeo {
@@ -129,13 +132,14 @@ const SitterSuche = () => {
     const sitterIds = sitterProfiles.map((sp) => sp.id);
     const inIds = sitterIds.length > 0 ? sitterIds : ["none"];
 
-    const [specsRes, docsRes, slotsRes, compsRes, timeSlotsRes, bookingsRes] = await Promise.all([
+    const [specsRes, docsRes, slotsRes, compsRes, timeSlotsRes, bookingsRes, reviewsRes] = await Promise.all([
       supabase.from("sitter_profile_specializations").select("sitter_profile_id, specialization").in("sitter_profile_id", inIds),
       supabase.from("sitter_documents").select("sitter_profile_id, validation_status").in("sitter_profile_id", inIds).eq("validation_status", "validated"),
       supabase.from("availability_slots").select("sitter_profile_id, day_of_week").in("sitter_profile_id", inIds),
       supabase.from("sitter_care_competencies").select("sitter_profile_id, care_need_type").in("sitter_profile_id", inIds),
       supabase.from("sitter_time_slots").select("sitter_profile_id, day_of_week, time_slot").in("sitter_profile_id", inIds),
       supabase.from("bookings").select("sitter_profile_id").in("sitter_profile_id", inIds).eq("status", "completed"),
+      supabase.from("reviews").select("sitter_profile_id, rating").in("sitter_profile_id", inIds),
     ]);
 
     // Pre-fetch PLZ geodata for all sitters
@@ -170,6 +174,12 @@ const SitterSuche = () => {
         })) ?? [],
         sitter_user_id: profile?.user_id,
         completed_bookings: bookingsRes.data?.filter((b) => b.sitter_profile_id === sp.id).length ?? 0,
+        avg_rating: (() => {
+          const r = reviewsRes.data?.filter((rv) => rv.sitter_profile_id === sp.id) ?? [];
+          if (r.length === 0) return null;
+          return Math.round((r.reduce((sum, rv) => sum + rv.rating, 0) / r.length) * 10) / 10;
+        })(),
+        review_count: reviewsRes.data?.filter((rv) => rv.sitter_profile_id === sp.id).length ?? 0,
       };
     });
 
@@ -595,6 +605,13 @@ const SitterSuche = () => {
                             <span className="flex items-center gap-1 text-xs text-muted-foreground">
                               <CalendarDays className="w-3.5 h-3.5" />
                               {sitter.completed_bookings} Einsätze
+                            </span>
+                          )}
+                          {sitter.avg_rating != null && (
+                            <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                              <StarRating value={Math.round(sitter.avg_rating)} readonly size="sm" />
+                              <span className="font-medium text-foreground">{sitter.avg_rating.toFixed(1)}</span>
+                              <span>({sitter.review_count})</span>
                             </span>
                           )}
                           {sitter.experience_years != null && sitter.experience_years > 0 && (
