@@ -21,6 +21,7 @@ interface Slot {
 interface BookingRequestProps {
   sitterProfileId: string;
   sitterName: string;
+  sitterUserId: string;
 }
 
 type BookingStatus = "pending" | "confirmed" | "rejected";
