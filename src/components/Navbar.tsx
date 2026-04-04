@@ -110,7 +110,7 @@ const Navbar = () => {
                 <Link to="/login">Anmelden</Link>
               </Button>
               <Button size="sm" asChild>
-                <Link to="/registrieren">Kostenlos starten</Link>
+                <Link to="/registrieren">Jetzt registrieren</Link>
               </Button>
             </>
           )}
