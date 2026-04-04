@@ -141,7 +141,7 @@ const ElternProfile = () => {
         .select("child_id, care_need_type")
         .in("child_id", childIds.length > 0 ? childIds : ["none"]);
 
-      setChildren(kids.map((k) => ({
+      setChildren(kids.map((k: any) => ({
         id: k.id,
         first_name: k.first_name,
         birth_year: k.birth_year,
@@ -151,6 +151,9 @@ const ElternProfile = () => {
         physical_medical_needs: k.physical_medical_needs,
         notes: k.notes ?? "",
         care_needs: allCareNeeds?.filter((cn) => cn.child_id === k.id).map((cn) => cn.care_need_type as CareNeedType) ?? [],
+        health_insurance: k.health_insurance ?? "",
+        insurance_number: k.insurance_number ?? "",
+        care_level: k.care_level ?? null,
       })));
     }
     setLoading(false);
