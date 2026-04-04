@@ -13,6 +13,7 @@ import {
 import type { Database } from "@/integrations/supabase/types";
 import AvailabilityCalendar from "@/components/AvailabilityCalendar";
 import BookingRequest from "@/components/BookingRequest";
+import TimeSlotGrid, { type TimeSlotEntry } from "@/components/TimeSlotGrid";
 
 type SpecType = Database["public"]["Enums"]["specialization_type"];
 
