@@ -546,6 +546,9 @@ const ElternProfile = () => {
           {/* My Bookings */}
           {user && <MyBookingsList parentId={user.id} />}
 
+          {/* Completed Bookings */}
+          {user && <CompletedBookingsList role="parent" id={user.id} />}
+
           {/* VP-Antrag Link */}
           <Link
             to="/antrag-verhinderungspflege"

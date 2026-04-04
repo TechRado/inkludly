@@ -298,6 +298,11 @@ const SitterProfile = () => {
                 <BookingManager sitterProfileId={sitterProfile.id} />
               )}
 
+              {/* Completed Bookings */}
+              {sitterProfile && (
+                <CompletedBookingsList role="sitter" id={sitterProfile.id} />
+              )}
+
               {/* Avatar Upload */}
               <div className="bg-card rounded-xl p-6 border border-border">
                 <h2 className="font-heading font-semibold text-foreground mb-4">Profilbild</h2>
