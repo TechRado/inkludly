@@ -376,6 +376,7 @@ const SitterDetail = () => {
                     selected={timeSlots}
                     onChange={() => {}}
                     compact
+                    readOnly
                     title="Wochenübersicht"
                   />
                 </div>
