@@ -607,6 +607,13 @@ const SitterSuche = () => {
                               {sitter.completed_bookings} Einsätze
                             </span>
                           )}
+                          {sitter.avg_rating != null && (
+                            <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                              <StarRating value={Math.round(sitter.avg_rating)} readonly size="sm" />
+                              <span className="font-medium text-foreground">{sitter.avg_rating.toFixed(1)}</span>
+                              <span>({sitter.review_count})</span>
+                            </span>
+                          )}
                           {sitter.experience_years != null && sitter.experience_years > 0 && (
                             <span className="flex items-center gap-1 text-xs text-muted-foreground">
                               <Clock className="w-3.5 h-3.5" />
