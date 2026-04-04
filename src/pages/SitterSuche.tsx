@@ -454,8 +454,46 @@ const SitterSuche = () => {
                         </div>
                       )}
 
+                      {/* Care competency match badges */}
+                      {sitter.care_competencies.length > 0 && (() => {
+                        const activeNeeds = selectedCareNeeds.length > 0 ? selectedCareNeeds : childCareNeeds;
+                        const matched = activeNeeds.length > 0
+                          ? sitter.care_competencies.filter((c) => activeNeeds.includes(c))
+                          : [];
+                        const unmatched = activeNeeds.length > 0
+                          ? sitter.care_competencies.filter((c) => !activeNeeds.includes(c))
+                          : sitter.care_competencies;
+
+                        return (
+                          <div className="flex flex-wrap gap-1.5 mt-3">
+                            {matched.map((comp) => {
+                              const item = CARE_NEEDS_CATALOG.find((c) => c.need_type === comp);
+                              return item ? (
+                                <span key={comp} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-sage/15 text-sage border border-sage/20">
+                                  <CheckCircle2 className="w-3 h-3" />
+                                  {item.label}
+                                </span>
+                              ) : null;
+                            })}
+                            {unmatched.slice(0, 3).map((comp) => {
+                              const item = CARE_NEEDS_CATALOG.find((c) => c.need_type === comp);
+                              return item ? (
+                                <span key={comp} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-muted text-muted-foreground">
+                                  {item.label}
+                                </span>
+                              ) : null;
+                            })}
+                            {unmatched.length > 3 && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-muted text-muted-foreground">
+                                +{unmatched.length - 3}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })()}
+
                       {sitter.specializations.length > 0 && (
-                        <div className="flex flex-wrap gap-2 mt-3">
+                        <div className="flex flex-wrap gap-2 mt-2">
                           {sitter.specializations.map((spec) => {
                             const match = SPECIALIZATIONS.find((s) => s.value === spec);
                             return match ? (
