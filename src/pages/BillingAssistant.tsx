@@ -990,7 +990,8 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
           </div>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
+    
   );
 };
 
