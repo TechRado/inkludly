@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import Navbar from "@/components/Navbar";
 import TrustScore from "@/components/TrustScore";
-import SpecializationBadge, { type BadgeType } from "@/components/SpecializationBadge";
+import TrustBadge, { SPECIALIZATION_BADGES } from "@/components/TrustBadge";
 import { CARE_NEEDS_CATALOG, CATEGORY_META, type CareNeedType, type CareNeedCategory } from "@/components/CareNeedsSelector";
 import TimeSlotGrid, { type TimeSlotEntry, type TimeSlotType } from "@/components/TimeSlotGrid";
 import { Input } from "@/components/ui/input";
