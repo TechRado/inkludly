@@ -550,7 +550,7 @@ const SitterSuche = () => {
                               {sitter.city && (
                                 <p className="flex items-center gap-1 text-sm text-muted-foreground">
                                   <MapPin className="w-3.5 h-3.5" />
-                                  {isUnlocked ? sitter.city : `${sitter.city?.charAt(0)}${"•".repeat(4)}`}{isUnlocked && sitter.postal_code ? ` (${sitter.postal_code})` : ""}
+                                  {sitter.city}
                                 </p>
                               )}
                               {sitter.distance_km != null && (
