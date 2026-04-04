@@ -47,7 +47,7 @@ const Index = () => {
               <motion.div custom={0} variants={fadeUp}>
                 <span className="badge-sage">
                   <Search className="w-3.5 h-3.5" />
-                  Kostenlos für Eltern
+                  Suche und Profileinsicht inklusive
                 </span>
               </motion.div>
               <motion.h1
