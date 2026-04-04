@@ -229,6 +229,14 @@ const BillingAssistant = () => {
   const getEffectiveRate = (b: CompletedBooking) =>
     b.hourly_rate_at_booking ?? b.sitter_hourly_rate ?? 0;
 
+  const isFeePaid = (b: CompletedBooking) => b.platform_fee != null && b.platform_fee > 0;
+
+  // Sitter earnings for Pflegekasse PDF (excludes platform fee)
+  const getSitterEarnings = (b: CompletedBooking) => {
+    if (b.sitter_earnings != null) return b.sitter_earnings;
+    return calcHours(b.start_time, b.end_time) * getEffectiveRate(b);
+  };
+
   const calcHours = (start: string, end: string) => {
     const [sh, sm] = start.split(":").map(Number);
     const [eh, em] = end.split(":").map(Number);
@@ -239,6 +247,12 @@ const BillingAssistant = () => {
     if (b.total_price != null) return b.total_price;
     return calcHours(b.start_time, b.end_time) * getEffectiveRate(b);
   };
+
+  // Only fee-paid bookings are eligible for PDF export
+  const billableBookings = useMemo(
+    () => bookings.filter(isFeePaid),
+    [bookings]
+  );
 
   const formatDate = (dateStr: string) =>
     new Date(dateStr).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
