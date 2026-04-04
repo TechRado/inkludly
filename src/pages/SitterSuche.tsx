@@ -20,6 +20,16 @@ const SPECIALIZATIONS: { value: SpecType; label: string; badge: BadgeType }[] = 
   { value: "pflege_erfahren", label: "Pflege-erfahren", badge: "pflege-erfahren" },
 ];
 
+const DAYS = [
+  { value: 0, label: "So" },
+  { value: 1, label: "Mo" },
+  { value: 2, label: "Di" },
+  { value: 3, label: "Mi" },
+  { value: 4, label: "Do" },
+  { value: 5, label: "Fr" },
+  { value: 6, label: "Sa" },
+];
+
 interface SitterResult {
   sitter_profile_id: string;
   full_name: string;
@@ -32,6 +42,7 @@ interface SitterResult {
   is_highlighted: boolean;
   specializations: SpecType[];
   validated_docs_count: number;
+  available_days: number[];
 }
 
 const SitterSuche = () => {
