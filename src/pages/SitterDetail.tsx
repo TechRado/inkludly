@@ -225,6 +225,36 @@ const SitterDetail = () => {
                 </div>
               )}
 
+              {/* Care Competencies */}
+              {careCompetencies.length > 0 && (
+                <div className="bg-card rounded-xl p-6 border border-border">
+                  <h2 className="font-heading font-semibold text-foreground mb-4">Fachgebiete & Erfahrungen</h2>
+                  <div className="space-y-4">
+                    {CATEGORY_META.map(({ key, label, icon: Icon }) => {
+                      const items = careCompetencies
+                        .map((c) => CARE_NEEDS_CATALOG.find((cat) => cat.need_type === c && cat.category === key))
+                        .filter(Boolean);
+                      if (items.length === 0) return null;
+                      return (
+                        <div key={key}>
+                          <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 mb-2">
+                            <Icon className="w-3.5 h-3.5" />
+                            {label}
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {items.map((item) => (
+                              <span key={item!.need_type} className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary/15">
+                                {item!.label}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* Availability */}
               {sitter && (
                 <div className="bg-card rounded-xl p-6 border border-border">
