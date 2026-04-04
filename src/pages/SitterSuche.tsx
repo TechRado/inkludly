@@ -83,6 +83,7 @@ const SitterSuche = () => {
   const [selectedCareNeeds, setSelectedCareNeeds] = useState<CareNeedType[]>([]);
   const [childCareNeeds, setChildCareNeeds] = useState<CareNeedType[]>([]);
   const [plzCache, setPlzCache] = useState<Map<string, PlzGeo>>(new Map());
+  const [expandedCategories, setExpandedCategories] = useState<CareNeedCategory[]>([]);
 
   useEffect(() => {
     fetchSitters();
