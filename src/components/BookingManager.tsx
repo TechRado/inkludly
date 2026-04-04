@@ -246,16 +246,28 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
                         {statusBadge.confirmed.text}
                       </span>
                     </div>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleComplete(b)}
-                      disabled={updating}
-                      className="border-primary/30 text-primary hover:bg-primary/5"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
-                      Einsatz abschließen
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleComplete(b)}
+                        disabled={updating}
+                        className="border-primary/30 text-primary hover:bg-primary/5"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
+                        Einsatz abschließen
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleCancel(b.id)}
+                        disabled={updating}
+                        className="border-destructive/30 text-destructive hover:bg-destructive/5"
+                      >
+                        <XCircle className="w-3.5 h-3.5 mr-1" />
+                        Stornieren
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </div>
