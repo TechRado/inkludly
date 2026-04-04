@@ -260,25 +260,31 @@ const BillingAssistant = () => {
   const formatTime = (t: string) => t.slice(0, 5);
 
   const currentYear = new Date().getFullYear();
-  const allYearTotal = useMemo(
-    () => bookings.filter((b) => new Date(b.created_at).getFullYear() === currentYear)
-      .reduce((sum, b) => sum + calcTotal(b), 0),
-    [bookings, currentYear]
+
+  // Budget uses sitter_earnings only (what the Pflegekasse reimburses, excluding platform fee)
+  const allYearBillableTotal = useMemo(
+    () => billableBookings
+      .filter((b) => new Date(b.created_at).getFullYear() === currentYear)
+      .reduce((sum, b) => sum + getSitterEarnings(b), 0),
+    [billableBookings, currentYear]
   );
 
   const selectedBookings = useMemo(
-    () => bookings.filter((b) => selectedBookingIds.has(b.id)),
-    [bookings, selectedBookingIds]
+    () => billableBookings.filter((b) => selectedBookingIds.has(b.id)),
+    [billableBookings, selectedBookingIds]
   );
 
   const selectedTotal = useMemo(
-    () => selectedBookings.reduce((sum, b) => sum + calcTotal(b), 0),
+    () => selectedBookings.reduce((sum, b) => sum + getSitterEarnings(b), 0),
     [selectedBookings]
   );
 
-  const budgetUsed = allYearTotal;
+  const budgetUsed = allYearBillableTotal;
   const budgetPercent = Math.min((budgetUsed / BUDGET_MAX) * 100, 100);
   const budgetColor = budgetUsed >= BUDGET_MAX ? "text-destructive" : budgetUsed >= BUDGET_WARN ? "text-yellow-600" : "text-sage";
+
+  // Count non-billable bookings (fee not yet paid)
+  const pendingFeeCount = bookings.filter((b) => !isFeePaid(b)).length;
 
   const toggleBooking = (id: string) => {
     setSelectedBookingIds((prev) => {
