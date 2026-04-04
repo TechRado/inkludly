@@ -158,6 +158,40 @@ const SitterProfile = () => {
     setUploading(false);
   };
 
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files?.[0] || !user) return;
+    const file = e.target.files[0];
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Nur Bilddateien erlaubt", variant: "destructive" });
+      return;
+    }
+    setUploadingAvatar(true);
+
+    const ext = file.name.split(".").pop();
+    const filePath = `${user.id}/avatar.${ext}`;
+
+    // Remove old avatar if exists
+    await supabase.storage.from("avatars").remove([filePath]);
+
+    const { error: uploadError } = await supabase.storage
+      .from("avatars")
+      .upload(filePath, file, { upsert: true });
+
+    if (uploadError) {
+      toast({ title: "Upload fehlgeschlagen", description: uploadError.message, variant: "destructive" });
+      setUploadingAvatar(false);
+      return;
+    }
+
+    const { data: publicUrlData } = supabase.storage.from("avatars").getPublicUrl(filePath);
+    const newUrl = publicUrlData.publicUrl + "?t=" + Date.now();
+
+    await supabase.from("profiles").update({ avatar_url: newUrl }).eq("id", profile!.id);
+    setAvatarUrl(newUrl);
+    toast({ title: "Profilbild aktualisiert!" });
+    setUploadingAvatar(false);
+  };
+
   const toggleSpecialization = (spec: SpecType) => {
     setSpecializations((prev) =>
       prev.includes(spec) ? prev.filter((s) => s !== spec) : [...prev, spec]
