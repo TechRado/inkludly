@@ -131,6 +131,7 @@ const SitterProfile = () => {
       experience_years: experienceYears,
       hourly_rate: hourlyRate ? parseFloat(hourlyRate) : null,
       qualifications,
+      max_radius_km: maxRadiusKm,
     }).eq("id", sitterProfile.id);
 
     // Update specializations
