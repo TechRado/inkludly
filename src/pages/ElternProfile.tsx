@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
 import { Plus, Trash2, Loader2, Baby, Heart } from "lucide-react";
+import MyBookingsList from "@/components/MyBookingsList";
 import type { Database } from "@/integrations/supabase/types";
 
 type DiagnosisType = Database["public"]["Enums"]["diagnosis_type"];
