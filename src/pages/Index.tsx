@@ -298,12 +298,12 @@ const Index = () => {
               Bereit loszulegen?
             </h2>
             <p className="text-muted-foreground mb-8 text-lg">
-              Eltern suchen kostenlos. Fachkräfte erstellen ihr Profil in wenigen Minuten.
+              Eltern finden passende Fachkräfte. Profil erstellen in wenigen Minuten.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Button size="lg" asChild>
                 <Link to="/registrieren">
-                  Kostenlos registrieren
+                  Jetzt unverbindlich registrieren
                   <ArrowRight className="ml-2 w-4 h-4" />
                 </Link>
               </Button>

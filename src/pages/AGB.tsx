@@ -71,15 +71,16 @@ const AGB = () => (
           </div>
 
           <div>
-            <h2 className="font-heading text-xl font-semibold text-foreground mb-2">7. Kostenpflichtige Leistungen</h2>
+            <h2 className="font-heading text-xl font-semibold text-foreground mb-2">7. Entgelte und Service-Gebühr</h2>
             <p>
-              Die Grundnutzung der Plattform ist kostenlos. Folgende Premium-Funktionen können kostenpflichtig sein:
+              Die Registrierung und das Durchsuchen von Profilen ist ohne Grundgebühr möglich. Bei jeder gebuchten Betreuungsstunde fällt eine Service-Gebühr von 2,50 € pro Stunde an, die den Abrechnungs-Service (Kassen-Dokumente, PDF-Export) abdeckt.
             </p>
             <ul className="list-disc pl-6 mt-2 space-y-1">
-              <li>Top-Sitter Hervorhebung in den Suchergebnissen</li>
-              <li>Erweiterte Validierungsdienste</li>
+              <li>Service-Gebühr: 2,50 € pro Betreuungsstunde</li>
+              <li>Top-Sitter Hervorhebung in den Suchergebnissen (optional)</li>
+              <li>Erweiterte Validierungsdienste (optional)</li>
             </ul>
-            <p className="mt-2">Preise werden vor der Buchung transparent angezeigt. Die Zahlung erfolgt über Stripe.</p>
+            <p className="mt-2">Alle Preise werden vor Abschluss transparent angezeigt. Die Zahlung erfolgt über Stripe.</p>
           </div>
 
           <div>

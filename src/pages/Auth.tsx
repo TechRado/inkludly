@@ -256,7 +256,7 @@ const Auth = () => {
             )}
 
             <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "Laden..." : isLogin ? "Anmelden" : "Kostenlos registrieren"}
+              {loading ? "Laden..." : isLogin ? "Anmelden" : "Jetzt registrieren"}
             </Button>
           </form>
 
