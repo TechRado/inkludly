@@ -14,10 +14,11 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
 import {
   FileCheck, FileX, Eye, Download, Users, FileText, Loader2, Shield,
+  Ban, Trash2, CheckCircle2, AlertTriangle, XCircle,
 } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -40,6 +41,14 @@ interface UserRow {
   city: string | null;
   created_at: string;
   roles: string[];
+  is_blocked: boolean;
+  profile_id: string;
+  // sitter doc summary
+  sitter_profile_id: string | null;
+  doc_total: number;
+  doc_pending: number;
+  doc_validated: number;
+  doc_rejected: number;
 }
 
 const statusColor: Record<DocumentStatus, string> = {
@@ -68,6 +77,12 @@ const Admin = () => {
   const [reviewNotes, setReviewNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  // confirm dialogs
+  const [confirmAction, setConfirmAction] = useState<{
+    type: "delete" | "block" | "unblock";
+    user: UserRow;
+  } | null>(null);
+
   useEffect(() => {
     if (!loading && (!user || !isAdmin)) {
       navigate("/");
@@ -81,50 +96,54 @@ const Admin = () => {
 
   const fetchData = async () => {
     setLoadingData(true);
-    const [docsRes, profilesRes, rolesRes] = await Promise.all([
+    const [docsRes, profilesRes, rolesRes, sitterProfilesRes] = await Promise.all([
       supabase
         .from("sitter_documents")
         .select("id, file_path, document_type, validation_status, validator_notes, created_at, sitter_profile_id")
         .order("created_at", { ascending: false }),
-      supabase.from("profiles").select("user_id, full_name, city, created_at"),
+      supabase.from("profiles").select("id, user_id, full_name, city, created_at, is_blocked"),
       supabase.from("user_roles").select("user_id, role"),
+      supabase.from("sitter_profiles").select("id, profile_id"),
     ]);
 
-    // map sitter_profile_id → profile name
-    let sitterMap: Record<string, string> = {};
-    if (docsRes.data && docsRes.data.length > 0) {
-      const spIds = [...new Set(docsRes.data.map((d) => d.sitter_profile_id))];
-      const { data: spData } = await supabase
-        .from("sitter_profiles")
-        .select("id, profile_id")
-        .in("id", spIds);
-      if (spData && profilesRes.data) {
-        const profileMap = Object.fromEntries(
-          profilesRes.data.map((p) => [p.user_id, p.full_name])
-        );
-        // sitter_profiles.profile_id → profiles.id (not user_id)
-        // we need profiles by id
-        const { data: profilesById } = await supabase
-          .from("profiles")
-          .select("id, full_name")
-          .in("id", spData.map((s) => s.profile_id));
-        if (profilesById) {
-          const pMap = Object.fromEntries(profilesById.map((p) => [p.id, p.full_name]));
-          spData.forEach((sp) => {
-            sitterMap[sp.id] = pMap[sp.profile_id] || "Unbekannt";
-          });
-        }
-      }
-    }
+    const profilesList = profilesRes.data || [];
+    const sitterProfilesList = sitterProfilesRes.data || [];
+    const docsList = docsRes.data || [];
+
+    // Map profile_id → sitter_profile_id
+    const profileToSitter: Record<string, string> = {};
+    sitterProfilesList.forEach((sp) => {
+      profileToSitter[sp.profile_id] = sp.id;
+    });
+
+    // Map sitter_profile_id → profile name (for docs tab)
+    const sitterToName: Record<string, string> = {};
+    const profileIdToName: Record<string, string> = {};
+    profilesList.forEach((p) => {
+      profileIdToName[p.id] = p.full_name;
+    });
+    sitterProfilesList.forEach((sp) => {
+      sitterToName[sp.id] = profileIdToName[sp.profile_id] || "Unbekannt";
+    });
 
     setDocs(
-      (docsRes.data || []).map((d) => ({
+      docsList.map((d) => ({
         ...d,
-        sitter_name: sitterMap[d.sitter_profile_id] || "Unbekannt",
+        sitter_name: sitterToName[d.sitter_profile_id] || "Unbekannt",
       }))
     );
 
-    // merge roles
+    // Doc stats per sitter_profile_id
+    const docStats: Record<string, { total: number; pending: number; validated: number; rejected: number }> = {};
+    docsList.forEach((d) => {
+      if (!docStats[d.sitter_profile_id]) {
+        docStats[d.sitter_profile_id] = { total: 0, pending: 0, validated: 0, rejected: 0 };
+      }
+      docStats[d.sitter_profile_id].total++;
+      docStats[d.sitter_profile_id][d.validation_status]++;
+    });
+
+    // Merge roles
     const rolesByUser: Record<string, string[]> = {};
     (rolesRes.data || []).forEach((r) => {
       if (!rolesByUser[r.user_id]) rolesByUser[r.user_id] = [];
@@ -132,10 +151,24 @@ const Admin = () => {
     });
 
     setUsers(
-      (profilesRes.data || []).map((p) => ({
-        ...p,
-        roles: rolesByUser[p.user_id] || [],
-      }))
+      profilesList.map((p) => {
+        const spId = profileToSitter[p.id] || null;
+        const stats = spId ? docStats[spId] : null;
+        return {
+          user_id: p.user_id,
+          full_name: p.full_name,
+          city: p.city,
+          created_at: p.created_at,
+          roles: rolesByUser[p.user_id] || [],
+          is_blocked: (p as any).is_blocked ?? false,
+          profile_id: p.id,
+          sitter_profile_id: spId,
+          doc_total: stats?.total || 0,
+          doc_pending: stats?.pending || 0,
+          doc_validated: stats?.validated || 0,
+          doc_rejected: stats?.rejected || 0,
+        };
+      })
     );
 
     setLoadingData(false);
@@ -164,9 +197,42 @@ const Admin = () => {
     setSubmitting(false);
   };
 
-  const getDocUrl = (filePath: string) => {
-    const { data } = supabase.storage.from("sitter-documents").getPublicUrl(filePath);
-    return data.publicUrl;
+  const handleBlockToggle = async (u: UserRow, block: boolean) => {
+    setSubmitting(true);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ is_blocked: block } as any)
+      .eq("id", u.profile_id);
+
+    if (error) {
+      toast.error("Fehler: " + error.message);
+    } else {
+      toast.success(block ? "Profil gesperrt" : "Profil entsperrt");
+      fetchData();
+    }
+    setSubmitting(false);
+    setConfirmAction(null);
+  };
+
+  const handleDeleteUser = async (u: UserRow) => {
+    setSubmitting(true);
+    // Delete sitter_profile if exists
+    if (u.sitter_profile_id) {
+      await supabase.from("sitter_profiles").delete().eq("id", u.sitter_profile_id);
+    }
+    // Delete user_roles
+    await supabase.from("user_roles").delete().eq("user_id", u.user_id);
+    // Delete profile
+    const { error } = await supabase.from("profiles").delete().eq("id", u.profile_id);
+
+    if (error) {
+      toast.error("Fehler beim Löschen: " + error.message);
+    } else {
+      toast.success("Profil gelöscht");
+      fetchData();
+    }
+    setSubmitting(false);
+    setConfirmAction(null);
   };
 
   const getSignedUrl = async (filePath: string) => {
@@ -206,6 +272,7 @@ const Admin = () => {
   if (!isAdmin) return null;
 
   const pendingCount = docs.filter((d) => d.validation_status === "pending").length;
+  const blockedCount = users.filter((u) => u.is_blocked).length;
 
   return (
     <div className="min-h-screen bg-background">
@@ -223,7 +290,7 @@ const Admin = () => {
           </div>
 
           {/* Stats */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-8">
             <Card>
               <CardContent className="pt-6 flex items-center gap-4">
                 <FileText className="w-8 h-8 text-primary" />
@@ -248,6 +315,15 @@ const Admin = () => {
                 <div>
                   <p className="text-2xl font-bold text-foreground">{users.length}</p>
                   <p className="text-sm text-muted-foreground">Registrierte Nutzer</p>
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-6 flex items-center gap-4">
+                <Ban className="w-8 h-8 text-destructive" />
+                <div>
+                  <p className="text-2xl font-bold text-foreground">{blockedCount}</p>
+                  <p className="text-sm text-muted-foreground">Gesperrt</p>
                 </div>
               </CardContent>
             </Card>
@@ -346,13 +422,23 @@ const Admin = () => {
                             <TableHead>Name</TableHead>
                             <TableHead>Stadt</TableHead>
                             <TableHead>Rollen</TableHead>
+                            <TableHead>Dokumente</TableHead>
+                            <TableHead>Status</TableHead>
                             <TableHead>Registriert</TableHead>
+                            <TableHead className="text-right">Aktionen</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
                           {users.map((u) => (
-                            <TableRow key={u.user_id}>
-                              <TableCell className="font-medium">{u.full_name || "–"}</TableCell>
+                            <TableRow key={u.user_id} className={u.is_blocked ? "opacity-60 bg-destructive/5" : ""}>
+                              <TableCell className="font-medium">
+                                {u.full_name || "–"}
+                                {u.is_blocked && (
+                                  <Badge variant="destructive" className="ml-2 text-[10px] px-1.5 py-0">
+                                    Gesperrt
+                                  </Badge>
+                                )}
+                              </TableCell>
                               <TableCell>{u.city || "–"}</TableCell>
                               <TableCell>
                                 <div className="flex gap-1 flex-wrap">
@@ -365,8 +451,75 @@ const Admin = () => {
                                   )}
                                 </div>
                               </TableCell>
+                              <TableCell>
+                                {u.roles.includes("fachkraft") ? (
+                                  u.doc_total > 0 ? (
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                      {u.doc_validated > 0 && (
+                                        <span className="inline-flex items-center gap-0.5 text-xs text-green-700">
+                                          <CheckCircle2 className="w-3.5 h-3.5" /> {u.doc_validated}
+                                        </span>
+                                      )}
+                                      {u.doc_pending > 0 && (
+                                        <span className="inline-flex items-center gap-0.5 text-xs text-yellow-700">
+                                          <AlertTriangle className="w-3.5 h-3.5" /> {u.doc_pending}
+                                        </span>
+                                      )}
+                                      {u.doc_rejected > 0 && (
+                                        <span className="inline-flex items-center gap-0.5 text-xs text-red-700">
+                                          <XCircle className="w-3.5 h-3.5" /> {u.doc_rejected}
+                                        </span>
+                                      )}
+                                    </div>
+                                  ) : (
+                                    <span className="text-xs text-muted-foreground">Keine Dokumente</span>
+                                  )
+                                ) : (
+                                  <span className="text-xs text-muted-foreground">–</span>
+                                )}
+                              </TableCell>
+                              <TableCell>
+                                {u.is_blocked ? (
+                                  <Badge variant="destructive" className="text-xs">Gesperrt</Badge>
+                                ) : (
+                                  <Badge variant="outline" className="text-xs text-green-700 border-green-300">Aktiv</Badge>
+                                )}
+                              </TableCell>
                               <TableCell className="text-sm text-muted-foreground">
                                 {new Date(u.created_at).toLocaleDateString("de-DE")}
+                              </TableCell>
+                              <TableCell className="text-right">
+                                <div className="flex items-center justify-end gap-1">
+                                  {u.is_blocked ? (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="text-xs"
+                                      onClick={() => setConfirmAction({ type: "unblock", user: u })}
+                                    >
+                                      Entsperren
+                                    </Button>
+                                  ) : (
+                                    <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      title="Sperren"
+                                      className="text-yellow-600 hover:text-yellow-700"
+                                      onClick={() => setConfirmAction({ type: "block", user: u })}
+                                    >
+                                      <Ban className="w-4 h-4" />
+                                    </Button>
+                                  )}
+                                  <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    title="Löschen"
+                                    className="text-destructive hover:text-destructive"
+                                    onClick={() => setConfirmAction({ type: "delete", user: u })}
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </Button>
+                                </div>
                               </TableCell>
                             </TableRow>
                           ))}
@@ -430,6 +583,61 @@ const Admin = () => {
               <FileCheck className="w-4 h-4 mr-1" />
               {submitting ? "…" : "Validieren"}
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirm Action Dialog */}
+      <Dialog open={!!confirmAction} onOpenChange={(o) => !o && setConfirmAction(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {confirmAction?.type === "delete" && "Profil endgültig löschen?"}
+              {confirmAction?.type === "block" && "Profil sperren?"}
+              {confirmAction?.type === "unblock" && "Profil entsperren?"}
+            </DialogTitle>
+            <DialogDescription>
+              {confirmAction?.type === "delete" && (
+                <>Nutzer <strong>{confirmAction.user.full_name}</strong> und alle zugehörigen Daten werden unwiderruflich gelöscht.</>
+              )}
+              {confirmAction?.type === "block" && (
+                <>Nutzer <strong>{confirmAction?.user.full_name}</strong> wird gesperrt und kann sich nicht mehr anmelden.</>
+              )}
+              {confirmAction?.type === "unblock" && (
+                <>Nutzer <strong>{confirmAction?.user.full_name}</strong> wird wieder freigeschaltet.</>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setConfirmAction(null)}>Abbrechen</Button>
+            {confirmAction?.type === "delete" && (
+              <Button
+                variant="destructive"
+                disabled={submitting}
+                onClick={() => handleDeleteUser(confirmAction.user)}
+              >
+                <Trash2 className="w-4 h-4 mr-1" />
+                {submitting ? "Löschen…" : "Endgültig löschen"}
+              </Button>
+            )}
+            {confirmAction?.type === "block" && (
+              <Button
+                variant="destructive"
+                disabled={submitting}
+                onClick={() => handleBlockToggle(confirmAction.user, true)}
+              >
+                <Ban className="w-4 h-4 mr-1" />
+                {submitting ? "…" : "Sperren"}
+              </Button>
+            )}
+            {confirmAction?.type === "unblock" && (
+              <Button
+                disabled={submitting}
+                onClick={() => handleBlockToggle(confirmAction.user, false)}
+              >
+                {submitting ? "…" : "Entsperren"}
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

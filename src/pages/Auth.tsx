@@ -58,8 +58,21 @@ const Auth = () => {
         const { data: signInData, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
 
-        // Check role and redirect accordingly
         if (signInData.user) {
+          // Check if blocked
+          const { data: profileData } = await supabase
+            .from("profiles")
+            .select("is_blocked")
+            .eq("user_id", signInData.user.id)
+            .single();
+
+          if (profileData && (profileData as any).is_blocked) {
+            await supabase.auth.signOut();
+            toast({ title: "Konto gesperrt", description: "Dein Konto wurde von einem Administrator gesperrt.", variant: "destructive" });
+            setLoading(false);
+            return;
+          }
+
           const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", signInData.user.id);
           const userRoles = roles?.map(r => r.role) ?? [];
           if (userRoles.includes("fachkraft")) {
