@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import Navbar from "@/components/Navbar";
 import TrustScore from "@/components/TrustScore";
 import SpecializationBadge, { type BadgeType } from "@/components/SpecializationBadge";
@@ -21,7 +22,11 @@ const SPEC_MAP: Record<SpecType, { label: string; badge: BadgeType }> = {
 
 const SitterDetail = () => {
   const { id } = useParams<{ id: string }>();
+  const { user, roles } = useAuth();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
+  const [sitterUserId, setSitterUserId] = useState<string | null>(null);
+  const [startingChat, setStartingChat] = useState(false);
   const [profile, setProfile] = useState<{
     full_name: string;
     bio: string | null;
@@ -45,7 +50,7 @@ const SitterDetail = () => {
       .select(`
         *,
         profiles!sitter_profiles_profile_id_fkey (
-          full_name, bio, city, postal_code, avatar_url
+          user_id, full_name, bio, city, postal_code, avatar_url
         )
       `)
       .eq("id", sitterId)
@@ -57,8 +62,9 @@ const SitterDetail = () => {
     }
 
     setSitter(sp);
-    const p = sp.profiles as unknown as typeof profile;
+    const p = sp.profiles as unknown as (typeof profile & { user_id: string });
     setProfile(p);
+    if (p) setSitterUserId(p.user_id);
 
     const [specsRes, docsRes] = await Promise.all([
       supabase
@@ -237,10 +243,36 @@ const SitterDetail = () => {
               <div className="bg-card rounded-xl p-6 border border-border">
                 <h3 className="font-heading font-semibold text-foreground mb-2">Kontakt aufnehmen</h3>
                 <p className="text-xs text-muted-foreground mb-4">
-                  Nachrichtenfunktion kommt bald. Du kannst vorab über die Plattform anfragen.
+                  Sende eine Nachricht direkt über die Plattform.
                 </p>
-                <Button className="w-full" disabled>
-                  Nachricht senden (bald verfügbar)
+                <Button
+                  className="w-full"
+                  disabled={!user || !sitterUserId || user.id === sitterUserId || startingChat}
+                  onClick={async () => {
+                    if (!user || !sitterUserId) return;
+                    setStartingChat(true);
+                    // Check existing conversation
+                    const { data: existing } = await supabase
+                      .from("conversations")
+                      .select("id")
+                      .eq("parent_id", user.id)
+                      .eq("sitter_user_id", sitterUserId)
+                      .maybeSingle();
+
+                    if (existing) {
+                      navigate(`/nachrichten?conv=${existing.id}`);
+                    } else {
+                      const { data: created } = await supabase
+                        .from("conversations")
+                        .insert({ parent_id: user.id, sitter_user_id: sitterUserId })
+                        .select("id")
+                        .single();
+                      if (created) navigate(`/nachrichten?conv=${created.id}`);
+                    }
+                    setStartingChat(false);
+                  }}
+                >
+                  {startingChat ? "Wird geöffnet..." : user ? "Nachricht senden" : "Einloggen zum Schreiben"}
                 </Button>
               </div>
 
