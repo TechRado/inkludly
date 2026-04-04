@@ -224,6 +224,11 @@ const SitterDetail = () => {
                   <AvailabilityCalendar sitterProfileId={sitter.id} />
                 </div>
               )}
+
+              {/* Booking Request for parents */}
+              {sitter && profile && user && user.id !== sitterUserId && (
+                <BookingRequest sitterProfileId={sitter.id} sitterName={profile.full_name} />
+              )}
             </div>
 
             {/* Sidebar */}
