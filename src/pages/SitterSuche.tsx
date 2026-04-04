@@ -17,11 +17,12 @@ import type { Database } from "@/integrations/supabase/types";
 
 type SpecType = Database["public"]["Enums"]["specialization_type"];
 
-const SPECIALIZATIONS: { value: SpecType; label: string; badge: BadgeType }[] = [
-  { value: "autismus_buddy", label: "Autismus-Buddy", badge: "autismus-buddy" },
-  { value: "uk_profi", label: "UK-Profi", badge: "uk-profi" },
-  { value: "krisensicher", label: "Krisensicher", badge: "krisensicher" },
-  { value: "pflege_erfahren", label: "Pflege-erfahren", badge: "pflege-erfahren" },
+const SPECIALIZATIONS: { value: SpecType; label: string }[] = [
+  { value: "autismus_buddy", label: "Autismus-Buddy" },
+  { value: "uk_profi", label: "UK-Profi" },
+  { value: "krisensicher", label: "Krisensicher" },
+  { value: "pflege_erfahren", label: "Pflege-erfahren" },
+  { value: "gebaerdensprache", label: "Gebärdensprache" },
 ];
 
 const DAYS = [
