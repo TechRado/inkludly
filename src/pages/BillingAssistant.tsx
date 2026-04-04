@@ -941,7 +941,7 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
                   </ul>
                 </CardContent>
               </Card>
-            </div>
+          </motion.div>
           </div>
         </div>
       </div>
