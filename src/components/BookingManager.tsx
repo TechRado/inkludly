@@ -82,9 +82,24 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
     setUpdating(false);
   };
 
+  const handleCancel = async (bookingId: string) => {
+    setUpdating(true);
+    const { error } = await supabase
+      .from("bookings")
+      .update({ status: "cancelled" as any, response_note: "Vom Sitter storniert" })
+      .eq("id", bookingId);
+
+    if (error) {
+      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Buchung storniert." });
+      fetchBookings();
+    }
+    setUpdating(false);
+  };
+
   const handleComplete = async (booking: Booking) => {
     setUpdating(true);
-    // Fetch sitter's current hourly_rate for snapshot
     const { data: sitterProfile } = await supabase
       .from("sitter_profiles")
       .select("hourly_rate")
