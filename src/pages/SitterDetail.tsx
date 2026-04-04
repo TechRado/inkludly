@@ -13,6 +13,7 @@ import {
 import type { Database } from "@/integrations/supabase/types";
 import AvailabilityCalendar from "@/components/AvailabilityCalendar";
 import BookingRequest from "@/components/BookingRequest";
+import TimeSlotGrid, { type TimeSlotEntry } from "@/components/TimeSlotGrid";
 
 type SpecType = Database["public"]["Enums"]["specialization_type"];
 
@@ -49,6 +50,7 @@ const SitterDetail = () => {
   const [specializations, setSpecializations] = useState<SpecType[]>([]);
   const [careCompetencies, setCareCompetencies] = useState<CareNeedType[]>([]);
   const [validatedDocsCount, setValidatedDocsCount] = useState(0);
+  const [timeSlots, setTimeSlots] = useState<TimeSlotEntry[]>([]);
 
   useEffect(() => {
     if (id) fetchSitter(id);
@@ -78,7 +80,7 @@ const SitterDetail = () => {
     setProfile(p);
     if (p) setSitterUserId(p.user_id);
 
-    const [specsRes, docsRes, compsRes] = await Promise.all([
+    const [specsRes, docsRes, compsRes, timeSlotsRes] = await Promise.all([
       supabase
         .from("sitter_profile_specializations")
         .select("specialization")
@@ -92,11 +94,16 @@ const SitterDetail = () => {
         .from("sitter_care_competencies")
         .select("care_need_type")
         .eq("sitter_profile_id", sitterId),
+      supabase
+        .from("sitter_time_slots")
+        .select("day_of_week, time_slot")
+        .eq("sitter_profile_id", sitterId),
     ]);
 
     if (specsRes.data) setSpecializations(specsRes.data.map((s) => s.specialization));
     setValidatedDocsCount(docsRes.data?.length ?? 0);
     if (compsRes.data) setCareCompetencies(compsRes.data.map((c) => c.care_need_type as CareNeedType));
+    if (timeSlotsRes.data) setTimeSlots(timeSlotsRes.data.map((t) => ({ day_of_week: t.day_of_week, time_slot: t.time_slot as TimeSlotEntry["time_slot"] })));
     setLoading(false);
   };
 
@@ -361,6 +368,19 @@ const SitterDetail = () => {
                   </div>
                 </div>
               </div>
+
+              {/* Time Slot Overview */}
+              {timeSlots.length > 0 && (
+                <div className="bg-card rounded-xl p-6 border border-border">
+                  <TimeSlotGrid
+                    selected={timeSlots}
+                    onChange={() => {}}
+                    compact
+                    readOnly
+                    title="Wochenübersicht"
+                  />
+                </div>
+              )}
 
               {/* Contact CTA */}
               <div className="bg-card rounded-xl p-6 border border-border">

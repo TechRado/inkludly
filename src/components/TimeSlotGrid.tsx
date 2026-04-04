@@ -30,9 +30,10 @@ interface TimeSlotGridProps {
   onChange: (selected: TimeSlotEntry[]) => void;
   compact?: boolean;
   title?: string;
+  readOnly?: boolean;
 }
 
-const TimeSlotGrid = ({ selected, onChange, compact = false, title }: TimeSlotGridProps) => {
+const TimeSlotGrid = ({ selected, onChange, compact = false, title, readOnly = false }: TimeSlotGridProps) => {
   const isSelected = (day: number, slot: TimeSlotType) =>
     selected.some((s) => s.day_of_week === day && s.time_slot === slot);
 
@@ -77,12 +78,13 @@ const TimeSlotGrid = ({ selected, onChange, compact = false, title }: TimeSlotGr
                   <td key={day.value} className="p-0.5 text-center">
                     <button
                       type="button"
-                      onClick={() => toggle(day.value, slot.value)}
+                      onClick={() => !readOnly && toggle(day.value, slot.value)}
+                      disabled={readOnly}
                       className={`w-full aspect-square max-w-[36px] rounded-md border text-[10px] font-medium transition-colors ${
                         isSelected(day.value, slot.value)
                           ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border hover:border-primary/30 text-muted-foreground/40 bg-background"
-                      }`}
+                          : "border-border text-muted-foreground/40 bg-background"
+                      } ${readOnly ? "cursor-default" : "hover:border-primary/30"}`}
                     >
                       {isSelected(day.value, slot.value) ? "✓" : ""}
                     </button>
