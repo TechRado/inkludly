@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import Navbar from "@/components/Navbar";
 import TrustScore from "@/components/TrustScore";
 import SpecializationBadge, { type BadgeType } from "@/components/SpecializationBadge";
+import { CARE_NEEDS_CATALOG, CATEGORY_META, type CareNeedType } from "@/components/CareNeedsSelector";
 import { Button } from "@/components/ui/button";
 import {
   MapPin, Clock, Euro, Shield, CheckCircle2, ArrowLeft, Loader2, UserRound, FileText, Briefcase, CalendarDays,
@@ -38,6 +39,7 @@ const SitterDetail = () => {
   } | null>(null);
   const [sitter, setSitter] = useState<Database["public"]["Tables"]["sitter_profiles"]["Row"] | null>(null);
   const [specializations, setSpecializations] = useState<SpecType[]>([]);
+  const [careCompetencies, setCareCompetencies] = useState<CareNeedType[]>([]);
   const [validatedDocsCount, setValidatedDocsCount] = useState(0);
 
   useEffect(() => {
@@ -68,7 +70,7 @@ const SitterDetail = () => {
     setProfile(p);
     if (p) setSitterUserId(p.user_id);
 
-    const [specsRes, docsRes] = await Promise.all([
+    const [specsRes, docsRes, compsRes] = await Promise.all([
       supabase
         .from("sitter_profile_specializations")
         .select("specialization")
@@ -78,10 +80,15 @@ const SitterDetail = () => {
         .select("id")
         .eq("sitter_profile_id", sitterId)
         .eq("validation_status", "validated"),
+      supabase
+        .from("sitter_care_competencies")
+        .select("care_need_type")
+        .eq("sitter_profile_id", sitterId),
     ]);
 
     if (specsRes.data) setSpecializations(specsRes.data.map((s) => s.specialization));
     setValidatedDocsCount(docsRes.data?.length ?? 0);
+    if (compsRes.data) setCareCompetencies(compsRes.data.map((c) => c.care_need_type as CareNeedType));
     setLoading(false);
   };
 
@@ -213,6 +220,36 @@ const SitterDetail = () => {
                     {specializations.map((spec) => {
                       const info = SPEC_MAP[spec];
                       return info ? <SpecializationBadge key={spec} type={info.badge} variant="trust" /> : null;
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Care Competencies */}
+              {careCompetencies.length > 0 && (
+                <div className="bg-card rounded-xl p-6 border border-border">
+                  <h2 className="font-heading font-semibold text-foreground mb-4">Fachgebiete & Erfahrungen</h2>
+                  <div className="space-y-4">
+                    {CATEGORY_META.map(({ key, label, icon: Icon }) => {
+                      const items = careCompetencies
+                        .map((c) => CARE_NEEDS_CATALOG.find((cat) => cat.need_type === c && cat.category === key))
+                        .filter(Boolean);
+                      if (items.length === 0) return null;
+                      return (
+                        <div key={key}>
+                          <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 mb-2">
+                            <Icon className="w-3.5 h-3.5" />
+                            {label}
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {items.map((item) => (
+                              <span key={item!.need_type} className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary/15">
+                                {item!.label}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      );
                     })}
                   </div>
                 </div>

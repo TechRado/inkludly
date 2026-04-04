@@ -12,6 +12,7 @@ import Navbar from "@/components/Navbar";
 import { Plus, Trash2, Loader2, Baby, Heart, FileText, Camera, UserRound } from "lucide-react";
 import MyBookingsList from "@/components/MyBookingsList";
 import type { Database } from "@/integrations/supabase/types";
+import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 
 type DiagnosisType = Database["public"]["Enums"]["diagnosis_type"];
 type CommunicationType = Database["public"]["Enums"]["communication_type"];
@@ -59,6 +60,7 @@ interface ChildForm {
   mental_cognitive_needs: string[];
   physical_medical_needs: string[];
   notes: string;
+  care_needs: CareNeedType[];
 }
 
 const emptyChild = (): ChildForm => ({
@@ -69,6 +71,7 @@ const emptyChild = (): ChildForm => ({
   mental_cognitive_needs: [],
   physical_medical_needs: [],
   notes: "",
+  care_needs: [],
 });
 
 const ElternProfile = () => {
@@ -112,6 +115,13 @@ const ElternProfile = () => {
       .order("created_at");
 
     if (kids) {
+      // Fetch care needs for all children
+      const childIds = kids.map((k) => k.id);
+      const { data: allCareNeeds } = await supabase
+        .from("child_care_needs")
+        .select("child_id, care_need_type")
+        .in("child_id", childIds.length > 0 ? childIds : ["none"]);
+
       setChildren(kids.map((k) => ({
         id: k.id,
         first_name: k.first_name,
@@ -121,6 +131,7 @@ const ElternProfile = () => {
         mental_cognitive_needs: k.mental_cognitive_needs,
         physical_medical_needs: k.physical_medical_needs,
         notes: k.notes ?? "",
+        care_needs: allCareNeeds?.filter((cn) => cn.child_id === k.id).map((cn) => cn.care_need_type as CareNeedType) ?? [],
       })));
     }
     setLoading(false);
@@ -137,6 +148,7 @@ const ElternProfile = () => {
 
     // Upsert children
     for (const child of children) {
+      let childId = child.id;
       if (child.id) {
         await supabase.from("children").update({
           first_name: child.first_name,
@@ -158,7 +170,20 @@ const ElternProfile = () => {
           physical_medical_needs: child.physical_medical_needs,
           notes: child.notes,
         }).select("id").single();
-        if (data) child.id = data.id;
+        if (data) {
+          child.id = data.id;
+          childId = data.id;
+        }
+      }
+
+      // Save care needs
+      if (childId) {
+        await supabase.from("child_care_needs").delete().eq("child_id", childId);
+        if (child.care_needs.length > 0) {
+          await supabase.from("child_care_needs").insert(
+            child.care_needs.map((cn) => ({ child_id: childId!, care_need_type: cn }))
+          );
+        }
       }
     }
 
@@ -417,6 +442,15 @@ const ElternProfile = () => {
                       </label>
                     ))}
                   </div>
+                </div>
+
+                {/* Care Needs */}
+                <div>
+                  <CareNeedsSelector
+                    title="Besondere Bedürfnisse meines Kindes"
+                    selected={child.care_needs}
+                    onChange={(needs) => updateChild(index, { care_needs: needs })}
+                  />
                 </div>
 
                 {/* Notes */}

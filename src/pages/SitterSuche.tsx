@@ -1,14 +1,16 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import Navbar from "@/components/Navbar";
 import TrustScore from "@/components/TrustScore";
 import SpecializationBadge, { type BadgeType } from "@/components/SpecializationBadge";
+import { CARE_NEEDS_CATALOG, CATEGORY_META, type CareNeedType, type CareNeedCategory } from "@/components/CareNeedsSelector";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
-import { Search, MapPin, Clock, Euro, Filter, X, Loader2, UserRound, CalendarDays } from "lucide-react";
+import { Search, MapPin, Clock, Euro, Filter, X, Loader2, UserRound, CalendarDays, CheckCircle2 } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
 
 type SpecType = Database["public"]["Enums"]["specialization_type"];
@@ -44,19 +46,24 @@ interface SitterResult {
   specializations: SpecType[];
   validated_docs_count: number;
   available_days: number[];
+  care_competencies: CareNeedType[];
 }
 
 const SitterSuche = () => {
+  const { user } = useAuth();
   const [results, setResults] = useState<SitterResult[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchCity, setSearchCity] = useState("");
   const [selectedSpecs, setSelectedSpecs] = useState<SpecType[]>([]);
   const [showFilters, setShowFilters] = useState(false);
   const [selectedDays, setSelectedDays] = useState<number[]>([]);
+  const [selectedCareNeeds, setSelectedCareNeeds] = useState<CareNeedType[]>([]);
+  const [childCareNeeds, setChildCareNeeds] = useState<CareNeedType[]>([]);
 
   useEffect(() => {
     fetchSitters();
-  }, []);
+    if (user) fetchChildCareNeeds();
+  }, [user]);
 
   const fetchSitters = async () => {
     setLoading(true);
@@ -106,6 +113,12 @@ const SitterSuche = () => {
       .select("sitter_profile_id, day_of_week")
       .in("sitter_profile_id", sitterIds.length > 0 ? sitterIds : ["none"]);
 
+    // Fetch care competencies
+    const { data: allCompetencies } = await supabase
+      .from("sitter_care_competencies")
+      .select("sitter_profile_id, care_need_type")
+      .in("sitter_profile_id", sitterIds.length > 0 ? sitterIds : ["none"]);
+
     const mapped: SitterResult[] = sitterProfiles.map((sp) => {
       const profile = sp.profiles as unknown as {
         full_name: string;
@@ -117,6 +130,7 @@ const SitterSuche = () => {
       const specs = allSpecs?.filter((s) => s.sitter_profile_id === sp.id).map((s) => s.specialization) ?? [];
       const validDocs = allDocs?.filter((d) => d.sitter_profile_id === sp.id).length ?? 0;
       const days = [...new Set(allSlots?.filter((s) => s.sitter_profile_id === sp.id).map((s) => s.day_of_week) ?? [])];
+      const comps = allCompetencies?.filter((c) => c.sitter_profile_id === sp.id).map((c) => c.care_need_type as CareNeedType) ?? [];
 
       return {
         sitter_profile_id: sp.id,
@@ -132,6 +146,7 @@ const SitterSuche = () => {
         specializations: specs,
         validated_docs_count: validDocs,
         available_days: days,
+        care_competencies: comps,
       };
     });
 
@@ -149,6 +164,27 @@ const SitterSuche = () => {
     setSelectedDays((prev) =>
       prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
     );
+  };
+
+  const fetchChildCareNeeds = async () => {
+    if (!user) return;
+    const { data: kids } = await supabase.from("children").select("id").eq("parent_id", user.id);
+    if (!kids || kids.length === 0) return;
+    const { data: needs } = await supabase
+      .from("child_care_needs")
+      .select("care_need_type")
+      .in("child_id", kids.map((k) => k.id));
+    if (needs) setChildCareNeeds([...new Set(needs.map((n) => n.care_need_type as CareNeedType))]);
+  };
+
+  const toggleCareCategory = (category: CareNeedCategory) => {
+    const categoryNeeds = CARE_NEEDS_CATALOG.filter((c) => c.category === category).map((c) => c.need_type);
+    const allSelected = categoryNeeds.every((n) => selectedCareNeeds.includes(n));
+    if (allSelected) {
+      setSelectedCareNeeds((prev) => prev.filter((n) => !categoryNeeds.includes(n)));
+    } else {
+      setSelectedCareNeeds((prev) => [...new Set([...prev, ...categoryNeeds])]);
+    }
   };
   const calcTrustScore = (sitter: SitterResult) => {
     let score = 0;
@@ -171,11 +207,21 @@ const SitterSuche = () => {
       if (selectedDays.length > 0 && !selectedDays.some((day) => s.available_days.includes(day))) {
         return false;
       }
+      if (selectedCareNeeds.length > 0 && !selectedCareNeeds.some((need) => s.care_competencies.includes(need))) {
+        return false;
+      }
       return true;
     })
     .sort((a, b) => {
-      // Highlighted first, then by trust score
+      // Highlighted first
       if (a.is_highlighted !== b.is_highlighted) return a.is_highlighted ? -1 : 1;
+      // Then by match score if child care needs exist
+      const activeNeeds = selectedCareNeeds.length > 0 ? selectedCareNeeds : childCareNeeds;
+      if (activeNeeds.length > 0) {
+        const matchA = a.care_competencies.filter((c) => activeNeeds.includes(c)).length;
+        const matchB = b.care_competencies.filter((c) => activeNeeds.includes(c)).length;
+        if (matchA !== matchB) return matchB - matchA;
+      }
       return calcTrustScore(b) - calcTrustScore(a);
     });
 
@@ -211,9 +257,9 @@ const SitterSuche = () => {
               >
                 <Filter className="w-4 h-4" />
                 Filter
-                {(selectedSpecs.length + selectedDays.length) > 0 && (
+                {(selectedSpecs.length + selectedDays.length + selectedCareNeeds.length) > 0 && (
                   <span className="ml-1 bg-primary text-primary-foreground text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                    {selectedSpecs.length + selectedDays.length}
+                    {selectedSpecs.length + selectedDays.length + selectedCareNeeds.length}
                   </span>
                 )}
               </Button>
@@ -266,11 +312,40 @@ const SitterSuche = () => {
                   </div>
                 </div>
 
-                {(selectedSpecs.length + selectedDays.length) > 0 && (
+                {/* Care Need Clusters */}
+                <div>
+                  <Label className="text-sm font-medium text-foreground mb-3 block">Fachgebiete / Bedürfnisse</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {CATEGORY_META.map(({ key, label, icon: Icon }) => {
+                      const categoryNeeds = CARE_NEEDS_CATALOG.filter((c) => c.category === key).map((c) => c.need_type);
+                      const matchCount = categoryNeeds.filter((n) => selectedCareNeeds.includes(n)).length;
+                      const allSelected = categoryNeeds.every((n) => selectedCareNeeds.includes(n));
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => toggleCareCategory(key)}
+                          className={`flex items-center gap-1.5 px-3 py-2 rounded-lg border text-sm font-medium transition-colors ${
+                            allSelected
+                              ? "border-primary bg-primary text-primary-foreground"
+                              : matchCount > 0
+                              ? "border-primary bg-primary/10 text-foreground"
+                              : "border-border hover:border-primary/30 text-muted-foreground"
+                          }`}
+                        >
+                          <Icon className="w-3.5 h-3.5" />
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {(selectedSpecs.length + selectedDays.length + selectedCareNeeds.length) > 0 && (
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => { setSelectedSpecs([]); setSelectedDays([]); }}
+                    onClick={() => { setSelectedSpecs([]); setSelectedDays([]); setSelectedCareNeeds([]); }}
                     className="text-xs text-muted-foreground"
                   >
                     <X className="w-3 h-3 mr-1" /> Filter zurücksetzen
@@ -379,8 +454,46 @@ const SitterSuche = () => {
                         </div>
                       )}
 
+                      {/* Care competency match badges */}
+                      {sitter.care_competencies.length > 0 && (() => {
+                        const activeNeeds = selectedCareNeeds.length > 0 ? selectedCareNeeds : childCareNeeds;
+                        const matched = activeNeeds.length > 0
+                          ? sitter.care_competencies.filter((c) => activeNeeds.includes(c))
+                          : [];
+                        const unmatched = activeNeeds.length > 0
+                          ? sitter.care_competencies.filter((c) => !activeNeeds.includes(c))
+                          : sitter.care_competencies;
+
+                        return (
+                          <div className="flex flex-wrap gap-1.5 mt-3">
+                            {matched.map((comp) => {
+                              const item = CARE_NEEDS_CATALOG.find((c) => c.need_type === comp);
+                              return item ? (
+                                <span key={comp} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-sage/15 text-sage border border-sage/20">
+                                  <CheckCircle2 className="w-3 h-3" />
+                                  {item.label}
+                                </span>
+                              ) : null;
+                            })}
+                            {unmatched.slice(0, 3).map((comp) => {
+                              const item = CARE_NEEDS_CATALOG.find((c) => c.need_type === comp);
+                              return item ? (
+                                <span key={comp} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-muted text-muted-foreground">
+                                  {item.label}
+                                </span>
+                              ) : null;
+                            })}
+                            {unmatched.length > 3 && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-muted text-muted-foreground">
+                                +{unmatched.length - 3}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })()}
+
                       {sitter.specializations.length > 0 && (
-                        <div className="flex flex-wrap gap-2 mt-3">
+                        <div className="flex flex-wrap gap-2 mt-2">
                           {sitter.specializations.map((spec) => {
                             const match = SPECIALIZATIONS.find((s) => s.value === spec);
                             return match ? (

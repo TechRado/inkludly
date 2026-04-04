@@ -1,49 +1,28 @@
+## Matching-System Implementation Plan
 
-# PDF-Export: Verhinderungspflege-Antrag (§39 SGB XI)
+### Step 1: Database Migration
+- Create enum `care_need_category` with 5 clusters (neurodivergenz, kognition_entwicklung, koerper_mobilitaet, medizinische_begleitung, sinne_kommunikation)
+- Create enum `care_need_type` with all ~20 specific needs
+- Create table `care_needs_catalog` (id, category, need_type, label) as reference catalog
+- Create table `sitter_care_competencies` (sitter_profile_id, care_need_type) - what sitters can handle
+- Create table `child_care_needs` (child_id, care_need_type) - what children need
+- RLS policies for all tables
 
-## Übersicht
-Neue Seite `/antrag-verhinderungspflege` mit Formular für den Verhinderungspflege-Antrag. Generiert ein professionelles PDF im Pflegekassen-Format. Nur für eingeloggte Eltern zugänglich.
+### Step 2: Seed the catalog data
+- Insert all 20 care needs into the catalog table
 
-## Technische Umsetzung
+### Step 3: Update Sitter Profile page
+- Add "Meine Fachgebiete & Erfahrungen" section with grouped checkboxes by cluster
+- Load/save from `sitter_care_competencies`
 
-### 1. Abhängigkeit
-- `jspdf` für client-seitige PDF-Generierung (kein Backend nötig)
+### Step 4: Update Children Profile (ElternProfile page)
+- Add "Besondere Bedürfnisse meines Kindes" section with identical grouped checkboxes
+- Load/save from `child_care_needs`
 
-### 2. Neue Seite: `src/pages/AntragVerhinderungspflege.tsx`
-**Formularfelder:**
-- Name des Pflegebedürftigen (Vor- + Nachname)
-- Geburtsdatum des Pflegebedürftigen
-- Anschrift (Straße, PLZ, Ort)
-- Pflegegrad (Dropdown: 2–5)
-- Pflegekasse (Name)
-- Versichertennummer
-- Zeitraum der Verhinderungspflege (Von–Bis Datepicker)
-- Grund der Verhinderung (z.B. Urlaub, Krankheit)
-- Name der Ersatzpflegeperson
-- Anschrift der Ersatzpflegeperson
-- Verwandtschaftsgrad (falls vorhanden)
-- Kosten pro Tag / Gesamtkosten
-- Unterschriftsdatum
+### Step 5: Update SitterSuche (Search)
+- Replace/extend filter section with the 5 clusters
+- Add matching logic: prioritize sitters whose competencies overlap with selected child's needs
+- Show match badges on sitter cards
 
-**Verhalten:**
-- Auth-Check: Nur eingeloggte Eltern sehen die Seite
-- Vorausfüllung: Name aus Profil, Kinder-Daten wenn vorhanden
-- Validierung aller Pflichtfelder vor PDF-Generierung
-- Download-Button generiert PDF und triggert Browser-Download
-
-### 3. PDF-Generierung: `src/lib/generateVerhinderungspflegeAntrag.ts`
-- Professionelles Layout im Behörden-Stil
-- Kopfbereich mit "Antrag auf Leistungen der Verhinderungspflege nach §39 SGB XI"
-- Strukturierte Abschnitte mit Linien und Labels
-- Platzhalter für Unterschrift
-- A4-Format
-
-### 4. Routing & Navigation
-- Route `/antrag-verhinderungspflege` in App.tsx
-- Link im Eltern-Profil (Button "Antrag erstellen")
-- Link in der Navbar (nur für Eltern sichtbar, unter "Mein Profil" oder als eigener Punkt)
-
-### 5. Dateien
-- `src/pages/AntragVerhinderungspflege.tsx` — Formular + Download
-- `src/lib/generateVerhinderungspflegeAntrag.ts` — PDF-Logik
-- Änderungen: `src/App.tsx`, `src/components/Navbar.tsx`, `src/pages/ElternProfile.tsx`
+### Step 6: Update SitterDetail page
+- Show care competency badges grouped by cluster

@@ -16,6 +16,7 @@ import {
 import type { Database } from "@/integrations/supabase/types";
 import AvailabilityCalendar from "@/components/AvailabilityCalendar";
 import BookingManager from "@/components/BookingManager";
+import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 
 type SpecType = Database["public"]["Enums"]["specialization_type"];
 
@@ -34,6 +35,7 @@ const SitterProfile = () => {
   const [sitterProfile, setSitterProfile] = useState<Database["public"]["Tables"]["sitter_profiles"]["Row"] | null>(null);
   const [documents, setDocuments] = useState<Database["public"]["Tables"]["sitter_documents"]["Row"][]>([]);
   const [specializations, setSpecializations] = useState<SpecType[]>([]);
+  const [careCompetencies, setCareCompetencies] = useState<CareNeedType[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -86,6 +88,13 @@ const SitterProfile = () => {
         .select("specialization")
         .eq("sitter_profile_id", sp.id);
       if (specs) setSpecializations(specs.map((s) => s.specialization));
+
+      // Get care competencies
+      const { data: comps } = await supabase
+        .from("sitter_care_competencies")
+        .select("care_need_type")
+        .eq("sitter_profile_id", sp.id);
+      if (comps) setCareCompetencies(comps.map((c) => c.care_need_type as CareNeedType));
     }
 
     setFullName(profile.full_name);
@@ -120,6 +129,17 @@ const SitterProfile = () => {
     if (specializations.length > 0) {
       await supabase.from("sitter_profile_specializations").insert(
         specializations.map((s) => ({ sitter_profile_id: sitterProfile.id, specialization: s }))
+      );
+    }
+
+    // Update care competencies
+    await supabase.from("sitter_care_competencies")
+      .delete()
+      .eq("sitter_profile_id", sitterProfile.id);
+
+    if (careCompetencies.length > 0) {
+      await supabase.from("sitter_care_competencies").insert(
+        careCompetencies.map((c) => ({ sitter_profile_id: sitterProfile.id, care_need_type: c }))
       );
     }
 
@@ -342,6 +362,18 @@ const SitterProfile = () => {
                     </label>
                   ))}
                 </div>
+              </div>
+
+              {/* Care Competencies */}
+              <div className="bg-card rounded-xl p-6 border border-border">
+                <h2 className="font-heading font-semibold text-foreground mb-4">Meine Fachgebiete & Erfahrungen</h2>
+                <p className="text-sm text-muted-foreground mb-4">
+                  Wähle die Bereiche aus, in denen du Erfahrung und Kompetenz mitbringst.
+                </p>
+                <CareNeedsSelector
+                  selected={careCompetencies}
+                  onChange={setCareCompetencies}
+                />
               </div>
 
               {/* Availability Calendar */}
