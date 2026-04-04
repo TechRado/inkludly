@@ -120,7 +120,7 @@ const SitterSuche = () => {
       .from("sitter_profiles")
       .select(`
         id, experience_years, hourly_rate, qualifications, is_highlighted, highlight_expires_at, profile_id, max_radius_km,
-        profiles!sitter_profiles_profile_id_fkey (full_name, bio, city, postal_code, avatar_url)
+        profiles!sitter_profiles_profile_id_fkey (user_id, full_name, bio, city, postal_code, avatar_url)
       `);
 
     if (!sitterProfiles) { setLoading(false); return; }
