@@ -25,8 +25,16 @@ const SPEC_MAP: Record<SpecType, { label: string; badge: BadgeType }> = {
 
 const SitterDetail = () => {
   const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
   const { user, roles } = useAuth();
   const navigate = useNavigate();
+
+  // Match scores from search page
+  const matchTotal = parseInt(searchParams.get("ms") || "0");
+  const matchQual = parseInt(searchParams.get("mq") || "0");
+  const matchTime = parseInt(searchParams.get("mt") || "0");
+  const matchLoc = parseInt(searchParams.get("ml") || "0");
+  const hasMatchData = matchTotal > 0;
   const [loading, setLoading] = useState(true);
   const [sitterUserId, setSitterUserId] = useState<string | null>(null);
   const [startingChat, setStartingChat] = useState(false);
