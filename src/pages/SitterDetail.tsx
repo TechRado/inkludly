@@ -239,7 +239,13 @@ const SitterDetail = () => {
                         <CheckCircle2 className="w-4 h-4" />
                         {completedBookings} Einsätze
                       </span>
-                    </div>
+                      {avgRating != null && (
+                        <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                          <StarRating value={Math.round(avgRating)} readonly size="sm" />
+                          <span className="font-medium text-foreground">{avgRating.toFixed(1)}</span>
+                          <span>({reviewCount})</span>
+                        </span>
+                      )}
                   </div>
                 </div>
               </div>
