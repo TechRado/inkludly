@@ -689,9 +689,12 @@ const SitterSuche = () => {
                         {sitter.specializations.length > 0 && (
                           <div className="flex flex-wrap gap-2 mt-2">
                             {sitter.specializations.map((spec) => {
-                              const match = SPECIALIZATIONS.find((s) => s.value === spec);
-                              return match ? (
-                                <SpecializationBadge key={spec} type={match.badge} variant="trust" />
+                              const badge = SPECIALIZATION_BADGES[spec];
+                              return badge ? (
+                                <span key={spec} className="badge-trust text-[11px]">
+                                  {(() => { const Icon = badge.icon; return <Icon className="w-3 h-3" />; })()}
+                                  {badge.label}
+                                </span>
                               ) : null;
                             })}
                           </div>
