@@ -51,6 +51,7 @@ const SitterSuche = () => {
   const [searchCity, setSearchCity] = useState("");
   const [selectedSpecs, setSelectedSpecs] = useState<SpecType[]>([]);
   const [showFilters, setShowFilters] = useState(false);
+  const [selectedDays, setSelectedDays] = useState<number[]>([]);
 
   useEffect(() => {
     fetchSitters();
