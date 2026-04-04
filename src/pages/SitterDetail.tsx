@@ -241,26 +241,42 @@ const SitterDetail = () => {
                 </div>
               )}
 
-              {/* Trust Badges */}
+              {/* Spezialisierungen & Auszeichnungen */}
               {(() => {
                 const specBadges: TrustBadgeData[] = specializations
                   .map((spec) => SPECIALIZATION_BADGES[spec])
                   .filter(Boolean);
                 const dynamicBadges = computeDynamicBadges({ completedBookings, confirmedBookings, totalBookings });
-                const allBadges = [...dynamicBadges, ...specBadges];
-                if (allBadges.length === 0) return null;
+                if (specBadges.length === 0 && dynamicBadges.length === 0) return null;
                 return (
-                  <div className="bg-card rounded-xl p-6 border border-border">
-                    <h2 className="font-heading font-semibold text-foreground mb-4 flex items-center gap-2">
-                      <Shield className="w-5 h-5 text-primary" />
-                      Vertrauens-Badges
-                    </h2>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      {allBadges.map((badge) => (
-                        <TrustBadge key={badge.id} badge={badge} />
-                      ))}
-                    </div>
-                  </div>
+                  <>
+                    {specBadges.length > 0 && (
+                      <div className="bg-card rounded-xl p-6 border border-border">
+                        <h2 className="font-heading font-semibold text-foreground mb-4 flex items-center gap-2">
+                          <Shield className="w-5 h-5 text-primary" />
+                          Spezialisierungen
+                        </h2>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          {specBadges.map((badge) => (
+                            <TrustBadge key={badge.id} badge={badge} />
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {dynamicBadges.length > 0 && (
+                      <div className="bg-gradient-to-br from-amber-50/50 to-card dark:from-amber-950/20 dark:to-card rounded-xl p-6 border-2 border-amber-200 dark:border-amber-800">
+                        <h2 className="font-heading font-semibold text-foreground mb-4 flex items-center gap-2">
+                          <span className="text-amber-500">🏆</span>
+                          Auszeichnungen
+                        </h2>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          {dynamicBadges.map((badge) => (
+                            <TrustBadge key={badge.id} badge={badge} />
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </>
                 );
               })()}
 
