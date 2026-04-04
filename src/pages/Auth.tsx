@@ -115,6 +115,43 @@ const Auth = () => {
     }
   };
 
+  if (showForgot) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center px-4">
+        <div className="w-full max-w-md">
+          <button onClick={() => setShowForgot(false)} className="flex items-center gap-2 mb-8 text-muted-foreground hover:text-foreground transition-colors">
+            <ArrowLeft className="w-4 h-4" />
+            Zurück zum Login
+          </button>
+
+          <div className="bg-card rounded-2xl p-8 border border-border card-elevated">
+            <div className="flex items-center gap-2 mb-6">
+              <div className="w-9 h-9 rounded-lg hero-gradient flex items-center justify-center">
+                <Shield className="w-5 h-5 text-primary-foreground" />
+              </div>
+              <span className="font-heading font-bold text-lg text-foreground">SpezialSitter</span>
+            </div>
+
+            <h1 className="font-heading text-2xl font-bold text-foreground mb-2">Passwort vergessen?</h1>
+            <p className="text-sm text-muted-foreground mb-6">
+              Gib deine E-Mail-Adresse ein und wir senden dir einen Link zum Zurücksetzen.
+            </p>
+
+            <form onSubmit={handleForgotPassword} className="space-y-4">
+              <div>
+                <Label htmlFor="forgotEmail">E-Mail</Label>
+                <Input id="forgotEmail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              </div>
+              <Button type="submit" className="w-full" disabled={forgotLoading}>
+                {forgotLoading ? "Laden..." : "Link senden"}
+              </Button>
+            </form>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background flex items-center justify-center px-4">
       <div className="w-full max-w-md">
