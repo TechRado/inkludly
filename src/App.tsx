@@ -16,6 +16,7 @@ import Impressum from "./pages/Impressum.tsx";
 import Datenschutz from "./pages/Datenschutz.tsx";
 import AGB from "./pages/AGB.tsx";
 import Admin from "./pages/Admin.tsx";
+import AntragVerhinderungspflege from "./pages/AntragVerhinderungspflege.tsx";
 
 const queryClient = new QueryClient();
 
