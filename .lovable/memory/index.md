@@ -1,10 +1,12 @@
 # Project Memory
 
 ## Core
-SpezialSitter: Marktplatz für Inklusions-Betreuung. Eltern kostenlos, Sitter-Premium-Features (Highlight, Validierung). Deutsch.
-Primary #4A7FB5 (sanftes Blau), Secondary Naturgrün (HSL 152 40% 42%). DM Sans headings, Inter body.
-Reiner Vermittler, keine Haftung. Stripe-Einmalzahlungen für Sitter-Premium. RLS required (Art. 9 DSGVO).
+SpezialSitter: Managed Marketplace für neurodivergente Kinder-Betreuung. Deutsch-sprachig.
+Primary #4A7FB5 (sanftes Blau), Secondary Salbeigrün. DM Sans headings, Inter body.
+Service-Gebühr 2,50€/Std pro Buchung. Kein Gratis-Modell. Stripe Connect geplant.
+Art. 9 DSGVO für Gesundheitsdaten. RLS required.
 
 ## Memories
-- [Design tokens](mem://design/tokens) — Blau/Naturgrün palette, trust/sage/warm semantic tokens
-- [Feature scope](mem://features/scope) — Sitter-Premium model, diagnosis matching, video calls, PDF tool
+- [Design tokens](mem://design/tokens) — Blau/Salbeigrün palette, trust/sage/warm semantic tokens
+- [Feature scope](mem://features/scope) — V3/V4 feature breakdown, roles, trust engine, payments
+- [Pricing model](mem://features/pricing) — 2,50€ Service-Gebühr, DB-Funktion, Stripe geplant
