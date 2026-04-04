@@ -23,6 +23,13 @@ interface CompletedBooking {
   counterpart_name: string;
   counterpart_city: string | null;
   child_name: string | null;
+  sitter_profile_id: string;
+}
+
+interface Review {
+  booking_id: string;
+  rating: number;
+  comment: string;
 }
 
 interface CompletedBookingsListProps {
