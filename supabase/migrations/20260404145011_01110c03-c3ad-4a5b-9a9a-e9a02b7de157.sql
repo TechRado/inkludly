@@ -1,0 +1,1 @@
+ALTER TABLE public.children ADD COLUMN last_billing_generated_at timestamptz DEFAULT NULL;
