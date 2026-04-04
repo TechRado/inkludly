@@ -182,7 +182,7 @@ const BillingAssistant = () => {
       .from("bookings")
       .select(`
         id, day_of_week, start_time, end_time,
-        hourly_rate_at_booking, total_price, created_at,
+        hourly_rate_at_booking, total_price, sitter_earnings, platform_fee, created_at,
         sitter_profile_id,
         sitter_profiles!bookings_sitter_profile_id_fkey (
           hourly_rate,
