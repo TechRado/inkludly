@@ -83,6 +83,7 @@ const SitterSuche = () => {
   const [selectedCareNeeds, setSelectedCareNeeds] = useState<CareNeedType[]>([]);
   const [childCareNeeds, setChildCareNeeds] = useState<CareNeedType[]>([]);
   const [plzCache, setPlzCache] = useState<Map<string, PlzGeo>>(new Map());
+  const [expandedCategories, setExpandedCategories] = useState<CareNeedCategory[]>([]);
 
   useEffect(() => {
     fetchSitters();
@@ -356,30 +357,75 @@ const SitterSuche = () => {
                   />
                 </div>
 
-                {/* Care Need Clusters */}
+                {/* Care Need Clusters with subcategories */}
                 <div>
                   <Label className="text-sm font-medium text-foreground mb-3 block">Fachgebiete / Bedürfnisse</Label>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="space-y-3">
                     {CATEGORY_META.map(({ key, label, icon: Icon }) => {
-                      const categoryNeeds = CARE_NEEDS_CATALOG.filter((c) => c.category === key).map((c) => c.need_type);
+                      const categoryItems = CARE_NEEDS_CATALOG.filter((c) => c.category === key);
+                      const categoryNeeds = categoryItems.map((c) => c.need_type);
                       const matchCount = categoryNeeds.filter((n) => selectedCareNeeds.includes(n)).length;
                       const allSelected = categoryNeeds.every((n) => selectedCareNeeds.includes(n));
+                      const isExpanded = expandedCategories.includes(key);
                       return (
-                        <button
-                          key={key}
-                          type="button"
-                          onClick={() => toggleCareCategory(key)}
-                          className={`flex items-center gap-1.5 px-3 py-2 rounded-lg border text-sm font-medium transition-colors ${
-                            allSelected
-                              ? "border-primary bg-primary text-primary-foreground"
-                              : matchCount > 0
-                              ? "border-primary bg-primary/10 text-foreground"
-                              : "border-border hover:border-primary/30 text-muted-foreground"
-                          }`}
-                        >
-                          <Icon className="w-3.5 h-3.5" />
-                          {label}
-                        </button>
+                        <div key={key} className="border border-border rounded-lg overflow-hidden">
+                          <div className="flex items-center">
+                            <button
+                              type="button"
+                              onClick={() => toggleCareCategory(key)}
+                              className={`flex-1 flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium transition-colors ${
+                                allSelected
+                                  ? "bg-primary text-primary-foreground"
+                                  : matchCount > 0
+                                  ? "bg-primary/10 text-foreground"
+                                  : "hover:bg-muted/50 text-muted-foreground"
+                              }`}
+                            >
+                              <Icon className="w-3.5 h-3.5" />
+                              {label}
+                              {matchCount > 0 && !allSelected && (
+                                <span className="ml-1 text-xs opacity-70">({matchCount}/{categoryNeeds.length})</span>
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setExpandedCategories((prev) =>
+                                prev.includes(key) ? prev.filter((c) => c !== key) : [...prev, key]
+                              )}
+                              className="px-3 py-2.5 text-muted-foreground hover:text-foreground transition-colors border-l border-border"
+                            >
+                              <svg className={`w-4 h-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                              </svg>
+                            </button>
+                          </div>
+                          {isExpanded && (
+                            <div className="px-3 py-2 border-t border-border bg-muted/30 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                              {categoryItems.map((item) => (
+                                <label
+                                  key={item.need_type}
+                                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md cursor-pointer text-sm transition-colors ${
+                                    selectedCareNeeds.includes(item.need_type)
+                                      ? "text-foreground font-medium"
+                                      : "text-muted-foreground hover:text-foreground"
+                                  }`}
+                                >
+                                  <Checkbox
+                                    checked={selectedCareNeeds.includes(item.need_type)}
+                                    onCheckedChange={() =>
+                                      setSelectedCareNeeds((prev) =>
+                                        prev.includes(item.need_type)
+                                          ? prev.filter((n) => n !== item.need_type)
+                                          : [...prev, item.need_type]
+                                      )
+                                    }
+                                  />
+                                  {item.label}
+                                </label>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       );
                     })}
                   </div>
