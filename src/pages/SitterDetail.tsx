@@ -250,7 +250,7 @@ const SitterDetail = () => {
                 const specBadges: TrustBadgeData[] = specializations
                   .map((spec) => SPECIALIZATION_BADGES[spec])
                   .filter(Boolean);
-                const dynamicBadges = computeDynamicBadges({ completedBookings, confirmedBookings, totalBookings });
+                const dynamicBadges = computeDynamicBadges({ completedBookings, confirmedBookings, totalBookings, noShowCount });
                 if (specBadges.length === 0 && dynamicBadges.length === 0) return null;
                 return (
                   <>
