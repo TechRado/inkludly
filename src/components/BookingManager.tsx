@@ -82,6 +82,39 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
     setUpdating(false);
   };
 
+  const handleComplete = async (booking: Booking) => {
+    setUpdating(true);
+    // Fetch sitter's current hourly_rate for snapshot
+    const { data: sitterProfile } = await supabase
+      .from("sitter_profiles")
+      .select("hourly_rate")
+      .eq("id", sitterProfileId)
+      .single();
+
+    const rate = sitterProfile?.hourly_rate ?? 0;
+    const [sh, sm] = booking.start_time.split(":").map(Number);
+    const [eh, em] = booking.end_time.split(":").map(Number);
+    const hours = Math.max(0, (eh * 60 + em - (sh * 60 + sm)) / 60);
+    const total = hours * rate;
+
+    const { error } = await supabase
+      .from("bookings")
+      .update({
+        status: "completed" as any,
+        hourly_rate_at_booking: rate,
+        total_price: Math.round(total * 100) / 100,
+      } as any)
+      .eq("id", booking.id);
+
+    if (error) {
+      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Einsatz abgeschlossen!", description: `${hours.toFixed(1)} Std. à ${rate.toFixed(2)} € = ${total.toFixed(2)} €` });
+      fetchBookings();
+    }
+    setUpdating(false);
+  };
+
   const fmt = (t: string) => t.slice(0, 5);
 
   const pending = bookings.filter((b) => b.status === "pending");
