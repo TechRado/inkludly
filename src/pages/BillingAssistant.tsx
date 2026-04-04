@@ -965,7 +965,8 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
                 <CardContent className="pt-6">
                   <h3 className="font-heading font-semibold text-foreground mb-2 text-sm">Hinweise zur Abrechnung</h3>
                   <ul className="text-xs text-muted-foreground space-y-2 list-disc pl-4">
-                    <li>Nur Einsätze mit Status <strong>„Abgeschlossen"</strong> werden berücksichtigt.</li>
+                    <li>Nur Einsätze mit bezahlter <strong>Service-Gebühr</strong> können abgerechnet werden.</li>
+                    <li>Im PDF erscheint nur der <strong>Sitter-Lohn</strong> (ohne Service-Gebühr) – das ist der erstattungsfähige Betrag für die Pflegekasse.</li>
                     <li>Der Stundensatz wird zum Zeitpunkt der Buchung festgeschrieben.</li>
                     <li>Bei nicht verwandten Sitter:innen gilt ein erhöhter Erstattungsanspruch.</li>
                     <li>Das jährliche Budget für Verhinderungspflege beträgt 1.612 €.</li>
