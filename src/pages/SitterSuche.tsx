@@ -62,7 +62,8 @@ const SitterSuche = () => {
 
   useEffect(() => {
     fetchSitters();
-  }, []);
+    if (user) fetchChildCareNeeds();
+  }, [user]);
 
   const fetchSitters = async () => {
     setLoading(true);
