@@ -557,10 +557,26 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
                     <div className="bg-muted rounded-lg p-4 text-sm text-foreground whitespace-pre-line font-mono leading-relaxed">
                       {emailText}
                     </div>
-                    <Button onClick={copyEmail} variant="outline" size="sm" className="mt-3">
-                      {copied ? <Check className="w-4 h-4 mr-2 text-sage" /> : <Copy className="w-4 h-4 mr-2" />}
-                      {copied ? "Kopiert!" : "Text kopieren"}
-                    </Button>
+                    <div className="flex gap-2 mt-3">
+                      <Button onClick={copyEmail} variant="outline" size="sm">
+                        {copied ? <Check className="w-4 h-4 mr-2 text-sage" /> : <Copy className="w-4 h-4 mr-2" />}
+                        {copied ? "Kopiert!" : "Text kopieren"}
+                      </Button>
+                      <Button
+                        variant="default"
+                        size="sm"
+                        onClick={() => {
+                          const subject = encodeURIComponent(
+                            `Antrag auf Erstattung der Verhinderungspflege – ${selectedChild?.first_name || "Kind"}`
+                          );
+                          const body = encodeURIComponent(emailText);
+                          window.open(`mailto:?subject=${subject}&body=${body}`, "_self");
+                        }}
+                      >
+                        <Mail className="w-4 h-4 mr-2" />
+                        Im E-Mail-Programm öffnen
+                      </Button>
+                    </div>
                   </CardContent>
                 </Card>
               )}
