@@ -39,6 +39,7 @@ const SitterDetail = () => {
   } | null>(null);
   const [sitter, setSitter] = useState<Database["public"]["Tables"]["sitter_profiles"]["Row"] | null>(null);
   const [specializations, setSpecializations] = useState<SpecType[]>([]);
+  const [careCompetencies, setCareCompetencies] = useState<CareNeedType[]>([]);
   const [validatedDocsCount, setValidatedDocsCount] = useState(0);
 
   useEffect(() => {
