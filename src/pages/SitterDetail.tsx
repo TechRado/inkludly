@@ -22,7 +22,11 @@ const SPEC_MAP: Record<SpecType, { label: string; badge: BadgeType }> = {
 
 const SitterDetail = () => {
   const { id } = useParams<{ id: string }>();
+  const { user, roles } = useAuth();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
+  const [sitterUserId, setSitterUserId] = useState<string | null>(null);
+  const [startingChat, setStartingChat] = useState(false);
   const [profile, setProfile] = useState<{
     full_name: string;
     bio: string | null;
