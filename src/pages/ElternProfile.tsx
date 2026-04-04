@@ -79,6 +79,8 @@ const ElternProfile = () => {
   const [children, setChildren] = useState<ChildForm[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
   // Profile form
   const [fullName, setFullName] = useState("");
