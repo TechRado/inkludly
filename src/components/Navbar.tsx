@@ -52,6 +52,7 @@ const Navbar = () => {
 
   const isEltern = roles.includes("eltern");
   const isFachkraft = roles.includes("fachkraft");
+  const isAdmin = roles.includes("admin");
 
   const profileLink = isFachkraft ? "/sitter/profil" : isEltern ? "/eltern/profil" : null;
 
