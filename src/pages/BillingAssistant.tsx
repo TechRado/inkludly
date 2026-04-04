@@ -511,7 +511,38 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
             </div>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-6">
+          {/* Status-Leiste: Letzte Abrechnung */}
+          {selectedChild && (
+            <div className={`rounded-lg px-4 py-3 mb-6 text-sm flex items-center gap-2 ${
+              selectedChild.last_billing_generated_at
+                ? "bg-sage/10 border border-sage/20 text-foreground"
+                : "bg-muted border border-border text-muted-foreground"
+            }`}>
+              {selectedChild.last_billing_generated_at ? (
+                <>
+                  <CalendarCheck className="w-4 h-4 text-sage shrink-0" />
+                  <span>
+                    ✅ Zuletzt erfolgreich abgerechnet am:{" "}
+                    <span className="font-semibold">
+                      {new Date(selectedChild.last_billing_generated_at).toLocaleDateString("de-DE", {
+                        day: "2-digit",
+                        month: "2-digit",
+                        year: "numeric",
+                      })}
+                    </span>
+                  </span>
+                </>
+              ) : (
+                <span>ℹ️ Du hast für diesen Zeitraum noch keinen Beleg erstellt.</span>
+              )}
+            </div>
+          )}
+
+          <motion.div
+            animate={showBounce ? { scale: [1, 1.02, 0.98, 1] } : {}}
+            transition={{ duration: 0.6, ease: "easeInOut" }}
+            className="grid md:grid-cols-3 gap-6"
+          >
             <div className="md:col-span-2 space-y-6">
 
               {/* Kind-Auswahl & Stammdaten */}
