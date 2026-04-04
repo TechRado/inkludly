@@ -535,7 +535,7 @@ const SitterSuche = () => {
 
                     <div className="flex flex-col sm:flex-row gap-4">
                       <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
-                        {isUnlocked && sitter.avatar_url ? (
+                        {sitter.avatar_url ? (
                           <img src={sitter.avatar_url} alt={displayName} className="w-full h-full object-cover" />
                         ) : (
                           <UserRound className="w-8 h-8 text-primary/60" />
