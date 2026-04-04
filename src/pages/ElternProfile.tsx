@@ -10,6 +10,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
 import { Plus, Trash2, Loader2, Baby, Heart, FileText, Camera, UserRound } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import MyBookingsList from "@/components/MyBookingsList";
 import type { Database } from "@/integrations/supabase/types";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
@@ -51,6 +58,19 @@ const PHYSICAL_MEDICAL_OPTIONS = [
   "Begleitung bei Anfällen",
 ];
 
+const HEALTH_INSURANCE_OPTIONS = [
+  "AOK", "TK (Techniker Krankenkasse)", "Barmer", "DAK-Gesundheit", "IKK classic",
+  "KKH", "hkk", "Knappschaft", "BKK", "Sonstige",
+];
+
+const CARE_LEVELS_CHILD = [
+  { value: 1, label: "Pflegegrad 1" },
+  { value: 2, label: "Pflegegrad 2" },
+  { value: 3, label: "Pflegegrad 3" },
+  { value: 4, label: "Pflegegrad 4" },
+  { value: 5, label: "Pflegegrad 5" },
+];
+
 interface ChildForm {
   id?: string;
   first_name: string;
@@ -61,6 +81,9 @@ interface ChildForm {
   physical_medical_needs: string[];
   notes: string;
   care_needs: CareNeedType[];
+  health_insurance: string;
+  insurance_number: string;
+  care_level: number | null;
 }
 
 const emptyChild = (): ChildForm => ({
@@ -72,6 +95,9 @@ const emptyChild = (): ChildForm => ({
   physical_medical_needs: [],
   notes: "",
   care_needs: [],
+  health_insurance: "",
+  insurance_number: "",
+  care_level: null,
 });
 
 const ElternProfile = () => {
@@ -122,7 +148,7 @@ const ElternProfile = () => {
         .select("child_id, care_need_type")
         .in("child_id", childIds.length > 0 ? childIds : ["none"]);
 
-      setChildren(kids.map((k) => ({
+      setChildren(kids.map((k: any) => ({
         id: k.id,
         first_name: k.first_name,
         birth_year: k.birth_year,
@@ -132,6 +158,9 @@ const ElternProfile = () => {
         physical_medical_needs: k.physical_medical_needs,
         notes: k.notes ?? "",
         care_needs: allCareNeeds?.filter((cn) => cn.child_id === k.id).map((cn) => cn.care_need_type as CareNeedType) ?? [],
+        health_insurance: k.health_insurance ?? "",
+        insurance_number: k.insurance_number ?? "",
+        care_level: k.care_level ?? null,
       })));
     }
     setLoading(false);
@@ -158,7 +187,10 @@ const ElternProfile = () => {
           mental_cognitive_needs: child.mental_cognitive_needs,
           physical_medical_needs: child.physical_medical_needs,
           notes: child.notes,
-        }).eq("id", child.id);
+          health_insurance: child.health_insurance,
+          insurance_number: child.insurance_number,
+          care_level: child.care_level,
+        } as any).eq("id", child.id);
       } else {
         const { data } = await supabase.from("children").insert({
           parent_id: user.id,
@@ -169,7 +201,10 @@ const ElternProfile = () => {
           mental_cognitive_needs: child.mental_cognitive_needs,
           physical_medical_needs: child.physical_medical_needs,
           notes: child.notes,
-        }).select("id").single();
+          health_insurance: child.health_insurance,
+          insurance_number: child.insurance_number,
+          care_level: child.care_level,
+        } as any).select("id").single();
         if (data) {
           child.id = data.id;
           childId = data.id;
@@ -363,6 +398,46 @@ const ElternProfile = () => {
                   <div>
                     <Label>Geburtsjahr</Label>
                     <Input type="number" min={2000} max={new Date().getFullYear()} value={child.birth_year ?? ""} onChange={(e) => updateChild(index, { birth_year: e.target.value ? parseInt(e.target.value) : null })} />
+                  </div>
+                </div>
+
+                {/* Abrechnungsdaten */}
+                <div className="bg-muted/50 rounded-lg p-4 space-y-4">
+                  <Label className="mb-1 block text-sm font-semibold flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-primary" />
+                    Abrechnungsdaten (für Pflegekasse)
+                  </Label>
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <Label className="text-xs">Krankenkasse</Label>
+                      <Select value={child.health_insurance} onValueChange={(v) => updateChild(index, { health_insurance: v })}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Krankenkasse wählen" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {HEALTH_INSURANCE_OPTIONS.map((hi) => (
+                            <SelectItem key={hi} value={hi}>{hi}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label className="text-xs">Versichertennummer</Label>
+                      <Input value={child.insurance_number} onChange={(e) => updateChild(index, { insurance_number: e.target.value })} placeholder="z.B. A123456789" />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Pflegegrad</Label>
+                      <Select value={child.care_level?.toString() ?? ""} onValueChange={(v) => updateChild(index, { care_level: v ? parseInt(v) : null })}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Pflegegrad wählen" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {CARE_LEVELS_CHILD.map((cl) => (
+                            <SelectItem key={cl.value} value={cl.value.toString()}>{cl.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
                 </div>
 
