@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -16,6 +16,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import {
   Loader2,
@@ -27,13 +34,34 @@ import {
   Receipt,
   AlertTriangle,
   Mail,
+  PartyPopper,
+  Search,
+  CalendarCheck,
 } from "lucide-react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import confetti from "canvas-confetti";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const BUDGET_MAX = 1612;
 const BUDGET_WARN = 1400;
+
+const KRANKENKASSEN = [
+  "Techniker Krankenkasse (TK)",
+  "Barmer",
+  "DAK-Gesundheit",
+  "AOK Bayern",
+  "AOK Plus",
+  "AOK Baden-Württemberg",
+  "AOK Rheinland/Hamburg",
+  "AOK Nordwest",
+  "IKK classic",
+  "Knappschaft",
+  "hkk Krankenkasse",
+  "Debeka (Privat)",
+  "Allianz (Privat)",
+  "Sonstige / Private Krankenkasse",
+];
 
 const RELATIONSHIP_OPTIONS = [
   { value: "nicht_verwandt", label: "Nicht verwandt / nicht verschwägert" },
@@ -46,6 +74,7 @@ interface ChildData {
   health_insurance: string;
   insurance_number: string;
   care_level: number | null;
+  last_billing_generated_at: string | null;
 }
 
 interface CompletedBooking {
@@ -74,11 +103,27 @@ const BillingAssistant = () => {
   const [relationship, setRelationship] = useState("");
   const [copied, setCopied] = useState(false);
   const [kassenEmail, setKassenEmail] = useState("");
+  const [selectedKasse, setSelectedKasse] = useState("");
+  const [kasseSearch, setKasseSearch] = useState("");
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [successAmount, setSuccessAmount] = useState(0);
 
   const selectedChild = useMemo(
     () => children.find((c) => c.id === selectedChildId) ?? null,
     [children, selectedChildId]
   );
+
+  // Sync selected Kasse from child's health_insurance
+  useEffect(() => {
+    if (selectedChild?.health_insurance) {
+      const match = KRANKENKASSEN.find(
+        (k) => k.toLowerCase() === selectedChild.health_insurance.toLowerCase()
+      );
+      setSelectedKasse(match || selectedChild.health_insurance);
+    } else {
+      setSelectedKasse("");
+    }
+  }, [selectedChild]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -91,10 +136,9 @@ const BillingAssistant = () => {
     if (!user || !profile) return;
     setLoading(true);
 
-    // Load children
     const { data: kids } = await supabase
       .from("children")
-      .select("id, first_name, health_insurance, insurance_number, care_level")
+      .select("id, first_name, health_insurance, insurance_number, care_level, last_billing_generated_at")
       .eq("parent_id", user.id)
       .order("created_at");
 
@@ -105,11 +149,11 @@ const BillingAssistant = () => {
         health_insurance: k.health_insurance ?? "",
         insurance_number: k.insurance_number ?? "",
         care_level: k.care_level ?? null,
+        last_billing_generated_at: k.last_billing_generated_at ?? null,
       })));
       setSelectedChildId(kids[0].id);
     }
 
-    // Fetch completed bookings
     const { data: bk } = await supabase
       .from("bookings")
       .select(`
@@ -164,7 +208,6 @@ const BillingAssistant = () => {
 
   const formatTime = (t: string) => t.slice(0, 5);
 
-  // Budget calculations
   const currentYear = new Date().getFullYear();
   const allYearTotal = useMemo(
     () => bookings.filter((b) => new Date(b.created_at).getFullYear() === currentYear)
@@ -202,7 +245,6 @@ const BillingAssistant = () => {
     }
   };
 
-  // Period text from selected bookings
   const periodText = useMemo(() => {
     if (selectedBookings.length === 0) return "";
     const dates = selectedBookings.map((b) => new Date(b.created_at));
@@ -211,9 +253,10 @@ const BillingAssistant = () => {
     return `${min.toLocaleDateString("de-DE")} – ${max.toLocaleDateString("de-DE")}`;
   }, [selectedBookings]);
 
-  // E-Mail text
+  const effectiveKasse = selectedKasse || selectedChild?.health_insurance || "[Krankenkasse]";
+
   const emailText = useMemo(() => {
-    const kasse = selectedChild?.health_insurance || "[Krankenkasse]";
+    const kasse = effectiveKasse;
     const name = selectedChild?.first_name || "[Name des Kindes]";
     const versNr = selectedChild?.insurance_number || "[Versichertennummer]";
     const pg = selectedChild?.care_level ? `Pflegegrad ${selectedChild.care_level}` : "[Pflegegrad]";
@@ -232,7 +275,7 @@ Bei Rückfragen stehe ich Ihnen gerne zur Verfügung.
 
 Mit freundlichen Grüßen
 ${profile?.full_name ?? "[Ihr Name]"}`;
-  }, [selectedChild, periodText, selectedTotal, profile]);
+  }, [selectedChild, periodText, selectedTotal, profile, effectiveKasse]);
 
   const copyEmail = async () => {
     await navigator.clipboard.writeText(emailText);
@@ -241,7 +284,32 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const generatePDF = () => {
+  const fireConfetti = () => {
+    const duration = 2500;
+    const end = Date.now() + duration;
+    const colors = ["#4A7FB5", "#8FAE7E", "#F4A261", "#E76F51"];
+
+    const frame = () => {
+      confetti({
+        particleCount: 4,
+        angle: 60,
+        spread: 55,
+        origin: { x: 0, y: 0.7 },
+        colors,
+      });
+      confetti({
+        particleCount: 4,
+        angle: 120,
+        spread: 55,
+        origin: { x: 1, y: 0.7 },
+        colors,
+      });
+      if (Date.now() < end) requestAnimationFrame(frame);
+    };
+    frame();
+  };
+
+  const generatePDF = async () => {
     if (!relationship) {
       toast({ title: "Pflichtfeld fehlt", description: "Bitte wählen Sie das Verhältnis zum Sitter aus.", variant: "destructive" });
       return;
@@ -269,7 +337,7 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
       ["Name des Kindes:", selectedChild?.first_name || "–"],
       ["Versichertennummer:", selectedChild?.insurance_number || "–"],
       ["Pflegegrad:", selectedChild?.care_level ? `Pflegegrad ${selectedChild.care_level}` : "–"],
-      ["Krankenkasse:", selectedChild?.health_insurance || "–"],
+      ["Krankenkasse:", effectiveKasse],
       ["Verhältnis zum Sitter:", relationship === "nicht_verwandt" ? "Nicht verwandt / nicht verschwägert" : "Verwandt bis 2. Grad"],
       ["Zeitraum:", periodText || "–"],
     ];
@@ -326,8 +394,30 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
     doc.text("Datum, Unterschrift Sorgeberechtigte (Eltern)", 25 + sigW, legalY + 15);
 
     doc.save(`Leistungsnachweis_${selectedChild?.first_name ?? "Kind"}_${periodText.replace(/\s/g, "_") || "aktuell"}.pdf`);
-    toast({ title: "PDF erstellt", description: "Der Leistungsnachweis wurde heruntergeladen." });
+
+    // Update last_billing_generated_at
+    if (selectedChildId) {
+      const now = new Date().toISOString();
+      await supabase
+        .from("children")
+        .update({ last_billing_generated_at: now } as any)
+        .eq("id", selectedChildId);
+
+      setChildren((prev) =>
+        prev.map((c) => c.id === selectedChildId ? { ...c, last_billing_generated_at: now } : c)
+      );
+    }
+
+    // 🎉 Success moment
+    setSuccessAmount(selectedTotal);
+    setShowSuccessModal(true);
+    fireConfetti();
   };
+
+  const filteredKassen = useMemo(
+    () => KRANKENKASSEN.filter((k) => k.toLowerCase().includes(kasseSearch.toLowerCase())),
+    [kasseSearch]
+  );
 
   if (authLoading || loading) {
     return (
@@ -399,6 +489,49 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
                         </Select>
                       </div>
 
+                      {/* Krankenkassen-Auswahl */}
+                      <div>
+                        <Label>Pflegekasse / Krankenkasse</Label>
+                        <div className="relative">
+                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                          <Input
+                            placeholder="Krankenkasse suchen…"
+                            value={kasseSearch}
+                            onChange={(e) => setKasseSearch(e.target.value)}
+                            className="pl-9 mb-1"
+                          />
+                        </div>
+                        {kasseSearch && filteredKassen.length > 0 && (
+                          <div className="border rounded-md bg-popover shadow-md max-h-48 overflow-y-auto">
+                            {filteredKassen.map((k) => (
+                              <button
+                                key={k}
+                                onClick={() => { setSelectedKasse(k); setKasseSearch(""); }}
+                                className={`w-full text-left px-3 py-2 text-sm hover:bg-accent transition-colors ${
+                                  selectedKasse === k ? "bg-primary/10 font-medium text-primary" : "text-foreground"
+                                }`}
+                              >
+                                {k}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                        {selectedKasse && !kasseSearch && (
+                          <div className="flex items-center gap-2 mt-1">
+                            <span className="text-sm font-medium text-foreground">{selectedKasse}</span>
+                            <button
+                              onClick={() => setSelectedKasse("")}
+                              className="text-xs text-muted-foreground hover:text-destructive"
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        )}
+                        <p className="text-[11px] text-muted-foreground mt-1">
+                          💡 Deine Pflegekasse ist rechtlich immer deiner Krankenkasse angegliedert. Wähle hier einfach deine normale Krankenkasse aus.
+                        </p>
+                      </div>
+
                       {selectedChild && (
                         <div className="grid sm:grid-cols-2 gap-3 p-4 bg-muted/50 rounded-lg">
                           <div>
@@ -407,7 +540,7 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
                           </div>
                           <div>
                             <p className="text-xs text-muted-foreground">Krankenkasse</p>
-                            <p className="text-sm font-medium text-foreground">{selectedChild.health_insurance || "–"}</p>
+                            <p className="text-sm font-medium text-foreground">{effectiveKasse || "–"}</p>
                           </div>
                           <div>
                             <p className="text-xs text-muted-foreground">Versichertennummer</p>
@@ -473,9 +606,16 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
                     </p>
                   )}
                   {selectedBookingIds.size > 0 && (
-                    <p className="text-xs text-muted-foreground">
-                      Ausgewählte Termine: {selectedTotal.toFixed(2)} €
-                    </p>
+                    <div className="pt-2 border-t border-border/50">
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="text-muted-foreground">Ausgewählte Termine</span>
+                        <span className="font-semibold text-primary">{selectedTotal.toFixed(2)} €</span>
+                      </div>
+                      <div className="flex items-center justify-between text-xs text-muted-foreground mt-1">
+                        <span>Nach Abrechnung verbleibend</span>
+                        <span>{Math.max(0, BUDGET_MAX - budgetUsed).toFixed(2)} €</span>
+                      </div>
+                    </div>
                   )}
                 </CardContent>
               </Card>
@@ -552,7 +692,7 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
                   <CardHeader>
                     <CardTitle className="text-lg flex items-center gap-2">
                       <Mail className="w-4 h-4 text-primary" />
-                      E-Mail an die Krankenkasse
+                      E-Mail an die {effectiveKasse}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -624,6 +764,27 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
                 </CardContent>
               </Card>
 
+              {/* Zuletzt abgerechnet */}
+              {selectedChild?.last_billing_generated_at && (
+                <Card className="border-sage/30 bg-sage/5">
+                  <CardContent className="pt-5">
+                    <div className="flex items-center gap-2 mb-1">
+                      <CalendarCheck className="w-4 h-4 text-sage" />
+                      <span className="text-sm font-medium text-foreground">Zuletzt abgerechnet</span>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      {new Date(selectedChild.last_billing_generated_at).toLocaleDateString("de-DE", {
+                        day: "2-digit",
+                        month: "long",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
+
               <Card>
                 <CardContent className="pt-6">
                   <h3 className="font-heading font-semibold text-foreground mb-2 text-sm">Hinweise zur Abrechnung</h3>
@@ -640,6 +801,31 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
           </div>
         </div>
       </div>
+
+      {/* 🎉 Success Modal */}
+      <Dialog open={showSuccessModal} onOpenChange={setShowSuccessModal}>
+        <DialogContent className="sm:max-w-md text-center">
+          <DialogHeader className="items-center">
+            <div className="w-16 h-16 rounded-full bg-sage/15 flex items-center justify-center mx-auto mb-3">
+              <PartyPopper className="w-8 h-8 text-sage" />
+            </div>
+            <DialogTitle className="text-xl font-heading">Hervorragend! 🚀</DialogTitle>
+            <DialogDescription className="text-base text-foreground/80 pt-2">
+              Dein Abrechnungsbeleg wurde erstellt. Du hast soeben{" "}
+              <span className="font-bold text-primary">{successAmount.toFixed(2)} €</span>{" "}
+              für die Pflege deines Kindes gesichert.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 pt-2">
+            <p className="text-sm text-muted-foreground">
+              Vergiss nicht, den Nachweis zusammen mit dem E-Mail-Text an deine Pflegekasse zu senden.
+            </p>
+            <Button onClick={() => setShowSuccessModal(false)} className="w-full">
+              Verstanden
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

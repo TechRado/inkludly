@@ -175,6 +175,7 @@ export type Database = {
           health_insurance: string | null
           id: string
           insurance_number: string | null
+          last_billing_generated_at: string | null
           mental_cognitive_needs: string[]
           notes: string | null
           parent_id: string
@@ -191,6 +192,7 @@ export type Database = {
           health_insurance?: string | null
           id?: string
           insurance_number?: string | null
+          last_billing_generated_at?: string | null
           mental_cognitive_needs?: string[]
           notes?: string | null
           parent_id: string
@@ -207,6 +209,7 @@ export type Database = {
           health_insurance?: string | null
           id?: string
           insurance_number?: string | null
+          last_billing_generated_at?: string | null
           mental_cognitive_needs?: string[]
           notes?: string | null
           parent_id?: string
