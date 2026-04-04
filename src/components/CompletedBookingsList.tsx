@@ -52,6 +52,9 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [timePeriod, setTimePeriod] = useState<TimePeriod>("all");
+  const [reviews, setReviews] = useState<Map<string, Review>>(new Map());
+  const [pendingRatings, setPendingRatings] = useState<Map<string, { rating: number; comment: string }>>(new Map());
+  const [savingReview, setSavingReview] = useState<string | null>(null);
 
   useEffect(() => {
     fetchCompleted();
@@ -63,7 +66,7 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
     if (role === "sitter") {
       const { data } = await supabase
         .from("bookings")
-        .select("id, day_of_week, start_time, end_time, total_price, hourly_rate_at_booking, created_at, parent_id")
+        .select("id, day_of_week, start_time, end_time, total_price, hourly_rate_at_booking, created_at, parent_id, sitter_profile_id")
         .eq("sitter_profile_id", id)
         .eq("status", "completed")
         .order("created_at", { ascending: false });
@@ -82,23 +85,24 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
         const profileMap = new Map(profiles?.map((p) => [p.user_id, p]) ?? []);
         const childMap = new Map(children?.map((c) => [c.parent_id, c.first_name]) ?? []);
 
-        setBookings(
-          data.map((b) => {
-            const prof = profileMap.get(b.parent_id);
-            return {
-              id: b.id,
-              day_of_week: b.day_of_week,
-              start_time: b.start_time,
-              end_time: b.end_time,
-              total_price: b.total_price,
-              hourly_rate_at_booking: b.hourly_rate_at_booking,
-              created_at: b.created_at,
-              counterpart_name: prof?.full_name ?? "Unbekannt",
-              counterpart_city: prof?.city ?? null,
-              child_name: childMap.get(b.parent_id) ?? null,
-            };
-          })
-        );
+        const mapped = data.map((b) => {
+          const prof = profileMap.get(b.parent_id);
+          return {
+            id: b.id,
+            day_of_week: b.day_of_week,
+            start_time: b.start_time,
+            end_time: b.end_time,
+            total_price: b.total_price,
+            hourly_rate_at_booking: b.hourly_rate_at_booking,
+            created_at: b.created_at,
+            counterpart_name: prof?.full_name ?? "Unbekannt",
+            counterpart_city: prof?.city ?? null,
+            child_name: childMap.get(b.parent_id) ?? null,
+            sitter_profile_id: b.sitter_profile_id,
+          };
+        });
+        setBookings(mapped);
+        await fetchReviews(mapped.map((b) => b.id));
       } else {
         setBookings([]);
       }
@@ -124,29 +128,94 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
           .limit(1);
         const childName = children?.[0]?.first_name ?? null;
 
-        setBookings(
-          data.map((b: any) => {
-            const sitterProf = b.sitter_profiles?.profiles;
-            return {
-              id: b.id,
-              day_of_week: b.day_of_week,
-              start_time: b.start_time,
-              end_time: b.end_time,
-              total_price: b.total_price,
-              hourly_rate_at_booking: b.hourly_rate_at_booking,
-              created_at: b.created_at,
-              counterpart_name: sitterProf?.full_name ?? "Unbekannt",
-              counterpart_city: sitterProf?.city ?? null,
-              child_name: childName,
-            };
-          })
-        );
+        const mapped = data.map((b: any) => {
+          const sitterProf = b.sitter_profiles?.profiles;
+          return {
+            id: b.id,
+            day_of_week: b.day_of_week,
+            start_time: b.start_time,
+            end_time: b.end_time,
+            total_price: b.total_price,
+            hourly_rate_at_booking: b.hourly_rate_at_booking,
+            created_at: b.created_at,
+            counterpart_name: sitterProf?.full_name ?? "Unbekannt",
+            counterpart_city: sitterProf?.city ?? null,
+            child_name: childName,
+            sitter_profile_id: b.sitter_profile_id,
+          };
+        });
+        setBookings(mapped);
+        await fetchReviews(mapped.map((b) => b.id));
       } else {
         setBookings([]);
       }
     }
 
     setLoading(false);
+  };
+
+  const fetchReviews = async (bookingIds: string[]) => {
+    if (bookingIds.length === 0) return;
+    const { data } = await supabase
+      .from("reviews")
+      .select("booking_id, rating, comment")
+      .in("booking_id", bookingIds);
+    if (data) {
+      const map = new Map<string, Review>();
+      data.forEach((r: any) => map.set(r.booking_id, r));
+      setReviews(map);
+    }
+  };
+
+  const handleSaveReview = async (booking: CompletedBooking) => {
+    const pending = pendingRatings.get(booking.id);
+    if (!pending || pending.rating === 0) return;
+
+    setSavingReview(booking.id);
+    const existing = reviews.get(booking.id);
+
+    if (existing) {
+      const { error } = await supabase
+        .from("reviews")
+        .update({ rating: pending.rating, comment: pending.comment })
+        .eq("booking_id", booking.id);
+      if (error) {
+        toast.error("Bewertung konnte nicht aktualisiert werden.");
+      } else {
+        toast.success("Bewertung aktualisiert!");
+        setReviews((prev) => new Map(prev).set(booking.id, { booking_id: booking.id, rating: pending.rating, comment: pending.comment }));
+        setPendingRatings((prev) => { const n = new Map(prev); n.delete(booking.id); return n; });
+      }
+    } else {
+      const { error } = await supabase
+        .from("reviews")
+        .insert({
+          booking_id: booking.id,
+          parent_id: id,
+          sitter_profile_id: booking.sitter_profile_id,
+          rating: pending.rating,
+          comment: pending.comment,
+        });
+      if (error) {
+        toast.error("Bewertung konnte nicht gespeichert werden.");
+      } else {
+        toast.success("Bewertung gespeichert!");
+        setReviews((prev) => new Map(prev).set(booking.id, { booking_id: booking.id, rating: pending.rating, comment: pending.comment }));
+        setPendingRatings((prev) => { const n = new Map(prev); n.delete(booking.id); return n; });
+      }
+    }
+    setSavingReview(null);
+  };
+
+  const getPendingOrReview = (bookingId: string) => {
+    const pending = pendingRatings.get(bookingId);
+    const existing = reviews.get(bookingId);
+    return {
+      rating: pending?.rating ?? existing?.rating ?? 0,
+      comment: pending?.comment ?? existing?.comment ?? "",
+      hasExisting: !!existing,
+      hasPending: !!pending,
+    };
   };
 
   const filteredBookings = useMemo(() => {
