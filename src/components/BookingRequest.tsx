@@ -36,7 +36,7 @@ interface Booking {
   created_at: string;
 }
 
-const BookingRequest = ({ sitterProfileId, sitterName }: BookingRequestProps) => {
+const BookingRequest = ({ sitterProfileId, sitterName, sitterUserId }: BookingRequestProps) => {
   const { user, roles } = useAuth();
   const { toast } = useToast();
   const [slots, setSlots] = useState<Slot[]>([]);
