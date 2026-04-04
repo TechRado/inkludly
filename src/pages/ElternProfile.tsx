@@ -103,6 +103,7 @@ const ElternProfile = () => {
     setBio(profile.bio ?? "");
     setCity(profile.city ?? "");
     setPostalCode(profile.postal_code ?? "");
+    setAvatarUrl(profile.avatar_url ?? null);
 
     const { data: kids } = await supabase
       .from("children")
