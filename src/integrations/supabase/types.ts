@@ -167,11 +167,14 @@ export type Database = {
       children: {
         Row: {
           birth_year: number | null
+          care_level: number | null
           communication_methods: Database["public"]["Enums"]["communication_type"][]
           created_at: string
           diagnoses: Database["public"]["Enums"]["diagnosis_type"][]
           first_name: string
+          health_insurance: string | null
           id: string
+          insurance_number: string | null
           mental_cognitive_needs: string[]
           notes: string | null
           parent_id: string
@@ -180,11 +183,14 @@ export type Database = {
         }
         Insert: {
           birth_year?: number | null
+          care_level?: number | null
           communication_methods?: Database["public"]["Enums"]["communication_type"][]
           created_at?: string
           diagnoses?: Database["public"]["Enums"]["diagnosis_type"][]
           first_name: string
+          health_insurance?: string | null
           id?: string
+          insurance_number?: string | null
           mental_cognitive_needs?: string[]
           notes?: string | null
           parent_id: string
@@ -193,11 +199,14 @@ export type Database = {
         }
         Update: {
           birth_year?: number | null
+          care_level?: number | null
           communication_methods?: Database["public"]["Enums"]["communication_type"][]
           created_at?: string
           diagnoses?: Database["public"]["Enums"]["diagnosis_type"][]
           first_name?: string
+          health_insurance?: string | null
           id?: string
+          insurance_number?: string | null
           mental_cognitive_needs?: string[]
           notes?: string | null
           parent_id?: string
