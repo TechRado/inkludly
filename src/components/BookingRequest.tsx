@@ -88,6 +88,40 @@ const BookingRequest = ({ sitterProfileId, sitterName, sitterUserId }: BookingRe
       toast({ title: "Fehler", description: error.message, variant: "destructive" });
     } else {
       toast({ title: "Anfrage gesendet!", description: `${sitterName} wird benachrichtigt.` });
+      // Send in-app notification message to sitter
+      try {
+        // Find or create conversation
+        const { data: existing } = await supabase
+          .from("conversations")
+          .select("id")
+          .eq("parent_id", user.id)
+          .eq("sitter_user_id", sitterUserId)
+          .maybeSingle();
+
+        let conversationId = existing?.id;
+        if (!conversationId) {
+          const { data: created } = await supabase
+            .from("conversations")
+            .insert({ parent_id: user.id, sitter_user_id: sitterUserId })
+            .select("id")
+            .single();
+          conversationId = created?.id;
+        }
+
+        if (conversationId) {
+          const dayName = DAYS[selectedSlot.day_of_week];
+          const timeRange = `${fmt(selectedSlot.start_time)} – ${fmt(selectedSlot.end_time)}`;
+          const msgText = `📅 Neue Buchungsanfrage: ${dayName}, ${timeRange}${message ? `\n\nNachricht: ${message}` : ""}`;
+          await supabase.from("messages").insert({
+            conversation_id: conversationId,
+            sender_id: user.id,
+            content: msgText,
+          });
+        }
+      } catch (e) {
+        // Non-critical: don't block the booking flow
+        console.error("Failed to send notification message:", e);
+      }
       setDialogOpen(false);
       setMessage("");
       setSelectedSlot(null);
