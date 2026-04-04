@@ -12,6 +12,9 @@ import SitterSuche from "./pages/SitterSuche.tsx";
 import SitterDetail from "./pages/SitterDetail.tsx";
 import Nachrichten from "./pages/Nachrichten.tsx";
 import NotFound from "./pages/NotFound.tsx";
+import Impressum from "./pages/Impressum.tsx";
+import Datenschutz from "./pages/Datenschutz.tsx";
+import AGB from "./pages/AGB.tsx";
 
 const queryClient = new QueryClient();
 
@@ -32,6 +35,9 @@ const App = () => (
             <Route path="/suche" element={<SitterSuche />} />
             <Route path="/fachkraft/:id" element={<SitterDetail />} />
             <Route path="/nachrichten" element={<Nachrichten />} />
+            <Route path="/impressum" element={<Impressum />} />
+            <Route path="/datenschutz" element={<Datenschutz />} />
+            <Route path="/agb" element={<AGB />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
