@@ -8,8 +8,9 @@ import TrustBadge, { SPECIALIZATION_BADGES, computeDynamicBadges, type TrustBadg
 import { CARE_NEEDS_CATALOG, CATEGORY_META, type CareNeedType } from "@/components/CareNeedsSelector";
 import { Button } from "@/components/ui/button";
 import {
-  MapPin, Clock, Euro, Shield, CheckCircle2, ArrowLeft, Loader2, UserRound, FileText, Briefcase, CalendarDays, Target,
+  MapPin, Clock, Euro, Shield, CheckCircle2, ArrowLeft, Loader2, UserRound, FileText, Briefcase, CalendarDays, Target, Star,
 } from "lucide-react";
+import StarRating from "@/components/StarRating";
 import type { Database } from "@/integrations/supabase/types";
 import AvailabilityCalendar from "@/components/AvailabilityCalendar";
 import BookingRequest from "@/components/BookingRequest";
@@ -48,6 +49,8 @@ const SitterDetail = () => {
   const [confirmedBookings, setConfirmedBookings] = useState(0);
   const [totalBookings, setTotalBookings] = useState(0);
   const [noShowCount, setNoShowCount] = useState(0);
+  const [avgRating, setAvgRating] = useState<number | null>(null);
+  const [reviewCount, setReviewCount] = useState(0);
 
   useEffect(() => {
     if (id) fetchSitter(id);
@@ -77,7 +80,7 @@ const SitterDetail = () => {
     setProfile(p);
     if (p) setSitterUserId(p.user_id);
 
-    const [specsRes, docsRes, compsRes, timeSlotsRes, bookingsRes] = await Promise.all([
+    const [specsRes, docsRes, compsRes, timeSlotsRes, bookingsRes, reviewsRes] = await Promise.all([
       supabase
         .from("sitter_profile_specializations")
         .select("specialization")
@@ -99,11 +102,26 @@ const SitterDetail = () => {
         .from("bookings")
         .select("id, status")
         .eq("sitter_profile_id", sitterId),
+      supabase
+        .from("reviews")
+        .select("rating")
+        .eq("sitter_profile_id", sitterId),
     ]);
 
     if (specsRes.data) setSpecializations(specsRes.data.map((s) => s.specialization));
     setValidatedDocsCount(docsRes.data?.length ?? 0);
     if (compsRes.data) setCareCompetencies(compsRes.data.map((c) => c.care_need_type as CareNeedType));
+    if (timeSlotsRes.data) setTimeSlots(timeSlotsRes.data.map((t) => ({ day_of_week: t.day_of_week, time_slot: t.time_slot as TimeSlotEntry["time_slot"] })));
+
+    // Reviews
+    const reviewData = reviewsRes.data ?? [];
+    setReviewCount(reviewData.length);
+    if (reviewData.length > 0) {
+      const sum = reviewData.reduce((acc, r) => acc + r.rating, 0);
+      setAvgRating(Math.round((sum / reviewData.length) * 10) / 10);
+    } else {
+      setAvgRating(null);
+    }
     if (timeSlotsRes.data) setTimeSlots(timeSlotsRes.data.map((t) => ({ day_of_week: t.day_of_week, time_slot: t.time_slot as TimeSlotEntry["time_slot"] })));
     const allBookings = bookingsRes.data ?? [];
     // Exclude cancelled from total for reliability calc
@@ -221,6 +239,13 @@ const SitterDetail = () => {
                         <CheckCircle2 className="w-4 h-4" />
                         {completedBookings} Einsätze
                       </span>
+                      {avgRating != null && (
+                        <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                          <StarRating value={Math.round(avgRating)} readonly size="sm" />
+                          <span className="font-medium text-foreground">{avgRating.toFixed(1)}</span>
+                          <span>({reviewCount})</span>
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
