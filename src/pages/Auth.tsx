@@ -78,7 +78,7 @@ const Auth = () => {
           if (userRoles.includes("fachkraft")) {
             navigate("/sitter/profil");
           } else if (userRoles.includes("eltern")) {
-            navigate("/eltern/profil");
+            navigate("/dashboard");
           } else {
             navigate("/");
           }

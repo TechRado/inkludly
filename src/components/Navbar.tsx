@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Menu, X, Shield, MessageSquare, Search, User, LogOut } from "lucide-react";
+import { Menu, X, Shield, MessageSquare, Search, User, LogOut, LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
@@ -54,12 +54,13 @@ const Navbar = () => {
   const isFachkraft = roles.includes("fachkraft");
   const isAdmin = roles.includes("admin");
 
-  const profileLink = isFachkraft ? "/sitter/profil" : isEltern ? "/dashboard" : null;
+  const profileLink = isFachkraft ? "/sitter/profil" : isEltern ? "/eltern/profil" : null;
 
   const navLinks = [
     { label: "Fachkraft suchen", href: "/suche", icon: Search },
     ...(user
       ? [
+          ...(isEltern ? [{ label: "Mein Dashboard", href: "/dashboard", icon: LayoutDashboard }] : []),
           { label: "Nachrichten", href: "/nachrichten", icon: MessageSquare, badge: unreadCount },
           ...(profileLink ? [{ label: "Mein Profil", href: profileLink, icon: User }] : []),
           ...(isAdmin ? [{ label: "Admin", href: "/admin", icon: Shield }] : []),
