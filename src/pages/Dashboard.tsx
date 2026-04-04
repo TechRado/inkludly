@@ -3,7 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import ParentLayout from "@/components/ParentLayout";
-import { MessageSquare, Receipt, Search, CalendarCheck, Loader2, Baby } from "lucide-react";
+import { MessageSquare, Receipt, CalendarCheck, Loader2, Baby, ClipboardList } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 
