@@ -113,6 +113,12 @@ const SitterSuche = () => {
       .select("sitter_profile_id, day_of_week")
       .in("sitter_profile_id", sitterIds.length > 0 ? sitterIds : ["none"]);
 
+    // Fetch care competencies
+    const { data: allCompetencies } = await supabase
+      .from("sitter_care_competencies")
+      .select("sitter_profile_id, care_need_type")
+      .in("sitter_profile_id", sitterIds.length > 0 ? sitterIds : ["none"]);
+
     const mapped: SitterResult[] = sitterProfiles.map((sp) => {
       const profile = sp.profiles as unknown as {
         full_name: string;
