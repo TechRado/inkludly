@@ -10,6 +10,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
 import { Plus, Trash2, Loader2, Baby, Heart, FileText, Camera, UserRound } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import MyBookingsList from "@/components/MyBookingsList";
 import type { Database } from "@/integrations/supabase/types";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
