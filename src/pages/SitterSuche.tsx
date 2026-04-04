@@ -46,6 +46,7 @@ interface SitterResult {
   specializations: SpecType[];
   validated_docs_count: number;
   available_days: number[];
+  care_competencies: CareNeedType[];
 }
 
 const SitterSuche = () => {
