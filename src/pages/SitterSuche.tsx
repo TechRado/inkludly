@@ -169,6 +169,7 @@ const SitterSuche = () => {
           time_slot: t.time_slot as TimeSlotType,
         })) ?? [],
         sitter_user_id: profile?.user_id,
+        completed_bookings: bookingsRes.data?.filter((b) => b.sitter_profile_id === sp.id).length ?? 0,
       };
     });
 
