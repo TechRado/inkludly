@@ -1,4 +1,4 @@
-import { Brain, Hand, AlertTriangle, MessageSquare, CheckCircle2, Heart, Shield, Star } from "lucide-react";
+import { Brain, Hand, AlertTriangle, MessageSquare, CheckCircle2, Heart, Shield, Star, Ear } from "lucide-react";
 
 export interface TrustBadgeData {
   id: string;
@@ -37,6 +37,13 @@ export const SPECIALIZATION_BADGES: Record<string, TrustBadgeData> = {
     label: "Pflege-erfahren",
     description: "Erfahrung in der Grundpflege und medizinischen Begleitung",
     variant: "trust",
+  },
+  gebaerdensprache: {
+    id: "gebaerdensprache",
+    icon: Ear,
+    label: "Gebärdensprache",
+    description: "Kommunikation in Gebärdensprache (DGS) möglich",
+    variant: "sage",
   },
 };
 

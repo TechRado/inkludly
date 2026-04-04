@@ -595,6 +595,7 @@ export type Database = {
         | "uk_profi"
         | "krisensicher"
         | "pflege_erfahren"
+        | "gebaerdensprache"
       time_slot_type: "vormittags" | "nachmittags" | "abends"
     }
     CompositeTypes: {
@@ -768,6 +769,7 @@ export const Constants = {
         "uk_profi",
         "krisensicher",
         "pflege_erfahren",
+        "gebaerdensprache",
       ],
       time_slot_type: ["vormittags", "nachmittags", "abends"],
     },
