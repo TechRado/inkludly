@@ -96,9 +96,8 @@ const SitterDetail = () => {
         .eq("sitter_profile_id", sitterId),
       supabase
         .from("bookings")
-        .select("id")
-        .eq("sitter_profile_id", sitterId)
-        .eq("status", "completed"),
+        .select("id, status")
+        .eq("sitter_profile_id", sitterId),
     ]);
 
     if (specsRes.data) setSpecializations(specsRes.data.map((s) => s.specialization));
