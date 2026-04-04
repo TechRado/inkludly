@@ -38,6 +38,8 @@ const SitterProfile = () => {
   const [documents, setDocuments] = useState<Database["public"]["Tables"]["sitter_documents"]["Row"][]>([]);
   const [specializations, setSpecializations] = useState<SpecType[]>([]);
   const [careCompetencies, setCareCompetencies] = useState<CareNeedType[]>([]);
+  const [timeSlots, setTimeSlots] = useState<TimeSlotEntry[]>([]);
+  const [maxRadiusKm, setMaxRadiusKm] = useState(10);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
