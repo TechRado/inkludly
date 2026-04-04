@@ -951,22 +951,40 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
       <Dialog open={showSuccessModal} onOpenChange={setShowSuccessModal}>
         <DialogContent className="sm:max-w-md text-center">
           <DialogHeader className="items-center">
-            <div className="w-16 h-16 rounded-full bg-sage/15 flex items-center justify-center mx-auto mb-3">
-              <PartyPopper className="w-8 h-8 text-sage" />
-            </div>
-            <DialogTitle className="text-xl font-heading">Hervorragend! 🚀</DialogTitle>
+            <motion.div
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ type: "spring", stiffness: 200, damping: 12, delay: 0.2 }}
+              className="w-20 h-20 rounded-full bg-sage/15 flex items-center justify-center mx-auto mb-3"
+            >
+              <motion.div
+                initial={{ pathLength: 0, opacity: 0 }}
+                animate={{ pathLength: 1, opacity: 1 }}
+                transition={{ delay: 0.5, duration: 0.5 }}
+              >
+                <Check className="w-10 h-10 text-sage" strokeWidth={3} />
+              </motion.div>
+            </motion.div>
+            <DialogTitle className="text-xl font-heading">Bürokratie besiegt! 🚀</DialogTitle>
             <DialogDescription className="text-base text-foreground/80 pt-2">
-              Dein Abrechnungsbeleg wurde erstellt. Du hast soeben{" "}
+              Hervorragend! Du hast soeben den Abrechnungsbeleg für{" "}
+              <span className="font-bold text-foreground">{selectedChild?.first_name || "dein Kind"}</span>{" "}
+              erstellt und damit{" "}
               <span className="font-bold text-primary">{successAmount.toFixed(2)} €</span>{" "}
-              für die Pflege deines Kindes gesichert.
+              zur Erstattung bei der{" "}
+              <span className="font-semibold">{effectiveKasse}</span>{" "}
+              vorbereitet.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 pt-2">
             <p className="text-sm text-muted-foreground">
               Vergiss nicht, den Nachweis zusammen mit dem E-Mail-Text an deine Pflegekasse zu senden.
             </p>
-            <Button onClick={() => setShowSuccessModal(false)} className="w-full">
-              Verstanden
+            <Button onClick={() => { setShowSuccessModal(false); navigate("/eltern/profil"); }} className="w-full">
+              Zurück zum Dashboard
+            </Button>
+            <Button variant="outline" onClick={() => setShowSuccessModal(false)} className="w-full">
+              Weitere Belege erstellen
             </Button>
           </div>
         </DialogContent>
