@@ -74,7 +74,10 @@ const Navbar = () => {
           <div className="w-9 h-9 rounded-lg hero-gradient flex items-center justify-center">
             <Shield className="w-5 h-5 text-primary-foreground" />
           </div>
-          <span className="font-heading font-bold text-lg text-foreground">SpezialSitter</span>
+          <div className="flex flex-col">
+            <span className="font-heading font-bold text-lg text-foreground leading-none">SpezialSitter</span>
+            <div className="rainbow-gradient h-[2px] w-full rounded-full mt-0.5" />
+          </div>
         </Link>
 
         <div className="hidden md:flex items-center gap-5">

@@ -46,6 +46,14 @@
     --warm-foreground: 35 90% 20%;
     --hero-gradient: linear-gradient(135deg, hsl(211 42% 50%), hsl(211 50% 38%));
     --card-shadow: 0 4px 24px -4px hsl(211 42% 50% / 0.08);
+
+    /* Rainbow / Inklusion */
+    --rainbow-red: 0 78% 62%;
+    --rainbow-orange: 28 90% 58%;
+    --rainbow-yellow: 48 96% 53%;
+    --rainbow-green: 142 60% 45%;
+    --rainbow-blue: 211 55% 52%;
+    --rainbow-purple: 270 60% 58%;
     --card-hover-shadow: 0 8px 32px -4px hsl(211 42% 50% / 0.14);
 
     --sidebar-background: 0 0% 98%;
@@ -138,5 +146,41 @@
     @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium;
     background: hsl(var(--warm) / 0.12);
     color: hsl(var(--warm-foreground));
+  }
+
+  .rainbow-gradient {
+    background: linear-gradient(
+      90deg,
+      hsl(var(--rainbow-red)),
+      hsl(var(--rainbow-orange)),
+      hsl(var(--rainbow-yellow)),
+      hsl(var(--rainbow-green)),
+      hsl(var(--rainbow-blue)),
+      hsl(var(--rainbow-purple))
+    );
+  }
+
+  .rainbow-underline {
+    position: relative;
+    display: inline-block;
+  }
+
+  .rainbow-underline::after {
+    content: '';
+    position: absolute;
+    bottom: -6px;
+    left: 0;
+    right: 0;
+    height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(
+      90deg,
+      hsl(var(--rainbow-red)),
+      hsl(var(--rainbow-orange)),
+      hsl(var(--rainbow-yellow)),
+      hsl(var(--rainbow-green)),
+      hsl(var(--rainbow-blue)),
+      hsl(var(--rainbow-purple))
+    );
   }
 }
