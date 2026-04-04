@@ -207,11 +207,21 @@ const SitterSuche = () => {
       if (selectedDays.length > 0 && !selectedDays.some((day) => s.available_days.includes(day))) {
         return false;
       }
+      if (selectedCareNeeds.length > 0 && !selectedCareNeeds.some((need) => s.care_competencies.includes(need))) {
+        return false;
+      }
       return true;
     })
     .sort((a, b) => {
-      // Highlighted first, then by trust score
+      // Highlighted first
       if (a.is_highlighted !== b.is_highlighted) return a.is_highlighted ? -1 : 1;
+      // Then by match score if child care needs exist
+      const activeNeeds = selectedCareNeeds.length > 0 ? selectedCareNeeds : childCareNeeds;
+      if (activeNeeds.length > 0) {
+        const matchA = a.care_competencies.filter((c) => activeNeeds.includes(c)).length;
+        const matchB = b.care_competencies.filter((c) => activeNeeds.includes(c)).length;
+        if (matchA !== matchB) return matchB - matchA;
+      }
       return calcTrustScore(b) - calcTrustScore(a);
     });
 
