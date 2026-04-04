@@ -81,7 +81,7 @@ const SitterDetail = () => {
     setProfile(p);
     if (p) setSitterUserId(p.user_id);
 
-    const [specsRes, docsRes, compsRes, timeSlotsRes] = await Promise.all([
+    const [specsRes, docsRes, compsRes, timeSlotsRes, bookingsRes] = await Promise.all([
       supabase
         .from("sitter_profile_specializations")
         .select("specialization")
@@ -99,12 +99,18 @@ const SitterDetail = () => {
         .from("sitter_time_slots")
         .select("day_of_week, time_slot")
         .eq("sitter_profile_id", sitterId),
+      supabase
+        .from("bookings")
+        .select("id")
+        .eq("sitter_profile_id", sitterId)
+        .eq("status", "completed"),
     ]);
 
     if (specsRes.data) setSpecializations(specsRes.data.map((s) => s.specialization));
     setValidatedDocsCount(docsRes.data?.length ?? 0);
     if (compsRes.data) setCareCompetencies(compsRes.data.map((c) => c.care_need_type as CareNeedType));
     if (timeSlotsRes.data) setTimeSlots(timeSlotsRes.data.map((t) => ({ day_of_week: t.day_of_week, time_slot: t.time_slot as TimeSlotEntry["time_slot"] })));
+    setCompletedBookings(bookingsRes.data?.length ?? 0);
     setLoading(false);
   };
 
