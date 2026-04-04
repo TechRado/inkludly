@@ -243,9 +243,10 @@ const SitterSuche = () => {
           ) : (
             <div className="space-y-4">
               {filtered.map((sitter) => (
-                <div
+                <Link
+                  to={`/fachkraft/${sitter.sitter_profile_id}`}
                   key={sitter.sitter_profile_id}
-                  className={`bg-card rounded-xl p-5 border transition-shadow ${
+                  className={`block bg-card rounded-xl p-5 border transition-shadow cursor-pointer ${
                     sitter.is_highlighted
                       ? "border-warm shadow-[0_0_0_1px_hsl(var(--warm)/0.3)] ring-1 ring-warm/20"
                       : "border-border hover:shadow-[var(--card-hover-shadow)]"
