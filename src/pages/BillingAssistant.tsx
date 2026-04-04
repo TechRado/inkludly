@@ -202,6 +202,8 @@ const BillingAssistant = () => {
           end_time: b.end_time,
           hourly_rate_at_booking: b.hourly_rate_at_booking,
           total_price: b.total_price,
+          sitter_earnings: b.sitter_earnings,
+          platform_fee: b.platform_fee,
           created_at: b.created_at,
           sitter_profile_id: b.sitter_profile_id,
           sitter_name: b.sitter_profiles?.profiles?.full_name ?? "Unbekannt",
