@@ -27,6 +27,7 @@ const App = () => (
             <Route path="/registrieren" element={<Auth />} />
             <Route path="/sitter/profil" element={<SitterProfile />} />
             <Route path="/eltern/profil" element={<ElternProfile />} />
+            <Route path="/suche" element={<SitterSuche />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
