@@ -54,6 +54,7 @@ interface SitterResult {
   distance_km?: number | null;
   match_score?: number;
   sitter_user_id?: string;
+  completed_bookings: number;
 }
 
 interface PlzGeo {
@@ -128,12 +129,13 @@ const SitterSuche = () => {
     const sitterIds = sitterProfiles.map((sp) => sp.id);
     const inIds = sitterIds.length > 0 ? sitterIds : ["none"];
 
-    const [specsRes, docsRes, slotsRes, compsRes, timeSlotsRes] = await Promise.all([
+    const [specsRes, docsRes, slotsRes, compsRes, timeSlotsRes, bookingsRes] = await Promise.all([
       supabase.from("sitter_profile_specializations").select("sitter_profile_id, specialization").in("sitter_profile_id", inIds),
       supabase.from("sitter_documents").select("sitter_profile_id, validation_status").in("sitter_profile_id", inIds).eq("validation_status", "validated"),
       supabase.from("availability_slots").select("sitter_profile_id, day_of_week").in("sitter_profile_id", inIds),
       supabase.from("sitter_care_competencies").select("sitter_profile_id, care_need_type").in("sitter_profile_id", inIds),
       supabase.from("sitter_time_slots").select("sitter_profile_id, day_of_week, time_slot").in("sitter_profile_id", inIds),
+      supabase.from("bookings").select("sitter_profile_id").in("sitter_profile_id", inIds).eq("status", "completed"),
     ]);
 
     // Pre-fetch PLZ geodata for all sitters
@@ -167,6 +169,7 @@ const SitterSuche = () => {
           time_slot: t.time_slot as TimeSlotType,
         })) ?? [],
         sitter_user_id: profile?.user_id,
+        completed_bookings: bookingsRes.data?.filter((b) => b.sitter_profile_id === sp.id).length ?? 0,
       };
     });
 
@@ -507,7 +510,11 @@ const SitterSuche = () => {
                 const matchInfo = calcMatchScore(sitter);
                 const showMatch = matchInfo.total > 0 && hasActiveFilters;
                 const isUnlocked = !user || !sitter.sitter_user_id || unlockedSitterUserIds.has(sitter.sitter_user_id);
-                const displayName = isUnlocked ? sitter.full_name : `${sitter.full_name.charAt(0)}${"•".repeat(6)}`;
+                // Always show first name, anonymize last name
+                const nameParts = sitter.full_name.trim().split(/\s+/);
+                const displayName = nameParts.length > 1
+                  ? `${nameParts[0]} ${nameParts[nameParts.length - 1].charAt(0)}.`
+                  : nameParts[0];
 
                 return (
                   <Link
@@ -528,7 +535,7 @@ const SitterSuche = () => {
 
                     <div className="flex flex-col sm:flex-row gap-4">
                       <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
-                        {isUnlocked && sitter.avatar_url ? (
+                        {sitter.avatar_url ? (
                           <img src={sitter.avatar_url} alt={displayName} className="w-full h-full object-cover" />
                         ) : (
                           <UserRound className="w-8 h-8 text-primary/60" />
@@ -543,7 +550,7 @@ const SitterSuche = () => {
                               {sitter.city && (
                                 <p className="flex items-center gap-1 text-sm text-muted-foreground">
                                   <MapPin className="w-3.5 h-3.5" />
-                                  {isUnlocked ? sitter.city : `${sitter.city?.charAt(0)}${"•".repeat(4)}`}{isUnlocked && sitter.postal_code ? ` (${sitter.postal_code})` : ""}
+                                  {sitter.city}
                                 </p>
                               )}
                               {sitter.distance_km != null && (
@@ -566,7 +573,7 @@ const SitterSuche = () => {
                                 {matchInfo.total}% Match
                               </div>
                             )}
-                            <TrustScore score={calcTrustScore(sitter)} size="sm" />
+                            <TrustScore score={calcTrustScore(sitter)} size="sm" showLabel />
                           </div>
                         </div>
 
@@ -584,6 +591,12 @@ const SitterSuche = () => {
                         )}
 
                         <div className="flex flex-wrap items-center gap-3 mt-3">
+                          {sitter.completed_bookings > 0 && (
+                            <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                              <CalendarDays className="w-3.5 h-3.5" />
+                              {sitter.completed_bookings} Einsätze
+                            </span>
+                          )}
                           {sitter.experience_years != null && sitter.experience_years > 0 && (
                             <span className="flex items-center gap-1 text-xs text-muted-foreground">
                               <Clock className="w-3.5 h-3.5" />

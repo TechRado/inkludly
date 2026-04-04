@@ -3,9 +3,10 @@ import { motion } from "framer-motion";
 interface TrustScoreProps {
   score: number;
   size?: "sm" | "md" | "lg";
+  showLabel?: boolean;
 }
 
-const TrustScore = ({ score, size = "md" }: TrustScoreProps) => {
+const TrustScore = ({ score, size = "md", showLabel = false }: TrustScoreProps) => {
   const sizeMap = { sm: 48, md: 64, lg: 96 };
   const dim = sizeMap[size];
   const strokeWidth = size === "sm" ? 3 : 4;
@@ -20,36 +21,43 @@ const TrustScore = ({ score, size = "md" }: TrustScoreProps) => {
   };
 
   return (
-    <div className="relative inline-flex items-center justify-center" style={{ width: dim, height: dim }}>
-      <svg width={dim} height={dim} className="-rotate-90">
-        <circle
-          cx={dim / 2}
-          cy={dim / 2}
-          r={radius}
-          fill="none"
-          stroke="hsl(var(--border))"
-          strokeWidth={strokeWidth}
-        />
-        <motion.circle
-          cx={dim / 2}
-          cy={dim / 2}
-          r={radius}
-          fill="none"
-          stroke={getColor()}
-          strokeWidth={strokeWidth}
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          initial={{ strokeDashoffset: circumference }}
-          animate={{ strokeDashoffset: offset }}
-          transition={{ duration: 1.2, ease: "easeOut" }}
-        />
-      </svg>
-      <span
-        className="absolute font-heading font-bold text-foreground"
-        style={{ fontSize: size === "sm" ? 12 : size === "md" ? 16 : 24 }}
-      >
-        {score}
-      </span>
+    <div className="inline-flex items-center gap-1.5">
+      <div className="relative inline-flex items-center justify-center" style={{ width: dim, height: dim }}>
+        <svg width={dim} height={dim} className="-rotate-90">
+          <circle
+            cx={dim / 2}
+            cy={dim / 2}
+            r={radius}
+            fill="none"
+            stroke="hsl(var(--border))"
+            strokeWidth={strokeWidth}
+          />
+          <motion.circle
+            cx={dim / 2}
+            cy={dim / 2}
+            r={radius}
+            fill="none"
+            stroke={getColor()}
+            strokeWidth={strokeWidth}
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            initial={{ strokeDashoffset: circumference }}
+            animate={{ strokeDashoffset: offset }}
+            transition={{ duration: 1.2, ease: "easeOut" }}
+          />
+        </svg>
+        <span
+          className="absolute font-heading font-bold text-foreground"
+          style={{ fontSize: size === "sm" ? 12 : size === "md" ? 16 : 24 }}
+        >
+          {score}
+        </span>
+      </div>
+      {showLabel && (
+        <span className="text-[10px] leading-tight text-muted-foreground font-medium">
+          Trust<br />Score
+        </span>
+      )}
     </div>
   );
 };
