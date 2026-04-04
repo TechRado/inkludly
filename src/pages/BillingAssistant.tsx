@@ -94,6 +94,8 @@ interface CompletedBooking {
   end_time: string;
   hourly_rate_at_booking: number | null;
   total_price: number | null;
+  sitter_earnings: number | null;
+  platform_fee: number | null;
   created_at: string;
   sitter_profile_id: string;
   sitter_name: string;
