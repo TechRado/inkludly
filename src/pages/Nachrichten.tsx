@@ -26,7 +26,7 @@ interface Message {
 }
 
 const Nachrichten = () => {
-  const { user, loading: authLoading } = useAuth();
+  const { user, profile: myProfile, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const initialConvId = searchParams.get("conv");
