@@ -209,10 +209,46 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
             </div>
           )}
 
-          {/* Handled */}
+          {/* Confirmed — ready to complete */}
+          {confirmed.length > 0 && (
+            <div>
+              <h3 className="text-sm font-medium text-foreground mb-2">Bestätigte Einsätze</h3>
+              <div className="space-y-2">
+                {confirmed.map((b) => (
+                  <div key={b.id} className="p-3 rounded-lg border border-sage/30 bg-sage/5 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="font-medium text-foreground">{b.parent_name}</span>
+                        <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+                          <Clock className="w-3 h-3" />
+                          {DAYS[b.day_of_week]} {fmt(b.start_time)}–{fmt(b.end_time)}
+                        </p>
+                      </div>
+                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusBadge.confirmed.class}`}>
+                        <CheckCircle2 className="w-3 h-3 inline mr-1" />
+                        {statusBadge.confirmed.text}
+                      </span>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleComplete(b)}
+                      disabled={updating}
+                      className="border-primary/30 text-primary hover:bg-primary/5"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
+                      Einsatz abschließen
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Handled (rejected + completed) */}
           {handled.length > 0 && (
             <div>
-              <h3 className="text-sm font-medium text-foreground mb-2">Bearbeitete Anfragen</h3>
+              <h3 className="text-sm font-medium text-foreground mb-2">Archiv</h3>
               <div className="space-y-2">
                 {handled.map((b) => (
                   <div key={b.id} className="flex items-center justify-between p-3 rounded-lg bg-background border border-border text-sm">
@@ -222,6 +258,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
                     </div>
                     <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusBadge[b.status].class}`}>
                       {b.status === "confirmed" && <CheckCircle2 className="w-3 h-3 inline mr-1" />}
+                      {b.status === "completed" && <CheckCircle2 className="w-3 h-3 inline mr-1" />}
                       {b.status === "rejected" && <XCircle className="w-3 h-3 inline mr-1" />}
                       {statusBadge[b.status].text}
                     </span>
