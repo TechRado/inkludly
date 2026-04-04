@@ -467,7 +467,9 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
     // 🎉 Success moment
     setSuccessAmount(selectedTotal);
     setShowSuccessModal(true);
+    setShowBounce(true);
     fireConfetti();
+    setTimeout(() => setShowBounce(false), 800);
   };
 
   const filteredKassen = useMemo(
