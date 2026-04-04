@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
-import { Search, MapPin, Clock, Euro, Filter, X, Loader2, UserRound } from "lucide-react";
+import { Search, MapPin, Clock, Euro, Filter, X, Loader2, UserRound, CalendarDays } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
 
 type SpecType = Database["public"]["Enums"]["specialization_type"];
