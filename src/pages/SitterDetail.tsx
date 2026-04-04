@@ -7,9 +7,10 @@ import TrustScore from "@/components/TrustScore";
 import SpecializationBadge, { type BadgeType } from "@/components/SpecializationBadge";
 import { Button } from "@/components/ui/button";
 import {
-  MapPin, Clock, Euro, Shield, CheckCircle2, ArrowLeft, Loader2, UserRound, FileText, Briefcase,
+  MapPin, Clock, Euro, Shield, CheckCircle2, ArrowLeft, Loader2, UserRound, FileText, Briefcase, CalendarDays,
 } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
+import AvailabilityCalendar from "@/components/AvailabilityCalendar";
 
 type SpecType = Database["public"]["Enums"]["specialization_type"];
 
@@ -209,6 +210,17 @@ const SitterDetail = () => {
                       return info ? <SpecializationBadge key={spec} type={info.badge} variant="trust" /> : null;
                     })}
                   </div>
+                </div>
+              )}
+
+              {/* Availability */}
+              {sitter && (
+                <div className="bg-card rounded-xl p-6 border border-border">
+                  <h2 className="font-heading font-semibold text-foreground mb-4 flex items-center gap-2">
+                    <CalendarDays className="w-4 h-4 text-primary" />
+                    Verfügbarkeit
+                  </h2>
+                  <AvailabilityCalendar sitterProfileId={sitter.id} />
                 </div>
               )}
             </div>

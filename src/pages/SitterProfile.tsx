@@ -11,9 +11,10 @@ import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
 import TrustScore from "@/components/TrustScore";
 import {
-  Shield, Upload, CheckCircle2, FileText, Sparkles, Star, AlertTriangle, Loader2
+  Shield, Upload, CheckCircle2, FileText, Sparkles, Star, AlertTriangle, Loader2, CalendarDays
 } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
+import AvailabilityCalendar from "@/components/AvailabilityCalendar";
 
 type SpecType = Database["public"]["Enums"]["specialization_type"];
 
@@ -252,7 +253,19 @@ const SitterProfile = () => {
                 </div>
               </div>
 
-              {/* Documents */}
+              {/* Availability Calendar */}
+              {sitterProfile && (
+                <div className="bg-card rounded-xl p-6 border border-border">
+                  <h2 className="font-heading font-semibold text-foreground mb-4 flex items-center gap-2">
+                    <CalendarDays className="w-4 h-4 text-primary" />
+                    Verfügbarkeit
+                  </h2>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Trage deine wöchentlichen Verfügbarkeiten ein, damit Familien sehen können, wann du Zeit hast.
+                  </p>
+                  <AvailabilityCalendar sitterProfileId={sitterProfile.id} editable />
+                </div>
+              )}
               <div className="bg-card rounded-xl p-6 border border-border">
                 <h2 className="font-heading font-semibold text-foreground mb-4">Dokumente</h2>
                 <p className="text-sm text-muted-foreground mb-4">
