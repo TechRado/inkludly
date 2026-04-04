@@ -197,8 +197,8 @@ const Index = () => {
               description={'Sitter können ihre Dokumente (HEP-Urkunde etc.) vom Admin prüfen lassen und erhalten ein „Geprüft"-Siegel.'}
             />
             <FeatureCard index={5} icon={FileText} accentColor={RAINBOW_COLORS[5]}
-              title="PDF-Abrechnungstool"
-              description="Kostenloser Service für Eltern: Antrag auf Verhinderungspflege (§ 39 SGB XI) automatisch als PDF generieren."
+              title="Abrechnungs-Service inklusive"
+              description="Antrag auf Verhinderungspflege (§ 39 SGB XI) automatisch als PDF generieren – im Service-Paket enthalten."
             />
           </div>
         </div>
