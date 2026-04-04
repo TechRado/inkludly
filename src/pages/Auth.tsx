@@ -185,7 +185,7 @@ const Auth = () => {
             {isLogin ? "Anmelden" : "Registrieren"}
           </h1>
           <p className="text-sm text-muted-foreground mb-6">
-            {isLogin ? "Willkommen zurück!" : "Erstelle dein kostenloses Konto."}
+            {isLogin ? "Willkommen zurück!" : "Erstelle dein Konto – unverbindlich und ohne Grundgebühr."}
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
