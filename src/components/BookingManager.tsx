@@ -7,7 +7,7 @@ import { CalendarDays, CheckCircle2, XCircle, Clock, Loader2, MessageSquare } fr
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 
-type BookingStatus = "pending" | "confirmed" | "rejected";
+type BookingStatus = "pending" | "confirmed" | "rejected" | "completed";
 
 interface Booking {
   id: string;
