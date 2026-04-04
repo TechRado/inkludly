@@ -394,6 +394,46 @@ const ElternProfile = () => {
                   </div>
                 </div>
 
+                {/* Abrechnungsdaten */}
+                <div className="bg-muted/50 rounded-lg p-4 space-y-4">
+                  <Label className="mb-1 block text-sm font-semibold flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-primary" />
+                    Abrechnungsdaten (für Pflegekasse)
+                  </Label>
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <Label className="text-xs">Krankenkasse</Label>
+                      <Select value={child.health_insurance} onValueChange={(v) => updateChild(index, { health_insurance: v })}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Krankenkasse wählen" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {HEALTH_INSURANCE_OPTIONS.map((hi) => (
+                            <SelectItem key={hi} value={hi}>{hi}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label className="text-xs">Versichertennummer</Label>
+                      <Input value={child.insurance_number} onChange={(e) => updateChild(index, { insurance_number: e.target.value })} placeholder="z.B. A123456789" />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Pflegegrad</Label>
+                      <Select value={child.care_level?.toString() ?? ""} onValueChange={(v) => updateChild(index, { care_level: v ? parseInt(v) : null })}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Pflegegrad wählen" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {CARE_LEVELS_CHILD.map((cl) => (
+                            <SelectItem key={cl.value} value={cl.value.toString()}>{cl.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
+
                 {/* Diagnoses */}
                 <div>
                   <Label className="mb-2 block">Diagnosen</Label>
