@@ -246,6 +246,7 @@ const SitterDetail = () => {
                           <span>({reviewCount})</span>
                         </span>
                       )}
+                    </div>
                   </div>
                 </div>
               </div>
