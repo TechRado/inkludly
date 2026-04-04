@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
 import AvailabilityCalendar from "@/components/AvailabilityCalendar";
+import BookingRequest from "@/components/BookingRequest";
 
 type SpecType = Database["public"]["Enums"]["specialization_type"];
 
@@ -222,6 +223,11 @@ const SitterDetail = () => {
                   </h2>
                   <AvailabilityCalendar sitterProfileId={sitter.id} />
                 </div>
+              )}
+
+              {/* Booking Request for parents */}
+              {sitter && profile && user && user.id !== sitterUserId && (
+                <BookingRequest sitterProfileId={sitter.id} sitterName={profile.full_name} />
               )}
             </div>
 

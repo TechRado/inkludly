@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
 import AvailabilityCalendar from "@/components/AvailabilityCalendar";
+import BookingManager from "@/components/BookingManager";
 
 type SpecType = Database["public"]["Enums"]["specialization_type"];
 
@@ -266,6 +267,12 @@ const SitterProfile = () => {
                   <AvailabilityCalendar sitterProfileId={sitterProfile.id} editable />
                 </div>
               )}
+
+              {/* Booking Manager */}
+              {sitterProfile && (
+                <BookingManager sitterProfileId={sitterProfile.id} />
+              )}
+
               <div className="bg-card rounded-xl p-6 border border-border">
                 <h2 className="font-heading font-semibold text-foreground mb-4">Dokumente</h2>
                 <p className="text-sm text-muted-foreground mb-4">
