@@ -112,11 +112,12 @@ const BookingRequest = ({ sitterProfileId, sitterName, sitterUserId }: BookingRe
           const dayName = DAYS[selectedSlot.day_of_week];
           const timeRange = `${fmt(selectedSlot.start_time)} – ${fmt(selectedSlot.end_time)}`;
           const msgText = `📅 Neue Buchungsanfrage: ${dayName}, ${timeRange}${message ? `\n\nNachricht: ${message}` : ""}`;
-          await supabase.from("messages").insert({
+          const { error: msgError } = await supabase.from("messages").insert({
             conversation_id: conversationId,
             sender_id: user.id,
             content: msgText,
           });
+          if (msgError) console.error("Message insert error:", msgError);
         }
       } catch (e) {
         // Non-critical: don't block the booking flow
