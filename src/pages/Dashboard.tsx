@@ -161,7 +161,7 @@ const Dashboard = () => {
             {children.map((child) => (
               <Link
                 key={child.id}
-                to="/eltern/profil"
+                to={`/kind/${child.id}`}
                 className="group flex flex-col items-center text-center p-6 rounded-2xl bg-card border border-border hover:border-primary/30 hover:shadow-md transition-all duration-200 active:scale-[0.97]"
               >
                 <div className="w-16 h-16 rounded-full bg-primary/10 border-2 border-primary/20 flex items-center justify-center mb-3 transition-transform duration-200 group-hover:scale-110">

@@ -20,6 +20,9 @@ import AntragVerhinderungspflege from "./pages/AntragVerhinderungspflege.tsx";
 import BillingAssistant from "./pages/BillingAssistant.tsx";
 import PasswortZuruecksetzen from "./pages/PasswortZuruecksetzen.tsx";
 import Dashboard from "./pages/Dashboard.tsx";
+import KindDetail from "./pages/KindDetail.tsx";
+import Buchungen from "./pages/Buchungen.tsx";
+import Termine from "./pages/Termine.tsx";
 
 const queryClient = new QueryClient();
 
