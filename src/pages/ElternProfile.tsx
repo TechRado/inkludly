@@ -12,6 +12,7 @@ import Navbar from "@/components/Navbar";
 import { Plus, Trash2, Loader2, Baby, Heart, FileText, Camera, UserRound } from "lucide-react";
 import MyBookingsList from "@/components/MyBookingsList";
 import type { Database } from "@/integrations/supabase/types";
+import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 
 type DiagnosisType = Database["public"]["Enums"]["diagnosis_type"];
 type CommunicationType = Database["public"]["Enums"]["communication_type"];
