@@ -50,12 +50,15 @@ interface SitterResult {
 }
 
 const SitterSuche = () => {
+  const { user } = useAuth();
   const [results, setResults] = useState<SitterResult[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchCity, setSearchCity] = useState("");
   const [selectedSpecs, setSelectedSpecs] = useState<SpecType[]>([]);
   const [showFilters, setShowFilters] = useState(false);
   const [selectedDays, setSelectedDays] = useState<number[]>([]);
+  const [selectedCareNeeds, setSelectedCareNeeds] = useState<CareNeedType[]>([]);
+  const [childCareNeeds, setChildCareNeeds] = useState<CareNeedType[]>([]);
 
   useEffect(() => {
     fetchSitters();
