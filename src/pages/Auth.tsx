@@ -14,14 +14,40 @@ type AppRole = Database["public"]["Enums"]["app_role"];
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
+  const [showForgot, setShowForgot] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [role, setRole] = useState<AppRole>("eltern");
   const [disclaimerAccepted, setDisclaimerAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [forgotLoading, setForgotLoading] = useState(false);
   const { toast } = useToast();
   const navigate = useNavigate();
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email) {
+      toast({ title: "Bitte gib deine E-Mail-Adresse ein.", variant: "destructive" });
+      return;
+    }
+    setForgotLoading(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/passwort-zuruecksetzen`,
+      });
+      if (error) throw error;
+      toast({
+        title: "E-Mail gesendet!",
+        description: "Prüfe dein Postfach für den Link zum Zurücksetzen.",
+      });
+      setShowForgot(false);
+    } catch (error: any) {
+      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+    } finally {
+      setForgotLoading(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -89,6 +115,43 @@ const Auth = () => {
     }
   };
 
+  if (showForgot) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center px-4">
+        <div className="w-full max-w-md">
+          <button onClick={() => setShowForgot(false)} className="flex items-center gap-2 mb-8 text-muted-foreground hover:text-foreground transition-colors">
+            <ArrowLeft className="w-4 h-4" />
+            Zurück zum Login
+          </button>
+
+          <div className="bg-card rounded-2xl p-8 border border-border card-elevated">
+            <div className="flex items-center gap-2 mb-6">
+              <div className="w-9 h-9 rounded-lg hero-gradient flex items-center justify-center">
+                <Shield className="w-5 h-5 text-primary-foreground" />
+              </div>
+              <span className="font-heading font-bold text-lg text-foreground">SpezialSitter</span>
+            </div>
+
+            <h1 className="font-heading text-2xl font-bold text-foreground mb-2">Passwort vergessen?</h1>
+            <p className="text-sm text-muted-foreground mb-6">
+              Gib deine E-Mail-Adresse ein und wir senden dir einen Link zum Zurücksetzen.
+            </p>
+
+            <form onSubmit={handleForgotPassword} className="space-y-4">
+              <div>
+                <Label htmlFor="forgotEmail">E-Mail</Label>
+                <Input id="forgotEmail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              </div>
+              <Button type="submit" className="w-full" disabled={forgotLoading}>
+                {forgotLoading ? "Laden..." : "Link senden"}
+              </Button>
+            </form>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background flex items-center justify-center px-4">
       <div className="w-full max-w-md">
@@ -151,6 +214,18 @@ const Auth = () => {
               <Label htmlFor="password">Passwort</Label>
               <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
             </div>
+
+            {isLogin && (
+              <div className="text-right">
+                <button
+                  type="button"
+                  onClick={() => setShowForgot(true)}
+                  className="text-xs text-primary hover:underline"
+                >
+                  Passwort vergessen?
+                </button>
+              </div>
+            )}
 
             {!isLogin && (
               <div className="flex items-start gap-3 p-3 bg-accent/50 rounded-lg border border-border">
