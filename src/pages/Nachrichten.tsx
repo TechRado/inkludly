@@ -26,7 +26,7 @@ interface Message {
 }
 
 const Nachrichten = () => {
-  const { user, loading: authLoading } = useAuth();
+  const { user, profile: myProfile, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const initialConvId = searchParams.get("conv");
@@ -268,10 +268,20 @@ const Nachrichten = () => {
                       )}
                       {messages.map((msg) => {
                         const isMine = msg.sender_id === user?.id;
+                        const avatarSrc = isMine ? myProfile?.avatar_url : activeConversation?.other_avatar;
                         return (
-                          <div key={msg.id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
+                          <div key={msg.id} className={`flex items-end gap-2 ${isMine ? "justify-end" : "justify-start"}`}>
+                            {!isMine && (
+                              <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                                {avatarSrc ? (
+                                  <img src={avatarSrc} alt="" className="w-full h-full object-cover" />
+                                ) : (
+                                  <UserRound className="w-3.5 h-3.5 text-primary/60" />
+                                )}
+                              </div>
+                            )}
                             <div
-                              className={`max-w-[75%] rounded-2xl px-4 py-2.5 ${
+                              className={`max-w-[70%] rounded-2xl px-4 py-2.5 ${
                                 isMine
                                   ? "bg-primary text-primary-foreground rounded-br-md"
                                   : "bg-muted text-foreground rounded-bl-md"
@@ -282,6 +292,15 @@ const Nachrichten = () => {
                                 {formatTime(msg.created_at)}
                               </p>
                             </div>
+                            {isMine && (
+                              <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                                {avatarSrc ? (
+                                  <img src={avatarSrc} alt="" className="w-full h-full object-cover" />
+                                ) : (
+                                  <UserRound className="w-3.5 h-3.5 text-primary/60" />
+                                )}
+                              </div>
+                            )}
                           </div>
                         );
                       })}
