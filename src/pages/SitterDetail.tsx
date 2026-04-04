@@ -106,9 +106,12 @@ const SitterDetail = () => {
     if (compsRes.data) setCareCompetencies(compsRes.data.map((c) => c.care_need_type as CareNeedType));
     if (timeSlotsRes.data) setTimeSlots(timeSlotsRes.data.map((t) => ({ day_of_week: t.day_of_week, time_slot: t.time_slot as TimeSlotEntry["time_slot"] })));
     const allBookings = bookingsRes.data ?? [];
-    setTotalBookings(allBookings.length);
-    setCompletedBookings(allBookings.filter((b) => b.status === "completed").length);
-    setConfirmedBookings(allBookings.filter((b) => b.status === "confirmed").length);
+    // Exclude cancelled from total for reliability calc
+    const nonCancelled = allBookings.filter((b) => b.status !== "cancelled");
+    setTotalBookings(nonCancelled.length);
+    setCompletedBookings(nonCancelled.filter((b) => b.status === "completed").length);
+    setConfirmedBookings(nonCancelled.filter((b) => b.status === "confirmed").length);
+    setNoShowCount(nonCancelled.filter((b) => b.status === "no_show").length);
     setLoading(false);
   };
 
