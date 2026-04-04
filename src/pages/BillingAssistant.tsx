@@ -489,6 +489,7 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
   }
 
   return (
+    <>
     <div className="min-h-screen bg-background">
       <Navbar />
       <div className="pt-24 pb-16">
