@@ -132,6 +132,17 @@ const SitterProfile = () => {
       );
     }
 
+    // Update care competencies
+    await supabase.from("sitter_care_competencies")
+      .delete()
+      .eq("sitter_profile_id", sitterProfile.id);
+
+    if (careCompetencies.length > 0) {
+      await supabase.from("sitter_care_competencies").insert(
+        careCompetencies.map((c) => ({ sitter_profile_id: sitterProfile.id, care_need_type: c }))
+      );
+    }
+
     toast({ title: "Profil gespeichert!" });
     setSaving(false);
   };
