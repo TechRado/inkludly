@@ -47,7 +47,7 @@ const Index = () => {
               <motion.div custom={0} variants={fadeUp}>
                 <span className="badge-sage">
                   <Search className="w-3.5 h-3.5" />
-                  Kostenlos für Eltern
+                  Suche und Profileinsicht inklusive
                 </span>
               </motion.div>
               <motion.h1
@@ -64,7 +64,7 @@ const Index = () => {
                 className="text-lg text-muted-foreground max-w-lg leading-relaxed"
               >
                 SpezialSitter ist das digitale Schwarze Brett für Inklusions-Betreuung.
-                Eltern suchen kostenlos – Fachkräfte präsentieren ihre Expertise.
+                Eltern suchen unverbindlich – Fachkräfte präsentieren ihre Expertise.
               </motion.p>
               <motion.div custom={3} variants={fadeUp} className="flex flex-col sm:flex-row gap-3">
                 <Button size="lg" asChild>
@@ -80,7 +80,7 @@ const Index = () => {
               <motion.div custom={4} variants={fadeUp} className="flex items-center gap-6 pt-2">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <CheckCircle2 className="w-4 h-4 text-sage" />
-                  100% kostenlos für Eltern
+                  Suche und Profileinsicht inklusive
                 </div>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <CheckCircle2 className="w-4 h-4 text-sage" />
@@ -88,7 +88,7 @@ const Index = () => {
                 </div>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <CheckCircle2 className="w-4 h-4 text-sage" />
-                  Kein Abo
+                  Keine Grundgebühr
                 </div>
               </motion.div>
             </motion.div>
@@ -177,8 +177,8 @@ const Index = () => {
           </motion.div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             <FeatureCard index={0} icon={Search} accentColor={RAINBOW_COLORS[0]}
-              title="Kostenlose Suche für Eltern"
-              description="Eltern suchen, chatten und kontaktieren Fachkräfte komplett kostenlos. Keine versteckten Gebühren."
+              title="Offene Suche für Eltern"
+              description="Eltern suchen, vergleichen und kontaktieren Fachkräfte ohne Grundgebühr. Transparent und fair."
             />
             <FeatureCard index={1} icon={Heart} accentColor={RAINBOW_COLORS[1]}
               title="Diagnose-Matching"
@@ -197,8 +197,8 @@ const Index = () => {
               description={'Sitter können ihre Dokumente (HEP-Urkunde etc.) vom Admin prüfen lassen und erhalten ein „Geprüft"-Siegel.'}
             />
             <FeatureCard index={5} icon={FileText} accentColor={RAINBOW_COLORS[5]}
-              title="PDF-Abrechnungstool"
-              description="Kostenloser Service für Eltern: Antrag auf Verhinderungspflege (§ 39 SGB XI) automatisch als PDF generieren."
+              title="Abrechnungs-Service inklusive"
+              description="Antrag auf Verhinderungspflege (§ 39 SGB XI) automatisch als PDF generieren – im Service-Paket enthalten."
             />
           </div>
         </div>
@@ -223,12 +223,12 @@ const Index = () => {
                 Dein Profil – deine Sichtbarkeit.
               </h2>
               <p className="text-muted-foreground mb-6 leading-relaxed">
-                Erstelle kostenlos ein Basis-Profil. Mit Premium-Features hebst du dich ab
+                Profil ohne Grundgebühr erstellen. Mit Premium-Features hebst du dich ab
                 und erreichst mehr Familien.
               </p>
               <div className="space-y-3">
                 {[
-                  { label: "Basis-Profil erstellen", info: "Kostenlos" },
+                  { label: "Basis-Profil erstellen", info: "Ohne Grundgebühr" },
                   { label: "Dokumente validieren lassen", info: "Geprüft-Siegel" },
                   { label: "Top-Sitter Highlight buchen", info: "30 Tage Sichtbarkeit" },
                   { label: "Von Familien gefunden werden", info: "Direkter Kontakt" },
@@ -298,12 +298,12 @@ const Index = () => {
               Bereit loszulegen?
             </h2>
             <p className="text-muted-foreground mb-8 text-lg">
-              Eltern suchen kostenlos. Fachkräfte erstellen ihr Profil in wenigen Minuten.
+              Eltern finden passende Fachkräfte. Profil erstellen in wenigen Minuten.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Button size="lg" asChild>
                 <Link to="/registrieren">
-                  Kostenlos registrieren
+                  Jetzt unverbindlich registrieren
                   <ArrowRight className="ml-2 w-4 h-4" />
                 </Link>
               </Button>

@@ -12,7 +12,8 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, MapPin, Clock, Euro, Filter, X, Loader2, UserRound, CalendarDays, CheckCircle2, Target, Shield, Star } from "lucide-react";
+import { Search, MapPin, Clock, Euro, Filter, X, Loader2, UserRound, CalendarDays, CheckCircle2, Target, Shield, Star, Info } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import StarRating from "@/components/StarRating";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -621,10 +622,20 @@ const SitterSuche = () => {
                             </span>
                           )}
                           {sitter.hourly_rate != null && (
-                            <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                              <Euro className="w-3.5 h-3.5" />
-                              {sitter.hourly_rate}€/Std.
-                            </span>
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <span className="flex items-center gap-1 text-xs text-muted-foreground cursor-help">
+                                    <Euro className="w-3.5 h-3.5" />
+                                    {(sitter.hourly_rate + 2.5).toFixed(2).replace(".", ",")} €/Std. inkl. Service
+                                    <Info className="w-3 h-3 text-muted-foreground/60" />
+                                  </span>
+                                </TooltipTrigger>
+                                <TooltipContent side="top" className="max-w-[240px] text-xs">
+                                  Dieser Preis enthält den individuellen Lohn des Sitters ({sitter.hourly_rate.toFixed(2).replace(".", ",")} €) sowie unsere Service-Gebühr (2,50 €) für die Kassen-Abrechnung.
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
                           )}
                           {sitter.max_radius_km > 0 && (
                             <span className="flex items-center gap-1 text-xs text-muted-foreground">

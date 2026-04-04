@@ -110,7 +110,7 @@ const Navbar = () => {
                 <Link to="/login">Anmelden</Link>
               </Button>
               <Button size="sm" asChild>
-                <Link to="/registrieren">Kostenlos starten</Link>
+                <Link to="/registrieren">Jetzt registrieren</Link>
               </Button>
             </>
           )}
@@ -172,7 +172,7 @@ const Navbar = () => {
                     <Link to="/login" onClick={() => setMobileOpen(false)}>Anmelden</Link>
                   </Button>
                   <Button size="sm" asChild>
-                    <Link to="/registrieren" onClick={() => setMobileOpen(false)}>Kostenlos starten</Link>
+                    <Link to="/registrieren" onClick={() => setMobileOpen(false)}>Jetzt registrieren</Link>
                   </Button>
                 </>
               )}

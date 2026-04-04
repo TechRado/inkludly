@@ -111,7 +111,9 @@ export type Database = {
           id: string
           message: string | null
           parent_id: string
+          platform_fee: number | null
           response_note: string | null
+          sitter_earnings: number | null
           sitter_profile_id: string
           start_time: string
           status: Database["public"]["Enums"]["booking_status"]
@@ -126,7 +128,9 @@ export type Database = {
           id?: string
           message?: string | null
           parent_id: string
+          platform_fee?: number | null
           response_note?: string | null
+          sitter_earnings?: number | null
           sitter_profile_id: string
           start_time: string
           status?: Database["public"]["Enums"]["booking_status"]
@@ -141,7 +145,9 @@ export type Database = {
           id?: string
           message?: string | null
           parent_id?: string
+          platform_fee?: number | null
           response_note?: string | null
+          sitter_earnings?: number | null
           sitter_profile_id?: string
           start_time?: string
           status?: Database["public"]["Enums"]["booking_status"]
@@ -645,6 +651,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      calculate_booking_price: {
+        Args: {
+          _duration_hours: number
+          _hourly_rate: number
+          _service_fee?: number
+        }
+        Returns: {
+          platform_fee: number
+          sitter_earnings: number
+          total_price: number
+        }[]
+      }
       calculate_distance_km: {
         Args: { lat1: number; lat2: number; lon1: number; lon2: number }
         Returns: number

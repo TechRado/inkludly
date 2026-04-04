@@ -8,8 +8,9 @@ import TrustBadge, { SPECIALIZATION_BADGES, computeDynamicBadges, type TrustBadg
 import { CARE_NEEDS_CATALOG, CATEGORY_META, type CareNeedType } from "@/components/CareNeedsSelector";
 import { Button } from "@/components/ui/button";
 import {
-  MapPin, Clock, Euro, Shield, CheckCircle2, ArrowLeft, Loader2, UserRound, FileText, Briefcase, CalendarDays, Target, Star,
+  MapPin, Clock, Euro, Shield, CheckCircle2, ArrowLeft, Loader2, UserRound, FileText, Briefcase, CalendarDays, Target, Star, Info,
 } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import StarRating from "@/components/StarRating";
 import type { Database } from "@/integrations/supabase/types";
 import AvailabilityCalendar from "@/components/AvailabilityCalendar";
@@ -256,10 +257,20 @@ const SitterDetail = () => {
                         </span>
                       )}
                       {sitter.hourly_rate != null && (
-                        <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                          <Euro className="w-4 h-4" />
-                          {sitter.hourly_rate}€/Std.
-                        </span>
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span className="flex items-center gap-1.5 text-sm text-muted-foreground cursor-help">
+                                <Euro className="w-4 h-4" />
+                                {(sitter.hourly_rate + 2.5).toFixed(2).replace(".", ",")} €/Std. inkl. Service
+                                <Info className="w-3.5 h-3.5 text-muted-foreground/60" />
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="max-w-[260px] text-xs">
+                              Dieser Preis enthält den individuellen Lohn des Sitters ({sitter.hourly_rate.toFixed(2).replace(".", ",")} €) sowie unsere Service-Gebühr (2,50 €) für die Kassen-Abrechnung.
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
                       )}
                       {validatedDocsCount > 0 && (
                         <span className="flex items-center gap-1.5 text-sm text-sage">
