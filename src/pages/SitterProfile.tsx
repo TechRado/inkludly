@@ -100,6 +100,13 @@ const SitterProfile = () => {
         .select("care_need_type")
         .eq("sitter_profile_id", sp.id);
       if (comps) setCareCompetencies(comps.map((c) => c.care_need_type as CareNeedType));
+
+      // Get time slots
+      const { data: slots } = await supabase
+        .from("sitter_time_slots")
+        .select("day_of_week, time_slot")
+        .eq("sitter_profile_id", sp.id);
+      if (slots) setTimeSlots(slots.map((s) => ({ day_of_week: s.day_of_week, time_slot: s.time_slot as TimeSlotEntry["time_slot"] })));
     }
 
     setFullName(profile.full_name);
