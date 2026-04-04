@@ -1,11 +1,13 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { CalendarDays, CheckCircle2, XCircle, Clock, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { CalendarDays, CheckCircle2, XCircle, Clock, Loader2, Ban, AlertTriangle } from "lucide-react";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 
-type BookingStatus = "pending" | "confirmed" | "rejected" | "completed";
+type BookingStatus = "pending" | "confirmed" | "rejected" | "completed" | "cancelled" | "no_show";
 
 interface Booking {
   id: string;
@@ -24,8 +26,10 @@ interface MyBookingsListProps {
 }
 
 const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
+  const { toast } = useToast();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
+  const [updating, setUpdating] = useState(false);
 
   useEffect(() => {
     fetchBookings();
@@ -56,8 +60,42 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
         };
       });
       setBookings(enriched);
+    } else {
+      setBookings([]);
     }
     setLoading(false);
+  };
+
+  const handleCancel = async (bookingId: string) => {
+    setUpdating(true);
+    const { error } = await supabase
+      .from("bookings")
+      .update({ status: "cancelled" as any })
+      .eq("id", bookingId);
+
+    if (error) {
+      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Buchung storniert." });
+      fetchBookings();
+    }
+    setUpdating(false);
+  };
+
+  const handleNoShow = async (bookingId: string) => {
+    setUpdating(true);
+    const { error } = await supabase
+      .from("bookings")
+      .update({ status: "no_show" as any })
+      .eq("id", bookingId);
+
+    if (error) {
+      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Als nicht erschienen markiert.", description: "Dies wirkt sich auf die Zuverlässigkeitswertung der Fachkraft aus." });
+      fetchBookings();
+    }
+    setUpdating(false);
   };
 
   const fmt = (t: string) => t.slice(0, 5);
@@ -67,6 +105,8 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
     confirmed: { text: "Bestätigt", class: "text-sage bg-sage/10", icon: CheckCircle2 },
     rejected: { text: "Abgelehnt", class: "text-destructive bg-destructive/10", icon: XCircle },
     completed: { text: "Abgeschlossen", class: "text-primary bg-primary/10", icon: CheckCircle2 },
+    cancelled: { text: "Storniert", class: "text-muted-foreground bg-muted", icon: Ban },
+    no_show: { text: "Nicht erschienen", class: "text-destructive bg-destructive/10", icon: AlertTriangle },
   };
 
   if (loading) {
@@ -113,6 +153,25 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
                 <p className="text-xs text-muted-foreground mt-2 pl-1 border-l-2 border-border">
                   {b.response_note}
                 </p>
+              )}
+              {/* Action buttons for pending bookings */}
+              {b.status === "pending" && (
+                <div className="mt-2">
+                  <Button size="sm" variant="outline" onClick={() => handleCancel(b.id)} disabled={updating} className="text-xs">
+                    <Ban className="w-3 h-3 mr-1" /> Stornieren
+                  </Button>
+                </div>
+              )}
+              {/* Action buttons for confirmed bookings */}
+              {b.status === "confirmed" && (
+                <div className="mt-2 flex gap-2">
+                  <Button size="sm" variant="outline" onClick={() => handleCancel(b.id)} disabled={updating} className="text-xs">
+                    <Ban className="w-3 h-3 mr-1" /> Stornieren
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => handleNoShow(b.id)} disabled={updating} className="text-xs border-destructive/30 text-destructive hover:bg-destructive/5">
+                    <AlertTriangle className="w-3 h-3 mr-1" /> Nicht erschienen
+                  </Button>
+                </div>
               )}
             </div>
           );
