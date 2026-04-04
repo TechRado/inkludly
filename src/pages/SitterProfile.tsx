@@ -11,9 +11,10 @@ import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
 import TrustScore from "@/components/TrustScore";
 import {
-  Shield, Upload, CheckCircle2, FileText, Sparkles, Star, AlertTriangle, Loader2
+  Shield, Upload, CheckCircle2, FileText, Sparkles, Star, AlertTriangle, Loader2, CalendarDays
 } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
+import AvailabilityCalendar from "@/components/AvailabilityCalendar";
 
 type SpecType = Database["public"]["Enums"]["specialization_type"];
 
