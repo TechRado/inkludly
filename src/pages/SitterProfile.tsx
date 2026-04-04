@@ -253,7 +253,19 @@ const SitterProfile = () => {
                 </div>
               </div>
 
-              {/* Documents */}
+              {/* Availability Calendar */}
+              {sitterProfile && (
+                <div className="bg-card rounded-xl p-6 border border-border">
+                  <h2 className="font-heading font-semibold text-foreground mb-4 flex items-center gap-2">
+                    <CalendarDays className="w-4 h-4 text-primary" />
+                    Verfügbarkeit
+                  </h2>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Trage deine wöchentlichen Verfügbarkeiten ein, damit Familien sehen können, wann du Zeit hast.
+                  </p>
+                  <AvailabilityCalendar sitterProfileId={sitterProfile.id} editable />
+                </div>
+              )}
               <div className="bg-card rounded-xl p-6 border border-border">
                 <h2 className="font-heading font-semibold text-foreground mb-4">Dokumente</h2>
                 <p className="text-sm text-muted-foreground mb-4">

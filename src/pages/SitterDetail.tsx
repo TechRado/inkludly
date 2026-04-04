@@ -7,9 +7,10 @@ import TrustScore from "@/components/TrustScore";
 import SpecializationBadge, { type BadgeType } from "@/components/SpecializationBadge";
 import { Button } from "@/components/ui/button";
 import {
-  MapPin, Clock, Euro, Shield, CheckCircle2, ArrowLeft, Loader2, UserRound, FileText, Briefcase,
+  MapPin, Clock, Euro, Shield, CheckCircle2, ArrowLeft, Loader2, UserRound, FileText, Briefcase, CalendarDays,
 } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
+import AvailabilityCalendar from "@/components/AvailabilityCalendar";
 
 type SpecType = Database["public"]["Enums"]["specialization_type"];
 
