@@ -207,6 +207,17 @@ const BillingAssistant = () => {
       );
     }
 
+    // Fetch billing history
+    const { data: history } = await supabase
+      .from("billing_history")
+      .select("id, child_id, health_insurance, total_amount, booking_count, period_start, period_end, created_at")
+      .eq("parent_id", user.id)
+      .order("created_at", { ascending: false });
+
+    if (history) {
+      setBillingHistory(history as BillingRecord[]);
+    }
+
     setLoading(false);
   };
 
