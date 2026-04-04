@@ -180,7 +180,10 @@ const ElternProfile = () => {
           mental_cognitive_needs: child.mental_cognitive_needs,
           physical_medical_needs: child.physical_medical_needs,
           notes: child.notes,
-        }).eq("id", child.id);
+          health_insurance: child.health_insurance,
+          insurance_number: child.insurance_number,
+          care_level: child.care_level,
+        } as any).eq("id", child.id);
       } else {
         const { data } = await supabase.from("children").insert({
           parent_id: user.id,
@@ -191,7 +194,10 @@ const ElternProfile = () => {
           mental_cognitive_needs: child.mental_cognitive_needs,
           physical_medical_needs: child.physical_medical_needs,
           notes: child.notes,
-        }).select("id").single();
+          health_insurance: child.health_insurance,
+          insurance_number: child.insurance_number,
+          care_level: child.care_level,
+        } as any).select("id").single();
         if (data) {
           child.id = data.id;
           childId = data.id;
