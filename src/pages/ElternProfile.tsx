@@ -550,60 +550,11 @@ const ElternProfile = () => {
           {/* Completed Bookings */}
           {user && <CompletedBookingsList role="parent" id={user.id} />}
 
-          {/* VP-Antrag Link */}
-          <Link
-            to="/antrag-verhinderungspflege"
-            className="flex items-center gap-3 p-4 bg-card rounded-xl border border-border hover:border-primary/30 transition-colors"
-          >
-            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-              <FileText className="w-5 h-5 text-primary" />
-            </div>
-            <div>
-              <p className="text-sm font-medium text-foreground">Antrag Verhinderungspflege (§ 39 SGB XI)</p>
-              <p className="text-xs text-muted-foreground">PDF-Antrag erstellen und herunterladen</p>
-            </div>
-          </Link>
-
-          {/* Budget-Übersicht */}
-          <div className="bg-card rounded-xl p-5 border border-border mb-4">
-            <div className="flex items-center gap-2 mb-3">
-              <Receipt className="w-5 h-5 text-primary" />
-              <h3 className="font-heading font-semibold text-foreground">Abrechenbares Budget für die Pflegekasse</h3>
-            </div>
-            <div className="flex items-center justify-between text-sm mb-2">
-              <span className="text-muted-foreground">Bestätigte Termine {new Date().getFullYear()}</span>
-              <span className={`font-bold ${confirmedBookingsTotal >= 1612 ? "text-destructive" : confirmedBookingsTotal >= 1400 ? "text-yellow-600" : "text-sage"}`}>
-                {confirmedBookingsTotal.toFixed(2)} € / 1.612,00 €
-              </span>
-            </div>
-            <Progress
-              value={Math.min((confirmedBookingsTotal / 1612) * 100, 100)}
-              className={`h-2.5 ${confirmedBookingsTotal >= 1612 ? "[&>div]:bg-destructive" : confirmedBookingsTotal >= 1400 ? "[&>div]:bg-yellow-500" : "[&>div]:bg-sage"}`}
-            />
-            <p className="text-[11px] text-muted-foreground mt-2">
-              Summe aller bestätigten und abgeschlossenen Termine (Sitter-Lohn, ohne Service-Gebühr).
-            </p>
-          </div>
-
-          <Link
-            to="/abrechnung"
-            className="flex items-center gap-4 p-4 rounded-xl border border-border bg-card hover:border-primary/30 transition-colors"
-          >
-            <div className="w-10 h-10 rounded-lg bg-sage/10 flex items-center justify-center">
-              <FileText className="w-5 h-5 text-sage" />
-            </div>
-            <div>
-              <p className="text-sm font-medium text-foreground">Abrechnungs-Assistent</p>
-              <p className="text-xs text-muted-foreground">Leistungsnachweise für die Pflegekasse erstellen</p>
-            </div>
-          </Link>
-
           <Button onClick={handleSave} disabled={saving} className="w-full mt-6">
             {saving ? "Speichern..." : "Profil speichern"}
           </Button>
-        </div>
       </div>
-    </div>
+    </ParentLayout>
   );
 };
 

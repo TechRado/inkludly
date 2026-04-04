@@ -54,7 +54,7 @@ const Navbar = () => {
   const isFachkraft = roles.includes("fachkraft");
   const isAdmin = roles.includes("admin");
 
-  const profileLink = isFachkraft ? "/sitter/profil" : isEltern ? "/eltern/profil" : null;
+  const profileLink = isFachkraft ? "/sitter/profil" : isEltern ? "/dashboard" : null;
 
   const navLinks = [
     { label: "Fachkraft suchen", href: "/suche", icon: Search },
