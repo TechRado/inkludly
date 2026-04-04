@@ -347,10 +347,24 @@ const SitterProfile = () => {
                     <Input id="postalCode" value={postalCode} onChange={(e) => setPostalCode(e.target.value)} />
                   </div>
                   <div>
+                    <Label htmlFor="maxRadius">Einsatzradius</Label>
+                    <Select value={maxRadiusKm.toString()} onValueChange={(v) => setMaxRadiusKm(parseInt(v))}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="5">5 km</SelectItem>
+                        <SelectItem value="10">10 km</SelectItem>
+                        <SelectItem value="25">25 km</SelectItem>
+                        <SelectItem value="50">50 km</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
                     <Label htmlFor="experienceYears">Erfahrung (Jahre)</Label>
                     <Input id="experienceYears" type="number" min={0} value={experienceYears} onChange={(e) => setExperienceYears(parseInt(e.target.value) || 0)} />
                   </div>
-                  <div className="sm:col-span-2">
+                  <div>
                     <Label htmlFor="hourlyRate">Stundensatz (€)</Label>
                     <Input id="hourlyRate" type="number" step="0.50" value={hourlyRate} onChange={(e) => setHourlyRate(e.target.value)} placeholder="z.B. 25.00" />
                   </div>
