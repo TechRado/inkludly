@@ -194,7 +194,7 @@ const SitterDetail = () => {
                           </p>
                         )}
                       </div>
-                      <TrustScore score={trustScore} size="sm" />
+                      <TrustScore score={trustScore} size="sm" showLabel />
                     </div>
 
                     <div className="flex flex-wrap items-center gap-4 mt-3">
