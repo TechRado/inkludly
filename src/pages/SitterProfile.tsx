@@ -364,6 +364,18 @@ const SitterProfile = () => {
                 </div>
               </div>
 
+              {/* Care Competencies */}
+              <div className="bg-card rounded-xl p-6 border border-border">
+                <h2 className="font-heading font-semibold text-foreground mb-4">Meine Fachgebiete & Erfahrungen</h2>
+                <p className="text-sm text-muted-foreground mb-4">
+                  Wähle die Bereiche aus, in denen du Erfahrung und Kompetenz mitbringst.
+                </p>
+                <CareNeedsSelector
+                  selected={careCompetencies}
+                  onChange={setCareCompetencies}
+                />
+              </div>
+
               {/* Availability Calendar */}
               {sitterProfile && (
                 <div className="bg-card rounded-xl p-6 border border-border">
