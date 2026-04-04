@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import Navbar from "@/components/Navbar";
 import TrustScore from "@/components/TrustScore";
 import SpecializationBadge, { type BadgeType } from "@/components/SpecializationBadge";
+import { CARE_NEEDS_CATALOG, CATEGORY_META, type CareNeedType } from "@/components/CareNeedsSelector";
 import { Button } from "@/components/ui/button";
 import {
   MapPin, Clock, Euro, Shield, CheckCircle2, ArrowLeft, Loader2, UserRound, FileText, Briefcase, CalendarDays,
