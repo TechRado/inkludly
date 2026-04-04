@@ -177,6 +177,17 @@ const SitterSuche = () => {
     setSelectedSpecs((prev) => prev.includes(spec) ? prev.filter((s) => s !== spec) : [...prev, spec]);
   };
 
+  const fetchUnlockedContacts = async () => {
+    if (!user) return;
+    const { data: convos } = await supabase
+      .from("conversations")
+      .select("sitter_user_id")
+      .eq("parent_id", user.id);
+    if (convos) {
+      setUnlockedSitterUserIds(new Set(convos.map((c) => c.sitter_user_id)));
+    }
+  };
+
   const fetchChildCareNeeds = async () => {
     if (!user) return;
     const { data: kids } = await supabase.from("children").select("id").eq("parent_id", user.id);
