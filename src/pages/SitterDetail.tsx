@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import Navbar from "@/components/Navbar";
 import TrustScore from "@/components/TrustScore";
-import SpecializationBadge, { type BadgeType } from "@/components/SpecializationBadge";
+import TrustBadge, { SPECIALIZATION_BADGES, computeDynamicBadges, type TrustBadgeData } from "@/components/TrustBadge";
 import { CARE_NEEDS_CATALOG, CATEGORY_META, type CareNeedType } from "@/components/CareNeedsSelector";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,13 +16,6 @@ import BookingRequest from "@/components/BookingRequest";
 import TimeSlotGrid, { type TimeSlotEntry } from "@/components/TimeSlotGrid";
 
 type SpecType = Database["public"]["Enums"]["specialization_type"];
-
-const SPEC_MAP: Record<SpecType, { label: string; badge: BadgeType }> = {
-  autismus_buddy: { label: "Autismus-Buddy", badge: "autismus-buddy" },
-  uk_profi: { label: "UK-Profi", badge: "uk-profi" },
-  krisensicher: { label: "Krisensicher", badge: "krisensicher" },
-  pflege_erfahren: { label: "Pflege-erfahren", badge: "pflege-erfahren" },
-};
 
 const SitterDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -52,6 +45,8 @@ const SitterDetail = () => {
   const [validatedDocsCount, setValidatedDocsCount] = useState(0);
   const [timeSlots, setTimeSlots] = useState<TimeSlotEntry[]>([]);
   const [completedBookings, setCompletedBookings] = useState(0);
+  const [confirmedBookings, setConfirmedBookings] = useState(0);
+  const [totalBookings, setTotalBookings] = useState(0);
 
   useEffect(() => {
     if (id) fetchSitter(id);
@@ -101,16 +96,18 @@ const SitterDetail = () => {
         .eq("sitter_profile_id", sitterId),
       supabase
         .from("bookings")
-        .select("id")
-        .eq("sitter_profile_id", sitterId)
-        .eq("status", "completed"),
+        .select("id, status")
+        .eq("sitter_profile_id", sitterId),
     ]);
 
     if (specsRes.data) setSpecializations(specsRes.data.map((s) => s.specialization));
     setValidatedDocsCount(docsRes.data?.length ?? 0);
     if (compsRes.data) setCareCompetencies(compsRes.data.map((c) => c.care_need_type as CareNeedType));
     if (timeSlotsRes.data) setTimeSlots(timeSlotsRes.data.map((t) => ({ day_of_week: t.day_of_week, time_slot: t.time_slot as TimeSlotEntry["time_slot"] })));
-    setCompletedBookings(bookingsRes.data?.length ?? 0);
+    const allBookings = bookingsRes.data ?? [];
+    setTotalBookings(allBookings.length);
+    setCompletedBookings(allBookings.filter((b) => b.status === "completed").length);
+    setConfirmedBookings(allBookings.filter((b) => b.status === "confirmed").length);
     setLoading(false);
   };
 
@@ -244,18 +241,28 @@ const SitterDetail = () => {
                 </div>
               )}
 
-              {/* Specializations */}
-              {specializations.length > 0 && (
-                <div className="bg-card rounded-xl p-6 border border-border">
-                  <h2 className="font-heading font-semibold text-foreground mb-4">Badges</h2>
-                  <div className="flex flex-wrap gap-3">
-                    {specializations.map((spec) => {
-                      const info = SPEC_MAP[spec];
-                      return info ? <SpecializationBadge key={spec} type={info.badge} variant="trust" /> : null;
-                    })}
+              {/* Trust Badges */}
+              {(() => {
+                const specBadges: TrustBadgeData[] = specializations
+                  .map((spec) => SPECIALIZATION_BADGES[spec])
+                  .filter(Boolean);
+                const dynamicBadges = computeDynamicBadges({ completedBookings, confirmedBookings, totalBookings });
+                const allBadges = [...dynamicBadges, ...specBadges];
+                if (allBadges.length === 0) return null;
+                return (
+                  <div className="bg-card rounded-xl p-6 border border-border">
+                    <h2 className="font-heading font-semibold text-foreground mb-4 flex items-center gap-2">
+                      <Shield className="w-5 h-5 text-primary" />
+                      Vertrauens-Badges
+                    </h2>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {allBadges.map((badge) => (
+                        <TrustBadge key={badge.id} badge={badge} />
+                      ))}
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
 
               {/* Care Competencies */}
               {careCompetencies.length > 0 && (
