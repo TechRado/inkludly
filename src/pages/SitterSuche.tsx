@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
-import { Search, MapPin, Clock, Euro, Filter, X, Loader2, UserRound } from "lucide-react";
+import { Search, MapPin, Clock, Euro, Filter, X, Loader2, UserRound, CalendarDays } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
 
 type SpecType = Database["public"]["Enums"]["specialization_type"];
@@ -18,6 +18,16 @@ const SPECIALIZATIONS: { value: SpecType; label: string; badge: BadgeType }[] = 
   { value: "uk_profi", label: "UK-Profi", badge: "uk-profi" },
   { value: "krisensicher", label: "Krisensicher", badge: "krisensicher" },
   { value: "pflege_erfahren", label: "Pflege-erfahren", badge: "pflege-erfahren" },
+];
+
+const DAYS = [
+  { value: 0, label: "So" },
+  { value: 1, label: "Mo" },
+  { value: 2, label: "Di" },
+  { value: 3, label: "Mi" },
+  { value: 4, label: "Do" },
+  { value: 5, label: "Fr" },
+  { value: 6, label: "Sa" },
 ];
 
 interface SitterResult {
@@ -32,6 +42,7 @@ interface SitterResult {
   is_highlighted: boolean;
   specializations: SpecType[];
   validated_docs_count: number;
+  available_days: number[];
 }
 
 const SitterSuche = () => {
@@ -40,6 +51,7 @@ const SitterSuche = () => {
   const [searchCity, setSearchCity] = useState("");
   const [selectedSpecs, setSelectedSpecs] = useState<SpecType[]>([]);
   const [showFilters, setShowFilters] = useState(false);
+  const [selectedDays, setSelectedDays] = useState<number[]>([]);
 
   useEffect(() => {
     fetchSitters();
@@ -87,6 +99,12 @@ const SitterSuche = () => {
       .in("sitter_profile_id", sitterIds.length > 0 ? sitterIds : ["none"])
       .eq("validation_status", "validated");
 
+    // Fetch availability slots
+    const { data: allSlots } = await supabase
+      .from("availability_slots")
+      .select("sitter_profile_id, day_of_week")
+      .in("sitter_profile_id", sitterIds.length > 0 ? sitterIds : ["none"]);
+
     const mapped: SitterResult[] = sitterProfiles.map((sp) => {
       const profile = sp.profiles as unknown as {
         full_name: string;
@@ -97,6 +115,7 @@ const SitterSuche = () => {
       };
       const specs = allSpecs?.filter((s) => s.sitter_profile_id === sp.id).map((s) => s.specialization) ?? [];
       const validDocs = allDocs?.filter((d) => d.sitter_profile_id === sp.id).length ?? 0;
+      const days = [...new Set(allSlots?.filter((s) => s.sitter_profile_id === sp.id).map((s) => s.day_of_week) ?? [])];
 
       return {
         sitter_profile_id: sp.id,
@@ -110,6 +129,7 @@ const SitterSuche = () => {
         is_highlighted: sp.is_highlighted && sp.highlight_expires_at ? new Date(sp.highlight_expires_at) > new Date() : false,
         specializations: specs,
         validated_docs_count: validDocs,
+        available_days: days,
       };
     });
 
@@ -123,6 +143,11 @@ const SitterSuche = () => {
     );
   };
 
+  const toggleDay = (day: number) => {
+    setSelectedDays((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
+    );
+  };
   const calcTrustScore = (sitter: SitterResult) => {
     let score = 0;
     if (sitter.full_name) score += 10;
@@ -139,6 +164,9 @@ const SitterSuche = () => {
         return false;
       }
       if (selectedSpecs.length > 0 && !selectedSpecs.some((spec) => s.specializations.includes(spec))) {
+        return false;
+      }
+      if (selectedDays.length > 0 && !selectedDays.some((day) => s.available_days.includes(day))) {
         return false;
       }
       return true;
@@ -181,41 +209,67 @@ const SitterSuche = () => {
               >
                 <Filter className="w-4 h-4" />
                 Filter
-                {selectedSpecs.length > 0 && (
+                {(selectedSpecs.length + selectedDays.length) > 0 && (
                   <span className="ml-1 bg-primary text-primary-foreground text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                    {selectedSpecs.length}
+                    {selectedSpecs.length + selectedDays.length}
                   </span>
                 )}
               </Button>
             </div>
 
             {showFilters && (
-              <div className="pt-3 border-t border-border">
-                <Label className="text-sm font-medium text-foreground mb-3 block">Spezialisierungen</Label>
-                <div className="flex flex-wrap gap-3">
-                  {SPECIALIZATIONS.map((spec) => (
-                    <label
-                      key={spec.value}
-                      className={`flex items-center gap-2 px-3 py-2 rounded-lg border cursor-pointer transition-colors text-sm ${
-                        selectedSpecs.includes(spec.value)
-                          ? "border-primary bg-primary/5 text-foreground"
-                          : "border-border hover:border-primary/30 text-muted-foreground"
-                      }`}
-                    >
-                      <Checkbox
-                        checked={selectedSpecs.includes(spec.value)}
-                        onCheckedChange={() => toggleSpec(spec.value)}
-                      />
-                      {spec.label}
-                    </label>
-                  ))}
+              <div className="pt-3 border-t border-border space-y-4">
+                <div>
+                  <Label className="text-sm font-medium text-foreground mb-3 block">Spezialisierungen</Label>
+                  <div className="flex flex-wrap gap-3">
+                    {SPECIALIZATIONS.map((spec) => (
+                      <label
+                        key={spec.value}
+                        className={`flex items-center gap-2 px-3 py-2 rounded-lg border cursor-pointer transition-colors text-sm ${
+                          selectedSpecs.includes(spec.value)
+                            ? "border-primary bg-primary/5 text-foreground"
+                            : "border-border hover:border-primary/30 text-muted-foreground"
+                        }`}
+                      >
+                        <Checkbox
+                          checked={selectedSpecs.includes(spec.value)}
+                          onCheckedChange={() => toggleSpec(spec.value)}
+                        />
+                        {spec.label}
+                      </label>
+                    ))}
+                  </div>
                 </div>
-                {selectedSpecs.length > 0 && (
+
+                <div>
+                  <Label className="text-sm font-medium text-foreground mb-3 flex items-center gap-1.5">
+                    <CalendarDays className="w-4 h-4" />
+                    Verfügbarkeit (Wochentage)
+                  </Label>
+                  <div className="flex flex-wrap gap-2">
+                    {DAYS.map((day) => (
+                      <button
+                        key={day.value}
+                        type="button"
+                        onClick={() => toggleDay(day.value)}
+                        className={`w-10 h-10 rounded-lg border text-sm font-medium transition-colors ${
+                          selectedDays.includes(day.value)
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border hover:border-primary/30 text-muted-foreground"
+                        }`}
+                      >
+                        {day.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {(selectedSpecs.length + selectedDays.length) > 0 && (
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => setSelectedSpecs([])}
-                    className="mt-2 text-xs text-muted-foreground"
+                    onClick={() => { setSelectedSpecs([]); setSelectedDays([]); }}
+                    className="text-xs text-muted-foreground"
                   >
                     <X className="w-3 h-3 mr-1" /> Filter zurücksetzen
                   </Button>
