@@ -4,6 +4,17 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { CalendarDays, CheckCircle2, XCircle, Clock, Loader2, Ban, AlertTriangle } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 
@@ -168,9 +179,27 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
                   <Button size="sm" variant="outline" onClick={() => handleCancel(b.id)} disabled={updating} className="text-xs">
                     <Ban className="w-3 h-3 mr-1" /> Stornieren
                   </Button>
-                  <Button size="sm" variant="outline" onClick={() => handleNoShow(b.id)} disabled={updating} className="text-xs border-destructive/30 text-destructive hover:bg-destructive/5">
-                    <AlertTriangle className="w-3 h-3 mr-1" /> Nicht erschienen
-                  </Button>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button size="sm" variant="outline" disabled={updating} className="text-xs border-destructive/30 text-destructive hover:bg-destructive/5">
+                        <AlertTriangle className="w-3 h-3 mr-1" /> Nicht erschienen
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Fachkraft als nicht erschienen melden?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Diese Aktion wirkt sich negativ auf die Zuverlässigkeitswertung der Fachkraft aus und kann nicht rückgängig gemacht werden.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => handleNoShow(b.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                          Ja, als nicht erschienen melden
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                 </div>
               )}
             </div>
