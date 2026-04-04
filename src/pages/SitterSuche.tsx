@@ -148,7 +148,7 @@ const SitterSuche = () => {
       prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
     );
   };
-
+  const calcTrustScore = (sitter: SitterResult) => {
     let score = 0;
     if (sitter.full_name) score += 10;
     if (sitter.bio) score += 10;
@@ -164,6 +164,9 @@ const SitterSuche = () => {
         return false;
       }
       if (selectedSpecs.length > 0 && !selectedSpecs.some((spec) => s.specializations.includes(spec))) {
+        return false;
+      }
+      if (selectedDays.length > 0 && !selectedDays.some((day) => s.available_days.includes(day))) {
         return false;
       }
       return true;
