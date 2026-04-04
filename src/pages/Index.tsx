@@ -228,7 +228,7 @@ const Index = () => {
               </p>
               <div className="space-y-3">
                 {[
-                  { label: "Basis-Profil erstellen", info: "Kostenlos" },
+                  { label: "Basis-Profil erstellen", info: "Ohne Grundgebühr" },
                   { label: "Dokumente validieren lassen", info: "Geprüft-Siegel" },
                   { label: "Top-Sitter Highlight buchen", info: "30 Tage Sichtbarkeit" },
                   { label: "Von Familien gefunden werden", info: "Direkter Kontakt" },
