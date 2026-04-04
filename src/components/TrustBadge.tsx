@@ -1,4 +1,4 @@
-import { Brain, Hand, AlertTriangle, MessageSquare, CheckCircle2, Heart, Shield, Star } from "lucide-react";
+import { Brain, Hand, AlertTriangle, MessageSquare, CheckCircle2, Heart, Shield, Star, Ear } from "lucide-react";
 
 export interface TrustBadgeData {
   id: string;
