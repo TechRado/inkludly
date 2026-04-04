@@ -80,7 +80,7 @@ const SitterDetail = () => {
     setProfile(p);
     if (p) setSitterUserId(p.user_id);
 
-    const [specsRes, docsRes, compsRes, timeSlotsRes, bookingsRes] = await Promise.all([
+    const [specsRes, docsRes, compsRes, timeSlotsRes, bookingsRes, reviewsRes] = await Promise.all([
       supabase
         .from("sitter_profile_specializations")
         .select("specialization")
@@ -102,11 +102,26 @@ const SitterDetail = () => {
         .from("bookings")
         .select("id, status")
         .eq("sitter_profile_id", sitterId),
+      supabase
+        .from("reviews")
+        .select("rating")
+        .eq("sitter_profile_id", sitterId),
     ]);
 
     if (specsRes.data) setSpecializations(specsRes.data.map((s) => s.specialization));
     setValidatedDocsCount(docsRes.data?.length ?? 0);
     if (compsRes.data) setCareCompetencies(compsRes.data.map((c) => c.care_need_type as CareNeedType));
+    if (timeSlotsRes.data) setTimeSlots(timeSlotsRes.data.map((t) => ({ day_of_week: t.day_of_week, time_slot: t.time_slot as TimeSlotEntry["time_slot"] })));
+
+    // Reviews
+    const reviewData = reviewsRes.data ?? [];
+    setReviewCount(reviewData.length);
+    if (reviewData.length > 0) {
+      const sum = reviewData.reduce((acc, r) => acc + r.rating, 0);
+      setAvgRating(Math.round((sum / reviewData.length) * 10) / 10);
+    } else {
+      setAvgRating(null);
+    }
     if (timeSlotsRes.data) setTimeSlots(timeSlotsRes.data.map((t) => ({ day_of_week: t.day_of_week, time_slot: t.time_slot as TimeSlotEntry["time_slot"] })));
     const allBookings = bookingsRes.data ?? [];
     // Exclude cancelled from total for reliability calc
