@@ -141,8 +141,12 @@ const SitterDetail = () => {
               {/* Header card */}
               <div className="bg-card rounded-xl p-6 border border-border">
                 <div className="flex items-start gap-5">
-                  <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    <UserRound className="w-10 h-10 text-primary/60" />
+                  <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                    {profile.avatar_url ? (
+                      <img src={profile.avatar_url} alt={profile.full_name} className="w-full h-full object-cover" />
+                    ) : (
+                      <UserRound className="w-10 h-10 text-primary/60" />
+                    )}
                   </div>
                   <div className="flex-1">
                     <div className="flex items-start justify-between gap-3">

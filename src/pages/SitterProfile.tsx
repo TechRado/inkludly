@@ -37,6 +37,8 @@ const SitterProfile = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
   // Form state
   const [fullName, setFullName] = useState("");
@@ -90,6 +92,7 @@ const SitterProfile = () => {
     setBio(profile.bio ?? "");
     setCity(profile.city ?? "");
     setPostalCode(profile.postal_code ?? "");
+    setAvatarUrl(profile.avatar_url ?? null);
     setLoading(false);
   };
 
@@ -155,6 +158,40 @@ const SitterProfile = () => {
     setUploading(false);
   };
 
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files?.[0] || !user) return;
+    const file = e.target.files[0];
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Nur Bilddateien erlaubt", variant: "destructive" });
+      return;
+    }
+    setUploadingAvatar(true);
+
+    const ext = file.name.split(".").pop();
+    const filePath = `${user.id}/avatar.${ext}`;
+
+    // Remove old avatar if exists
+    await supabase.storage.from("avatars").remove([filePath]);
+
+    const { error: uploadError } = await supabase.storage
+      .from("avatars")
+      .upload(filePath, file, { upsert: true });
+
+    if (uploadError) {
+      toast({ title: "Upload fehlgeschlagen", description: uploadError.message, variant: "destructive" });
+      setUploadingAvatar(false);
+      return;
+    }
+
+    const { data: publicUrlData } = supabase.storage.from("avatars").getPublicUrl(filePath);
+    const newUrl = publicUrlData.publicUrl + "?t=" + Date.now();
+
+    await supabase.from("profiles").update({ avatar_url: newUrl }).eq("id", profile!.id);
+    setAvatarUrl(newUrl);
+    toast({ title: "Profilbild aktualisiert!" });
+    setUploadingAvatar(false);
+  };
+
   const toggleSpecialization = (spec: SpecType) => {
     setSpecializations((prev) =>
       prev.includes(spec) ? prev.filter((s) => s !== spec) : [...prev, spec]
@@ -196,6 +233,34 @@ const SitterProfile = () => {
           <div className="grid md:grid-cols-3 gap-6">
             {/* Main Form */}
             <div className="md:col-span-2 space-y-6">
+              {/* Avatar Upload */}
+              <div className="bg-card rounded-xl p-6 border border-border">
+                <h2 className="font-heading font-semibold text-foreground mb-4">Profilbild</h2>
+                <div className="flex items-center gap-6">
+                  <div className="relative group">
+                    <div className="w-24 h-24 rounded-full overflow-hidden bg-primary/10 flex items-center justify-center flex-shrink-0">
+                      {avatarUrl ? (
+                        <img src={avatarUrl} alt="Profilbild" className="w-full h-full object-cover" />
+                      ) : (
+                        <Upload className="w-8 h-8 text-primary/60" />
+                      )}
+                    </div>
+                    <label className="absolute inset-0 rounded-full cursor-pointer flex items-center justify-center bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
+                      {uploadingAvatar ? (
+                        <Loader2 className="w-6 h-6 animate-spin text-white" />
+                      ) : (
+                        <Upload className="w-6 h-6 text-white" />
+                      )}
+                      <input type="file" className="hidden" accept="image/*" onChange={handleAvatarUpload} disabled={uploadingAvatar} />
+                    </label>
+                  </div>
+                  <div>
+                    <p className="text-sm text-foreground font-medium">Lade ein Foto von dir hoch</p>
+                    <p className="text-xs text-muted-foreground mt-1">Ein echtes Foto schafft Vertrauen bei Familien. JPG oder PNG, max. 5 MB.</p>
+                  </div>
+                </div>
+              </div>
+
               {/* Personal Info */}
               <div className="bg-card rounded-xl p-6 border border-border">
                 <h2 className="font-heading font-semibold text-foreground mb-4">Persönliche Daten</h2>
