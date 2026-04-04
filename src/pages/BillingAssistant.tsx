@@ -99,6 +99,17 @@ interface CompletedBooking {
   sitter_hourly_rate: number | null;
 }
 
+interface BillingRecord {
+  id: string;
+  child_id: string;
+  health_insurance: string;
+  total_amount: number;
+  booking_count: number;
+  period_start: string | null;
+  period_end: string | null;
+  created_at: string;
+}
+
 const BillingAssistant = () => {
   const { user, profile, roles, loading: authLoading } = useAuth();
   const navigate = useNavigate();
