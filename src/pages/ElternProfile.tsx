@@ -115,6 +115,13 @@ const ElternProfile = () => {
       .order("created_at");
 
     if (kids) {
+      // Fetch care needs for all children
+      const childIds = kids.map((k) => k.id);
+      const { data: allCareNeeds } = await supabase
+        .from("child_care_needs")
+        .select("child_id, care_need_type")
+        .in("child_id", childIds.length > 0 ? childIds : ["none"]);
+
       setChildren(kids.map((k) => ({
         id: k.id,
         first_name: k.first_name,
@@ -124,6 +131,7 @@ const ElternProfile = () => {
         mental_cognitive_needs: k.mental_cognitive_needs,
         physical_medical_needs: k.physical_medical_needs,
         notes: k.notes ?? "",
+        care_needs: allCareNeeds?.filter((cn) => cn.child_id === k.id).map((cn) => cn.care_need_type as CareNeedType) ?? [],
       })));
     }
     setLoading(false);
