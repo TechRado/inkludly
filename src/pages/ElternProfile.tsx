@@ -60,6 +60,7 @@ interface ChildForm {
   mental_cognitive_needs: string[];
   physical_medical_needs: string[];
   notes: string;
+  care_needs: CareNeedType[];
 }
 
 const emptyChild = (): ChildForm => ({
@@ -70,6 +71,7 @@ const emptyChild = (): ChildForm => ({
   mental_cognitive_needs: [],
   physical_medical_needs: [],
   notes: "",
+  care_needs: [],
 });
 
 const ElternProfile = () => {
