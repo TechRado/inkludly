@@ -7,7 +7,7 @@ import { CalendarDays, CheckCircle2, XCircle, Clock, Loader2, MessageSquare } fr
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 
-type BookingStatus = "pending" | "confirmed" | "rejected";
+type BookingStatus = "pending" | "confirmed" | "rejected" | "completed";
 
 interface Booking {
   id: string;
@@ -82,15 +82,50 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
     setUpdating(false);
   };
 
+  const handleComplete = async (booking: Booking) => {
+    setUpdating(true);
+    // Fetch sitter's current hourly_rate for snapshot
+    const { data: sitterProfile } = await supabase
+      .from("sitter_profiles")
+      .select("hourly_rate")
+      .eq("id", sitterProfileId)
+      .single();
+
+    const rate = sitterProfile?.hourly_rate ?? 0;
+    const [sh, sm] = booking.start_time.split(":").map(Number);
+    const [eh, em] = booking.end_time.split(":").map(Number);
+    const hours = Math.max(0, (eh * 60 + em - (sh * 60 + sm)) / 60);
+    const total = hours * rate;
+
+    const { error } = await supabase
+      .from("bookings")
+      .update({
+        status: "completed" as any,
+        hourly_rate_at_booking: rate,
+        total_price: Math.round(total * 100) / 100,
+      } as any)
+      .eq("id", booking.id);
+
+    if (error) {
+      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Einsatz abgeschlossen!", description: `${hours.toFixed(1)} Std. à ${rate.toFixed(2)} € = ${total.toFixed(2)} €` });
+      fetchBookings();
+    }
+    setUpdating(false);
+  };
+
   const fmt = (t: string) => t.slice(0, 5);
 
   const pending = bookings.filter((b) => b.status === "pending");
-  const handled = bookings.filter((b) => b.status !== "pending");
+  const confirmed = bookings.filter((b) => b.status === "confirmed");
+  const handled = bookings.filter((b) => b.status === "rejected" || b.status === "completed");
 
   const statusBadge: Record<BookingStatus, { text: string; class: string }> = {
     pending: { text: "Ausstehend", class: "text-yellow-600 bg-yellow-50" },
     confirmed: { text: "Bestätigt", class: "text-sage bg-sage/10" },
     rejected: { text: "Abgelehnt", class: "text-destructive bg-destructive/10" },
+    completed: { text: "Abgeschlossen", class: "text-primary bg-primary/10" },
   };
 
   if (loading) {
@@ -174,10 +209,46 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
             </div>
           )}
 
-          {/* Handled */}
+          {/* Confirmed — ready to complete */}
+          {confirmed.length > 0 && (
+            <div>
+              <h3 className="text-sm font-medium text-foreground mb-2">Bestätigte Einsätze</h3>
+              <div className="space-y-2">
+                {confirmed.map((b) => (
+                  <div key={b.id} className="p-3 rounded-lg border border-sage/30 bg-sage/5 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="font-medium text-foreground">{b.parent_name}</span>
+                        <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+                          <Clock className="w-3 h-3" />
+                          {DAYS[b.day_of_week]} {fmt(b.start_time)}–{fmt(b.end_time)}
+                        </p>
+                      </div>
+                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusBadge.confirmed.class}`}>
+                        <CheckCircle2 className="w-3 h-3 inline mr-1" />
+                        {statusBadge.confirmed.text}
+                      </span>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleComplete(b)}
+                      disabled={updating}
+                      className="border-primary/30 text-primary hover:bg-primary/5"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
+                      Einsatz abschließen
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Handled (rejected + completed) */}
           {handled.length > 0 && (
             <div>
-              <h3 className="text-sm font-medium text-foreground mb-2">Bearbeitete Anfragen</h3>
+              <h3 className="text-sm font-medium text-foreground mb-2">Archiv</h3>
               <div className="space-y-2">
                 {handled.map((b) => (
                   <div key={b.id} className="flex items-center justify-between p-3 rounded-lg bg-background border border-border text-sm">
@@ -187,6 +258,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
                     </div>
                     <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusBadge[b.status].class}`}>
                       {b.status === "confirmed" && <CheckCircle2 className="w-3 h-3 inline mr-1" />}
+                      {b.status === "completed" && <CheckCircle2 className="w-3 h-3 inline mr-1" />}
                       {b.status === "rejected" && <XCircle className="w-3 h-3 inline mr-1" />}
                       {statusBadge[b.status].text}
                     </span>

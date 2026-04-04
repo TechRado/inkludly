@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, MapPin, Clock, Euro, Filter, X, Loader2, UserRound, CalendarDays, CheckCircle2, Target } from "lucide-react";
+import { Search, MapPin, Clock, Euro, Filter, X, Loader2, UserRound, CalendarDays, CheckCircle2, Target, Shield } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
 
 type SpecType = Database["public"]["Enums"]["specialization_type"];
@@ -53,6 +53,7 @@ interface SitterResult {
   time_slots: TimeSlotEntry[];
   distance_km?: number | null;
   match_score?: number;
+  sitter_user_id?: string;
 }
 
 interface PlzGeo {
@@ -84,10 +85,14 @@ const SitterSuche = () => {
   const [childCareNeeds, setChildCareNeeds] = useState<CareNeedType[]>([]);
   const [plzCache, setPlzCache] = useState<Map<string, PlzGeo>>(new Map());
   const [expandedCategories, setExpandedCategories] = useState<CareNeedCategory[]>([]);
+  const [unlockedSitterUserIds, setUnlockedSitterUserIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     fetchSitters();
-    if (user) fetchChildCareNeeds();
+    if (user) {
+      fetchChildCareNeeds();
+      fetchUnlockedContacts();
+    }
   }, [user]);
 
   const fetchPlzGeo = async (plzList: string[]): Promise<Map<string, PlzGeo>> => {
@@ -115,7 +120,7 @@ const SitterSuche = () => {
       .from("sitter_profiles")
       .select(`
         id, experience_years, hourly_rate, qualifications, is_highlighted, highlight_expires_at, profile_id, max_radius_km,
-        profiles!sitter_profiles_profile_id_fkey (full_name, bio, city, postal_code, avatar_url)
+        profiles!sitter_profiles_profile_id_fkey (user_id, full_name, bio, city, postal_code, avatar_url)
       `);
 
     if (!sitterProfiles) { setLoading(false); return; }
@@ -139,7 +144,7 @@ const SitterSuche = () => {
 
     const mapped: SitterResult[] = sitterProfiles.map((sp) => {
       const profile = sp.profiles as unknown as {
-        full_name: string; bio: string | null; city: string | null; postal_code: string | null; avatar_url: string | null;
+        user_id: string; full_name: string; bio: string | null; city: string | null; postal_code: string | null; avatar_url: string | null;
       };
       return {
         sitter_profile_id: sp.id,
@@ -161,6 +166,7 @@ const SitterSuche = () => {
           day_of_week: t.day_of_week,
           time_slot: t.time_slot as TimeSlotType,
         })) ?? [],
+        sitter_user_id: profile?.user_id,
       };
     });
 
@@ -170,6 +176,17 @@ const SitterSuche = () => {
 
   const toggleSpec = (spec: SpecType) => {
     setSelectedSpecs((prev) => prev.includes(spec) ? prev.filter((s) => s !== spec) : [...prev, spec]);
+  };
+
+  const fetchUnlockedContacts = async () => {
+    if (!user) return;
+    const { data: convos } = await supabase
+      .from("conversations")
+      .select("sitter_user_id")
+      .eq("parent_id", user.id);
+    if (convos) {
+      setUnlockedSitterUserIds(new Set(convos.map((c) => c.sitter_user_id)));
+    }
   };
 
   const fetchChildCareNeeds = async () => {
@@ -489,6 +506,8 @@ const SitterSuche = () => {
               {filtered.map((sitter) => {
                 const matchInfo = calcMatchScore(sitter);
                 const showMatch = matchInfo.total > 0 && hasActiveFilters;
+                const isUnlocked = !user || !sitter.sitter_user_id || unlockedSitterUserIds.has(sitter.sitter_user_id);
+                const displayName = isUnlocked ? sitter.full_name : `${sitter.full_name.charAt(0)}${"•".repeat(6)}`;
 
                 return (
                   <Link
@@ -509,8 +528,8 @@ const SitterSuche = () => {
 
                     <div className="flex flex-col sm:flex-row gap-4">
                       <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
-                        {sitter.avatar_url ? (
-                          <img src={sitter.avatar_url} alt={sitter.full_name} className="w-full h-full object-cover" />
+                        {isUnlocked && sitter.avatar_url ? (
+                          <img src={sitter.avatar_url} alt={displayName} className="w-full h-full object-cover" />
                         ) : (
                           <UserRound className="w-8 h-8 text-primary/60" />
                         )}
@@ -519,12 +538,12 @@ const SitterSuche = () => {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-3">
                           <div>
-                            <h3 className="font-heading font-semibold text-foreground text-lg">{sitter.full_name}</h3>
+                            <h3 className="font-heading font-semibold text-foreground text-lg">{displayName}</h3>
                             <div className="flex items-center gap-3 mt-0.5">
                               {sitter.city && (
                                 <p className="flex items-center gap-1 text-sm text-muted-foreground">
                                   <MapPin className="w-3.5 h-3.5" />
-                                  {sitter.city}{sitter.postal_code ? ` (${sitter.postal_code})` : ""}
+                                  {isUnlocked ? sitter.city : `${sitter.city?.charAt(0)}${"•".repeat(4)}`}{isUnlocked && sitter.postal_code ? ` (${sitter.postal_code})` : ""}
                                 </p>
                               )}
                               {sitter.distance_km != null && (
@@ -552,7 +571,16 @@ const SitterSuche = () => {
                         </div>
 
                         {sitter.bio && (
-                          <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{sitter.bio}</p>
+                          <p className="text-sm text-muted-foreground mt-2 line-clamp-2">
+                            {isUnlocked ? sitter.bio : `${sitter.bio.slice(0, 60)}…`}
+                          </p>
+                        )}
+
+                        {!isUnlocked && user && (
+                          <p className="text-xs text-primary/70 mt-1 flex items-center gap-1">
+                            <Shield className="w-3 h-3" />
+                            Kontaktdaten nach Freischaltung sichtbar
+                          </p>
                         )}
 
                         <div className="flex flex-wrap items-center gap-3 mt-3">
