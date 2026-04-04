@@ -47,6 +47,7 @@ const SitterDetail = () => {
   const [completedBookings, setCompletedBookings] = useState(0);
   const [confirmedBookings, setConfirmedBookings] = useState(0);
   const [totalBookings, setTotalBookings] = useState(0);
+  const [noShowCount, setNoShowCount] = useState(0);
 
   useEffect(() => {
     if (id) fetchSitter(id);
