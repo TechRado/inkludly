@@ -50,7 +50,7 @@ const SitterDetail = () => {
       .select(`
         *,
         profiles!sitter_profiles_profile_id_fkey (
-          full_name, bio, city, postal_code, avatar_url
+          user_id, full_name, bio, city, postal_code, avatar_url
         )
       `)
       .eq("id", sitterId)
