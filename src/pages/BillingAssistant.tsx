@@ -94,6 +94,8 @@ interface CompletedBooking {
   end_time: string;
   hourly_rate_at_booking: number | null;
   total_price: number | null;
+  sitter_earnings: number | null;
+  platform_fee: number | null;
   created_at: string;
   sitter_profile_id: string;
   sitter_name: string;
@@ -180,7 +182,7 @@ const BillingAssistant = () => {
       .from("bookings")
       .select(`
         id, day_of_week, start_time, end_time,
-        hourly_rate_at_booking, total_price, created_at,
+        hourly_rate_at_booking, total_price, sitter_earnings, platform_fee, created_at,
         sitter_profile_id,
         sitter_profiles!bookings_sitter_profile_id_fkey (
           hourly_rate,
@@ -200,6 +202,8 @@ const BillingAssistant = () => {
           end_time: b.end_time,
           hourly_rate_at_booking: b.hourly_rate_at_booking,
           total_price: b.total_price,
+          sitter_earnings: b.sitter_earnings,
+          platform_fee: b.platform_fee,
           created_at: b.created_at,
           sitter_profile_id: b.sitter_profile_id,
           sitter_name: b.sitter_profiles?.profiles?.full_name ?? "Unbekannt",
@@ -225,6 +229,14 @@ const BillingAssistant = () => {
   const getEffectiveRate = (b: CompletedBooking) =>
     b.hourly_rate_at_booking ?? b.sitter_hourly_rate ?? 0;
 
+  const isFeePaid = (b: CompletedBooking) => b.platform_fee != null && b.platform_fee > 0;
+
+  // Sitter earnings for Pflegekasse PDF (excludes platform fee)
+  const getSitterEarnings = (b: CompletedBooking) => {
+    if (b.sitter_earnings != null) return b.sitter_earnings;
+    return calcHours(b.start_time, b.end_time) * getEffectiveRate(b);
+  };
+
   const calcHours = (start: string, end: string) => {
     const [sh, sm] = start.split(":").map(Number);
     const [eh, em] = end.split(":").map(Number);
@@ -236,31 +248,43 @@ const BillingAssistant = () => {
     return calcHours(b.start_time, b.end_time) * getEffectiveRate(b);
   };
 
+  // Only fee-paid bookings are eligible for PDF export
+  const billableBookings = useMemo(
+    () => bookings.filter(isFeePaid),
+    [bookings]
+  );
+
   const formatDate = (dateStr: string) =>
     new Date(dateStr).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
 
   const formatTime = (t: string) => t.slice(0, 5);
 
   const currentYear = new Date().getFullYear();
-  const allYearTotal = useMemo(
-    () => bookings.filter((b) => new Date(b.created_at).getFullYear() === currentYear)
-      .reduce((sum, b) => sum + calcTotal(b), 0),
-    [bookings, currentYear]
+
+  // Budget uses sitter_earnings only (what the Pflegekasse reimburses, excluding platform fee)
+  const allYearBillableTotal = useMemo(
+    () => billableBookings
+      .filter((b) => new Date(b.created_at).getFullYear() === currentYear)
+      .reduce((sum, b) => sum + getSitterEarnings(b), 0),
+    [billableBookings, currentYear]
   );
 
   const selectedBookings = useMemo(
-    () => bookings.filter((b) => selectedBookingIds.has(b.id)),
-    [bookings, selectedBookingIds]
+    () => billableBookings.filter((b) => selectedBookingIds.has(b.id)),
+    [billableBookings, selectedBookingIds]
   );
 
   const selectedTotal = useMemo(
-    () => selectedBookings.reduce((sum, b) => sum + calcTotal(b), 0),
+    () => selectedBookings.reduce((sum, b) => sum + getSitterEarnings(b), 0),
     [selectedBookings]
   );
 
-  const budgetUsed = allYearTotal;
+  const budgetUsed = allYearBillableTotal;
   const budgetPercent = Math.min((budgetUsed / BUDGET_MAX) * 100, 100);
   const budgetColor = budgetUsed >= BUDGET_MAX ? "text-destructive" : budgetUsed >= BUDGET_WARN ? "text-yellow-600" : "text-sage";
+
+  // Count non-billable bookings (fee not yet paid)
+  const pendingFeeCount = bookings.filter((b) => !isFeePaid(b)).length;
 
   const toggleBooking = (id: string) => {
     setSelectedBookingIds((prev) => {
@@ -271,10 +295,10 @@ const BillingAssistant = () => {
   };
 
   const toggleAll = () => {
-    if (selectedBookingIds.size === bookings.length) {
+    if (selectedBookingIds.size === billableBookings.length) {
       setSelectedBookingIds(new Set());
     } else {
-      setSelectedBookingIds(new Set(bookings.map((b) => b.id)));
+      setSelectedBookingIds(new Set(billableBookings.map((b) => b.id)));
     }
   };
 
@@ -383,6 +407,7 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
     });
     y += 4;
 
+    // PDF shows sitter earnings only (what the Pflegekasse reimburses)
     const tableData = selectedBookings.map((b) => [
       formatDate(b.created_at),
       DAYS[b.day_of_week],
@@ -390,7 +415,7 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
       `${calcHours(b.start_time, b.end_time).toFixed(1)} Std.`,
       b.sitter_name,
       `${getEffectiveRate(b).toFixed(2)} €`,
-      `${calcTotal(b).toFixed(2)} €`,
+      `${getSitterEarnings(b).toFixed(2)} €`,
     ]);
 
     autoTable(doc, {
@@ -710,23 +735,29 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
                 </CardContent>
               </Card>
 
-              {/* Booking table with checkboxes */}
+              {/* Booking table with checkboxes – only fee-paid bookings */}
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg flex items-center justify-between">
-                    <span>Abgeschlossene Einsätze ({bookings.length})</span>
-                    {bookings.length > 0 && (
+                    <span>Abrechenbare Einsätze ({billableBookings.length})</span>
+                    {billableBookings.length > 0 && (
                       <Button variant="ghost" size="sm" onClick={toggleAll} className="text-xs">
-                        {selectedBookingIds.size === bookings.length ? "Alle abwählen" : "Alle auswählen"}
+                        {selectedBookingIds.size === billableBookings.length ? "Alle abwählen" : "Alle auswählen"}
                       </Button>
                     )}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {bookings.length === 0 ? (
+                  {pendingFeeCount > 0 && (
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/50 rounded-lg px-3 py-2 mb-4">
+                      <AlertTriangle className="w-3.5 h-3.5 text-yellow-600 shrink-0" />
+                      {pendingFeeCount} Einsatz(e) ohne bezahlte Service-Gebühr – diese können erst nach Zahlung abgerechnet werden.
+                    </div>
+                  )}
+                  {billableBookings.length === 0 ? (
                     <p className="text-sm text-muted-foreground text-center py-8">
-                      Noch keine abgeschlossenen Buchungen vorhanden.<br />
-                      Buchungen mit Status „Abgeschlossen" erscheinen hier automatisch.
+                      Noch keine abrechenbaren Buchungen vorhanden.<br />
+                      Einsätze werden nach Bezahlung der Service-Gebühr hier freigeschaltet.
                     </p>
                   ) : (
                     <div className="overflow-x-auto">
@@ -738,11 +769,11 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
                             <th className="text-left py-2 px-2 font-medium text-muted-foreground">Fachkraft</th>
                             <th className="text-left py-2 px-2 font-medium text-muted-foreground">Zeit</th>
                             <th className="text-right py-2 px-2 font-medium text-muted-foreground">Satz</th>
-                            <th className="text-right py-2 px-2 font-medium text-muted-foreground">Summe</th>
+                            <th className="text-right py-2 px-2 font-medium text-muted-foreground">Erstattung</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {bookings.map((b) => (
+                          {billableBookings.map((b) => (
                             <tr key={b.id} className={`border-b border-border/50 ${selectedBookingIds.has(b.id) ? "bg-primary/5" : ""}`}>
                               <td className="py-2 px-1">
                                 <Checkbox
@@ -756,7 +787,7 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
                                 {formatTime(b.start_time)} – {formatTime(b.end_time)}
                               </td>
                               <td className="py-2 px-2 text-right">{getEffectiveRate(b).toFixed(2)} €</td>
-                              <td className="py-2 px-2 text-right font-medium">{calcTotal(b).toFixed(2)} €</td>
+                              <td className="py-2 px-2 text-right font-medium">{getSitterEarnings(b).toFixed(2)} €</td>
                             </tr>
                           ))}
                         </tbody>
@@ -934,7 +965,8 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
                 <CardContent className="pt-6">
                   <h3 className="font-heading font-semibold text-foreground mb-2 text-sm">Hinweise zur Abrechnung</h3>
                   <ul className="text-xs text-muted-foreground space-y-2 list-disc pl-4">
-                    <li>Nur Einsätze mit Status <strong>„Abgeschlossen"</strong> werden berücksichtigt.</li>
+                    <li>Nur Einsätze mit bezahlter <strong>Service-Gebühr</strong> können abgerechnet werden.</li>
+                    <li>Im PDF erscheint nur der <strong>Sitter-Lohn</strong> (ohne Service-Gebühr) – das ist der erstattungsfähige Betrag für die Pflegekasse.</li>
                     <li>Der Stundensatz wird zum Zeitpunkt der Buchung festgeschrieben.</li>
                     <li>Bei nicht verwandten Sitter:innen gilt ein erhöhter Erstattungsanspruch.</li>
                     <li>Das jährliche Budget für Verhinderungspflege beträgt 1.612 €.</li>

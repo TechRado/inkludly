@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -7,9 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
-import { Plus, Trash2, Loader2, Baby, Heart, FileText, Camera, UserRound } from "lucide-react";
+import { Plus, Trash2, Loader2, Baby, Heart, FileText, Camera, UserRound, Receipt } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -111,6 +112,7 @@ const ElternProfile = () => {
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [confirmedBookingsTotal, setConfirmedBookingsTotal] = useState(0);
 
   // Profile form
   const [fullName, setFullName] = useState("");
@@ -164,6 +166,27 @@ const ElternProfile = () => {
         care_level: k.care_level ?? null,
       })));
     }
+
+    // Fetch confirmed/completed bookings for budget display
+    const { data: confirmedBk } = await supabase
+      .from("bookings")
+      .select("sitter_earnings, total_price, hourly_rate_at_booking, start_time, end_time, platform_fee")
+      .eq("parent_id", user.id)
+      .in("status", ["confirmed", "completed"]);
+
+    if (confirmedBk) {
+      const total = confirmedBk.reduce((sum, b: any) => {
+        // Use sitter_earnings if available, otherwise fallback
+        if (b.sitter_earnings != null) return sum + Number(b.sitter_earnings);
+        const rate = b.hourly_rate_at_booking ?? 0;
+        const [sh, sm] = (b.start_time || "0:0").split(":").map(Number);
+        const [eh, em] = (b.end_time || "0:0").split(":").map(Number);
+        const hours = Math.max(0, (eh * 60 + em - (sh * 60 + sm)) / 60);
+        return sum + rate * hours;
+      }, 0);
+      setConfirmedBookingsTotal(total);
+    }
+
     setLoading(false);
   };
 
@@ -562,6 +585,27 @@ const ElternProfile = () => {
               <p className="text-xs text-muted-foreground">PDF-Antrag erstellen und herunterladen</p>
             </div>
           </Link>
+
+          {/* Budget-Übersicht */}
+          <div className="bg-card rounded-xl p-5 border border-border mb-4">
+            <div className="flex items-center gap-2 mb-3">
+              <Receipt className="w-5 h-5 text-primary" />
+              <h3 className="font-heading font-semibold text-foreground">Abrechenbares Budget für die Pflegekasse</h3>
+            </div>
+            <div className="flex items-center justify-between text-sm mb-2">
+              <span className="text-muted-foreground">Bestätigte Termine {new Date().getFullYear()}</span>
+              <span className={`font-bold ${confirmedBookingsTotal >= 1612 ? "text-destructive" : confirmedBookingsTotal >= 1400 ? "text-yellow-600" : "text-sage"}`}>
+                {confirmedBookingsTotal.toFixed(2)} € / 1.612,00 €
+              </span>
+            </div>
+            <Progress
+              value={Math.min((confirmedBookingsTotal / 1612) * 100, 100)}
+              className={`h-2.5 ${confirmedBookingsTotal >= 1612 ? "[&>div]:bg-destructive" : confirmedBookingsTotal >= 1400 ? "[&>div]:bg-yellow-500" : "[&>div]:bg-sage"}`}
+            />
+            <p className="text-[11px] text-muted-foreground mt-2">
+              Summe aller bestätigten und abgeschlossenen Termine (Sitter-Lohn, ohne Service-Gebühr).
+            </p>
+          </div>
 
           <Link
             to="/abrechnung"
