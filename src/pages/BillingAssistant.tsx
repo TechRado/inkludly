@@ -427,17 +427,40 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
 
     doc.save(`Leistungsnachweis_${selectedChild?.first_name ?? "Kind"}_${periodText.replace(/\s/g, "_") || "aktuell"}.pdf`);
 
-    // Update last_billing_generated_at
-    if (selectedChildId) {
+    // Save billing history record & update last_billing_generated_at
+    if (selectedChildId && user) {
       const now = new Date().toISOString();
-      await supabase
-        .from("children")
-        .update({ last_billing_generated_at: now } as any)
-        .eq("id", selectedChildId);
+      const dates = selectedBookings.map((b) => new Date(b.created_at));
+      const minDate = new Date(Math.min(...dates.map((d) => d.getTime())));
+      const maxDate = new Date(Math.max(...dates.map((d) => d.getTime())));
+
+      const [, historyRes] = await Promise.all([
+        supabase
+          .from("children")
+          .update({ last_billing_generated_at: now } as any)
+          .eq("id", selectedChildId),
+        supabase
+          .from("billing_history")
+          .insert({
+            parent_id: user.id,
+            child_id: selectedChildId,
+            health_insurance: effectiveKasse,
+            total_amount: selectedTotal,
+            booking_count: selectedBookings.length,
+            period_start: minDate.toISOString().slice(0, 10),
+            period_end: maxDate.toISOString().slice(0, 10),
+          } as any)
+          .select()
+          .single(),
+      ]);
 
       setChildren((prev) =>
         prev.map((c) => c.id === selectedChildId ? { ...c, last_billing_generated_at: now } : c)
       );
+
+      if (historyRes.data) {
+        setBillingHistory((prev) => [historyRes.data as BillingRecord, ...prev]);
+      }
     }
 
     // 🎉 Success moment
