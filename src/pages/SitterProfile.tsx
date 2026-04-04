@@ -88,6 +88,13 @@ const SitterProfile = () => {
         .select("specialization")
         .eq("sitter_profile_id", sp.id);
       if (specs) setSpecializations(specs.map((s) => s.specialization));
+
+      // Get care competencies
+      const { data: comps } = await supabase
+        .from("sitter_care_competencies")
+        .select("care_need_type")
+        .eq("sitter_profile_id", sp.id);
+      if (comps) setCareCompetencies(comps.map((c) => c.care_need_type as CareNeedType));
     }
 
     setFullName(profile.full_name);
