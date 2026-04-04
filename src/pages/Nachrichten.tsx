@@ -249,8 +249,12 @@ const Nachrichten = () => {
                       >
                         <ArrowLeft className="w-5 h-5" />
                       </button>
-                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                        <UserRound className="w-4 h-4 text-primary/60" />
+                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center overflow-hidden">
+                        {activeConversation.other_avatar ? (
+                          <img src={activeConversation.other_avatar} alt={activeConversation.other_name} className="w-full h-full object-cover" />
+                        ) : (
+                          <UserRound className="w-4 h-4 text-primary/60" />
+                        )}
                       </div>
                       <p className="font-medium text-foreground text-sm">{activeConversation.other_name}</p>
                     </div>
