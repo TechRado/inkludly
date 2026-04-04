@@ -24,7 +24,7 @@ interface BookingRequestProps {
   sitterUserId: string;
 }
 
-type BookingStatus = "pending" | "confirmed" | "rejected";
+type BookingStatus = "pending" | "confirmed" | "rejected" | "completed" | "cancelled" | "no_show";
 
 interface Booking {
   id: string;
