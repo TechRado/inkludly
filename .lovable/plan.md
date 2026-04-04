@@ -1,25 +1,41 @@
 
 
-## Plan: Kontaktaufnahme-Button ins Header-Banner verschieben
+# Design-Update: Bunte Inklusions-Elemente für SpezialSitter
 
-### Aktueller Zustand
-- Der "Kontakt aufnehmen"-Button befindet sich weit unten in der rechten Sidebar (Zeile 454–489)
-- Das Header-Banner (Zeile 190–252) zeigt Name, Ort, TrustScore, Erfahrung, Rate, Badges und Bewertung
-- Spezialisierungen stehen als eigene Karte darunter (Zeile 273–310)
+## Konzept
+Die bestehende cleane Basis (Blau/Salbeigrün, DM Sans/Inter) bleibt erhalten. Darauf setzen wir verspielte, bunte Akzente, die Inklusion und Vielfalt visuell transportieren — ohne die Professionalität zu verlieren.
 
-### Änderungen in `src/pages/SitterDetail.tsx`
+## Änderungen im Detail
 
-**1. Kontakt-Button ins Header-Banner verschieben**
-- Den "Nachricht senden"-Button direkt unter den Namen/Ort-Bereich einfügen (nach Zeile 214, innerhalb des linken `<div>`)
-- Kompakter Button-Stil, nur wenn der Besucher ein eingeloggter Elternteil ist (nicht der Sitter selbst)
+### 1. Neue Farb-Tokens & CSS-Klassen (`src/index.css` + `tailwind.config.ts`)
+- Neue CSS-Variablen für bunte Akzentfarben: `--rainbow-red`, `--rainbow-orange`, `--rainbow-yellow`, `--rainbow-green`, `--rainbow-blue`, `--rainbow-purple`
+- Neue Utility-Klasse `.rainbow-gradient` (horizontaler Regenbogen-Verlauf) für Trennlinien und Dekoelemente
+- Neue Klasse `.rainbow-underline` — ein dünner Regenbogenstreifen als dekorative Unterstreichung für Überschriften
 
-**2. Spezialisierungs-Badges ins Header integrieren**
-- Die bestehenden Spezialisierungs-Badges (aus `specializations`) als kleine inline-Badges neben/unter den Meta-Infos (Erfahrung, Rate, Geprüft) anzeigen
-- Kleinere Darstellung: `text-[10px]` mit Icons `w-3 h-3`, kompakt nebeneinander
+### 2. Dekorative Inline-SVG-Komponente (`src/components/InclusionDeco.tsx`)
+- Kleine wiederverwendbare Komponente mit verschiedenen Modi: `rainbow-arc`, `sunflower`, `hearts`, `stars`
+- Jedes Motiv ist ein simples, farbenfrohes Inline-SVG (kein externer Asset nötig)
+- Props: `type`, `size`, `className` für flexible Platzierung
 
-**3. Sidebar-Kontakt-Karte entfernen**
-- Den "Kontakt aufnehmen"-Block (Zeile 454–489) aus der Sidebar entfernen, da er nun im Header lebt
+### 3. Startseite aufwerten (`src/pages/Index.tsx`)
+- **Hero**: Regenbogen-Bogen-Deko hinter/über der Headline, subtil mit niedriger Opacity
+- **Social-Proof-Leiste**: Trennlinien oben/unten werden zu dünnen Regenbogen-Gradienten
+- **Feature-Section-Headline**: Regenbogen-Unterstreichung unter „Mehr als ein Babysitter-Portal"
+- **Feature-Cards**: Jede Card bekommt einen farbigen Top-Border (rotierend durch Regenbogenfarben)
+- **CTA-Section**: Sonnenblumen-Deko links/rechts der Headline (klein, dekorativ)
+- **Zwischen-Sections**: Kleine bunte Herz- oder Stern-Deko als visuelle Trennelemente
 
-### Ergebnis
-- Header-Karte: Avatar | Name + Ort + Kontakt-Button | TrustScore (rechts oben) | Meta-Zeile mit Badges
+### 4. FeatureCard bunter machen (`src/components/FeatureCard.tsx`)
+- Neuer optionaler Prop `accentColor` (string) für einen farbigen 3px Top-Border pro Card
+- Icon-Hintergrund nutzt die jeweilige Akzentfarbe statt einheitlich `bg-accent`
+
+### 5. Footer mit Regenbogen-Akzent (`src/components/Footer.tsx`)
+- Die obere `border-t` wird zu einem Regenbogen-Gradient-Streifen (3px Höhe)
+
+### 6. Navbar-Logo dezenter Regenbogen (`src/components/Navbar.tsx`)
+- Kleiner Regenbogen-Bogen unter dem Logo-Text als Deko-Element
+
+---
+
+**Wichtig**: Keine neuen npm-Pakete nötig. Alles wird mit Tailwind-Utilities, CSS-Gradienten und Inline-SVGs umgesetzt. Die bestehende Farbpalette und Typografie bleiben unangetastet — die bunten Elemente sind additive Akzente.
 
