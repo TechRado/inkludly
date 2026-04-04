@@ -9,6 +9,7 @@ import Auth from "./pages/Auth.tsx";
 import SitterProfile from "./pages/SitterProfile.tsx";
 import ElternProfile from "./pages/ElternProfile.tsx";
 import SitterSuche from "./pages/SitterSuche.tsx";
+import SitterDetail from "./pages/SitterDetail.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
 const queryClient = new QueryClient();
