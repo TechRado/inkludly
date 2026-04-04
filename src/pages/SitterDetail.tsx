@@ -247,7 +247,7 @@ const SitterDetail = () => {
               {/* Specializations */}
               {specializations.length > 0 && (
                 <div className="bg-card rounded-xl p-6 border border-border">
-                  <h2 className="font-heading font-semibold text-foreground mb-4">Spezialisierungen</h2>
+                  <h2 className="font-heading font-semibold text-foreground mb-4">Badges</h2>
                   <div className="flex flex-wrap gap-3">
                     {specializations.map((spec) => {
                       const info = SPEC_MAP[spec];
