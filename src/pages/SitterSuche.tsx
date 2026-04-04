@@ -115,6 +115,7 @@ const SitterSuche = () => {
       };
       const specs = allSpecs?.filter((s) => s.sitter_profile_id === sp.id).map((s) => s.specialization) ?? [];
       const validDocs = allDocs?.filter((d) => d.sitter_profile_id === sp.id).length ?? 0;
+      const days = [...new Set(allSlots?.filter((s) => s.sitter_profile_id === sp.id).map((s) => s.day_of_week) ?? [])];
 
       return {
         sitter_profile_id: sp.id,
@@ -128,6 +129,7 @@ const SitterSuche = () => {
         is_highlighted: sp.is_highlighted && sp.highlight_expires_at ? new Date(sp.highlight_expires_at) > new Date() : false,
         specializations: specs,
         validated_docs_count: validDocs,
+        available_days: days,
       };
     });
 
