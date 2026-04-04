@@ -36,6 +36,7 @@ interface SitterResult {
   bio: string | null;
   city: string | null;
   postal_code: string | null;
+  avatar_url: string | null;
   experience_years: number | null;
   hourly_rate: number | null;
   qualifications: string | null;
@@ -123,6 +124,7 @@ const SitterSuche = () => {
         bio: profile?.bio,
         city: profile?.city,
         postal_code: profile?.postal_code,
+        avatar_url: profile?.avatar_url ?? null,
         experience_years: sp.experience_years,
         hourly_rate: sp.hourly_rate,
         qualifications: sp.qualifications,
@@ -315,8 +317,12 @@ const SitterSuche = () => {
 
                   <div className="flex flex-col sm:flex-row gap-4">
                     {/* Avatar placeholder */}
-                    <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                      <UserRound className="w-8 h-8 text-primary/60" />
+                    <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                      {sitter.avatar_url ? (
+                        <img src={sitter.avatar_url} alt={sitter.full_name} className="w-full h-full object-cover" />
+                      ) : (
+                        <UserRound className="w-8 h-8 text-primary/60" />
+                      )}
                     </div>
 
                     {/* Info */}
