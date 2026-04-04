@@ -243,10 +243,36 @@ const SitterDetail = () => {
               <div className="bg-card rounded-xl p-6 border border-border">
                 <h3 className="font-heading font-semibold text-foreground mb-2">Kontakt aufnehmen</h3>
                 <p className="text-xs text-muted-foreground mb-4">
-                  Nachrichtenfunktion kommt bald. Du kannst vorab über die Plattform anfragen.
+                  Sende eine Nachricht direkt über die Plattform.
                 </p>
-                <Button className="w-full" disabled>
-                  Nachricht senden (bald verfügbar)
+                <Button
+                  className="w-full"
+                  disabled={!user || !sitterUserId || user.id === sitterUserId || startingChat}
+                  onClick={async () => {
+                    if (!user || !sitterUserId) return;
+                    setStartingChat(true);
+                    // Check existing conversation
+                    const { data: existing } = await supabase
+                      .from("conversations")
+                      .select("id")
+                      .eq("parent_id", user.id)
+                      .eq("sitter_user_id", sitterUserId)
+                      .maybeSingle();
+
+                    if (existing) {
+                      navigate(`/nachrichten?conv=${existing.id}`);
+                    } else {
+                      const { data: created } = await supabase
+                        .from("conversations")
+                        .insert({ parent_id: user.id, sitter_user_id: sitterUserId })
+                        .select("id")
+                        .single();
+                      if (created) navigate(`/nachrichten?conv=${created.id}`);
+                    }
+                    setStartingChat(false);
+                  }}
+                >
+                  {startingChat ? "Wird geöffnet..." : user ? "Nachricht senden" : "Einloggen zum Schreiben"}
                 </Button>
               </div>
 
