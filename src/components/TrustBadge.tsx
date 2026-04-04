@@ -38,6 +38,13 @@ export const SPECIALIZATION_BADGES: Record<string, TrustBadgeData> = {
     description: "Erfahrung in der Grundpflege und medizinischen Begleitung",
     variant: "trust",
   },
+  gebaerdensprache: {
+    id: "gebaerdensprache",
+    icon: Ear,
+    label: "Gebärdensprache",
+    description: "Kommunikation in Gebärdensprache (DGS) möglich",
+    variant: "sage",
+  },
 };
 
 // Dynamic badges calculated from data
