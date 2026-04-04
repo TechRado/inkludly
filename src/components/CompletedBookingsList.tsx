@@ -1,8 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { CalendarDays, Clock, MapPin, Baby, Loader2, CheckCircle2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CalendarDays, Clock, MapPin, Baby, Loader2, CheckCircle2, Search, Filter } from "lucide-react";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 
@@ -20,15 +22,25 @@ interface CompletedBooking {
 }
 
 interface CompletedBookingsListProps {
-  /** "sitter" shows parent/child info, "parent" shows sitter info */
   role: "sitter" | "parent";
-  /** sitter_profile_id when role=sitter, user_id when role=parent */
   id: string;
 }
+
+type TimePeriod = "all" | "7d" | "30d" | "90d" | "365d";
+
+const TIME_PERIOD_LABELS: Record<TimePeriod, string> = {
+  all: "Alle",
+  "7d": "Letzte 7 Tage",
+  "30d": "Letzte 30 Tage",
+  "90d": "Letzte 90 Tage",
+  "365d": "Letztes Jahr",
+};
 
 const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
   const [bookings, setBookings] = useState<CompletedBooking[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [timePeriod, setTimePeriod] = useState<TimePeriod>("all");
 
   useEffect(() => {
     fetchCompleted();
@@ -38,7 +50,6 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
     setLoading(true);
 
     if (role === "sitter") {
-      // Sitter sees completed bookings with parent + child info
       const { data } = await supabase
         .from("bookings")
         .select("id, day_of_week, start_time, end_time, total_price, hourly_rate_at_booking, created_at, parent_id")
@@ -48,12 +59,10 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
 
       if (data && data.length > 0) {
         const parentIds = [...new Set(data.map((b) => b.parent_id))];
-
         const { data: profiles } = await supabase
           .from("profiles")
           .select("user_id, full_name, city")
           .in("user_id", parentIds);
-
         const { data: children } = await supabase
           .from("children")
           .select("parent_id, first_name")
@@ -83,7 +92,6 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
         setBookings([]);
       }
     } else {
-      // Parent sees completed bookings with sitter info
       const { data } = await supabase
         .from("bookings")
         .select(`
@@ -98,13 +106,11 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
         .order("created_at", { ascending: false });
 
       if (data) {
-        // Load children for this parent
         const { data: children } = await supabase
           .from("children")
           .select("first_name")
           .eq("parent_id", id)
           .limit(1);
-
         const childName = children?.[0]?.first_name ?? null;
 
         setBookings(
@@ -131,6 +137,31 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
 
     setLoading(false);
   };
+
+  const filteredBookings = useMemo(() => {
+    let result = bookings;
+
+    // Time period filter
+    if (timePeriod !== "all") {
+      const days = parseInt(timePeriod);
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - days);
+      result = result.filter((b) => new Date(b.created_at) >= cutoff);
+    }
+
+    // Name search filter
+    if (searchTerm.trim()) {
+      const term = searchTerm.trim().toLowerCase();
+      result = result.filter(
+        (b) =>
+          b.counterpart_name.toLowerCase().includes(term) ||
+          b.child_name?.toLowerCase().includes(term) ||
+          b.counterpart_city?.toLowerCase().includes(term)
+      );
+    }
+
+    return result;
+  }, [bookings, timePeriod, searchTerm]);
 
   const formatTime = (t: string) => t.slice(0, 5);
 
@@ -171,68 +202,90 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
       <CardHeader>
         <CardTitle className="text-lg flex items-center gap-2">
           <CheckCircle2 className="w-5 h-5 text-sage" />
-          Abgeschlossene Einsätze ({bookings.length})
+          Abgeschlossene Einsätze ({filteredBookings.length})
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3">
-        {bookings.map((b) => {
-          const hours = calcHours(b.start_time, b.end_time);
-          return (
-            <div
-              key={b.id}
-              className="border border-border rounded-lg p-4 space-y-2"
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-medium text-foreground">
-                  {b.counterpart_name}
-                </span>
-                <Badge variant="outline" className="bg-sage/10 text-sage border-sage/30">
-                  Abgeschlossen
-                </Badge>
-              </div>
+      <CardContent className="space-y-4">
+        {/* Filter controls */}
+        <div className="flex flex-col sm:flex-row gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder={role === "sitter" ? "Eltern oder Kind suchen…" : "Betreuer:in suchen…"}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+          <Select value={timePeriod} onValueChange={(v) => setTimePeriod(v as TimePeriod)}>
+            <SelectTrigger className="w-full sm:w-[180px]">
+              <Filter className="w-4 h-4 mr-2 text-muted-foreground" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {Object.entries(TIME_PERIOD_LABELS).map(([key, label]) => (
+                <SelectItem key={key} value={key}>{label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
-              <div className="grid grid-cols-2 gap-2 text-sm text-muted-foreground">
-                <div className="flex items-center gap-1.5">
-                  <CalendarDays className="w-3.5 h-3.5" />
-                  <span>{DAYS[b.day_of_week]}</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5" />
-                  <span>
-                    {formatTime(b.start_time)} – {formatTime(b.end_time)} ({hours.toFixed(1)}h)
-                  </span>
-                </div>
-                {b.counterpart_city && (
-                  <div className="flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5" />
-                    <span>{b.counterpart_city}</span>
+        {filteredBookings.length === 0 ? (
+          <p className="text-muted-foreground text-sm text-center py-4">
+            Keine Einsätze für diesen Filter gefunden.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {filteredBookings.map((b) => {
+              const hours = calcHours(b.start_time, b.end_time);
+              return (
+                <div key={b.id} className="border border-border rounded-lg p-4 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-medium text-foreground">{b.counterpart_name}</span>
+                    <Badge variant="outline" className="bg-sage/10 text-sage border-sage/30">
+                      Abgeschlossen
+                    </Badge>
                   </div>
-                )}
-                {b.child_name && (
-                  <div className="flex items-center gap-1.5">
-                    <Baby className="w-3.5 h-3.5" />
-                    <span>{b.child_name}</span>
+                  <div className="grid grid-cols-2 gap-2 text-sm text-muted-foreground">
+                    <div className="flex items-center gap-1.5">
+                      <CalendarDays className="w-3.5 h-3.5" />
+                      <span>{DAYS[b.day_of_week]}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>{formatTime(b.start_time)} – {formatTime(b.end_time)} ({hours.toFixed(1)}h)</span>
+                    </div>
+                    {b.counterpart_city && (
+                      <div className="flex items-center gap-1.5">
+                        <MapPin className="w-3.5 h-3.5" />
+                        <span>{b.counterpart_city}</span>
+                      </div>
+                    )}
+                    {b.child_name && (
+                      <div className="flex items-center gap-1.5">
+                        <Baby className="w-3.5 h-3.5" />
+                        <span>{b.child_name}</span>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-
-              {b.total_price != null && (
-                <div className="text-sm font-medium text-foreground pt-1 border-t border-border">
-                  {b.total_price.toFixed(2)} € gesamt
-                  {b.hourly_rate_at_booking != null && (
-                    <span className="text-muted-foreground font-normal">
-                      {" "}({b.hourly_rate_at_booking.toFixed(2)} €/h)
-                    </span>
+                  {b.total_price != null && (
+                    <div className="text-sm font-medium text-foreground pt-1 border-t border-border">
+                      {b.total_price.toFixed(2)} € gesamt
+                      {b.hourly_rate_at_booking != null && (
+                        <span className="text-muted-foreground font-normal">
+                          {" "}({b.hourly_rate_at_booking.toFixed(2)} €/h)
+                        </span>
+                      )}
+                    </div>
                   )}
+                  <div className="text-xs text-muted-foreground">
+                    Erstellt am {new Date(b.created_at).toLocaleDateString("de-DE")}
+                  </div>
                 </div>
-              )}
-
-              <div className="text-xs text-muted-foreground">
-                Erstellt am {new Date(b.created_at).toLocaleDateString("de-DE")}
-              </div>
-            </div>
-          );
-        })}
+              );
+            })}
+          </div>
+        )}
       </CardContent>
     </Card>
   );
