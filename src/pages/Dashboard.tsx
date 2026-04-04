@@ -116,19 +116,19 @@ const Dashboard = () => {
       color: "bg-sage/10 text-sage",
     },
     {
-      label: "Fachkraft suchen",
-      description: "Betreuung finden",
-      href: "/suche",
-      icon: Search,
-      color: "bg-warm/10 text-warm",
-    },
-    {
       label: "Termine",
       description: upcomingCount > 0 ? `${upcomingCount} anstehend` : "Keine Termine",
       href: "/eltern/profil",
       icon: CalendarCheck,
       badge: upcomingCount > 0 ? upcomingCount : undefined,
       color: "bg-primary/10 text-primary",
+    },
+    {
+      label: "Meine Buchungen",
+      description: "Abgeschlossene Buchungen",
+      href: "/eltern/profil",
+      icon: ClipboardList,
+      color: "bg-warm/10 text-warm",
     },
   ];
 
