@@ -55,6 +55,53 @@ export type Database = {
           },
         ]
       }
+      billing_history: {
+        Row: {
+          booking_count: number
+          child_id: string
+          created_at: string
+          health_insurance: string
+          id: string
+          parent_id: string
+          pdf_file_path: string | null
+          period_end: string | null
+          period_start: string | null
+          total_amount: number
+        }
+        Insert: {
+          booking_count?: number
+          child_id: string
+          created_at?: string
+          health_insurance?: string
+          id?: string
+          parent_id: string
+          pdf_file_path?: string | null
+          period_end?: string | null
+          period_start?: string | null
+          total_amount?: number
+        }
+        Update: {
+          booking_count?: number
+          child_id?: string
+          created_at?: string
+          health_insurance?: string
+          id?: string
+          parent_id?: string
+          pdf_file_path?: string | null
+          period_end?: string | null
+          period_start?: string | null
+          total_amount?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_history_child_id_fkey"
+            columns: ["child_id"]
+            isOneToOne: false
+            referencedRelation: "children"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bookings: {
         Row: {
           created_at: string

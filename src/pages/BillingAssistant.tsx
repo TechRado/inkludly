@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -23,6 +23,14 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import {
   Loader2,
@@ -37,6 +45,7 @@ import {
   PartyPopper,
   Search,
   CalendarCheck,
+  History,
 } from "lucide-react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -90,6 +99,17 @@ interface CompletedBooking {
   sitter_hourly_rate: number | null;
 }
 
+interface BillingRecord {
+  id: string;
+  child_id: string;
+  health_insurance: string;
+  total_amount: number;
+  booking_count: number;
+  period_start: string | null;
+  period_end: string | null;
+  created_at: string;
+}
+
 const BillingAssistant = () => {
   const { user, profile, roles, loading: authLoading } = useAuth();
   const navigate = useNavigate();
@@ -107,6 +127,7 @@ const BillingAssistant = () => {
   const [kasseSearch, setKasseSearch] = useState("");
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [successAmount, setSuccessAmount] = useState(0);
+  const [billingHistory, setBillingHistory] = useState<BillingRecord[]>([]);
 
   const selectedChild = useMemo(
     () => children.find((c) => c.id === selectedChildId) ?? null,
@@ -184,6 +205,17 @@ const BillingAssistant = () => {
           sitter_hourly_rate: b.sitter_profiles?.hourly_rate ?? null,
         }))
       );
+    }
+
+    // Fetch billing history
+    const { data: history } = await supabase
+      .from("billing_history")
+      .select("id, child_id, health_insurance, total_amount, booking_count, period_start, period_end, created_at")
+      .eq("parent_id", user.id)
+      .order("created_at", { ascending: false });
+
+    if (history) {
+      setBillingHistory(history as BillingRecord[]);
     }
 
     setLoading(false);
@@ -395,17 +427,40 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
 
     doc.save(`Leistungsnachweis_${selectedChild?.first_name ?? "Kind"}_${periodText.replace(/\s/g, "_") || "aktuell"}.pdf`);
 
-    // Update last_billing_generated_at
-    if (selectedChildId) {
+    // Save billing history record & update last_billing_generated_at
+    if (selectedChildId && user) {
       const now = new Date().toISOString();
-      await supabase
-        .from("children")
-        .update({ last_billing_generated_at: now } as any)
-        .eq("id", selectedChildId);
+      const dates = selectedBookings.map((b) => new Date(b.created_at));
+      const minDate = new Date(Math.min(...dates.map((d) => d.getTime())));
+      const maxDate = new Date(Math.max(...dates.map((d) => d.getTime())));
+
+      const [, historyRes] = await Promise.all([
+        supabase
+          .from("children")
+          .update({ last_billing_generated_at: now } as any)
+          .eq("id", selectedChildId),
+        supabase
+          .from("billing_history")
+          .insert({
+            parent_id: user.id,
+            child_id: selectedChildId,
+            health_insurance: effectiveKasse,
+            total_amount: selectedTotal,
+            booking_count: selectedBookings.length,
+            period_start: minDate.toISOString().slice(0, 10),
+            period_end: maxDate.toISOString().slice(0, 10),
+          } as any)
+          .select()
+          .single(),
+      ]);
 
       setChildren((prev) =>
         prev.map((c) => c.id === selectedChildId ? { ...c, last_billing_generated_at: now } : c)
       );
+
+      if (historyRes.data) {
+        setBillingHistory((prev) => [historyRes.data as BillingRecord, ...prev]);
+      }
     }
 
     // 🎉 Success moment
@@ -732,6 +787,61 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
                         <Mail className="w-4 h-4 mr-2" />
                         Im E-Mail-Programm öffnen
                       </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Abrechnungshistorie */}
+              {billingHistory.length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <History className="w-4 h-4 text-primary" />
+                      Abrechnungshistorie
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="overflow-x-auto">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Datum</TableHead>
+                            <TableHead>Kind</TableHead>
+                            <TableHead>Zeitraum</TableHead>
+                            <TableHead className="text-center">Einsätze</TableHead>
+                            <TableHead className="text-right">Summe</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {billingHistory.map((record) => {
+                            const child = children.find((c) => c.id === record.child_id);
+                            return (
+                              <TableRow key={record.id}>
+                                <TableCell className="whitespace-nowrap">
+                                  {new Date(record.created_at).toLocaleDateString("de-DE", {
+                                    day: "2-digit",
+                                    month: "2-digit",
+                                    year: "numeric",
+                                  })}
+                                </TableCell>
+                                <TableCell className="font-medium">
+                                  {child?.first_name ?? "–"}
+                                </TableCell>
+                                <TableCell className="whitespace-nowrap text-muted-foreground">
+                                  {record.period_start && record.period_end
+                                    ? `${new Date(record.period_start).toLocaleDateString("de-DE")} – ${new Date(record.period_end).toLocaleDateString("de-DE")}`
+                                    : "–"}
+                                </TableCell>
+                                <TableCell className="text-center">{record.booking_count}</TableCell>
+                                <TableCell className="text-right font-semibold text-primary">
+                                  {Number(record.total_amount).toFixed(2)} €
+                                </TableCell>
+                              </TableRow>
+                            );
+                          })}
+                        </TableBody>
+                      </Table>
                     </div>
                   </CardContent>
                 </Card>
