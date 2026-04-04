@@ -144,7 +144,7 @@ const SitterSuche = () => {
 
     const mapped: SitterResult[] = sitterProfiles.map((sp) => {
       const profile = sp.profiles as unknown as {
-        full_name: string; bio: string | null; city: string | null; postal_code: string | null; avatar_url: string | null;
+        user_id: string; full_name: string; bio: string | null; city: string | null; postal_code: string | null; avatar_url: string | null;
       };
       return {
         sitter_profile_id: sp.id,
@@ -166,6 +166,7 @@ const SitterSuche = () => {
           day_of_week: t.day_of_week,
           time_slot: t.time_slot as TimeSlotType,
         })) ?? [],
+        sitter_user_id: profile?.user_id,
       };
     });
 
