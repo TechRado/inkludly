@@ -6,6 +6,7 @@ import Navbar from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import {
   Select,
@@ -72,6 +73,7 @@ const BillingAssistant = () => {
   const [selectedBookingIds, setSelectedBookingIds] = useState<Set<string>>(new Set());
   const [relationship, setRelationship] = useState("");
   const [copied, setCopied] = useState(false);
+  const [kassenEmail, setKassenEmail] = useState("");
 
   const selectedChild = useMemo(
     () => children.find((c) => c.id === selectedChildId) ?? null,
@@ -554,6 +556,19 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
+                    <div className="mb-3">
+                      <Label htmlFor="kassen-email" className="text-sm font-medium mb-1 block">
+                        E-Mail-Adresse der Krankenkasse (optional)
+                      </Label>
+                      <Input
+                        id="kassen-email"
+                        type="email"
+                        placeholder="z.B. info@aok.de"
+                        value={kassenEmail}
+                        onChange={(e) => setKassenEmail(e.target.value)}
+                        className="max-w-sm"
+                      />
+                    </div>
                     <div className="bg-muted rounded-lg p-4 text-sm text-foreground whitespace-pre-line font-mono leading-relaxed">
                       {emailText}
                     </div>
@@ -566,11 +581,12 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
                         variant="default"
                         size="sm"
                         onClick={() => {
+                          const to = encodeURIComponent(kassenEmail.trim());
                           const subject = encodeURIComponent(
                             `Antrag auf Erstattung der Verhinderungspflege – ${selectedChild?.first_name || "Kind"}`
                           );
                           const body = encodeURIComponent(emailText);
-                          window.open(`mailto:?subject=${subject}&body=${body}`, "_self");
+                          window.open(`mailto:${to}?subject=${subject}&body=${body}`, "_self");
                         }}
                       >
                         <Mail className="w-4 h-4 mr-2" />
