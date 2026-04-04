@@ -183,6 +183,46 @@ const ElternProfile = () => {
   const toggleArrayItem = <T,>(arr: T[], item: T): T[] =>
     arr.includes(item) ? arr.filter((v) => v !== item) : [...arr, item];
 
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files?.[0] || !user || !profile) return;
+    const file = e.target.files[0];
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Nur Bilddateien erlaubt", variant: "destructive" });
+      return;
+    }
+    setUploadingAvatar(true);
+    const ext = file.name.split(".").pop();
+    const filePath = `${user.id}/avatar.${ext}`;
+    await supabase.storage.from("avatars").remove([filePath]);
+    const { error: uploadError } = await supabase.storage
+      .from("avatars")
+      .upload(filePath, file, { upsert: true });
+    if (uploadError) {
+      toast({ title: "Upload fehlgeschlagen", description: uploadError.message, variant: "destructive" });
+      setUploadingAvatar(false);
+      return;
+    }
+    const { data: publicUrlData } = supabase.storage.from("avatars").getPublicUrl(filePath);
+    const newUrl = publicUrlData.publicUrl + "?t=" + Date.now();
+    await supabase.from("profiles").update({ avatar_url: newUrl }).eq("id", profile.id);
+    setAvatarUrl(newUrl);
+    toast({ title: "Profilbild aktualisiert!" });
+    setUploadingAvatar(false);
+  };
+
+  const handleAvatarDelete = async () => {
+    if (!user || !profile) return;
+    setUploadingAvatar(true);
+    const { data: files } = await supabase.storage.from("avatars").list(user.id);
+    if (files && files.length > 0) {
+      await supabase.storage.from("avatars").remove(files.map((f) => `${user.id}/${f.name}`));
+    }
+    await supabase.from("profiles").update({ avatar_url: null }).eq("id", profile.id);
+    setAvatarUrl(null);
+    toast({ title: "Profilbild entfernt" });
+    setUploadingAvatar(false);
+  };
+
   if (authLoading || loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
