@@ -92,6 +92,7 @@ const SitterProfile = () => {
     setBio(profile.bio ?? "");
     setCity(profile.city ?? "");
     setPostalCode(profile.postal_code ?? "");
+    setAvatarUrl(profile.avatar_url ?? null);
     setLoading(false);
   };
 
