@@ -34,7 +34,7 @@ const Buchungen = () => {
         <h1 className="font-heading text-2xl font-bold text-foreground mb-6">Meine Buchungen</h1>
         <div className="space-y-6">
           <MyBookingsList parentId={user.id} />
-          <CompletedBookingsList parentId={user.id} />
+          <CompletedBookingsList role="parent" id={user.id} />
         </div>
       </div>
     </ParentLayout>
