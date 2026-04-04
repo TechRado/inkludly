@@ -106,14 +106,15 @@ const Nachrichten = () => {
 
     const { data: profiles } = await supabase
       .from("profiles")
-      .select("user_id, full_name")
+      .select("user_id, full_name, avatar_url")
       .in("user_id", uniqueIds);
 
-    const nameMap = new Map(profiles?.map((p) => [p.user_id, p.full_name]) ?? []);
+    const profileMap = new Map(profiles?.map((p) => [p.user_id, p]) ?? []);
 
     const mapped: Conversation[] = convs.map((c) => {
       const otherId = c.parent_id === user.id ? c.sitter_user_id : c.parent_id;
-      return { ...c, other_name: nameMap.get(otherId) ?? "Unbekannt" };
+      const otherProfile = profileMap.get(otherId);
+      return { ...c, other_name: otherProfile?.full_name ?? "Unbekannt", other_avatar: otherProfile?.avatar_url ?? null };
     });
 
     setConversations(mapped);
