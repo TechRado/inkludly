@@ -323,7 +323,7 @@ const SitterDetail = () => {
 
               {/* Booking Request for parents */}
               {sitter && profile && user && user.id !== sitterUserId && (
-                <BookingRequest sitterProfileId={sitter.id} sitterName={profile.full_name} />
+                <BookingRequest sitterProfileId={sitter.id} sitterName={profile.full_name} sitterUserId={sitterUserId!} />
               )}
             </div>
 

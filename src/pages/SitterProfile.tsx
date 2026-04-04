@@ -292,6 +292,11 @@ const SitterProfile = () => {
           <div className="grid md:grid-cols-3 gap-6">
             {/* Main Form */}
             <div className="md:col-span-2 space-y-6">
+              {/* Booking Manager - top priority */}
+              {sitterProfile && (
+                <BookingManager sitterProfileId={sitterProfile.id} />
+              )}
+
               {/* Avatar Upload */}
               <div className="bg-card rounded-xl p-6 border border-border">
                 <h2 className="font-heading font-semibold text-foreground mb-4">Profilbild</h2>
@@ -447,10 +452,6 @@ const SitterProfile = () => {
                 </div>
               )}
 
-              {/* Booking Manager */}
-              {sitterProfile && (
-                <BookingManager sitterProfileId={sitterProfile.id} />
-              )}
 
               <div className="bg-card rounded-xl p-6 border border-border">
                 <h2 className="font-heading font-semibold text-foreground mb-4">Dokumente</h2>
