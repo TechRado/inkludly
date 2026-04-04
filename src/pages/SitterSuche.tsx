@@ -19,10 +19,9 @@ type SpecType = Database["public"]["Enums"]["specialization_type"];
 
 const SPECIALIZATIONS: { value: SpecType; label: string }[] = [
   { value: "autismus_buddy", label: "Autismus-Buddy" },
-  { value: "uk_profi", label: "UK-Profi" },
-  { value: "krisensicher", label: "Krisensicher" },
-  { value: "pflege_erfahren", label: "Pflege-erfahren" },
   { value: "gebaerdensprache", label: "Gebärdensprache" },
+  { value: "rollstuhl", label: "Rollstuhl-erfahren" },
+  { value: "pflege_erfahren", label: "Medizinische Begleitung" },
 ];
 
 const DAYS = [

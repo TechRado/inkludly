@@ -592,10 +592,9 @@ export type Database = {
       document_status: "pending" | "validated" | "rejected"
       specialization_type:
         | "autismus_buddy"
-        | "uk_profi"
-        | "krisensicher"
         | "pflege_erfahren"
         | "gebaerdensprache"
+        | "rollstuhl"
       time_slot_type: "vormittags" | "nachmittags" | "abends"
     }
     CompositeTypes: {
@@ -766,10 +765,9 @@ export const Constants = {
       document_status: ["pending", "validated", "rejected"],
       specialization_type: [
         "autismus_buddy",
-        "uk_profi",
-        "krisensicher",
         "pflege_erfahren",
         "gebaerdensprache",
+        "rollstuhl",
       ],
       time_slot_type: ["vormittags", "nachmittags", "abends"],
     },
