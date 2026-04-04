@@ -30,9 +30,10 @@ interface TimeSlotGridProps {
   onChange: (selected: TimeSlotEntry[]) => void;
   compact?: boolean;
   title?: string;
+  readOnly?: boolean;
 }
 
-const TimeSlotGrid = ({ selected, onChange, compact = false, title }: TimeSlotGridProps) => {
+const TimeSlotGrid = ({ selected, onChange, compact = false, title, readOnly = false }: TimeSlotGridProps) => {
   const isSelected = (day: number, slot: TimeSlotType) =>
     selected.some((s) => s.day_of_week === day && s.time_slot === slot);
 
