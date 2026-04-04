@@ -156,6 +156,17 @@ const SitterProfile = () => {
       );
     }
 
+    // Update time slots
+    await supabase.from("sitter_time_slots")
+      .delete()
+      .eq("sitter_profile_id", sitterProfile.id);
+
+    if (timeSlots.length > 0) {
+      await supabase.from("sitter_time_slots").insert(
+        timeSlots.map((s) => ({ sitter_profile_id: sitterProfile.id, day_of_week: s.day_of_week, time_slot: s.time_slot }))
+      );
+    }
+
     toast({ title: "Profil gespeichert!" });
     setSaving(false);
   };
