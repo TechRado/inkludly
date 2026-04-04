@@ -223,7 +223,7 @@ const Index = () => {
                 Dein Profil – deine Sichtbarkeit.
               </h2>
               <p className="text-muted-foreground mb-6 leading-relaxed">
-                Erstelle kostenlos ein Basis-Profil. Mit Premium-Features hebst du dich ab
+                Profil ohne Grundgebühr erstellen. Mit Premium-Features hebst du dich ab
                 und erreichst mehr Familien.
               </p>
               <div className="space-y-3">
