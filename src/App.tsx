@@ -29,6 +29,7 @@ const App = () => (
             <Route path="/sitter/profil" element={<SitterProfile />} />
             <Route path="/eltern/profil" element={<ElternProfile />} />
             <Route path="/suche" element={<SitterSuche />} />
+            <Route path="/fachkraft/:id" element={<SitterDetail />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
