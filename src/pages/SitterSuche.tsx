@@ -571,7 +571,16 @@ const SitterSuche = () => {
                         </div>
 
                         {sitter.bio && (
-                          <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{sitter.bio}</p>
+                          <p className="text-sm text-muted-foreground mt-2 line-clamp-2">
+                            {isUnlocked ? sitter.bio : `${sitter.bio.slice(0, 60)}…`}
+                          </p>
+                        )}
+
+                        {!isUnlocked && user && (
+                          <p className="text-xs text-primary/70 mt-1 flex items-center gap-1">
+                            <Shield className="w-3 h-3" />
+                            Kontaktdaten nach Freischaltung sichtbar
+                          </p>
                         )}
 
                         <div className="flex flex-wrap items-center gap-3 mt-3">
