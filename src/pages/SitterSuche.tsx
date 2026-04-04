@@ -174,6 +174,12 @@ const SitterSuche = () => {
         })) ?? [],
         sitter_user_id: profile?.user_id,
         completed_bookings: bookingsRes.data?.filter((b) => b.sitter_profile_id === sp.id).length ?? 0,
+        avg_rating: (() => {
+          const r = reviewsRes.data?.filter((rv) => rv.sitter_profile_id === sp.id) ?? [];
+          if (r.length === 0) return null;
+          return Math.round((r.reduce((sum, rv) => sum + rv.rating, 0) / r.length) * 10) / 10;
+        })(),
+        review_count: reviewsRes.data?.filter((rv) => rv.sitter_profile_id === sp.id).length ?? 0,
       };
     });
 
