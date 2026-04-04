@@ -119,13 +119,15 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
 
   const pending = bookings.filter((b) => b.status === "pending");
   const confirmed = bookings.filter((b) => b.status === "confirmed");
-  const handled = bookings.filter((b) => b.status === "rejected" || b.status === "completed");
+  const handled = bookings.filter((b) => ["rejected", "completed", "cancelled", "no_show"].includes(b.status));
 
   const statusBadge: Record<BookingStatus, { text: string; class: string }> = {
     pending: { text: "Ausstehend", class: "text-yellow-600 bg-yellow-50" },
     confirmed: { text: "Bestätigt", class: "text-sage bg-sage/10" },
     rejected: { text: "Abgelehnt", class: "text-destructive bg-destructive/10" },
     completed: { text: "Abgeschlossen", class: "text-primary bg-primary/10" },
+    cancelled: { text: "Storniert", class: "text-muted-foreground bg-muted" },
+    no_show: { text: "Nicht erschienen", class: "text-destructive bg-destructive/10" },
   };
 
   if (loading) {
