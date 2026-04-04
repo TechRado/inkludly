@@ -573,7 +573,7 @@ const SitterSuche = () => {
                                 {matchInfo.total}% Match
                               </div>
                             )}
-                            <TrustScore score={calcTrustScore(sitter)} size="sm" />
+                            <TrustScore score={calcTrustScore(sitter)} size="sm" showLabel />
                           </div>
                         </div>
 
