@@ -24,7 +24,7 @@ interface BookingRequestProps {
   sitterUserId: string;
 }
 
-type BookingStatus = "pending" | "confirmed" | "rejected";
+type BookingStatus = "pending" | "confirmed" | "rejected" | "completed" | "cancelled" | "no_show";
 
 interface Booking {
   id: string;
@@ -137,6 +137,9 @@ const BookingRequest = ({ sitterProfileId, sitterName, sitterUserId }: BookingRe
     pending: { text: "Ausstehend", class: "text-yellow-600 bg-yellow-50" },
     confirmed: { text: "Bestätigt", class: "text-sage bg-sage/10" },
     rejected: { text: "Abgelehnt", class: "text-destructive bg-destructive/10" },
+    completed: { text: "Abgeschlossen", class: "text-sage bg-sage/10" },
+    cancelled: { text: "Storniert", class: "text-muted-foreground bg-muted" },
+    no_show: { text: "Nicht erschienen", class: "text-destructive bg-destructive/10" },
   };
 
   if (slots.length === 0 || !isParent) return null;
