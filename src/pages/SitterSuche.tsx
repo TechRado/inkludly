@@ -591,6 +591,12 @@ const SitterSuche = () => {
                         )}
 
                         <div className="flex flex-wrap items-center gap-3 mt-3">
+                          {sitter.completed_bookings > 0 && (
+                            <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                              <CalendarDays className="w-3.5 h-3.5" />
+                              {sitter.completed_bookings} Einsätze
+                            </span>
+                          )}
                           {sitter.experience_years != null && sitter.experience_years > 0 && (
                             <span className="flex items-center gap-1 text-xs text-muted-foreground">
                               <Clock className="w-3.5 h-3.5" />
