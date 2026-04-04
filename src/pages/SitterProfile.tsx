@@ -16,6 +16,7 @@ import {
 import type { Database } from "@/integrations/supabase/types";
 import AvailabilityCalendar from "@/components/AvailabilityCalendar";
 import BookingManager from "@/components/BookingManager";
+import CompletedBookingsList from "@/components/CompletedBookingsList";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 import TimeSlotGrid, { type TimeSlotEntry } from "@/components/TimeSlotGrid";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -295,6 +296,11 @@ const SitterProfile = () => {
               {/* Booking Manager - top priority */}
               {sitterProfile && (
                 <BookingManager sitterProfileId={sitterProfile.id} />
+              )}
+
+              {/* Completed Bookings */}
+              {sitterProfile && (
+                <CompletedBookingsList role="sitter" id={sitterProfile.id} />
               )}
 
               {/* Avatar Upload */}

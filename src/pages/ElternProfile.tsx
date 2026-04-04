@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import MyBookingsList from "@/components/MyBookingsList";
+import CompletedBookingsList from "@/components/CompletedBookingsList";
 import type { Database } from "@/integrations/supabase/types";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 
@@ -544,6 +545,9 @@ const ElternProfile = () => {
 
           {/* My Bookings */}
           {user && <MyBookingsList parentId={user.id} />}
+
+          {/* Completed Bookings */}
+          {user && <CompletedBookingsList role="parent" id={user.id} />}
 
           {/* VP-Antrag Link */}
           <Link
