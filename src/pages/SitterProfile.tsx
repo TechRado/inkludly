@@ -27,6 +27,7 @@ const SPECIALIZATIONS: { value: SpecType; label: string }[] = [
   { value: "uk_profi", label: "UK-Profi" },
   { value: "krisensicher", label: "Krisensicher" },
   { value: "pflege_erfahren", label: "Pflege-erfahren" },
+  { value: "gebaerdensprache", label: "Gebärdensprache" },
 ];
 
 const SitterProfile = () => {

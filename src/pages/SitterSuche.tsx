@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import Navbar from "@/components/Navbar";
 import TrustScore from "@/components/TrustScore";
-import SpecializationBadge, { type BadgeType } from "@/components/SpecializationBadge";
+import TrustBadge, { SPECIALIZATION_BADGES } from "@/components/TrustBadge";
 import { CARE_NEEDS_CATALOG, CATEGORY_META, type CareNeedType, type CareNeedCategory } from "@/components/CareNeedsSelector";
 import TimeSlotGrid, { type TimeSlotEntry, type TimeSlotType } from "@/components/TimeSlotGrid";
 import { Input } from "@/components/ui/input";
@@ -17,11 +17,12 @@ import type { Database } from "@/integrations/supabase/types";
 
 type SpecType = Database["public"]["Enums"]["specialization_type"];
 
-const SPECIALIZATIONS: { value: SpecType; label: string; badge: BadgeType }[] = [
-  { value: "autismus_buddy", label: "Autismus-Buddy", badge: "autismus-buddy" },
-  { value: "uk_profi", label: "UK-Profi", badge: "uk-profi" },
-  { value: "krisensicher", label: "Krisensicher", badge: "krisensicher" },
-  { value: "pflege_erfahren", label: "Pflege-erfahren", badge: "pflege-erfahren" },
+const SPECIALIZATIONS: { value: SpecType; label: string }[] = [
+  { value: "autismus_buddy", label: "Autismus-Buddy" },
+  { value: "uk_profi", label: "UK-Profi" },
+  { value: "krisensicher", label: "Krisensicher" },
+  { value: "pflege_erfahren", label: "Pflege-erfahren" },
+  { value: "gebaerdensprache", label: "Gebärdensprache" },
 ];
 
 const DAYS = [
@@ -688,9 +689,12 @@ const SitterSuche = () => {
                         {sitter.specializations.length > 0 && (
                           <div className="flex flex-wrap gap-2 mt-2">
                             {sitter.specializations.map((spec) => {
-                              const match = SPECIALIZATIONS.find((s) => s.value === spec);
-                              return match ? (
-                                <SpecializationBadge key={spec} type={match.badge} variant="trust" />
+                              const badge = SPECIALIZATION_BADGES[spec];
+                              return badge ? (
+                                <span key={spec} className="badge-trust text-[11px]">
+                                  {(() => { const Icon = badge.icon; return <Icon className="w-3 h-3" />; })()}
+                                  {badge.label}
+                                </span>
                               ) : null;
                             })}
                           </div>
