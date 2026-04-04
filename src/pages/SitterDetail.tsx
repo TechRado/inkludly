@@ -369,6 +369,18 @@ const SitterDetail = () => {
                 </div>
               </div>
 
+              {/* Time Slot Overview */}
+              {timeSlots.length > 0 && (
+                <div className="bg-card rounded-xl p-6 border border-border">
+                  <TimeSlotGrid
+                    selected={timeSlots}
+                    onChange={() => {}}
+                    compact
+                    title="Wochenübersicht"
+                  />
+                </div>
+              )}
+
               {/* Contact CTA */}
               <div className="bg-card rounded-xl p-6 border border-border">
                 <h3 className="font-heading font-semibold text-foreground mb-2">Kontakt aufnehmen</h3>
