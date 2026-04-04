@@ -191,6 +191,21 @@ const SitterProfile = () => {
     toast({ title: "Profilbild aktualisiert!" });
     setUploadingAvatar(false);
   };
+  const handleAvatarDelete = async () => {
+    if (!user || !profile) return;
+    setUploadingAvatar(true);
+
+    // List and remove files in user's avatar folder
+    const { data: files } = await supabase.storage.from("avatars").list(user.id);
+    if (files && files.length > 0) {
+      await supabase.storage.from("avatars").remove(files.map((f) => `${user.id}/${f.name}`));
+    }
+
+    await supabase.from("profiles").update({ avatar_url: null }).eq("id", profile.id);
+    setAvatarUrl(null);
+    toast({ title: "Profilbild entfernt" });
+    setUploadingAvatar(false);
+  };
 
   const toggleSpecialization = (spec: SpecType) => {
     setSpecializations((prev) =>
