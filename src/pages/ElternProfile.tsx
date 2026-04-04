@@ -444,6 +444,15 @@ const ElternProfile = () => {
                   </div>
                 </div>
 
+                {/* Care Needs */}
+                <div>
+                  <CareNeedsSelector
+                    title="Besondere Bedürfnisse meines Kindes"
+                    selected={child.care_needs}
+                    onChange={(needs) => updateChild(index, { care_needs: needs })}
+                  />
+                </div>
+
                 {/* Notes */}
                 <div>
                   <Label>Zusätzliche Hinweise</Label>
