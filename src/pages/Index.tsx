@@ -64,7 +64,7 @@ const Index = () => {
                 className="text-lg text-muted-foreground max-w-lg leading-relaxed"
               >
                 SpezialSitter ist das digitale Schwarze Brett für Inklusions-Betreuung.
-                Eltern suchen kostenlos – Fachkräfte präsentieren ihre Expertise.
+                Eltern suchen unverbindlich – Fachkräfte präsentieren ihre Expertise.
               </motion.p>
               <motion.div custom={3} variants={fadeUp} className="flex flex-col sm:flex-row gap-3">
                 <Button size="lg" asChild>
