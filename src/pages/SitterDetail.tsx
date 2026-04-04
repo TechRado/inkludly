@@ -51,6 +51,7 @@ const SitterDetail = () => {
   const [careCompetencies, setCareCompetencies] = useState<CareNeedType[]>([]);
   const [validatedDocsCount, setValidatedDocsCount] = useState(0);
   const [timeSlots, setTimeSlots] = useState<TimeSlotEntry[]>([]);
+  const [completedBookings, setCompletedBookings] = useState(0);
 
   useEffect(() => {
     if (id) fetchSitter(id);
@@ -80,7 +81,7 @@ const SitterDetail = () => {
     setProfile(p);
     if (p) setSitterUserId(p.user_id);
 
-    const [specsRes, docsRes, compsRes, timeSlotsRes] = await Promise.all([
+    const [specsRes, docsRes, compsRes, timeSlotsRes, bookingsRes] = await Promise.all([
       supabase
         .from("sitter_profile_specializations")
         .select("specialization")
@@ -98,12 +99,18 @@ const SitterDetail = () => {
         .from("sitter_time_slots")
         .select("day_of_week, time_slot")
         .eq("sitter_profile_id", sitterId),
+      supabase
+        .from("bookings")
+        .select("id")
+        .eq("sitter_profile_id", sitterId)
+        .eq("status", "completed"),
     ]);
 
     if (specsRes.data) setSpecializations(specsRes.data.map((s) => s.specialization));
     setValidatedDocsCount(docsRes.data?.length ?? 0);
     if (compsRes.data) setCareCompetencies(compsRes.data.map((c) => c.care_need_type as CareNeedType));
     if (timeSlotsRes.data) setTimeSlots(timeSlotsRes.data.map((t) => ({ day_of_week: t.day_of_week, time_slot: t.time_slot as TimeSlotEntry["time_slot"] })));
+    setCompletedBookings(bookingsRes.data?.length ?? 0);
     setLoading(false);
   };
 
@@ -173,7 +180,13 @@ const SitterDetail = () => {
                   <div className="flex-1">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <h1 className="font-heading text-2xl font-bold text-foreground">{profile.full_name}</h1>
+                        <h1 className="font-heading text-2xl font-bold text-foreground">
+                          {(() => {
+                            const parts = profile.full_name.trim().split(/\s+/);
+                            if (parts.length <= 1) return profile.full_name;
+                            return `${parts[0]} ${parts[parts.length - 1][0]}.`;
+                          })()}
+                        </h1>
                         {profile.city && (
                           <p className="flex items-center gap-1.5 text-sm text-muted-foreground mt-1">
                             <MapPin className="w-4 h-4" />
@@ -181,7 +194,7 @@ const SitterDetail = () => {
                           </p>
                         )}
                       </div>
-                      <TrustScore score={trustScore} size="sm" />
+                      <TrustScore score={trustScore} size="sm" showLabel />
                     </div>
 
                     <div className="flex flex-wrap items-center gap-4 mt-3">
@@ -203,6 +216,10 @@ const SitterDetail = () => {
                           Geprüft
                         </span>
                       )}
+                      <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                        <CheckCircle2 className="w-4 h-4" />
+                        {completedBookings} Einsätze
+                      </span>
                     </div>
                   </div>
                 </div>
