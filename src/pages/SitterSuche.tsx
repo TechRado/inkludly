@@ -36,6 +36,7 @@ interface SitterResult {
   bio: string | null;
   city: string | null;
   postal_code: string | null;
+  avatar_url: string | null;
   experience_years: number | null;
   hourly_rate: number | null;
   qualifications: string | null;
