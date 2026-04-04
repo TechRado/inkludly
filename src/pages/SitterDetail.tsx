@@ -180,7 +180,13 @@ const SitterDetail = () => {
                   <div className="flex-1">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <h1 className="font-heading text-2xl font-bold text-foreground">{profile.full_name}</h1>
+                        <h1 className="font-heading text-2xl font-bold text-foreground">
+                          {(() => {
+                            const parts = profile.full_name.trim().split(/\s+/);
+                            if (parts.length <= 1) return profile.full_name;
+                            return `${parts[0]} ${parts[parts.length - 1][0]}.`;
+                          })()}
+                        </h1>
                         {profile.city && (
                           <p className="flex items-center gap-1.5 text-sm text-muted-foreground mt-1">
                             <MapPin className="w-4 h-4" />
