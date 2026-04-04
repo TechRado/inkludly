@@ -78,6 +78,7 @@ const SitterProfile = () => {
       setExperienceYears(sp.experience_years ?? 0);
       setHourlyRate(sp.hourly_rate?.toString() ?? "");
       setQualifications(sp.qualifications ?? "");
+      setMaxRadiusKm(sp.max_radius_km ?? 10);
 
       // Get documents
       const { data: docs } = await supabase
