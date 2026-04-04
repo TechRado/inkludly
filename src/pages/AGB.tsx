@@ -29,7 +29,7 @@ const AGB = () => (
           <div>
             <h2 className="font-heading text-xl font-semibold text-foreground mb-2">3. Registrierung und Nutzerkonten</h2>
             <ul className="list-disc pl-6 space-y-1">
-              <li>Die Registrierung ist kostenlos für Eltern und Fachkräfte.</li>
+              <li>Die Registrierung ist für Eltern und Fachkräfte ohne Grundgebühr möglich.</li>
               <li>Nutzer müssen wahrheitsgemäße Angaben machen.</li>
               <li>Fachkräfte sind verpflichtet, gültige Qualifikationsnachweise hochzuladen.</li>
               <li>Jeder Nutzer ist für die Sicherheit seines Kontos verantwortlich.</li>
