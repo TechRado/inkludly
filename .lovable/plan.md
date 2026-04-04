@@ -1,41 +1,40 @@
 
+# Geschäftsmodell-Update: Von Gratis zu Service-Gebühr
 
-# Design-Update: Bunte Inklusions-Elemente für SpezialSitter
+## Phase 1: Datenbank-Migration
+- Neue Spalten in `bookings`: `sitter_earnings` (numeric), `platform_fee` (numeric)
+- DB-Funktion `calculate_booking_price(hourly_rate, duration_hours)` → berechnet `(hourly_rate + 2.50) * duration`
+- `hourly_rate` im Sitter-Profil ist bereits editierbar ✓
 
-## Konzept
-Die bestehende cleane Basis (Blau/Salbeigrün, DM Sans/Inter) bleibt erhalten. Darauf setzen wir verspielte, bunte Akzente, die Inklusion und Vielfalt visuell transportieren — ohne die Professionalität zu verlieren.
+## Phase 2: Wording-Update (alle "kostenlos"-Texte ersetzen)
+Betroffene Dateien & Änderungen:
+- **Index.tsx**: 
+  - Badge "Kostenlos für Eltern" → "Suche und Profileinsicht inklusive"
+  - "Eltern suchen kostenlos" → "Eltern suchen unverbindlich"
+  - "100% kostenlos für Eltern" → "Suche und Profileinsicht inklusive"
+  - "Kostenlose Suche für Eltern" → "Offene Suche für Eltern" (FeatureCard)
+  - "Kostenlos registrieren" → "Jetzt unverbindlich registrieren"
+  - Sitter-Bereich: "Erstelle kostenlos ein Basis-Profil" → "Profil ohne Grundgebühr erstellen"
+  - "Kostenloser Service" (PDF-Tool) → "Inklusive Abrechnungs-Service"
+- **Navbar.tsx**: "Kostenlos starten" → "Jetzt registrieren" (2×)
+- **Auth.tsx**: "kostenloses Konto" → "unverbindliches Konto", "Kostenlos registrieren" → "Jetzt registrieren"
+- **Footer.tsx**: "kostenlos für Eltern" → "für Familien mit besonderem Betreuungsbedarf"
+- **AGB.tsx**: Abschnitt 3 & 7 an neues Preismodell anpassen
 
-## Änderungen im Detail
+## Phase 3: Preis-Darstellung in Sitter-Suche
+- In SitterSuche/SitterDetail den Endpreis anzeigen: `hourly_rate + 2.50 €`
+- Info-Icon mit Tooltip: "Dieser Preis enthält den individuellen Lohn des Sitters sowie unsere Service-Gebühr für die Kassen-Abrechnung."
 
-### 1. Neue Farb-Tokens & CSS-Klassen (`src/index.css` + `tailwind.config.ts`)
-- Neue CSS-Variablen für bunte Akzentfarben: `--rainbow-red`, `--rainbow-orange`, `--rainbow-yellow`, `--rainbow-green`, `--rainbow-blue`, `--rainbow-purple`
-- Neue Utility-Klasse `.rainbow-gradient` (horizontaler Regenbogen-Verlauf) für Trennlinien und Dekoelemente
-- Neue Klasse `.rainbow-underline` — ein dünner Regenbogenstreifen als dekorative Unterstreichung für Überschriften
+## Phase 4: Abrechnungs-Assistent anpassen
+- PDF-Export nur für Termine mit bezahlter Service-Gebühr
+- Dashboard-Anzeige: "Abrechenbares Budget für die Pflegekasse"
 
-### 2. Dekorative Inline-SVG-Komponente (`src/components/InclusionDeco.tsx`)
-- Kleine wiederverwendbare Komponente mit verschiedenen Modi: `rainbow-arc`, `sunflower`, `hearts`, `stars`
-- Jedes Motiv ist ein simples, farbenfrohes Inline-SVG (kein externer Asset nötig)
-- Props: `type`, `size`, `className` für flexible Platzierung
-
-### 3. Startseite aufwerten (`src/pages/Index.tsx`)
-- **Hero**: Regenbogen-Bogen-Deko hinter/über der Headline, subtil mit niedriger Opacity
-- **Social-Proof-Leiste**: Trennlinien oben/unten werden zu dünnen Regenbogen-Gradienten
-- **Feature-Section-Headline**: Regenbogen-Unterstreichung unter „Mehr als ein Babysitter-Portal"
-- **Feature-Cards**: Jede Card bekommt einen farbigen Top-Border (rotierend durch Regenbogenfarben)
-- **CTA-Section**: Sonnenblumen-Deko links/rechts der Headline (klein, dekorativ)
-- **Zwischen-Sections**: Kleine bunte Herz- oder Stern-Deko als visuelle Trennelemente
-
-### 4. FeatureCard bunter machen (`src/components/FeatureCard.tsx`)
-- Neuer optionaler Prop `accentColor` (string) für einen farbigen 3px Top-Border pro Card
-- Icon-Hintergrund nutzt die jeweilige Akzentfarbe statt einheitlich `bg-accent`
-
-### 5. Footer mit Regenbogen-Akzent (`src/components/Footer.tsx`)
-- Die obere `border-t` wird zu einem Regenbogen-Gradient-Streifen (3px Höhe)
-
-### 6. Navbar-Logo dezenter Regenbogen (`src/components/Navbar.tsx`)
-- Kleiner Regenbogen-Bogen unter dem Logo-Text als Deko-Element
+## Phase 5: Stripe-Integration
+- Stripe aktivieren (erfordert Secret Key)
+- Payment-Flow: Nach "Einsatz beendet" → Eltern geben Gesamtbetrag frei
+- Optional: "Freischalt-Button" für Barzahlung (nur 5€ Pauschale für PDF-Freischaltung)
 
 ---
 
-**Wichtig**: Keine neuen npm-Pakete nötig. Alles wird mit Tailwind-Utilities, CSS-Gradienten und Inline-SVGs umgesetzt. Die bestehende Farbpalette und Typografie bleiben unangetastet — die bunten Elemente sind additive Akzente.
-
+**Reihenfolge**: Phase 1 (DB) → Phase 2 (Wording) → Phase 3 (Preis-UI) → Phase 4 (Billing) → Phase 5 (Stripe)
+Jede Phase wird separat umgesetzt und bestätigt.
