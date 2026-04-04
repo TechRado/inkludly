@@ -1,0 +1,1 @@
+ALTER TYPE public.specialization_type ADD VALUE IF NOT EXISTS 'gebaerdensprache';
