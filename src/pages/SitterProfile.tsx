@@ -414,6 +414,21 @@ const SitterProfile = () => {
                 />
               </div>
 
+              {/* Time Slots */}
+              <div className="bg-card rounded-xl p-6 border border-border">
+                <h2 className="font-heading font-semibold text-foreground mb-4 flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-primary" />
+                  Einsatzzeiten
+                </h2>
+                <p className="text-sm text-muted-foreground mb-4">
+                  Markiere, wann du generell für Einsätze verfügbar bist.
+                </p>
+                <TimeSlotGrid
+                  selected={timeSlots}
+                  onChange={setTimeSlots}
+                />
+              </div>
+
               {/* Availability Calendar */}
               {sitterProfile && (
                 <div className="bg-card rounded-xl p-6 border border-border">
