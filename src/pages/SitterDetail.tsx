@@ -51,6 +51,7 @@ const SitterDetail = () => {
   const [careCompetencies, setCareCompetencies] = useState<CareNeedType[]>([]);
   const [validatedDocsCount, setValidatedDocsCount] = useState(0);
   const [timeSlots, setTimeSlots] = useState<TimeSlotEntry[]>([]);
+  const [completedBookings, setCompletedBookings] = useState(0);
 
   useEffect(() => {
     if (id) fetchSitter(id);
