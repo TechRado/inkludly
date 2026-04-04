@@ -51,6 +51,19 @@ const PHYSICAL_MEDICAL_OPTIONS = [
   "Begleitung bei Anfällen",
 ];
 
+const HEALTH_INSURANCE_OPTIONS = [
+  "AOK", "TK (Techniker Krankenkasse)", "Barmer", "DAK-Gesundheit", "IKK classic",
+  "KKH", "hkk", "Knappschaft", "BKK", "Sonstige",
+];
+
+const CARE_LEVELS_CHILD = [
+  { value: 1, label: "Pflegegrad 1" },
+  { value: 2, label: "Pflegegrad 2" },
+  { value: 3, label: "Pflegegrad 3" },
+  { value: 4, label: "Pflegegrad 4" },
+  { value: 5, label: "Pflegegrad 5" },
+];
+
 interface ChildForm {
   id?: string;
   first_name: string;
@@ -61,6 +74,9 @@ interface ChildForm {
   physical_medical_needs: string[];
   notes: string;
   care_needs: CareNeedType[];
+  health_insurance: string;
+  insurance_number: string;
+  care_level: number | null;
 }
 
 const emptyChild = (): ChildForm => ({
@@ -72,6 +88,9 @@ const emptyChild = (): ChildForm => ({
   physical_medical_needs: [],
   notes: "",
   care_needs: [],
+  health_insurance: "",
+  insurance_number: "",
+  care_level: null,
 });
 
 const ElternProfile = () => {
