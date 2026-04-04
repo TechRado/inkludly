@@ -132,13 +132,14 @@ const SitterSuche = () => {
     const sitterIds = sitterProfiles.map((sp) => sp.id);
     const inIds = sitterIds.length > 0 ? sitterIds : ["none"];
 
-    const [specsRes, docsRes, slotsRes, compsRes, timeSlotsRes, bookingsRes] = await Promise.all([
+    const [specsRes, docsRes, slotsRes, compsRes, timeSlotsRes, bookingsRes, reviewsRes] = await Promise.all([
       supabase.from("sitter_profile_specializations").select("sitter_profile_id, specialization").in("sitter_profile_id", inIds),
       supabase.from("sitter_documents").select("sitter_profile_id, validation_status").in("sitter_profile_id", inIds).eq("validation_status", "validated"),
       supabase.from("availability_slots").select("sitter_profile_id, day_of_week").in("sitter_profile_id", inIds),
       supabase.from("sitter_care_competencies").select("sitter_profile_id, care_need_type").in("sitter_profile_id", inIds),
       supabase.from("sitter_time_slots").select("sitter_profile_id, day_of_week, time_slot").in("sitter_profile_id", inIds),
       supabase.from("bookings").select("sitter_profile_id").in("sitter_profile_id", inIds).eq("status", "completed"),
+      supabase.from("reviews").select("sitter_profile_id, rating").in("sitter_profile_id", inIds),
     ]);
 
     // Pre-fetch PLZ geodata for all sitters
