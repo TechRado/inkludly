@@ -66,6 +66,7 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
     pending: { text: "Ausstehend", class: "text-yellow-600 bg-yellow-50", icon: null },
     confirmed: { text: "Bestätigt", class: "text-sage bg-sage/10", icon: CheckCircle2 },
     rejected: { text: "Abgelehnt", class: "text-destructive bg-destructive/10", icon: XCircle },
+    completed: { text: "Abgeschlossen", class: "text-primary bg-primary/10", icon: CheckCircle2 },
   };
 
   if (loading) {
