@@ -165,6 +165,27 @@ const SitterSuche = () => {
       prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
     );
   };
+
+  const fetchChildCareNeeds = async () => {
+    if (!user) return;
+    const { data: kids } = await supabase.from("children").select("id").eq("parent_id", user.id);
+    if (!kids || kids.length === 0) return;
+    const { data: needs } = await supabase
+      .from("child_care_needs")
+      .select("care_need_type")
+      .in("child_id", kids.map((k) => k.id));
+    if (needs) setChildCareNeeds([...new Set(needs.map((n) => n.care_need_type as CareNeedType))]);
+  };
+
+  const toggleCareCategory = (category: CareNeedCategory) => {
+    const categoryNeeds = CARE_NEEDS_CATALOG.filter((c) => c.category === category).map((c) => c.need_type);
+    const allSelected = categoryNeeds.every((n) => selectedCareNeeds.includes(n));
+    if (allSelected) {
+      setSelectedCareNeeds((prev) => prev.filter((n) => !categoryNeeds.includes(n)));
+    } else {
+      setSelectedCareNeeds((prev) => [...new Set([...prev, ...categoryNeeds])]);
+    }
+  };
   const calcTrustScore = (sitter: SitterResult) => {
     let score = 0;
     if (sitter.full_name) score += 10;
