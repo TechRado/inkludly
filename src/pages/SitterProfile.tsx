@@ -16,6 +16,7 @@ import {
 import type { Database } from "@/integrations/supabase/types";
 import AvailabilityCalendar from "@/components/AvailabilityCalendar";
 import BookingManager from "@/components/BookingManager";
+import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 
 type SpecType = Database["public"]["Enums"]["specialization_type"];
 
