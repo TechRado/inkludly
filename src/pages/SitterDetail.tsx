@@ -241,18 +241,28 @@ const SitterDetail = () => {
                 </div>
               )}
 
-              {/* Specializations */}
-              {specializations.length > 0 && (
-                <div className="bg-card rounded-xl p-6 border border-border">
-                  <h2 className="font-heading font-semibold text-foreground mb-4">Badges</h2>
-                  <div className="flex flex-wrap gap-3">
-                    {specializations.map((spec) => {
-                      const info = SPEC_MAP[spec];
-                      return info ? <SpecializationBadge key={spec} type={info.badge} variant="trust" /> : null;
-                    })}
+              {/* Trust Badges */}
+              {(() => {
+                const specBadges: TrustBadgeData[] = specializations
+                  .map((spec) => SPECIALIZATION_BADGES[spec])
+                  .filter(Boolean);
+                const dynamicBadges = computeDynamicBadges({ completedBookings, confirmedBookings, totalBookings });
+                const allBadges = [...dynamicBadges, ...specBadges];
+                if (allBadges.length === 0) return null;
+                return (
+                  <div className="bg-card rounded-xl p-6 border border-border">
+                    <h2 className="font-heading font-semibold text-foreground mb-4 flex items-center gap-2">
+                      <Shield className="w-5 h-5 text-primary" />
+                      Vertrauens-Badges
+                    </h2>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {allBadges.map((badge) => (
+                        <TrustBadge key={badge.id} badge={badge} />
+                      ))}
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
 
               {/* Care Competencies */}
               {careCompetencies.length > 0 && (
