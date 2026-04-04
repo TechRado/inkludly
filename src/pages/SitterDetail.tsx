@@ -216,11 +216,43 @@ const SitterDetail = () => {
                       <TrustScore score={trustScore} size="sm" showLabel />
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-4 mt-3">
+                    {/* Contact button for parents */}
+                    {user && sitterUserId && user.id !== sitterUserId && roles.includes("eltern") && (
+                      <Button
+                        size="sm"
+                        className="mt-2 w-fit"
+                        disabled={startingChat}
+                        onClick={async () => {
+                          if (!user || !sitterUserId) return;
+                          setStartingChat(true);
+                          const { data: existing } = await supabase
+                            .from("conversations")
+                            .select("id")
+                            .eq("parent_id", user.id)
+                            .eq("sitter_user_id", sitterUserId)
+                            .maybeSingle();
+                          if (existing) {
+                            navigate(`/nachrichten?conv=${existing.id}`);
+                          } else {
+                            const { data: created } = await supabase
+                              .from("conversations")
+                              .insert({ parent_id: user.id, sitter_user_id: sitterUserId })
+                              .select("id")
+                              .single();
+                            if (created) navigate(`/nachrichten?conv=${created.id}`);
+                          }
+                          setStartingChat(false);
+                        }}
+                      >
+                        {startingChat ? "Wird geöffnet..." : "Nachricht senden"}
+                      </Button>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-3 mt-3">
                       {sitter.experience_years != null && sitter.experience_years > 0 && (
                         <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
                           <Clock className="w-4 h-4" />
-                          {sitter.experience_years} Jahre Erfahrung
+                          {sitter.experience_years} J. Erfahrung
                         </span>
                       )}
                       {sitter.hourly_rate != null && (
@@ -246,6 +278,18 @@ const SitterDetail = () => {
                           <span>({reviewCount})</span>
                         </span>
                       )}
+                      {/* Compact specialization badges */}
+                      {specializations.map((spec) => {
+                        const badge = SPECIALIZATION_BADGES[spec];
+                        if (!badge) return null;
+                        const Icon = badge.icon;
+                        return (
+                          <span key={spec} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-primary/10 text-primary border border-primary/15">
+                            <Icon className="w-3 h-3" />
+                            {badge.label}
+                          </span>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
