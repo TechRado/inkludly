@@ -62,8 +62,9 @@ const SitterDetail = () => {
     }
 
     setSitter(sp);
-    const p = sp.profiles as unknown as typeof profile;
+    const p = sp.profiles as unknown as (typeof profile & { user_id: string });
     setProfile(p);
+    if (p) setSitterUserId(p.user_id);
 
     const [specsRes, docsRes] = await Promise.all([
       supabase
