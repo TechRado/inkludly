@@ -70,7 +70,7 @@ const SitterDetail = () => {
     setProfile(p);
     if (p) setSitterUserId(p.user_id);
 
-    const [specsRes, docsRes] = await Promise.all([
+    const [specsRes, docsRes, compsRes] = await Promise.all([
       supabase
         .from("sitter_profile_specializations")
         .select("specialization")
@@ -80,10 +80,15 @@ const SitterDetail = () => {
         .select("id")
         .eq("sitter_profile_id", sitterId)
         .eq("validation_status", "validated"),
+      supabase
+        .from("sitter_care_competencies")
+        .select("care_need_type")
+        .eq("sitter_profile_id", sitterId),
     ]);
 
     if (specsRes.data) setSpecializations(specsRes.data.map((s) => s.specialization));
     setValidatedDocsCount(docsRes.data?.length ?? 0);
+    if (compsRes.data) setCareCompetencies(compsRes.data.map((c) => c.care_need_type as CareNeedType));
     setLoading(false);
   };
 
