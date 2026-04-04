@@ -1,27 +1,41 @@
 
 
-## Plan: Dashboard-Icons umbauen
+## Plan: Eigene Seiten pro Dashboard-Icon
 
-### Änderungen an `src/pages/Dashboard.tsx`
+Aktuell verlinken die Icons "Termine", "Meine Buchungen" und die Kinder-Karten alle auf `/eltern/profil`, wo alles zusammen angezeigt wird. Stattdessen bekommt jedes Icon seine eigene, fokussierte Seite.
 
-**1. "Fachkraft suchen" entfernen**
-- Action-Item mit `label: "Fachkraft suchen"` aus dem `actions`-Array löschen
+### Neue Seiten
 
-**2. Kinder-Bubbles vergrößern & klickbar machen**
-- Die kleinen Kinder-Bubbles (aktuell `w-14 h-14`) deutlich vergrößern auf gleiche Größe wie die Action-Icons (`w-16 h-16` Kreis)
-- Jedes Kind als `Link` zu `/eltern/profil` wrappen (dort sind die Kind-Details)
-- Stil angleichen an die Action-Cards (gleiche Card mit Rounded-2xl, Hover-Effekt)
+**1. `/kind/:id` -- Kind-Detailseite**
+- Neue Datei `src/pages/KindDetail.tsx`
+- Zeigt nur die Infos zu einem Kind: Name, Geburtsjahr, Diagnosen, Kommunikation, Pflege-Bedürfnisse, Versicherungsdaten, Notizen
+- Daten aus `children` + `child_care_needs` Tabellen laden (per `id` Parameter)
+- Read-only Ansicht (Bearbeiten weiterhin im Profil)
+- Dashboard-Kinder-Bubbles verlinken auf `/kind/{child.id}` statt `/eltern/profil`
 
-**3. Neues Icon "Meine Buchungen"**
-- Neues Action-Item mit `ClipboardList`-Icon, Label "Meine Buchungen"
-- Link zu `/eltern/profil` (dort sind CompletedBookingsList & MyBookingsList bereits vorhanden)
-- Oder besser: `href: "/eltern/profil#buchungen"` falls Anchor möglich
+**2. `/buchungen` -- Buchungsseite**
+- Neue Datei `src/pages/Buchungen.tsx`
+- Rendert die existierende `CompletedBookingsList` Komponente (abgeschlossene Einsätze mit Bewertungen)
+- Plus `MyBookingsList` für alle Buchungen (pending, confirmed, cancelled etc.)
+- Dashboard-Icon "Meine Buchungen" verlinkt auf `/buchungen`
 
-**4. Ergebnis: 4 gleich große Action-Cards im 2×2 Grid**
-- Nachrichten
-- Kassen-Budget  
-- Termine
-- Meine Buchungen
+**3. `/termine` -- Termine-Seite**
+- Neue Datei `src/pages/Termine.tsx`
+- Zeigt nur anstehende Buchungen (Status `pending` + `confirmed`) aus `MyBookingsList`
+- Oder: filtert die Buchungen auf "upcoming only"
+- Dashboard-Icon "Termine" verlinkt auf `/termine`
 
-Plus darüber die Kinder als große, klickbare Karten.
+### Änderungen an bestehenden Dateien
+
+**`src/pages/Dashboard.tsx`**
+- Kinder-Links: `/eltern/profil` → `/kind/${child.id}`
+- Termine-href: `/eltern/profil` → `/termine`
+- Meine Buchungen-href: `/eltern/profil` → `/buchungen`
+
+**`src/App.tsx`**
+- 3 neue Routes: `/kind/:id`, `/buchungen`, `/termine`
+
+### Kein Änderungsbedarf
+- `ElternProfile.tsx` bleibt unverändert (vollständiges Datencenter)
+- Nachrichten (`/nachrichten`) und Kassen-Budget (`/abrechnung`) haben bereits eigene Seiten
 
