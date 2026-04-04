@@ -41,12 +41,8 @@ const Footer = () => (
         </div>
       </div>
       <div className="mt-8 pt-6 border-t border-border">
-        <p className="text-[11px] text-muted-foreground/70 leading-relaxed text-center max-w-3xl mx-auto mb-4">
-          SpezialSitter ist ein reiner Vermittlungsservice. Es besteht kein Beschäftigungsverhältnis zwischen Fachkräften und der Plattform.
-          Eine Haftung für Schäden, die im Rahmen der vermittelten Betreuung entstehen, ist ausgeschlossen.
-          Der Abschluss einer geeigneten Haftpflichtversicherung liegt in der Verantwortung der beteiligten Parteien.
-          Sensible Gesundheitsdaten (Art. 9 DSGVO) werden nur nach ausdrücklicher Einwilligung erhoben und ausschließlich
-          zur Vermittlung passender Betreuungskräfte verarbeitet.
+        <p className="text-[11px] text-muted-foreground/60 text-center max-w-2xl mx-auto mb-4">
+          SpezialSitter vermittelt Betreuungskräfte – ohne eigenes Beschäftigungsverhältnis oder Haftung. Gesundheitsdaten werden nur mit Einwilligung verarbeitet.
         </p>
         <p className="text-xs text-muted-foreground text-center">
           © {new Date().getFullYear()} SpezialSitter. Alle Rechte vorbehalten.
