@@ -108,6 +108,7 @@ const SitterDetail = () => {
     setTotalBookings(allBookings.length);
     setCompletedBookings(allBookings.filter((b) => b.status === "completed").length);
     setConfirmedBookings(allBookings.filter((b) => b.status === "confirmed").length);
+    setLoading(false);
   };
 
   const calcTrustScore = () => {
