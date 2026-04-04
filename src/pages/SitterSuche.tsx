@@ -312,11 +312,40 @@ const SitterSuche = () => {
                   </div>
                 </div>
 
-                {(selectedSpecs.length + selectedDays.length) > 0 && (
+                {/* Care Need Clusters */}
+                <div>
+                  <Label className="text-sm font-medium text-foreground mb-3 block">Fachgebiete / Bedürfnisse</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {CATEGORY_META.map(({ key, label, icon: Icon }) => {
+                      const categoryNeeds = CARE_NEEDS_CATALOG.filter((c) => c.category === key).map((c) => c.need_type);
+                      const matchCount = categoryNeeds.filter((n) => selectedCareNeeds.includes(n)).length;
+                      const allSelected = categoryNeeds.every((n) => selectedCareNeeds.includes(n));
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => toggleCareCategory(key)}
+                          className={`flex items-center gap-1.5 px-3 py-2 rounded-lg border text-sm font-medium transition-colors ${
+                            allSelected
+                              ? "border-primary bg-primary text-primary-foreground"
+                              : matchCount > 0
+                              ? "border-primary bg-primary/10 text-foreground"
+                              : "border-border hover:border-primary/30 text-muted-foreground"
+                          }`}
+                        >
+                          <Icon className="w-3.5 h-3.5" />
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {(selectedSpecs.length + selectedDays.length + selectedCareNeeds.length) > 0 && (
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => { setSelectedSpecs([]); setSelectedDays([]); }}
+                    onClick={() => { setSelectedSpecs([]); setSelectedDays([]); setSelectedCareNeeds([]); }}
                     className="text-xs text-muted-foreground"
                   >
                     <X className="w-3 h-3 mr-1" /> Filter zurücksetzen
