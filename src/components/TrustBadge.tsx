@@ -102,9 +102,9 @@ const variantStyles = {
     text: "text-[hsl(var(--warm-foreground))]",
   },
   gold: {
-    bg: "bg-amber-50 dark:bg-amber-950/30",
-    border: "border-amber-200 dark:border-amber-800",
-    icon: "text-amber-600 dark:text-amber-400",
+    bg: "bg-gradient-to-br from-amber-50 to-amber-100/80 dark:from-amber-950/40 dark:to-amber-900/30",
+    border: "border-amber-300 dark:border-amber-700 border-2",
+    icon: "text-amber-500 dark:text-amber-400",
     text: "text-amber-800 dark:text-amber-300",
   },
 };
