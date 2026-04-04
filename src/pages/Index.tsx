@@ -177,8 +177,8 @@ const Index = () => {
           </motion.div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             <FeatureCard index={0} icon={Search} accentColor={RAINBOW_COLORS[0]}
-              title="Kostenlose Suche für Eltern"
-              description="Eltern suchen, chatten und kontaktieren Fachkräfte komplett kostenlos. Keine versteckten Gebühren."
+              title="Offene Suche für Eltern"
+              description="Eltern suchen, vergleichen und kontaktieren Fachkräfte ohne Grundgebühr. Transparent und fair."
             />
             <FeatureCard index={1} icon={Heart} accentColor={RAINBOW_COLORS[1]}
               title="Diagnose-Matching"
