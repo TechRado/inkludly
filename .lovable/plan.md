@@ -1,27 +1,27 @@
 
 
-## Plan: Navbar-Links trennen + Login-Redirect auf Dashboard
+## Plan: Dashboard-Icons umbauen
 
-### Änderungen
+### Änderungen an `src/pages/Dashboard.tsx`
 
-**1. `src/components/Navbar.tsx`** — Zwei separate Links für Eltern
+**1. "Fachkraft suchen" entfernen**
+- Action-Item mit `label: "Fachkraft suchen"` aus dem `actions`-Array löschen
 
-- `profileLink` zurück auf `/eltern/profil` setzen (statt `/dashboard`)
-- Neuen Nav-Link **"Mein Dashboard"** mit `LayoutDashboard`-Icon → `/dashboard` einfügen (nur für eingeloggte Eltern)
-- Reihenfolge Desktop: Fachkraft suchen · **Mein Dashboard** · Nachrichten · **Mein Profil** · (Admin)
-- Gleiche Reihenfolge im Mobile-Menü
+**2. Kinder-Bubbles vergrößern & klickbar machen**
+- Die kleinen Kinder-Bubbles (aktuell `w-14 h-14`) deutlich vergrößern auf gleiche Größe wie die Action-Icons (`w-16 h-16` Kreis)
+- Jedes Kind als `Link` zu `/eltern/profil` wrappen (dort sind die Kind-Details)
+- Stil angleichen an die Action-Cards (gleiche Card mit Rounded-2xl, Hover-Effekt)
 
-**2. `src/pages/Auth.tsx`** (Zeile 80-81) — Login-Redirect
+**3. Neues Icon "Meine Buchungen"**
+- Neues Action-Item mit `ClipboardList`-Icon, Label "Meine Buchungen"
+- Link zu `/eltern/profil` (dort sind CompletedBookingsList & MyBookingsList bereits vorhanden)
+- Oder besser: `href: "/eltern/profil#buchungen"` falls Anchor möglich
 
-- Eltern nach Login auf `/dashboard` statt `/eltern/profil` weiterleiten:
-  ```
-  } else if (userRoles.includes("eltern")) {
-    navigate("/dashboard");  // war: /eltern/profil
-  }
-  ```
+**4. Ergebnis: 4 gleich große Action-Cards im 2×2 Grid**
+- Nachrichten
+- Kassen-Budget  
+- Termine
+- Meine Buchungen
 
-### Kein Änderungsbedarf
-- `ParentLayout.tsx` — Bottom-Tab-Bar ist bereits korrekt (Home → `/dashboard`, Profil → `/eltern/profil`)
-- `ElternProfile.tsx` — bleibt vollständig unverändert
-- `Dashboard.tsx` — bleibt unverändert
+Plus darüber die Kinder als große, klickbare Karten.
 
