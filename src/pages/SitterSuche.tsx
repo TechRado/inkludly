@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, MapPin, Clock, Euro, Filter, X, Loader2, UserRound, CalendarDays, CheckCircle2, Target } from "lucide-react";
+import { Search, MapPin, Clock, Euro, Filter, X, Loader2, UserRound, CalendarDays, CheckCircle2, Target, Shield } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
 
 type SpecType = Database["public"]["Enums"]["specialization_type"];
