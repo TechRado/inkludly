@@ -52,6 +52,7 @@ const Navbar = () => {
 
   const isEltern = roles.includes("eltern");
   const isFachkraft = roles.includes("fachkraft");
+  const isAdmin = roles.includes("admin");
 
   const profileLink = isFachkraft ? "/sitter/profil" : isEltern ? "/eltern/profil" : null;
 
@@ -61,6 +62,7 @@ const Navbar = () => {
       ? [
           { label: "Nachrichten", href: "/nachrichten", icon: MessageSquare, badge: unreadCount },
           ...(profileLink ? [{ label: "Mein Profil", href: profileLink, icon: User }] : []),
+          ...(isAdmin ? [{ label: "Admin", href: "/admin", icon: Shield }] : []),
         ]
       : []),
   ];
