@@ -277,27 +277,6 @@ const Index = () => {
         </div>
       </section>
 
-      {/* Disclaimer / Legal */}
-      <section className="py-16">
-        <div className="container mx-auto px-4">
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="bg-primary/5 border border-primary/10 rounded-2xl p-8 md:p-12 text-center max-w-3xl mx-auto"
-          >
-            <AlertTriangle className="w-10 h-10 text-warm mx-auto mb-4" />
-            <h3 className="font-heading text-xl md:text-2xl font-bold text-foreground mb-3">
-              Reiner Vermittler – keine Haftung
-            </h3>
-            <p className="text-muted-foreground leading-relaxed">
-              SpezialSitter ist ein digitales Schwarzes Brett. Verträge und Haftung liegen zu 100 % bei Eltern und Fachkräften.
-              Hochgeladene Dokumente müssen beim persönlichen Kennenlernen im Original geprüft werden.
-              SpezialSitter übernimmt keine Haftung für die Betreuungsqualität oder die Richtigkeit der Angaben.
-            </p>
-          </motion.div>
-        </div>
-      </section>
 
       {/* CTA */}
       <section className="py-20">
