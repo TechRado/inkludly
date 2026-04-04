@@ -484,6 +484,19 @@ const ElternProfile = () => {
             </div>
           </Link>
 
+          <Link
+            to="/abrechnung"
+            className="flex items-center gap-4 p-4 rounded-xl border border-border bg-card hover:border-primary/30 transition-colors"
+          >
+            <div className="w-10 h-10 rounded-lg bg-sage/10 flex items-center justify-center">
+              <FileText className="w-5 h-5 text-sage" />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-foreground">Abrechnungs-Assistent</p>
+              <p className="text-xs text-muted-foreground">Leistungsnachweise für die Pflegekasse erstellen</p>
+            </div>
+          </Link>
+
           <Button onClick={handleSave} disabled={saving} className="w-full mt-6">
             {saving ? "Speichern..." : "Profil speichern"}
           </Button>

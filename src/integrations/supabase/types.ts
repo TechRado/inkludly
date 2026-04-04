@@ -60,6 +60,7 @@ export type Database = {
           created_at: string
           day_of_week: number
           end_time: string
+          hourly_rate_at_booking: number | null
           id: string
           message: string | null
           parent_id: string
@@ -67,12 +68,14 @@ export type Database = {
           sitter_profile_id: string
           start_time: string
           status: Database["public"]["Enums"]["booking_status"]
+          total_price: number | null
           updated_at: string
         }
         Insert: {
           created_at?: string
           day_of_week: number
           end_time: string
+          hourly_rate_at_booking?: number | null
           id?: string
           message?: string | null
           parent_id: string
@@ -80,12 +83,14 @@ export type Database = {
           sitter_profile_id: string
           start_time: string
           status?: Database["public"]["Enums"]["booking_status"]
+          total_price?: number | null
           updated_at?: string
         }
         Update: {
           created_at?: string
           day_of_week?: number
           end_time?: string
+          hourly_rate_at_booking?: number | null
           id?: string
           message?: string | null
           parent_id?: string
@@ -93,6 +98,7 @@ export type Database = {
           sitter_profile_id?: string
           start_time?: string
           status?: Database["public"]["Enums"]["booking_status"]
+          total_price?: number | null
           updated_at?: string
         }
         Relationships: [
@@ -281,10 +287,13 @@ export type Database = {
         Row: {
           avatar_url: string | null
           bio: string | null
+          care_level: number | null
+          child_name_for_billing: string | null
           city: string | null
           created_at: string
           full_name: string
           id: string
+          insurance_number: string | null
           postal_code: string | null
           updated_at: string
           user_id: string
@@ -292,10 +301,13 @@ export type Database = {
         Insert: {
           avatar_url?: string | null
           bio?: string | null
+          care_level?: number | null
+          child_name_for_billing?: string | null
           city?: string | null
           created_at?: string
           full_name?: string
           id?: string
+          insurance_number?: string | null
           postal_code?: string | null
           updated_at?: string
           user_id: string
@@ -303,10 +315,13 @@ export type Database = {
         Update: {
           avatar_url?: string | null
           bio?: string | null
+          care_level?: number | null
+          child_name_for_billing?: string | null
           city?: string | null
           created_at?: string
           full_name?: string
           id?: string
+          insurance_number?: string | null
           postal_code?: string | null
           updated_at?: string
           user_id?: string
@@ -536,7 +551,7 @@ export type Database = {
     }
     Enums: {
       app_role: "eltern" | "fachkraft" | "admin"
-      booking_status: "pending" | "confirmed" | "rejected"
+      booking_status: "pending" | "confirmed" | "rejected" | "completed"
       care_need_category:
         | "neurodivergenz"
         | "kognition_entwicklung"
@@ -706,7 +721,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["eltern", "fachkraft", "admin"],
-      booking_status: ["pending", "confirmed", "rejected"],
+      booking_status: ["pending", "confirmed", "rejected", "completed"],
       care_need_category: [
         "neurodivergenz",
         "kognition_entwicklung",

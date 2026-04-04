@@ -17,6 +17,7 @@ import Datenschutz from "./pages/Datenschutz.tsx";
 import AGB from "./pages/AGB.tsx";
 import Admin from "./pages/Admin.tsx";
 import AntragVerhinderungspflege from "./pages/AntragVerhinderungspflege.tsx";
+import BillingAssistant from "./pages/BillingAssistant.tsx";
 
 const queryClient = new QueryClient();
 
@@ -42,6 +43,7 @@ const App = () => (
             <Route path="/agb" element={<AGB />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/antrag-verhinderungspflege" element={<AntragVerhinderungspflege />} />
+            <Route path="/abrechnung" element={<BillingAssistant />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
