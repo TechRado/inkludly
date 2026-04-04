@@ -400,6 +400,10 @@ const SitterProfile = () => {
                     </label>
                   ))}
                 </div>
+                <p className="text-xs text-muted-foreground mt-3 flex items-center gap-1.5">
+                  <span className="text-amber-500">🏆</span>
+                  Auszeichnungen wie „Zuverlässig" oder „Erfahren" werden automatisch vergeben, sobald du genügend Einsätze erfolgreich abgeschlossen hast.
+                </p>
               </div>
 
               {/* Care Competencies */}
