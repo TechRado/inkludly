@@ -112,6 +112,7 @@ const ElternProfile = () => {
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [confirmedBookingsTotal, setConfirmedBookingsTotal] = useState(0);
 
   // Profile form
   const [fullName, setFullName] = useState("");
