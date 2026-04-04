@@ -1,0 +1,269 @@
+import { useState, useEffect } from "react";
+import { useParams, Link } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import Navbar from "@/components/Navbar";
+import TrustScore from "@/components/TrustScore";
+import SpecializationBadge, { type BadgeType } from "@/components/SpecializationBadge";
+import { Button } from "@/components/ui/button";
+import {
+  MapPin, Clock, Euro, Shield, CheckCircle2, ArrowLeft, Loader2, UserRound, FileText, Briefcase,
+} from "lucide-react";
+import type { Database } from "@/integrations/supabase/types";
+
+type SpecType = Database["public"]["Enums"]["specialization_type"];
+
+const SPEC_MAP: Record<SpecType, { label: string; badge: BadgeType }> = {
+  autismus_buddy: { label: "Autismus-Buddy", badge: "autismus-buddy" },
+  uk_profi: { label: "UK-Profi", badge: "uk-profi" },
+  krisensicher: { label: "Krisensicher", badge: "krisensicher" },
+  pflege_erfahren: { label: "Pflege-erfahren", badge: "pflege-erfahren" },
+};
+
+const SitterDetail = () => {
+  const { id } = useParams<{ id: string }>();
+  const [loading, setLoading] = useState(true);
+  const [profile, setProfile] = useState<{
+    full_name: string;
+    bio: string | null;
+    city: string | null;
+    postal_code: string | null;
+    avatar_url: string | null;
+  } | null>(null);
+  const [sitter, setSitter] = useState<Database["public"]["Tables"]["sitter_profiles"]["Row"] | null>(null);
+  const [specializations, setSpecializations] = useState<SpecType[]>([]);
+  const [validatedDocsCount, setValidatedDocsCount] = useState(0);
+
+  useEffect(() => {
+    if (id) fetchSitter(id);
+  }, [id]);
+
+  const fetchSitter = async (sitterId: string) => {
+    setLoading(true);
+
+    const { data: sp } = await supabase
+      .from("sitter_profiles")
+      .select(`
+        *,
+        profiles!sitter_profiles_profile_id_fkey (
+          full_name, bio, city, postal_code, avatar_url
+        )
+      `)
+      .eq("id", sitterId)
+      .single();
+
+    if (!sp) {
+      setLoading(false);
+      return;
+    }
+
+    setSitter(sp);
+    const p = sp.profiles as unknown as typeof profile;
+    setProfile(p);
+
+    const [specsRes, docsRes] = await Promise.all([
+      supabase
+        .from("sitter_profile_specializations")
+        .select("specialization")
+        .eq("sitter_profile_id", sitterId),
+      supabase
+        .from("sitter_documents")
+        .select("id")
+        .eq("sitter_profile_id", sitterId)
+        .eq("validation_status", "validated"),
+    ]);
+
+    if (specsRes.data) setSpecializations(specsRes.data.map((s) => s.specialization));
+    setValidatedDocsCount(docsRes.data?.length ?? 0);
+    setLoading(false);
+  };
+
+  const calcTrustScore = () => {
+    if (!sitter || !profile) return 0;
+    let score = 0;
+    if (profile.full_name) score += 10;
+    if (profile.bio) score += 10;
+    score += validatedDocsCount * 30;
+    score += Math.min((sitter.experience_years ?? 0) * 2, 20);
+    return Math.min(score, 100);
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <div className="flex items-center justify-center pt-32">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!sitter || !profile) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <div className="pt-24 container mx-auto px-4 max-w-3xl text-center">
+          <UserRound className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+          <h1 className="font-heading text-2xl font-bold text-foreground mb-2">Profil nicht gefunden</h1>
+          <p className="text-muted-foreground mb-6">Diese Fachkraft existiert nicht oder wurde entfernt.</p>
+          <Link to="/suche">
+            <Button variant="outline"><ArrowLeft className="w-4 h-4 mr-2" />Zurück zur Suche</Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const trustScore = calcTrustScore();
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navbar />
+      <div className="pt-24 pb-16">
+        <div className="container mx-auto px-4 max-w-4xl">
+          {/* Back link */}
+          <Link to="/suche" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6">
+            <ArrowLeft className="w-4 h-4" />
+            Zurück zur Suche
+          </Link>
+
+          <div className="grid md:grid-cols-3 gap-6">
+            {/* Main content */}
+            <div className="md:col-span-2 space-y-6">
+              {/* Header card */}
+              <div className="bg-card rounded-xl p-6 border border-border">
+                <div className="flex items-start gap-5">
+                  <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                    <UserRound className="w-10 h-10 text-primary/60" />
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h1 className="font-heading text-2xl font-bold text-foreground">{profile.full_name}</h1>
+                        {profile.city && (
+                          <p className="flex items-center gap-1.5 text-sm text-muted-foreground mt-1">
+                            <MapPin className="w-4 h-4" />
+                            {profile.city}{profile.postal_code ? ` (${profile.postal_code})` : ""}
+                          </p>
+                        )}
+                      </div>
+                      <TrustScore score={trustScore} size="sm" />
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-4 mt-3">
+                      {sitter.experience_years != null && sitter.experience_years > 0 && (
+                        <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                          <Clock className="w-4 h-4" />
+                          {sitter.experience_years} Jahre Erfahrung
+                        </span>
+                      )}
+                      {sitter.hourly_rate != null && (
+                        <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                          <Euro className="w-4 h-4" />
+                          {sitter.hourly_rate}€/Std.
+                        </span>
+                      )}
+                      {validatedDocsCount > 0 && (
+                        <span className="flex items-center gap-1.5 text-sm text-sage">
+                          <Shield className="w-4 h-4" />
+                          Geprüft
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Bio */}
+              {profile.bio && (
+                <div className="bg-card rounded-xl p-6 border border-border">
+                  <h2 className="font-heading font-semibold text-foreground mb-3">Über mich</h2>
+                  <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">{profile.bio}</p>
+                </div>
+              )}
+
+              {/* Qualifications */}
+              {sitter.qualifications && (
+                <div className="bg-card rounded-xl p-6 border border-border">
+                  <h2 className="font-heading font-semibold text-foreground mb-3 flex items-center gap-2">
+                    <Briefcase className="w-4 h-4 text-primary" />
+                    Qualifikationen
+                  </h2>
+                  <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">{sitter.qualifications}</p>
+                </div>
+              )}
+
+              {/* Specializations */}
+              {specializations.length > 0 && (
+                <div className="bg-card rounded-xl p-6 border border-border">
+                  <h2 className="font-heading font-semibold text-foreground mb-4">Spezialisierungen</h2>
+                  <div className="flex flex-wrap gap-3">
+                    {specializations.map((spec) => {
+                      const info = SPEC_MAP[spec];
+                      return info ? <SpecializationBadge key={spec} type={info.badge} variant="trust" /> : null;
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Sidebar */}
+            <div className="space-y-6">
+              {/* Trust Score breakdown */}
+              <div className="bg-card rounded-xl p-6 border border-border text-center">
+                <h3 className="font-heading font-semibold text-foreground mb-3">Trust-Score</h3>
+                <TrustScore score={trustScore} size="lg" />
+                <div className="mt-4 space-y-2 text-left">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <CheckCircle2 className={`w-3.5 h-3.5 ${profile.full_name ? "text-sage" : "text-border"}`} />
+                    Profil ausgefüllt
+                  </div>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <CheckCircle2 className={`w-3.5 h-3.5 ${profile.bio ? "text-sage" : "text-border"}`} />
+                    Bio vorhanden
+                  </div>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <CheckCircle2 className={`w-3.5 h-3.5 ${validatedDocsCount > 0 ? "text-sage" : "text-border"}`} />
+                    Dokumente geprüft ({validatedDocsCount})
+                  </div>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <CheckCircle2 className={`w-3.5 h-3.5 ${(sitter.experience_years ?? 0) > 0 ? "text-sage" : "text-border"}`} />
+                    Erfahrung: {sitter.experience_years ?? 0} Jahre
+                  </div>
+                </div>
+              </div>
+
+              {/* Contact CTA */}
+              <div className="bg-card rounded-xl p-6 border border-border">
+                <h3 className="font-heading font-semibold text-foreground mb-2">Kontakt aufnehmen</h3>
+                <p className="text-xs text-muted-foreground mb-4">
+                  Nachrichtenfunktion kommt bald. Du kannst vorab über die Plattform anfragen.
+                </p>
+                <Button className="w-full" disabled>
+                  Nachricht senden (bald verfügbar)
+                </Button>
+              </div>
+
+              {/* Verified badge */}
+              {validatedDocsCount > 0 && (
+                <div className="p-4 bg-accent/30 rounded-lg border border-border">
+                  <div className="flex items-start gap-2">
+                    <Shield className="w-4 h-4 text-sage mt-0.5" />
+                    <div>
+                      <p className="text-xs font-medium text-foreground">Geprüfte Fachkraft</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {validatedDocsCount} Dokument{validatedDocsCount > 1 ? "e" : ""} vom Admin verifiziert.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default SitterDetail;
