@@ -54,6 +54,7 @@ interface SitterResult {
   distance_km?: number | null;
   match_score?: number;
   sitter_user_id?: string;
+  completed_bookings: number;
 }
 
 interface PlzGeo {
