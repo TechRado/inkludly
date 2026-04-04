@@ -282,6 +282,62 @@ const SitterDetail = () => {
 
             {/* Sidebar */}
             <div className="space-y-6">
+              {/* Match Score Breakdown */}
+              {hasMatchData && (
+                <div className="bg-card rounded-xl p-6 border border-border">
+                  <h3 className="font-heading font-semibold text-foreground mb-4 flex items-center gap-2">
+                    <Target className="w-4 h-4 text-primary" />
+                    Match-Rating
+                  </h3>
+                  <div className="text-center mb-4">
+                    <div className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-lg font-bold ${
+                      matchTotal >= 75
+                        ? "bg-sage/15 text-sage border border-sage/20"
+                        : matchTotal >= 40
+                        ? "bg-primary/10 text-primary border border-primary/20"
+                        : "bg-muted text-muted-foreground"
+                    }`}>
+                      {matchTotal}%
+                    </div>
+                  </div>
+                  <div className="space-y-3">
+                    {/* Qualification */}
+                    <div>
+                      <div className="flex items-center justify-between text-xs mb-1">
+                        <span className="text-muted-foreground">Qualifikation</span>
+                        <span className="font-semibold text-foreground">{matchQual}%</span>
+                      </div>
+                      <div className="h-2 bg-muted rounded-full overflow-hidden">
+                        <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${matchQual}%` }} />
+                      </div>
+                    </div>
+                    {/* Time */}
+                    <div>
+                      <div className="flex items-center justify-between text-xs mb-1">
+                        <span className="text-muted-foreground">Zeitfenster</span>
+                        <span className="font-semibold text-foreground">{matchTime}%</span>
+                      </div>
+                      <div className="h-2 bg-muted rounded-full overflow-hidden">
+                        <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${matchTime}%` }} />
+                      </div>
+                    </div>
+                    {/* Location */}
+                    <div>
+                      <div className="flex items-center justify-between text-xs mb-1">
+                        <span className="text-muted-foreground">Standort</span>
+                        <span className="font-semibold text-foreground">{matchLoc}%</span>
+                      </div>
+                      <div className="h-2 bg-muted rounded-full overflow-hidden">
+                        <div className="h-full bg-sage rounded-full transition-all" style={{ width: `${matchLoc}%` }} />
+                      </div>
+                    </div>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground/60 mt-3 text-center">
+                    Gewichtung: Qualifikation 40% · Zeit 30% · Ort 30%
+                  </p>
+                </div>
+              )}
+
               {/* Trust Score breakdown */}
               <div className="bg-card rounded-xl p-6 border border-border text-center">
                 <h3 className="font-heading font-semibold text-foreground mb-3">Trust-Score</h3>
