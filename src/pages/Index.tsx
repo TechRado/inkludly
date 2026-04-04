@@ -80,7 +80,7 @@ const Index = () => {
               <motion.div custom={4} variants={fadeUp} className="flex items-center gap-6 pt-2">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <CheckCircle2 className="w-4 h-4 text-sage" />
-                  100% kostenlos für Eltern
+                  Suche und Profileinsicht inklusive
                 </div>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <CheckCircle2 className="w-4 h-4 text-sage" />
@@ -88,7 +88,7 @@ const Index = () => {
                 </div>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <CheckCircle2 className="w-4 h-4 text-sage" />
-                  Kein Abo
+                  Keine Grundgebühr
                 </div>
               </motion.div>
             </motion.div>
