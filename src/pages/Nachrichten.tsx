@@ -219,8 +219,12 @@ const Nachrichten = () => {
                         }`}
                       >
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                            <UserRound className="w-5 h-5 text-primary/60" />
+                          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                            {conv.other_avatar ? (
+                              <img src={conv.other_avatar} alt={conv.other_name} className="w-full h-full object-cover" />
+                            ) : (
+                              <UserRound className="w-5 h-5 text-primary/60" />
+                            )}
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium text-foreground truncate">{conv.other_name}</p>
