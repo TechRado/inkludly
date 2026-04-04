@@ -1,0 +1,204 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
+import { CalendarDays, CheckCircle2, XCircle, Clock, Loader2, MessageSquare } from "lucide-react";
+
+const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+
+type BookingStatus = "pending" | "confirmed" | "rejected";
+
+interface Booking {
+  id: string;
+  parent_id: string;
+  day_of_week: number;
+  start_time: string;
+  end_time: string;
+  status: BookingStatus;
+  message: string | null;
+  response_note: string | null;
+  created_at: string;
+  parent_name?: string;
+}
+
+interface BookingManagerProps {
+  sitterProfileId: string;
+}
+
+const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
+  const { toast } = useToast();
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [respondingId, setRespondingId] = useState<string | null>(null);
+  const [responseNote, setResponseNote] = useState("");
+  const [updating, setUpdating] = useState(false);
+
+  useEffect(() => {
+    fetchBookings();
+  }, [sitterProfileId]);
+
+  const fetchBookings = async () => {
+    setLoading(true);
+    const { data } = await supabase
+      .from("bookings")
+      .select("*")
+      .eq("sitter_profile_id", sitterProfileId)
+      .order("created_at", { ascending: false });
+
+    if (data) {
+      // Fetch parent names
+      const parentIds = [...new Set(data.map((b) => b.parent_id))];
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("user_id, full_name")
+        .in("user_id", parentIds.length > 0 ? parentIds : ["none"]);
+
+      const enriched: Booking[] = data.map((b) => ({
+        ...b,
+        status: b.status as BookingStatus,
+        parent_name: profiles?.find((p) => p.user_id === b.parent_id)?.full_name ?? "Unbekannt",
+      }));
+      setBookings(enriched);
+    }
+    setLoading(false);
+  };
+
+  const handleResponse = async (bookingId: string, status: "confirmed" | "rejected") => {
+    setUpdating(true);
+    const { error } = await supabase
+      .from("bookings")
+      .update({ status, response_note: responseNote })
+      .eq("id", bookingId);
+
+    if (error) {
+      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: status === "confirmed" ? "Buchung bestätigt!" : "Buchung abgelehnt." });
+      setRespondingId(null);
+      setResponseNote("");
+      fetchBookings();
+    }
+    setUpdating(false);
+  };
+
+  const fmt = (t: string) => t.slice(0, 5);
+
+  const pending = bookings.filter((b) => b.status === "pending");
+  const handled = bookings.filter((b) => b.status !== "pending");
+
+  const statusBadge: Record<BookingStatus, { text: string; class: string }> = {
+    pending: { text: "Ausstehend", class: "text-yellow-600 bg-yellow-50" },
+    confirmed: { text: "Bestätigt", class: "text-sage bg-sage/10" },
+    rejected: { text: "Abgelehnt", class: "text-destructive bg-destructive/10" },
+  };
+
+  if (loading) {
+    return (
+      <div className="bg-card rounded-xl p-6 border border-border flex justify-center">
+        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-card rounded-xl p-6 border border-border">
+      <h2 className="font-heading font-semibold text-foreground mb-4 flex items-center gap-2">
+        <CalendarDays className="w-4 h-4 text-primary" />
+        Buchungsanfragen
+        {pending.length > 0 && (
+          <span className="ml-auto bg-primary text-primary-foreground text-xs rounded-full w-6 h-6 flex items-center justify-center">
+            {pending.length}
+          </span>
+        )}
+      </h2>
+
+      {bookings.length === 0 ? (
+        <p className="text-sm text-muted-foreground text-center py-4">Noch keine Buchungsanfragen erhalten.</p>
+      ) : (
+        <div className="space-y-6">
+          {/* Pending */}
+          {pending.length > 0 && (
+            <div>
+              <h3 className="text-sm font-medium text-foreground mb-2">Neue Anfragen</h3>
+              <div className="space-y-3">
+                {pending.map((b) => (
+                  <div key={b.id} className="p-4 rounded-lg border border-yellow-200 bg-yellow-50/30 space-y-3">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-foreground">{b.parent_name}</p>
+                        <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+                          <Clock className="w-3 h-3" />
+                          {DAYS[b.day_of_week]} {fmt(b.start_time)} – {fmt(b.end_time)}
+                        </p>
+                      </div>
+                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusBadge.pending.class}`}>
+                        {statusBadge.pending.text}
+                      </span>
+                    </div>
+                    {b.message && (
+                      <div className="flex items-start gap-2 p-2 bg-background rounded text-xs text-muted-foreground">
+                        <MessageSquare className="w-3 h-3 mt-0.5 flex-shrink-0" />
+                        {b.message}
+                      </div>
+                    )}
+                    {respondingId === b.id ? (
+                      <div className="space-y-2">
+                        <Textarea
+                          placeholder="Optionale Antwort (z.B. Treffpunkt, Hinweise)..."
+                          value={responseNote}
+                          onChange={(e) => setResponseNote(e.target.value)}
+                          rows={2}
+                          maxLength={300}
+                        />
+                        <div className="flex gap-2">
+                          <Button size="sm" onClick={() => handleResponse(b.id, "confirmed")} disabled={updating}>
+                            <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Bestätigen
+                          </Button>
+                          <Button size="sm" variant="destructive" onClick={() => handleResponse(b.id, "rejected")} disabled={updating}>
+                            <XCircle className="w-3.5 h-3.5 mr-1" /> Ablehnen
+                          </Button>
+                          <Button size="sm" variant="ghost" onClick={() => { setRespondingId(null); setResponseNote(""); }}>
+                            Abbrechen
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex gap-2">
+                        <Button size="sm" onClick={() => setRespondingId(b.id)}>Antworten</Button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Handled */}
+          {handled.length > 0 && (
+            <div>
+              <h3 className="text-sm font-medium text-foreground mb-2">Bearbeitete Anfragen</h3>
+              <div className="space-y-2">
+                {handled.map((b) => (
+                  <div key={b.id} className="flex items-center justify-between p-3 rounded-lg bg-background border border-border text-sm">
+                    <div>
+                      <span className="font-medium text-foreground">{b.parent_name}</span>
+                      <span className="text-muted-foreground ml-2">{DAYS[b.day_of_week]} {fmt(b.start_time)}–{fmt(b.end_time)}</span>
+                    </div>
+                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusBadge[b.status].class}`}>
+                      {b.status === "confirmed" && <CheckCircle2 className="w-3 h-3 inline mr-1" />}
+                      {b.status === "rejected" && <XCircle className="w-3 h-3 inline mr-1" />}
+                      {statusBadge[b.status].text}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default BookingManager;
