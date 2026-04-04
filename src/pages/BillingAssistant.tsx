@@ -735,23 +735,29 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
                 </CardContent>
               </Card>
 
-              {/* Booking table with checkboxes */}
+              {/* Booking table with checkboxes – only fee-paid bookings */}
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg flex items-center justify-between">
-                    <span>Abgeschlossene Einsätze ({bookings.length})</span>
-                    {bookings.length > 0 && (
+                    <span>Abrechenbare Einsätze ({billableBookings.length})</span>
+                    {billableBookings.length > 0 && (
                       <Button variant="ghost" size="sm" onClick={toggleAll} className="text-xs">
-                        {selectedBookingIds.size === bookings.length ? "Alle abwählen" : "Alle auswählen"}
+                        {selectedBookingIds.size === billableBookings.length ? "Alle abwählen" : "Alle auswählen"}
                       </Button>
                     )}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {bookings.length === 0 ? (
+                  {pendingFeeCount > 0 && (
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/50 rounded-lg px-3 py-2 mb-4">
+                      <AlertTriangle className="w-3.5 h-3.5 text-yellow-600 shrink-0" />
+                      {pendingFeeCount} Einsatz(e) ohne bezahlte Service-Gebühr – diese können erst nach Zahlung abgerechnet werden.
+                    </div>
+                  )}
+                  {billableBookings.length === 0 ? (
                     <p className="text-sm text-muted-foreground text-center py-8">
-                      Noch keine abgeschlossenen Buchungen vorhanden.<br />
-                      Buchungen mit Status „Abgeschlossen" erscheinen hier automatisch.
+                      Noch keine abrechenbaren Buchungen vorhanden.<br />
+                      Einsätze werden nach Bezahlung der Service-Gebühr hier freigeschaltet.
                     </p>
                   ) : (
                     <div className="overflow-x-auto">
@@ -763,11 +769,11 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
                             <th className="text-left py-2 px-2 font-medium text-muted-foreground">Fachkraft</th>
                             <th className="text-left py-2 px-2 font-medium text-muted-foreground">Zeit</th>
                             <th className="text-right py-2 px-2 font-medium text-muted-foreground">Satz</th>
-                            <th className="text-right py-2 px-2 font-medium text-muted-foreground">Summe</th>
+                            <th className="text-right py-2 px-2 font-medium text-muted-foreground">Erstattung</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {bookings.map((b) => (
+                          {billableBookings.map((b) => (
                             <tr key={b.id} className={`border-b border-border/50 ${selectedBookingIds.has(b.id) ? "bg-primary/5" : ""}`}>
                               <td className="py-2 px-1">
                                 <Checkbox
@@ -781,7 +787,7 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
                                 {formatTime(b.start_time)} – {formatTime(b.end_time)}
                               </td>
                               <td className="py-2 px-2 text-right">{getEffectiveRate(b).toFixed(2)} €</td>
-                              <td className="py-2 px-2 text-right font-medium">{calcTotal(b).toFixed(2)} €</td>
+                              <td className="py-2 px-2 text-right font-medium">{getSitterEarnings(b).toFixed(2)} €</td>
                             </tr>
                           ))}
                         </tbody>
