@@ -446,7 +446,7 @@ const SitterSuche = () => {
 
                 return (
                   <Link
-                    to={`/fachkraft/${sitter.sitter_profile_id}`}
+                    to={`/fachkraft/${sitter.sitter_profile_id}${showMatch ? `?mq=${matchInfo.qual}&mt=${matchInfo.time}&ml=${matchInfo.loc}&ms=${matchInfo.total}` : ''}`}
                     key={sitter.sitter_profile_id}
                     className={`block bg-card rounded-xl p-5 border transition-shadow cursor-pointer ${
                       sitter.is_highlighted
