@@ -105,6 +105,59 @@ export type Database = {
           },
         ]
       }
+      care_needs_catalog: {
+        Row: {
+          category: Database["public"]["Enums"]["care_need_category"]
+          id: string
+          label: string
+          need_type: Database["public"]["Enums"]["care_need_type"]
+          sort_order: number
+        }
+        Insert: {
+          category: Database["public"]["Enums"]["care_need_category"]
+          id?: string
+          label: string
+          need_type: Database["public"]["Enums"]["care_need_type"]
+          sort_order?: number
+        }
+        Update: {
+          category?: Database["public"]["Enums"]["care_need_category"]
+          id?: string
+          label?: string
+          need_type?: Database["public"]["Enums"]["care_need_type"]
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      child_care_needs: {
+        Row: {
+          care_need_type: Database["public"]["Enums"]["care_need_type"]
+          child_id: string
+          created_at: string
+          id: string
+        }
+        Insert: {
+          care_need_type: Database["public"]["Enums"]["care_need_type"]
+          child_id: string
+          created_at?: string
+          id?: string
+        }
+        Update: {
+          care_need_type?: Database["public"]["Enums"]["care_need_type"]
+          child_id?: string
+          created_at?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "child_care_needs_child_id_fkey"
+            columns: ["child_id"]
+            isOneToOne: false
+            referencedRelation: "children"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       children: {
         Row: {
           birth_year: number | null
@@ -241,6 +294,35 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      sitter_care_competencies: {
+        Row: {
+          care_need_type: Database["public"]["Enums"]["care_need_type"]
+          created_at: string
+          id: string
+          sitter_profile_id: string
+        }
+        Insert: {
+          care_need_type: Database["public"]["Enums"]["care_need_type"]
+          created_at?: string
+          id?: string
+          sitter_profile_id: string
+        }
+        Update: {
+          care_need_type?: Database["public"]["Enums"]["care_need_type"]
+          created_at?: string
+          id?: string
+          sitter_profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sitter_care_competencies_sitter_profile_id_fkey"
+            columns: ["sitter_profile_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       sitter_documents: {
         Row: {
@@ -398,6 +480,32 @@ export type Database = {
     Enums: {
       app_role: "eltern" | "fachkraft" | "admin"
       booking_status: "pending" | "confirmed" | "rejected"
+      care_need_category:
+        | "neurodivergenz"
+        | "kognition_entwicklung"
+        | "koerper_mobilitaet"
+        | "medizinische_begleitung"
+        | "sinne_kommunikation"
+      care_need_type:
+        | "autismus_spektrum"
+        | "adhs_ads"
+        | "sozial_emotionale_stoerungen"
+        | "trisomie_21"
+        | "geistige_behinderung"
+        | "globale_entwicklungsverzoegerung"
+        | "lernbehinderungen"
+        | "cerebralparese"
+        | "rollstuhl_nutzer"
+        | "spina_bifida"
+        | "fehlbildungen_dysmelien"
+        | "muskelerkrankungen"
+        | "epilepsie"
+        | "diabetes_typ1"
+        | "chronische_erkrankungen"
+        | "schwere_allergien"
+        | "hoerschaedigung_gehoerlosigkeit"
+        | "sehbehinderung_blindheit"
+        | "unterstuetzte_kommunikation"
       communication_type: "nonverbal" | "verbal" | "talker" | "gebaerden"
       diagnosis_type:
         | "autismus"
@@ -541,6 +649,34 @@ export const Constants = {
     Enums: {
       app_role: ["eltern", "fachkraft", "admin"],
       booking_status: ["pending", "confirmed", "rejected"],
+      care_need_category: [
+        "neurodivergenz",
+        "kognition_entwicklung",
+        "koerper_mobilitaet",
+        "medizinische_begleitung",
+        "sinne_kommunikation",
+      ],
+      care_need_type: [
+        "autismus_spektrum",
+        "adhs_ads",
+        "sozial_emotionale_stoerungen",
+        "trisomie_21",
+        "geistige_behinderung",
+        "globale_entwicklungsverzoegerung",
+        "lernbehinderungen",
+        "cerebralparese",
+        "rollstuhl_nutzer",
+        "spina_bifida",
+        "fehlbildungen_dysmelien",
+        "muskelerkrankungen",
+        "epilepsie",
+        "diabetes_typ1",
+        "chronische_erkrankungen",
+        "schwere_allergien",
+        "hoerschaedigung_gehoerlosigkeit",
+        "sehbehinderung_blindheit",
+        "unterstuetzte_kommunikation",
+      ],
       communication_type: ["nonverbal", "verbal", "talker", "gebaerden"],
       diagnosis_type: [
         "autismus",
