@@ -407,6 +407,7 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
     });
     y += 4;
 
+    // PDF shows sitter earnings only (what the Pflegekasse reimburses)
     const tableData = selectedBookings.map((b) => [
       formatDate(b.created_at),
       DAYS[b.day_of_week],
@@ -414,7 +415,7 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
       `${calcHours(b.start_time, b.end_time).toFixed(1)} Std.`,
       b.sitter_name,
       `${getEffectiveRate(b).toFixed(2)} €`,
-      `${calcTotal(b).toFixed(2)} €`,
+      `${getSitterEarnings(b).toFixed(2)} €`,
     ]);
 
     autoTable(doc, {
