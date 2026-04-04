@@ -244,6 +244,37 @@ const ElternProfile = () => {
           {/* Personal Info */}
           <div className="bg-card rounded-xl p-6 border border-border mb-6">
             <h2 className="font-heading font-semibold text-foreground mb-4">Persönliche Daten</h2>
+            
+            {/* Avatar */}
+            <div className="flex items-center gap-4 mb-6">
+              <div className="relative group">
+                <div className="w-20 h-20 rounded-full overflow-hidden bg-muted flex items-center justify-center border-2 border-border">
+                  {avatarUrl ? (
+                    <img src={avatarUrl} alt="Profilbild" className="w-full h-full object-cover" />
+                  ) : (
+                    <UserRound className="w-8 h-8 text-muted-foreground" />
+                  )}
+                  {uploadingAvatar && (
+                    <div className="absolute inset-0 bg-background/60 flex items-center justify-center rounded-full">
+                      <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                    </div>
+                  )}
+                </div>
+                <label className="absolute inset-0 flex items-center justify-center bg-background/60 rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+                  <Camera className="w-5 h-5 text-foreground" />
+                  <input type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} disabled={uploadingAvatar} />
+                </label>
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-foreground">Profilbild</p>
+                <p className="text-xs text-muted-foreground">Klicke auf das Bild zum Ändern</p>
+                {avatarUrl && (
+                  <button onClick={handleAvatarDelete} disabled={uploadingAvatar} className="text-xs text-destructive hover:underline flex items-center gap-1">
+                    <Trash2 className="w-3 h-3" /> Entfernen
+                  </button>
+                )}
+              </div>
+            </div>
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="fullName">Vollständiger Name</Label>
