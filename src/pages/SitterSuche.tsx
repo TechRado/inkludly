@@ -99,6 +99,12 @@ const SitterSuche = () => {
       .in("sitter_profile_id", sitterIds.length > 0 ? sitterIds : ["none"])
       .eq("validation_status", "validated");
 
+    // Fetch availability slots
+    const { data: allSlots } = await supabase
+      .from("availability_slots")
+      .select("sitter_profile_id, day_of_week")
+      .in("sitter_profile_id", sitterIds.length > 0 ? sitterIds : ["none"]);
+
     const mapped: SitterResult[] = sitterProfiles.map((sp) => {
       const profile = sp.profiles as unknown as {
         full_name: string;
