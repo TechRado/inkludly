@@ -72,6 +72,7 @@ const BillingAssistant = () => {
   const [selectedBookingIds, setSelectedBookingIds] = useState<Set<string>>(new Set());
   const [relationship, setRelationship] = useState("");
   const [copied, setCopied] = useState(false);
+  const [kassenEmail, setKassenEmail] = useState("");
 
   const selectedChild = useMemo(
     () => children.find((c) => c.id === selectedChildId) ?? null,
