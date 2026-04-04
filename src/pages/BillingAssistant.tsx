@@ -129,7 +129,7 @@ const BillingAssistant = () => {
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [successAmount, setSuccessAmount] = useState(0);
   const [billingHistory, setBillingHistory] = useState<BillingRecord[]>([]);
-
+  const [showBounce, setShowBounce] = useState(false);
   const selectedChild = useMemo(
     () => children.find((c) => c.id === selectedChildId) ?? null,
     [children, selectedChildId]
