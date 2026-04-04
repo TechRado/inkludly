@@ -148,6 +148,7 @@ const ElternProfile = () => {
 
     // Upsert children
     for (const child of children) {
+      let childId = child.id;
       if (child.id) {
         await supabase.from("children").update({
           first_name: child.first_name,
@@ -169,7 +170,20 @@ const ElternProfile = () => {
           physical_medical_needs: child.physical_medical_needs,
           notes: child.notes,
         }).select("id").single();
-        if (data) child.id = data.id;
+        if (data) {
+          child.id = data.id;
+          childId = data.id;
+        }
+      }
+
+      // Save care needs
+      if (childId) {
+        await supabase.from("child_care_needs").delete().eq("child_id", childId);
+        if (child.care_needs.length > 0) {
+          await supabase.from("child_care_needs").insert(
+            child.care_needs.map((cn) => ({ child_id: childId!, care_need_type: cn }))
+          );
+        }
       }
     }
 
