@@ -9,8 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
-import Navbar from "@/components/Navbar";
-import { Plus, Trash2, Loader2, Baby, Heart, FileText, Camera, UserRound, Receipt } from "lucide-react";
+import ParentLayout from "@/components/ParentLayout";
+import { Plus, Trash2, Loader2, Baby, Heart, FileText, Camera, UserRound } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -112,7 +112,7 @@ const ElternProfile = () => {
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const [confirmedBookingsTotal, setConfirmedBookingsTotal] = useState(0);
+  
 
   // Profile form
   const [fullName, setFullName] = useState("");
@@ -165,26 +165,6 @@ const ElternProfile = () => {
         insurance_number: k.insurance_number ?? "",
         care_level: k.care_level ?? null,
       })));
-    }
-
-    // Fetch confirmed/completed bookings for budget display
-    const { data: confirmedBk } = await supabase
-      .from("bookings")
-      .select("sitter_earnings, total_price, hourly_rate_at_booking, start_time, end_time, platform_fee")
-      .eq("parent_id", user.id)
-      .in("status", ["confirmed", "completed"]);
-
-    if (confirmedBk) {
-      const total = confirmedBk.reduce((sum, b: any) => {
-        // Use sitter_earnings if available, otherwise fallback
-        if (b.sitter_earnings != null) return sum + Number(b.sitter_earnings);
-        const rate = b.hourly_rate_at_booking ?? 0;
-        const [sh, sm] = (b.start_time || "0:0").split(":").map(Number);
-        const [eh, em] = (b.end_time || "0:0").split(":").map(Number);
-        const hours = Math.max(0, (eh * 60 + em - (sh * 60 + sm)) / 60);
-        return sum + rate * hours;
-      }, 0);
-      setConfirmedBookingsTotal(total);
     }
 
     setLoading(false);
@@ -316,14 +296,12 @@ const ElternProfile = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      <div className="pt-24 pb-16">
-        <div className="container mx-auto px-4 max-w-3xl">
-          <div className="mb-8">
-            <h1 className="font-heading text-3xl font-bold text-foreground">Mein Eltern-Profil</h1>
-            <p className="text-muted-foreground mt-1">Verwalte dein Profil und die Angaben zu deinem Kind.</p>
-          </div>
+    <ParentLayout>
+      <div className="container mx-auto px-4 max-w-3xl">
+        <div className="mb-8">
+          <h1 className="font-heading text-3xl font-bold text-foreground">Mein Profil</h1>
+          <p className="text-muted-foreground mt-1">Verwalte dein Profil und die Angaben zu deinem Kind.</p>
+        </div>
 
           {/* Personal Info */}
           <div className="bg-card rounded-xl p-6 border border-border mb-6">
@@ -572,60 +550,11 @@ const ElternProfile = () => {
           {/* Completed Bookings */}
           {user && <CompletedBookingsList role="parent" id={user.id} />}
 
-          {/* VP-Antrag Link */}
-          <Link
-            to="/antrag-verhinderungspflege"
-            className="flex items-center gap-3 p-4 bg-card rounded-xl border border-border hover:border-primary/30 transition-colors"
-          >
-            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-              <FileText className="w-5 h-5 text-primary" />
-            </div>
-            <div>
-              <p className="text-sm font-medium text-foreground">Antrag Verhinderungspflege (§ 39 SGB XI)</p>
-              <p className="text-xs text-muted-foreground">PDF-Antrag erstellen und herunterladen</p>
-            </div>
-          </Link>
-
-          {/* Budget-Übersicht */}
-          <div className="bg-card rounded-xl p-5 border border-border mb-4">
-            <div className="flex items-center gap-2 mb-3">
-              <Receipt className="w-5 h-5 text-primary" />
-              <h3 className="font-heading font-semibold text-foreground">Abrechenbares Budget für die Pflegekasse</h3>
-            </div>
-            <div className="flex items-center justify-between text-sm mb-2">
-              <span className="text-muted-foreground">Bestätigte Termine {new Date().getFullYear()}</span>
-              <span className={`font-bold ${confirmedBookingsTotal >= 1612 ? "text-destructive" : confirmedBookingsTotal >= 1400 ? "text-yellow-600" : "text-sage"}`}>
-                {confirmedBookingsTotal.toFixed(2)} € / 1.612,00 €
-              </span>
-            </div>
-            <Progress
-              value={Math.min((confirmedBookingsTotal / 1612) * 100, 100)}
-              className={`h-2.5 ${confirmedBookingsTotal >= 1612 ? "[&>div]:bg-destructive" : confirmedBookingsTotal >= 1400 ? "[&>div]:bg-yellow-500" : "[&>div]:bg-sage"}`}
-            />
-            <p className="text-[11px] text-muted-foreground mt-2">
-              Summe aller bestätigten und abgeschlossenen Termine (Sitter-Lohn, ohne Service-Gebühr).
-            </p>
-          </div>
-
-          <Link
-            to="/abrechnung"
-            className="flex items-center gap-4 p-4 rounded-xl border border-border bg-card hover:border-primary/30 transition-colors"
-          >
-            <div className="w-10 h-10 rounded-lg bg-sage/10 flex items-center justify-center">
-              <FileText className="w-5 h-5 text-sage" />
-            </div>
-            <div>
-              <p className="text-sm font-medium text-foreground">Abrechnungs-Assistent</p>
-              <p className="text-xs text-muted-foreground">Leistungsnachweise für die Pflegekasse erstellen</p>
-            </div>
-          </Link>
-
           <Button onClick={handleSave} disabled={saving} className="w-full mt-6">
             {saving ? "Speichern..." : "Profil speichern"}
           </Button>
-        </div>
       </div>
-    </div>
+    </ParentLayout>
   );
 };
 

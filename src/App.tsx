@@ -19,6 +19,7 @@ import Admin from "./pages/Admin.tsx";
 import AntragVerhinderungspflege from "./pages/AntragVerhinderungspflege.tsx";
 import BillingAssistant from "./pages/BillingAssistant.tsx";
 import PasswortZuruecksetzen from "./pages/PasswortZuruecksetzen.tsx";
+import Dashboard from "./pages/Dashboard.tsx";
 
 const queryClient = new QueryClient();
 
@@ -34,6 +35,7 @@ const App = () => (
             <Route path="/auth" element={<Auth />} />
             <Route path="/login" element={<Auth />} />
             <Route path="/registrieren" element={<Auth />} />
+            <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/sitter/profil" element={<SitterProfile />} />
             <Route path="/eltern/profil" element={<ElternProfile />} />
             <Route path="/suche" element={<SitterSuche />} />
