@@ -147,4 +147,40 @@
     background: hsl(var(--warm) / 0.12);
     color: hsl(var(--warm-foreground));
   }
+
+  .rainbow-gradient {
+    background: linear-gradient(
+      90deg,
+      hsl(var(--rainbow-red)),
+      hsl(var(--rainbow-orange)),
+      hsl(var(--rainbow-yellow)),
+      hsl(var(--rainbow-green)),
+      hsl(var(--rainbow-blue)),
+      hsl(var(--rainbow-purple))
+    );
+  }
+
+  .rainbow-underline {
+    position: relative;
+    display: inline-block;
+  }
+
+  .rainbow-underline::after {
+    content: '';
+    position: absolute;
+    bottom: -6px;
+    left: 0;
+    right: 0;
+    height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(
+      90deg,
+      hsl(var(--rainbow-red)),
+      hsl(var(--rainbow-orange)),
+      hsl(var(--rainbow-yellow)),
+      hsl(var(--rainbow-green)),
+      hsl(var(--rainbow-blue)),
+      hsl(var(--rainbow-purple))
+    );
+  }
 }
