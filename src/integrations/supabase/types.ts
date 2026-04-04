@@ -259,6 +259,24 @@ export type Database = {
           },
         ]
       }
+      plz_geodata: {
+        Row: {
+          lat: number
+          lon: number
+          plz: string
+        }
+        Insert: {
+          lat: number
+          lon: number
+          plz: string
+        }
+        Update: {
+          lat?: number
+          lon?: number
+          plz?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -405,6 +423,7 @@ export type Database = {
           hourly_rate: number | null
           id: string
           is_highlighted: boolean
+          max_radius_km: number
           profile_id: string
           qualifications: string | null
           updated_at: string
@@ -416,6 +435,7 @@ export type Database = {
           hourly_rate?: number | null
           id?: string
           is_highlighted?: boolean
+          max_radius_km?: number
           profile_id: string
           qualifications?: string | null
           updated_at?: string
@@ -427,6 +447,7 @@ export type Database = {
           hourly_rate?: number | null
           id?: string
           is_highlighted?: boolean
+          max_radius_km?: number
           profile_id?: string
           qualifications?: string | null
           updated_at?: string
@@ -437,6 +458,38 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: true
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sitter_time_slots: {
+        Row: {
+          created_at: string
+          day_of_week: number
+          id: string
+          sitter_profile_id: string
+          time_slot: Database["public"]["Enums"]["time_slot_type"]
+        }
+        Insert: {
+          created_at?: string
+          day_of_week: number
+          id?: string
+          sitter_profile_id: string
+          time_slot: Database["public"]["Enums"]["time_slot_type"]
+        }
+        Update: {
+          created_at?: string
+          day_of_week?: number
+          id?: string
+          sitter_profile_id?: string
+          time_slot?: Database["public"]["Enums"]["time_slot_type"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sitter_time_slots_sitter_profile_id_fkey"
+            columns: ["sitter_profile_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -467,6 +520,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      calculate_distance_km: {
+        Args: { lat1: number; lat2: number; lon1: number; lon2: number }
+        Returns: number
+      }
       get_own_sitter_profile_id: { Args: { _user_id: string }; Returns: string }
       has_role: {
         Args: {
@@ -520,6 +577,7 @@ export type Database = {
         | "uk_profi"
         | "krisensicher"
         | "pflege_erfahren"
+      time_slot_type: "vormittags" | "nachmittags" | "abends"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -693,6 +751,7 @@ export const Constants = {
         "krisensicher",
         "pflege_erfahren",
       ],
+      time_slot_type: ["vormittags", "nachmittags", "abends"],
     },
   },
 } as const
