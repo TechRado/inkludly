@@ -8,8 +8,9 @@ import TrustBadge, { SPECIALIZATION_BADGES, computeDynamicBadges, type TrustBadg
 import { CARE_NEEDS_CATALOG, CATEGORY_META, type CareNeedType } from "@/components/CareNeedsSelector";
 import { Button } from "@/components/ui/button";
 import {
-  MapPin, Clock, Euro, Shield, CheckCircle2, ArrowLeft, Loader2, UserRound, FileText, Briefcase, CalendarDays, Target,
+  MapPin, Clock, Euro, Shield, CheckCircle2, ArrowLeft, Loader2, UserRound, FileText, Briefcase, CalendarDays, Target, Star,
 } from "lucide-react";
+import StarRating from "@/components/StarRating";
 import type { Database } from "@/integrations/supabase/types";
 import AvailabilityCalendar from "@/components/AvailabilityCalendar";
 import BookingRequest from "@/components/BookingRequest";
