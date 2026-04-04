@@ -272,6 +272,16 @@ const SitterProfile = () => {
                   <div>
                     <p className="text-sm text-foreground font-medium">Lade ein Foto von dir hoch</p>
                     <p className="text-xs text-muted-foreground mt-1">Ein echtes Foto schafft Vertrauen bei Familien. JPG oder PNG, max. 5 MB.</p>
+                    {avatarUrl && (
+                      <button
+                        onClick={handleAvatarDelete}
+                        disabled={uploadingAvatar}
+                        className="flex items-center gap-1 text-xs text-destructive hover:text-destructive/80 mt-2 transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Profilbild entfernen
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
