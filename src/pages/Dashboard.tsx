@@ -118,7 +118,7 @@ const Dashboard = () => {
     {
       label: "Termine",
       description: upcomingCount > 0 ? `${upcomingCount} anstehend` : "Keine Termine",
-      href: "/eltern/profil",
+      href: "/termine",
       icon: CalendarCheck,
       badge: upcomingCount > 0 ? upcomingCount : undefined,
       color: "bg-primary/10 text-primary",
@@ -126,7 +126,7 @@ const Dashboard = () => {
     {
       label: "Meine Buchungen",
       description: "Abgeschlossene Buchungen",
-      href: "/eltern/profil",
+      href: "/buchungen",
       icon: ClipboardList,
       color: "bg-warm/10 text-warm",
     },
@@ -161,7 +161,7 @@ const Dashboard = () => {
             {children.map((child) => (
               <Link
                 key={child.id}
-                to="/eltern/profil"
+                to={`/kind/${child.id}`}
                 className="group flex flex-col items-center text-center p-6 rounded-2xl bg-card border border-border hover:border-primary/30 hover:shadow-md transition-all duration-200 active:scale-[0.97]"
               >
                 <div className="w-16 h-16 rounded-full bg-primary/10 border-2 border-primary/20 flex items-center justify-center mb-3 transition-transform duration-200 group-hover:scale-110">

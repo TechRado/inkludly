@@ -20,6 +20,9 @@ import AntragVerhinderungspflege from "./pages/AntragVerhinderungspflege.tsx";
 import BillingAssistant from "./pages/BillingAssistant.tsx";
 import PasswortZuruecksetzen from "./pages/PasswortZuruecksetzen.tsx";
 import Dashboard from "./pages/Dashboard.tsx";
+import KindDetail from "./pages/KindDetail.tsx";
+import Buchungen from "./pages/Buchungen.tsx";
+import Termine from "./pages/Termine.tsx";
 
 const queryClient = new QueryClient();
 
@@ -48,6 +51,9 @@ const App = () => (
             <Route path="/antrag-verhinderungspflege" element={<AntragVerhinderungspflege />} />
             <Route path="/abrechnung" element={<BillingAssistant />} />
             <Route path="/passwort-zuruecksetzen" element={<PasswortZuruecksetzen />} />
+            <Route path="/kind/:id" element={<KindDetail />} />
+            <Route path="/buchungen" element={<Buchungen />} />
+            <Route path="/termine" element={<Termine />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
