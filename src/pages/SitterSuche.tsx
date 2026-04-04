@@ -311,7 +311,7 @@ const SitterSuche = () => {
                       )}
                     </div>
                   </div>
-                </div>
+                </Link>
               ))}
             </div>
           )}
