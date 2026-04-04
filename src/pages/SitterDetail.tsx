@@ -17,13 +17,6 @@ import TimeSlotGrid, { type TimeSlotEntry } from "@/components/TimeSlotGrid";
 
 type SpecType = Database["public"]["Enums"]["specialization_type"];
 
-const SPEC_MAP: Record<SpecType, { label: string; badge: BadgeType }> = {
-  autismus_buddy: { label: "Autismus-Buddy", badge: "autismus-buddy" },
-  uk_profi: { label: "UK-Profi", badge: "uk-profi" },
-  krisensicher: { label: "Krisensicher", badge: "krisensicher" },
-  pflege_erfahren: { label: "Pflege-erfahren", badge: "pflege-erfahren" },
-};
-
 const SitterDetail = () => {
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
