@@ -80,7 +80,7 @@ const SitterDetail = () => {
     setProfile(p);
     if (p) setSitterUserId(p.user_id);
 
-    const [specsRes, docsRes, compsRes] = await Promise.all([
+    const [specsRes, docsRes, compsRes, timeSlotsRes] = await Promise.all([
       supabase
         .from("sitter_profile_specializations")
         .select("specialization")
@@ -93,6 +93,10 @@ const SitterDetail = () => {
       supabase
         .from("sitter_care_competencies")
         .select("care_need_type")
+        .eq("sitter_profile_id", sitterId),
+      supabase
+        .from("sitter_time_slots")
+        .select("day_of_week, time_slot")
         .eq("sitter_profile_id", sitterId),
     ]);
 
