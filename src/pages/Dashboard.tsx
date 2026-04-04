@@ -118,7 +118,7 @@ const Dashboard = () => {
     {
       label: "Termine",
       description: upcomingCount > 0 ? `${upcomingCount} anstehend` : "Keine Termine",
-      href: "/eltern/profil",
+      href: "/termine",
       icon: CalendarCheck,
       badge: upcomingCount > 0 ? upcomingCount : undefined,
       color: "bg-primary/10 text-primary",
