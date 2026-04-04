@@ -1,38 +1,47 @@
 
-## Triple-Match System: Zeit, Ort & Qualifikation
 
-### 1. Datenbank-Migration
-- **Neue Tabelle `sitter_time_slots`**: `sitter_profile_id`, `day_of_week` (0-6), `time_slot` (enum: `vormittags`, `nachmittags`, `abends`)
-- **Neue Spalte `sitter_profiles.max_radius_km`**: integer (5, 10, 25, 50), Default 10
-- **Neue Tabelle `plz_geodata`**: `plz` (text, PK), `lat` (numeric), `lon` (numeric) – für PLZ→Koordinaten Lookup
-- **Neue DB-Funktion `calculate_distance_km`**: Haversine-Formel zwischen zwei PLZ-Koordinaten
-- RLS-Policies für neue Tabellen
+## Plan: Spezialisierungen aufräumen und datengetriebene Badges als Auszeichnungen hervorheben
 
-### 2. PLZ-Geodaten befüllen
-- Deutsche PLZ-Koordinaten via Edge Function oder Seed-Daten laden
-- Einfache Geocoding-Lösung: PLZ-Mittelpunkt-Koordinaten
+### Zusammenfassung
 
-### 3. UI-Änderungen
+Die auswählbaren Spezialisierungen im Sitter-Profil werden auf vier reduziert. Die datengetriebenen Badges (Zuverlässig, Erfahren) bleiben als automatische Auszeichnungen bestehen und werden visuell stärker hervorgehoben -- sie sind nicht auswählbar, sondern werden verdient.
 
-**Sitter-Profil (`SitterProfile.tsx`)**:
-- Interaktive 7×3 Wochenübersicht (Mo-So × Vormittags/Nachmittags/Abends) als Checkbox-Grid
-- Dropdown für max. Einsatzradius (5/10/25/50 km)
-- PLZ ist bereits vorhanden
+### Schritt 1 — DB-Migration: Enum-Werte bereinigen
 
-**Eltern-Suche (`SitterSuche.tsx`)**:
-- PLZ-Eingabe + Radius-Dropdown als Filter
-- Zeitfenster-Filter (gleiche 7×3 Grid, kompakter)
-- Triple-Match-Score Anzeige pro Sitter-Karte
+Eine Migration entfernt die Enum-Werte `uk_profi` und `krisensicher` aus `specialization_type` und fügt `rollstuhl` hinzu. Bestehende Zeilen in `sitter_profile_specializations` mit den alten Werten werden vorher gelöscht.
 
-### 4. Triple-Match Logik
-- **Qualifikation (40%)**: Anteil der Kind-Bedürfnisse, die der Sitter abdeckt
-- **Zeit (30%)**: Überlappung der gewünschten Zeitfenster mit Sitter-Verfügbarkeit  
-- **Ort (30%)**: Binär (im Radius = volle Punkte) + Bonus für Nähe
-- Gesamtscore als Prozent auf der Sitter-Karte anzeigen
+Neue Enum-Werte:
+- `autismus_buddy` (bleibt)
+- `pflege_erfahren` → umbenannt zu **"Medizinische Begleitung"** (Label-Änderung, DB-Wert bleibt)
+- `gebaerdensprache` (bleibt)
+- `rollstuhl` (neu)
 
-### 5. Reihenfolge
-1. DB-Migration (Tabellen + Funktion)
-2. PLZ-Geodaten laden
-3. Sitter-Profil: Zeitfenster-Grid + Radius
-4. Suche: Filter + Triple-Match Score
-5. Sitter-Karten: Match-Rating Badge
+### Schritt 2 — TrustBadge.tsx anpassen
+
+- `SPECIALIZATION_BADGES`: `uk_profi` und `krisensicher` entfernen, `rollstuhl` hinzufügen (Icon: ein passendes Accessibility-Icon, Variante: `warm`).
+- `pflege_erfahren` Label/Description auf "Medizinische Begleitung" aktualisieren.
+- Dynamische Badges (`computeDynamicBadges`): Visuell als **Auszeichnung** gestalten — goldener Rahmen, Stern-/Pokal-Icon, "Auszeichnung"-Label. Die `gold`-Variante bekommt kräftigere Styles (z.B. goldener Gradient-Hintergrund, dickerer Border).
+
+### Schritt 3 — SitterProfile.tsx (Profil-Formular)
+
+- `SPECIALIZATIONS`-Array auf die vier neuen Werte reduzieren: `autismus_buddy`, `gebaerdensprache`, `rollstuhl`, `pflege_erfahren`.
+- Labels aktualisieren (Medizinische Begleitung, Rollstuhl).
+- Hinweis ergänzen, dass Auszeichnungen wie "Zuverlässig" automatisch verdient werden.
+
+### Schritt 4 — SitterSuche.tsx (Such-Filter)
+
+- `SPECIALIZATIONS`-Array analog anpassen (gleiche 4 Werte).
+- Labels aktualisieren.
+
+### Schritt 5 — SitterDetail.tsx (Detailseite)
+
+- Badges-Sektion in zwei Bereiche aufteilen:
+  1. **Spezialisierungen** — die vom Sitter gewählten Badges
+  2. **Auszeichnungen** — die datengetriebenen Badges mit goldenem Highlight, z.B. mit einem kleinen "Verdient"-Tag
+
+### Technische Details
+
+- Neue DB-Migration: `DELETE` alte Werte aus `sitter_profile_specializations`, dann Enum-Typ anpassen (`rollstuhl` hinzufügen, `uk_profi`/`krisensicher` entfernen).
+- Gold-Variante in `TrustBadge.tsx` aufwerten: stärkerer visueller Kontrast (gradient background, Award-Icon).
+- Kein neuer State nötig — dynamische Badges werden weiterhin über `computeDynamicBadges` berechnet.
+
