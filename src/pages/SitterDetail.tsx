@@ -104,8 +104,10 @@ const SitterDetail = () => {
     setValidatedDocsCount(docsRes.data?.length ?? 0);
     if (compsRes.data) setCareCompetencies(compsRes.data.map((c) => c.care_need_type as CareNeedType));
     if (timeSlotsRes.data) setTimeSlots(timeSlotsRes.data.map((t) => ({ day_of_week: t.day_of_week, time_slot: t.time_slot as TimeSlotEntry["time_slot"] })));
-    setCompletedBookings(bookingsRes.data?.length ?? 0);
-    setLoading(false);
+    const allBookings = bookingsRes.data ?? [];
+    setTotalBookings(allBookings.length);
+    setCompletedBookings(allBookings.filter((b) => b.status === "completed").length);
+    setConfirmedBookings(allBookings.filter((b) => b.status === "confirmed").length);
   };
 
   const calcTrustScore = () => {
