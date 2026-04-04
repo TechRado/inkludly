@@ -143,7 +143,12 @@ const SitterSuche = () => {
     );
   };
 
-  const calcTrustScore = (sitter: SitterResult) => {
+  const toggleDay = (day: number) => {
+    setSelectedDays((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
+    );
+  };
+
     let score = 0;
     if (sitter.full_name) score += 10;
     if (sitter.bio) score += 10;
