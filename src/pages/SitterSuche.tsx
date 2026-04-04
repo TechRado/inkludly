@@ -53,6 +53,7 @@ interface SitterResult {
   time_slots: TimeSlotEntry[];
   distance_km?: number | null;
   match_score?: number;
+  sitter_user_id?: string;
 }
 
 interface PlzGeo {
