@@ -791,6 +791,61 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
                   </CardContent>
                 </Card>
               )}
+
+              {/* Abrechnungshistorie */}
+              {billingHistory.length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <History className="w-4 h-4 text-primary" />
+                      Abrechnungshistorie
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="overflow-x-auto">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Datum</TableHead>
+                            <TableHead>Kind</TableHead>
+                            <TableHead>Zeitraum</TableHead>
+                            <TableHead className="text-center">Einsätze</TableHead>
+                            <TableHead className="text-right">Summe</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {billingHistory.map((record) => {
+                            const child = children.find((c) => c.id === record.child_id);
+                            return (
+                              <TableRow key={record.id}>
+                                <TableCell className="whitespace-nowrap">
+                                  {new Date(record.created_at).toLocaleDateString("de-DE", {
+                                    day: "2-digit",
+                                    month: "2-digit",
+                                    year: "numeric",
+                                  })}
+                                </TableCell>
+                                <TableCell className="font-medium">
+                                  {child?.first_name ?? "–"}
+                                </TableCell>
+                                <TableCell className="whitespace-nowrap text-muted-foreground">
+                                  {record.period_start && record.period_end
+                                    ? `${new Date(record.period_start).toLocaleDateString("de-DE")} – ${new Date(record.period_end).toLocaleDateString("de-DE")}`
+                                    : "–"}
+                                </TableCell>
+                                <TableCell className="text-center">{record.booking_count}</TableCell>
+                                <TableCell className="text-right font-semibold text-primary">
+                                  {Number(record.total_amount).toFixed(2)} €
+                                </TableCell>
+                              </TableRow>
+                            );
+                          })}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
             </div>
 
             {/* Sidebar */}
