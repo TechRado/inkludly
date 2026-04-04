@@ -56,6 +56,8 @@ interface SitterResult {
   match_score?: number;
   sitter_user_id?: string;
   completed_bookings: number;
+  avg_rating: number | null;
+  review_count: number;
 }
 
 interface PlzGeo {
