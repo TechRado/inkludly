@@ -353,6 +353,26 @@ const SitterSuche = () => {
                         )}
                       </div>
 
+                      {sitter.available_days.length > 0 && (
+                        <div className="flex items-center gap-1.5 mt-3">
+                          <CalendarDays className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
+                          <div className="flex gap-1">
+                            {DAYS.map((day) => (
+                              <span
+                                key={day.value}
+                                className={`w-6 h-6 rounded text-[10px] font-medium flex items-center justify-center ${
+                                  sitter.available_days.includes(day.value)
+                                    ? "bg-primary/10 text-primary"
+                                    : "bg-muted/50 text-muted-foreground/40"
+                                }`}
+                              >
+                                {day.label}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
                       {sitter.specializations.length > 0 && (
                         <div className="flex flex-wrap gap-2 mt-3">
                           {sitter.specializations.map((spec) => {
