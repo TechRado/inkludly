@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import MyBookingsList from "@/components/MyBookingsList";
+import CompletedBookingsList from "@/components/CompletedBookingsList";
 import type { Database } from "@/integrations/supabase/types";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 
