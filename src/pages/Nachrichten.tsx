@@ -13,6 +13,7 @@ interface Conversation {
   sitter_user_id: string;
   updated_at: string;
   other_name: string;
+  other_avatar: string | null;
 }
 
 interface Message {
