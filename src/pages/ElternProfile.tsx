@@ -9,8 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
-import Navbar from "@/components/Navbar";
-import { Plus, Trash2, Loader2, Baby, Heart, FileText, Camera, UserRound, Receipt } from "lucide-react";
+import ParentLayout from "@/components/ParentLayout";
+import { Plus, Trash2, Loader2, Baby, Heart, FileText, Camera, UserRound } from "lucide-react";
 import {
   Select,
   SelectContent,
