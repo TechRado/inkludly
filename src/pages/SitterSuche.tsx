@@ -506,6 +506,8 @@ const SitterSuche = () => {
               {filtered.map((sitter) => {
                 const matchInfo = calcMatchScore(sitter);
                 const showMatch = matchInfo.total > 0 && hasActiveFilters;
+                const isUnlocked = !user || !sitter.sitter_user_id || unlockedSitterUserIds.has(sitter.sitter_user_id);
+                const displayName = isUnlocked ? sitter.full_name : `${sitter.full_name.charAt(0)}${"•".repeat(6)}`;
 
                 return (
                   <Link
@@ -526,8 +528,8 @@ const SitterSuche = () => {
 
                     <div className="flex flex-col sm:flex-row gap-4">
                       <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
-                        {sitter.avatar_url ? (
-                          <img src={sitter.avatar_url} alt={sitter.full_name} className="w-full h-full object-cover" />
+                        {isUnlocked && sitter.avatar_url ? (
+                          <img src={sitter.avatar_url} alt={displayName} className="w-full h-full object-cover" />
                         ) : (
                           <UserRound className="w-8 h-8 text-primary/60" />
                         )}
@@ -536,12 +538,12 @@ const SitterSuche = () => {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-3">
                           <div>
-                            <h3 className="font-heading font-semibold text-foreground text-lg">{sitter.full_name}</h3>
+                            <h3 className="font-heading font-semibold text-foreground text-lg">{displayName}</h3>
                             <div className="flex items-center gap-3 mt-0.5">
                               {sitter.city && (
                                 <p className="flex items-center gap-1 text-sm text-muted-foreground">
                                   <MapPin className="w-3.5 h-3.5" />
-                                  {sitter.city}{sitter.postal_code ? ` (${sitter.postal_code})` : ""}
+                                  {isUnlocked ? sitter.city : `${sitter.city?.charAt(0)}${"•".repeat(4)}`}{isUnlocked && sitter.postal_code ? ` (${sitter.postal_code})` : ""}
                                 </p>
                               )}
                               {sitter.distance_km != null && (
