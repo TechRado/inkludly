@@ -78,7 +78,14 @@ const Auth = () => {
           if (userRoles.includes("fachkraft")) {
             navigate("/sitter/profil");
           } else if (userRoles.includes("eltern")) {
-            navigate("/dashboard");
+            const onboardingPending = localStorage.getItem("onboarding_pending");
+            const onboardingComplete = localStorage.getItem("onboarding_complete");
+            if (onboardingPending && !onboardingComplete) {
+              localStorage.removeItem("onboarding_pending");
+              navigate("/onboarding");
+            } else {
+              navigate("/dashboard");
+            }
           } else {
             navigate("/");
           }
