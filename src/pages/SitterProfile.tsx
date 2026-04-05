@@ -64,13 +64,28 @@ const COMMON_LANGUAGES = [
   "Englisch",
   "Französisch",
   "Spanisch",
+  "Italienisch",
   "Türkisch",
   "Arabisch",
-  "Russisch",
-  "Italienisch",
   "Polnisch",
+  "Russisch",
+  "Portugiesisch",
+  "Niederländisch",
+  "Griechisch",
+  "Rumänisch",
+  "Bulgarisch",
+  "Kroatisch",
+  "Serbisch",
+  "Albanisch",
+  "Kurdisch",
+  "Persisch (Farsi)",
+  "Ukrainisch",
+  "Chinesisch",
+  "Vietnamesisch",
+  "Japanisch",
   "Gebärdensprache",
-];
+  "Leichte Sprache",
+].sort();
 
 const SPECIALIZATIONS: { value: SpecType; label: string }[] = [
   { value: "autismus_buddy", label: "Autismus-Buddy" },
@@ -84,26 +99,22 @@ const SitterProfile = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  // Daten-States
   const [sitterProfile, setSitterProfile] = useState<any>(null);
   const [documents, setDocuments] = useState<any[]>([]);
   const [specializations, setSpecializations] = useState<SpecType[]>([]);
   const [careCompetencies, setCareCompetencies] = useState<CareNeedType[]>([]);
   const [timeSlots, setTimeSlots] = useState<{ day: number; slot: TimeSlotValue }[]>([]);
 
-  // Neue States für Sprachen, Rauchen & Haustiere
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
   const [isSmoker, setIsSmoker] = useState<string>("no");
-  const [hasPets, setHasPets] = useState<string>("no");
+  const [isPetFriendly, setIsPetFriendly] = useState<string>("yes"); // Standard: Ja
   const [langSearch, setLangSearch] = useState("");
 
-  // UI-States
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
-  // Form-States
   const [fullName, setFullName] = useState("");
   const [bio, setBio] = useState("");
   const [city, setCity] = useState("");
@@ -132,7 +143,7 @@ const SitterProfile = () => {
       setHourlyRate(sp.hourly_rate?.toString() ?? "");
       setSelectedLanguages(sp.languages || []);
       setIsSmoker(sp.is_smoker ? "yes" : "no");
-      setHasPets(sp.has_pets ? "yes" : "no");
+      setIsPetFriendly(sp.has_pets ? "yes" : "no"); // Wir nutzen das has_pets feld für pet-friendly logic
 
       const { data: slots } = await supabase
         .from("sitter_time_slots")
@@ -172,15 +183,6 @@ const SitterProfile = () => {
     }
   };
 
-  const toggleSlot = (day: number, slot: TimeSlotValue) => {
-    const exists = timeSlots.find((s) => s.day === day && s.slot === slot);
-    if (exists) {
-      setTimeSlots(timeSlots.filter((s) => !(s.day === day && s.slot === slot)));
-    } else {
-      setTimeSlots([...timeSlots, { day, slot }]);
-    }
-  };
-
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files?.[0] || !user || !sitterProfile) return;
     const file = e.target.files[0];
@@ -192,15 +194,10 @@ const SitterProfile = () => {
       setUploadingDoc(false);
       return;
     }
-    const { error: dbError } = await supabase
+    await supabase
       .from("sitter_documents")
       .insert({ sitter_profile_id: sitterProfile.id, file_path: filePath, document_type: "qualification" });
-    if (dbError) {
-      toast({ title: "Fehler", variant: "destructive" });
-    } else {
-      toast({ title: "Dokument hochgeladen!", description: "Wir prüfen es schnellstmöglich." });
-      fetchData();
-    }
+    fetchData();
     setUploadingDoc(false);
   };
 
@@ -219,7 +216,7 @@ const SitterProfile = () => {
           hourly_rate: hourlyRate ? parseFloat(hourlyRate) : null,
           languages: selectedLanguages,
           is_smoker: isSmoker === "yes",
-          has_pets: hasPets === "yes",
+          has_pets: isPetFriendly === "yes",
         })
         .eq("id", sitterProfile.id);
 
@@ -246,7 +243,7 @@ const SitterProfile = () => {
           .insert(careCompetencies.map((c) => ({ sitter_profile_id: sitterProfile.id, care_need_type: c })));
       }
 
-      toast({ title: "Profil erfolgreich gespeichert! ✨" });
+      toast({ title: "Alles sicher gespeichert! ✨" });
     } catch (e) {
       toast({ title: "Fehler beim Speichern", variant: "destructive" });
     } finally {
@@ -272,11 +269,6 @@ const SitterProfile = () => {
     <div className="min-h-screen bg-slate-50/30 scroll-smooth">
       <Navbar />
 
-      <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full bg-rose-100/30 blur-3xl" />
-        <div className="absolute bottom-0 left-0 w-[500px] h-[500px] rounded-full bg-amber-100/30 blur-3xl" />
-      </div>
-
       <div className="pt-24 pb-20 container mx-auto px-4 max-w-5xl">
         <div className="grid md:grid-cols-3 gap-8">
           <div className="md:col-span-2 space-y-8">
@@ -294,28 +286,26 @@ const SitterProfile = () => {
               <h2 className="text-3xl font-black text-slate-800 mt-6 tracking-tight">{fullName || "Dein Name"}</h2>
             </div>
 
-            {/* OFFENE TERMINANFRAGEN */}
-            {sitterProfile && (
-              <Collapsible
-                defaultOpen
-                className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden"
-              >
-                <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 transition-colors group">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center text-orange-500">
-                      <CalendarCheck className="w-5 h-5" />
-                    </div>
-                    <h2 className="font-bold text-slate-800 text-lg">Offene Terminanfragen</h2>
+            {/* TERMINANFRAGEN */}
+            <Collapsible
+              defaultOpen
+              className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden"
+            >
+              <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 transition-colors group">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center text-orange-500">
+                    <CalendarCheck className="w-5 h-5" />
                   </div>
-                  <ChevronDown className="w-5 h-5 text-slate-400 transition-transform group-data-[state=open]:rotate-180" />
-                </CollapsibleTrigger>
-                <CollapsibleContent className="px-6 pb-6">
-                  <BookingManager sitterProfileId={sitterProfile.id} />
-                </CollapsibleContent>
-              </Collapsible>
-            )}
+                  <h2 className="font-bold text-slate-800 text-lg">Offene Terminanfragen</h2>
+                </div>
+                <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
+              </CollapsibleTrigger>
+              <CollapsibleContent className="px-6 pb-6">
+                <BookingManager sitterProfileId={sitterProfile?.id} />
+              </CollapsibleContent>
+            </Collapsible>
 
-            {/* SMART KALENDER */}
+            {/* VERFÜGBARKEIT */}
             <Collapsible
               defaultOpen
               className="bg-white rounded-[2rem] border border-slate-100 shadow-sm overflow-hidden"
@@ -327,29 +317,24 @@ const SitterProfile = () => {
                   </div>
                   <div className="text-left">
                     <h2 className="font-bold text-slate-800 text-lg">Meine Verfügbarkeit</h2>
-                    <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest text-left">
-                      Wann hast du generell Zeit?
+                    <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest">
+                      Wann bist du generell bereit?
                     </p>
                   </div>
                 </div>
-                <ChevronDown className="w-5 h-5 text-slate-400 transition-transform group-data-[state=open]:rotate-180" />
+                <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
               </CollapsibleTrigger>
-
               <CollapsibleContent>
                 <div className="p-6 overflow-x-auto">
                   <div className="min-w-[550px]">
                     <div className="grid grid-cols-8 mb-4">
                       <div className="h-8"></div>
                       {DAYS.map((d) => (
-                        <div
-                          key={d}
-                          className="text-center text-[11px] font-black text-slate-400 uppercase tracking-widest"
-                        >
+                        <div key={d} className="text-center text-[11px] font-black text-slate-400 uppercase">
                           {d}
                         </div>
                       ))}
                     </div>
-
                     {HOURS.map((hour) => (
                       <div key={hour.value} className="grid grid-cols-8 h-16 border-t border-slate-50 first:border-0">
                         <div className="flex flex-col justify-center pr-4">
@@ -361,7 +346,11 @@ const SitterProfile = () => {
                           return (
                             <div
                               key={`${dayIndex}-${hour.value}`}
-                              onClick={() => toggleSlot(dayIndex, hour.value)}
+                              onClick={() => {
+                                if (active)
+                                  setTimeSlots(timeSlots.filter((s) => !(s.day === dayIndex && s.slot === hour.value)));
+                                else setTimeSlots([...timeSlots, { day: dayIndex, slot: hour.value }]);
+                              }}
                               className={`border-l border-slate-50 relative cursor-pointer transition-all hover:bg-slate-50/80 ${active ? "bg-emerald-50/50" : ""}`}
                             >
                               {active && (
@@ -376,13 +365,10 @@ const SitterProfile = () => {
                     ))}
                   </div>
                 </div>
-                <div className="p-4 bg-slate-50/50 text-[11px] text-slate-400 text-center font-medium italic border-t border-slate-100">
-                  Klicke auf die Felder, um deine Einsatzzeiten zu planen.
-                </div>
               </CollapsibleContent>
             </Collapsible>
 
-            {/* PERSÖNLICHE DATEN & BIO */}
+            {/* PERSÖNLICHE DATEN */}
             <Collapsible
               defaultOpen
               className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden"
@@ -394,7 +380,7 @@ const SitterProfile = () => {
                   </div>
                   <h2 className="font-bold text-slate-800 text-lg">Persönliche Daten</h2>
                 </div>
-                <ChevronDown className="w-5 h-5 text-slate-400 transition-transform group-data-[state=open]:rotate-180" />
+                <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
               </CollapsibleTrigger>
               <CollapsibleContent className="px-6 pb-6 space-y-6">
                 <div className="grid sm:grid-cols-2 gap-5">
@@ -435,20 +421,19 @@ const SitterProfile = () => {
                   </div>
                 </div>
 
-                {/* SPRACHEN SEARCH BAR DROPDOWN */}
                 <div className="space-y-3">
-                  <Label className="flex items-center gap-2">
-                    <Languages className="w-4 h-4 text-slate-400" /> Gesprochene Sprachen
+                  <Label className="flex items-center gap-2 font-bold text-slate-700">
+                    <Languages className="w-4 h-4 text-sky-500" /> Gesprochene Sprachen
                   </Label>
-                  <div className="flex flex-wrap gap-2 mb-2">
+                  <div className="flex flex-wrap gap-2 min-h-[40px]">
                     {selectedLanguages.map((lang) => (
                       <span
                         key={lang}
-                        className="bg-sky-50 text-sky-700 text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 border border-sky-100"
+                        className="bg-sky-50 text-sky-700 text-[13px] font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 border border-sky-100"
                       >
-                        {lang}
+                        {lang}{" "}
                         <X
-                          className="w-3 h-3 cursor-pointer hover:text-rose-500"
+                          className="w-3.5 h-3.5 cursor-pointer hover:text-rose-500"
                           onClick={() => toggleLanguage(lang)}
                         />
                       </span>
@@ -458,30 +443,29 @@ const SitterProfile = () => {
                     <PopoverTrigger asChild>
                       <Button
                         variant="outline"
-                        className="w-full justify-between rounded-xl bg-slate-50/50 border-slate-200"
+                        className="w-full justify-between rounded-xl bg-slate-50/50 border-slate-200 font-medium"
                       >
-                        Sprachen auswählen...
-                        <Search className="w-4 h-4 opacity-50" />
+                        Sprachen suchen... <Search className="w-4 h-4 opacity-40" />
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-[300px] p-0 rounded-2xl shadow-xl border-slate-100" align="start">
+                    <PopoverContent className="w-[320px] p-0 rounded-2xl shadow-xl border-slate-100" align="start">
                       <div className="p-3 border-b border-slate-50">
                         <Input
-                          placeholder="Suchen..."
+                          placeholder="Sprache tippen..."
                           value={langSearch}
                           onChange={(e) => setLangSearch(e.target.value)}
-                          className="h-8 rounded-lg border-slate-100"
+                          className="h-9 rounded-lg border-slate-100"
                         />
                       </div>
-                      <div className="max-h-[200px] overflow-y-auto p-1">
+                      <div className="max-h-[250px] overflow-y-auto p-1">
                         {COMMON_LANGUAGES.filter((l) => l.toLowerCase().includes(langSearch.toLowerCase())).map(
                           (lang) => (
                             <div
                               key={lang}
                               onClick={() => toggleLanguage(lang)}
-                              className="flex items-center justify-between px-3 py-2 hover:bg-slate-50 rounded-lg cursor-pointer text-sm font-medium"
+                              className="flex items-center justify-between px-3 py-2.5 hover:bg-slate-50 rounded-lg cursor-pointer text-[14px] font-semibold text-slate-700"
                             >
-                              {lang}
+                              {lang}{" "}
                               {selectedLanguages.includes(lang) && <Check className="w-4 h-4 text-emerald-500" />}
                             </div>
                           ),
@@ -491,14 +475,13 @@ const SitterProfile = () => {
                   </Popover>
                 </div>
 
-                {/* RAUCHER & HAUSTIERE DROPDOWNS */}
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label className="flex items-center gap-2">
+                    <Label className="flex items-center gap-2 font-bold text-slate-700">
                       <Cigarette className="w-4 h-4 text-slate-400" /> Raucher?
                     </Label>
                     <Select value={isSmoker} onValueChange={setIsSmoker}>
-                      <SelectTrigger className="rounded-xl bg-slate-50/50 border-slate-200">
+                      <SelectTrigger className="rounded-xl bg-slate-50/50">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="rounded-xl">
@@ -508,16 +491,16 @@ const SitterProfile = () => {
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label className="flex items-center gap-2">
-                      <PawPrint className="w-4 h-4 text-slate-400" /> Haustiere?
+                    <Label className="flex items-center gap-2 font-bold text-slate-700">
+                      <PawPrint className="w-4 h-4 text-emerald-500" /> Tierlieb?
                     </Label>
-                    <Select value={hasPets} onValueChange={setHasPets}>
-                      <SelectTrigger className="rounded-xl bg-slate-50/50 border-slate-200">
+                    <Select value={isPetFriendly} onValueChange={setIsPetFriendly}>
+                      <SelectTrigger className="rounded-xl bg-slate-50/50">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="rounded-xl">
-                        <SelectItem value="no">Keine Haustiere</SelectItem>
-                        <SelectItem value="yes">Habe Haustiere</SelectItem>
+                        <SelectItem value="yes">Haustiere sind okay</SelectItem>
+                        <SelectItem value="no">Lieber keine Haustiere</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -529,7 +512,7 @@ const SitterProfile = () => {
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}
                     rows={6}
-                    placeholder="Erzähl was über dich. Was sollen die Familien erfahren? Was macht dich aus? Wieso ist dir Inklusion wichtig?"
+                    placeholder="Erzähl was über dich. Wieso liegt dir Inklusion am Herzen?"
                     className="rounded-xl bg-slate-50/50 resize-none mt-2 leading-relaxed"
                   />
                 </div>
@@ -542,33 +525,32 @@ const SitterProfile = () => {
                 defaultOpen
                 className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden"
               >
-                <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 transition-colors group">
+                <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 group">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-violet-50 flex items-center justify-center text-violet-500">
                       <Award className="w-5 h-5" />
                     </div>
                     <h2 className="font-bold text-slate-800 text-lg">Skills</h2>
                   </div>
-                  <ChevronDown className="w-5 h-5 text-slate-400 transition-transform group-data-[state=open]:rotate-180" />
+                  <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
                 </CollapsibleTrigger>
-                <CollapsibleContent className="px-6 pb-6">
-                  <div className="space-y-3">
-                    {SPECIALIZATIONS.map((spec) => (
-                      <label
-                        key={spec.value}
-                        className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${specializations.includes(spec.value) ? "bg-violet-50 border-violet-200 shadow-sm" : "bg-slate-50 border-slate-100 opacity-80"}`}
-                      >
-                        <Checkbox
-                          checked={specializations.includes(spec.value)}
-                          onCheckedChange={(checked) => {
-                            if (checked) setSpecializations([...specializations, spec.value]);
-                            else setSpecializations(specializations.filter((s) => s !== spec.value));
-                          }}
-                        />
-                        <span className="text-sm font-bold text-slate-700">{spec.label}</span>
-                      </label>
-                    ))}
-                  </div>
+                <CollapsibleContent className="px-6 pb-6 space-y-3">
+                  {SPECIALIZATIONS.map((spec) => (
+                    <label
+                      key={spec.value}
+                      className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${specializations.includes(spec.value) ? "bg-violet-50 border-violet-200" : "bg-slate-50 border-slate-100 opacity-80"}`}
+                    >
+                      <Checkbox
+                        checked={specializations.includes(spec.value)}
+                        onCheckedChange={(checked) =>
+                          checked
+                            ? setSpecializations([...specializations, spec.value])
+                            : setSpecializations(specializations.filter((s) => s !== spec.value))
+                        }
+                      />
+                      <span className="text-sm font-bold text-slate-700">{spec.label}</span>
+                    </label>
+                  ))}
                 </CollapsibleContent>
               </Collapsible>
 
@@ -576,14 +558,14 @@ const SitterProfile = () => {
                 defaultOpen
                 className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden"
               >
-                <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 transition-colors group">
+                <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 group">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center text-amber-500">
                       <Heart className="w-5 h-5" />
                     </div>
                     <h2 className="font-bold text-slate-800 text-lg">Erfahrungen</h2>
                   </div>
-                  <ChevronDown className="w-5 h-5 text-slate-400 transition-transform group-data-[state=open]:rotate-180" />
+                  <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
                 </CollapsibleTrigger>
                 <CollapsibleContent className="px-6 pb-6">
                   <CareNeedsSelector selected={careCompetencies} onChange={setCareCompetencies} />
@@ -591,51 +573,35 @@ const SitterProfile = () => {
               </Collapsible>
             </div>
 
-            {/* DOKUMENTE & ZERTIFIKATE */}
+            {/* DOKUMENTE */}
             <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden">
-              <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 transition-colors group">
+              <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 group">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-500">
                     <FileBadge className="w-5 h-5" />
                   </div>
-                  <h2 className="font-bold text-slate-800 text-lg">Zertifikate & Dokumente</h2>
+                  <h2 className="font-bold text-slate-800 text-lg">Zertifikate</h2>
                 </div>
-                <ChevronDown className="w-5 h-5 text-slate-400 transition-transform group-data-[state=open]:rotate-180" />
+                <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
               </CollapsibleTrigger>
               <CollapsibleContent className="px-6 pb-6">
-                {documents.length > 0 && (
-                  <div className="space-y-3 mb-6">
-                    {documents.map((doc) => (
-                      <div
-                        key={doc.id}
-                        className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100"
-                      >
-                        <div className="flex items-center gap-3">
-                          <FileText className="w-4 h-4 text-slate-400" />
-                          <span className="text-[14px] font-semibold text-slate-700">
-                            {doc.file_path.split("/").pop()}
-                          </span>
-                        </div>
-                        <span
-                          className={`text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full ${
-                            doc.validation_status === "validated"
-                              ? "bg-emerald-100 text-emerald-700"
-                              : doc.validation_status === "rejected"
-                                ? "bg-rose-100 text-rose-700"
-                                : "bg-amber-100 text-amber-700"
-                          }`}
-                        >
-                          {doc.validation_status === "validated"
-                            ? "Geprüft ✓"
-                            : doc.validation_status === "rejected"
-                              ? "Abgelehnt"
-                              : "In Prüfung"}
-                        </span>
-                      </div>
-                    ))}
+                {documents.map((doc) => (
+                  <div
+                    key={doc.id}
+                    className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100 mb-3"
+                  >
+                    <div className="flex items-center gap-3">
+                      <FileText className="w-4 h-4 text-slate-400" />
+                      <span className="text-[14px] font-semibold text-slate-700">{doc.file_path.split("/").pop()}</span>
+                    </div>
+                    <span
+                      className={`text-[11px] font-bold px-3 py-1.5 rounded-full ${doc.validation_status === "validated" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}
+                    >
+                      {doc.validation_status === "validated" ? "Geprüft ✓" : "In Prüfung"}
+                    </span>
                   </div>
-                )}
-                <label className="flex flex-col items-center justify-center gap-3 p-8 border-2 border-dashed border-slate-200 bg-slate-50/50 hover:bg-slate-50 rounded-[1.5rem] cursor-pointer transition-colors group">
+                ))}
+                <label className="flex flex-col items-center justify-center gap-3 p-8 border-2 border-dashed border-slate-200 bg-slate-50/50 hover:bg-slate-50 rounded-[1.5rem] cursor-pointer group">
                   <div className="w-12 h-12 rounded-full bg-white shadow-sm flex items-center justify-center group-hover:scale-110 transition-transform">
                     {uploadingDoc ? (
                       <Loader2 className="w-5 h-5 animate-spin text-indigo-500" />
@@ -643,30 +609,22 @@ const SitterProfile = () => {
                       <Upload className="w-5 h-5 text-indigo-500" />
                     )}
                   </div>
-                  <span className="text-[15px] font-semibold text-slate-600">
-                    {uploadingDoc ? "Wird hochgeladen..." : "Dokument auswählen (PDF, JPG, PNG)"}
-                  </span>
-                  <input
-                    type="file"
-                    className="hidden"
-                    accept=".pdf,.jpg,.jpeg,.png"
-                    onChange={handleFileUpload}
-                    disabled={uploadingDoc}
-                  />
+                  <span className="text-[15px] font-semibold text-slate-600">Urkunde hochladen (PDF, JPG)</span>
+                  <input type="file" className="hidden" onChange={handleFileUpload} />
                 </label>
               </CollapsibleContent>
             </Collapsible>
 
-            {/* EINSATZ ARCHIV */}
+            {/* ARCHIV */}
             <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden">
-              <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 transition-colors group">
+              <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 group">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
                     <ClipboardList className="w-5 h-5" />
                   </div>
                   <h2 className="font-bold text-slate-800 text-lg">Einsatz-Archiv</h2>
                 </div>
-                <ChevronDown className="w-5 h-5 text-slate-400 transition-transform group-data-[state=open]:rotate-180" />
+                <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
               </CollapsibleTrigger>
               <CollapsibleContent className="px-6 pb-6">
                 <CompletedBookingsList role="sitter" id={sitterProfile?.id || ""} />
@@ -676,7 +634,7 @@ const SitterProfile = () => {
             <Button
               onClick={handleSaveAll}
               disabled={saving}
-              className="w-full py-8 text-lg rounded-[1.5rem] bg-slate-900 hover:bg-slate-800 text-white font-bold shadow-md transition-all active:scale-[0.98]"
+              className="w-full py-8 text-lg rounded-[1.5rem] bg-slate-900 hover:bg-slate-800 text-white font-bold shadow-md active:scale-[0.98] transition-all"
             >
               {saving ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : "Profil & Kalender speichern"}
             </Button>
@@ -688,34 +646,34 @@ const SitterProfile = () => {
               <h3 className="font-heading font-extrabold text-slate-800 text-lg mb-6 text-left">Dein Trust-Score</h3>
               <Dialog>
                 <DialogTrigger asChild>
-                  <button className="group flex flex-col items-center cursor-pointer active:scale-95 transition-transform outline-none w-full">
+                  <button className="group flex flex-col items-center cursor-pointer outline-none w-full active:scale-95 transition-transform">
                     <div className="group-hover:drop-shadow-xl transition-all">
                       <TrustScore score={trustScoreValue} size="lg" />
                     </div>
-                    <div className="flex items-center gap-1.5 mt-4 text-rose-500 font-bold text-xs uppercase tracking-widest bg-rose-50 px-4 py-2 rounded-full group-hover:bg-rose-100 transition-colors">
-                      <Info className="w-3.5 h-3.5" /> Berechnung ansehen
+                    <div className="flex items-center gap-1.5 mt-4 text-rose-500 font-bold text-xs uppercase tracking-widest bg-rose-50 px-4 py-2 rounded-full hover:bg-rose-100 transition-colors">
+                      <Info className="w-3.5 h-3.5" /> Details ansehen
                     </div>
                   </button>
                 </DialogTrigger>
-                <DialogContent className="rounded-[2.5rem] max-w-md bg-white border-0 shadow-2xl p-8">
+                <DialogContent className="rounded-[2.5rem] max-w-md bg-white p-8">
                   <DialogHeader className="mb-6">
                     <DialogTitle className="text-2xl font-black text-slate-800">Checkliste für 100%</DialogTitle>
                   </DialogHeader>
                   <div className="space-y-3">
                     {[
-                      { label: "Vollständiger Name", points: 10, done: !!fullName },
+                      { label: "Name", points: 10, done: !!fullName },
                       { label: "Profilbild", points: 10, done: !!avatarUrl },
                       { label: "Bio (>20 Zeichen)", points: 20, done: bio.length > 20 },
                       {
-                        label: "Fach-Dokument geprüft",
+                        label: "Dokument geprüft",
                         points: 40,
                         done: documents.some((d) => d.validation_status === "validated"),
                       },
-                      { label: "Erfahrung angegeben", points: 20, done: experienceYears > 0 },
+                      { label: "Erfahrung", points: 20, done: experienceYears > 0 },
                     ].map((item) => (
                       <div
                         key={item.label}
-                        className={`flex items-center justify-between p-4 rounded-2xl border ${item.done ? "bg-emerald-50 border-emerald-100" : "bg-slate-50 border-slate-100 opacity-60"}`}
+                        className={`flex items-center justify-between p-4 rounded-2xl border ${item.done ? "bg-emerald-50 border-emerald-100" : "bg-slate-50 opacity-60"}`}
                       >
                         <div className="flex items-center gap-3">
                           {item.done ? (
