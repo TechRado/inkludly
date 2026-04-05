@@ -217,18 +217,19 @@ const Index = () => {
                 </div>
                 <div>
                   <h3 className="font-heading text-xl font-extrabold text-slate-800">Warum ich inkludly baue</h3>
-                  <p className="text-sm font-medium text-slate-500">Jan – Gründer & Vater</p>
+                  <p className="text-sm font-medium text-slate-500">Alex – Gründer & Vater</p>
                 </div>
               </div>
               <div className="space-y-5 text-slate-600 leading-relaxed text-[15px]">
                 <p className="text-lg font-bold text-slate-800">
-                  „Ich bin Alex, Vater eines 4-jänon-verbalen autistischen Sohnes. Ich wollte nie eine App bauen – ich
-                  wollte einen freien Abend mit meiner Frau."
+                  „Ich bin Alex, Vater eines 4-jährigen-verbalen autistischen Sohnes. Ich wollte nie eine App bauen –
+                  ich wollte einen sorgenfreien Abend mit meiner Frau."
                 </p>
                 <p>
-                  Einen Babysitter für unseren Sohn zu finden, war unmöglich. Paarzeit? Nur wenn Oma mal Zeit hat. Ich
-                  wollte eine App schaffen, bei dir wir einen Babysitter finden, denen man vertrauen kann, weil sie
-                  wissen, was sie tun. Weil Sie Erfahrung haben mit besondern Kindern&Eltern.
+                  Einen Babysitter für unseren Sohn zu finden, war unmöglich. Non Verbal - Fütterungsstörung -
+                  dauerhaftes Stimming - Ultra Frühchen. Das schafft niemand außer wir. Paarzeit? Nur wenn Oma mal Zeit
+                  hat. Ich wollte eine App schaffen, bei dir wir einen Babysitter finden, denen man vertrauen kann, weil
+                  sie wissen, was sie tun. Weil Sie Erfahrung haben mit besondern Kindern&Eltern.
                 </p>
                 <p>
                   Meine Mission: Nicht nur Inklusion für unsere Kinder – sondern dass wir Eltern wieder am Leben
