@@ -29,6 +29,9 @@ import {
   CalendarCheck,
   ClipboardList,
   Heart,
+  Lightbulb,
+  HandMetal,
+  Info,
 } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { Database } from "@/integrations/supabase/types";
@@ -169,13 +172,15 @@ const SitterProfile = () => {
 
     await supabase.from("sitter_time_slots").delete().eq("sitter_profile_id", sitterProfile.id);
     if (timeSlots.length > 0) {
-      await supabase.from("sitter_time_slots").insert(
-        timeSlots.map((s) => ({
-          sitter_profile_id: sitterProfile.id,
-          day_of_week: s.day_of_week,
-          time_slot: s.time_slot,
-        })),
-      );
+      await supabase
+        .from("sitter_time_slots")
+        .insert(
+          timeSlots.map((s) => ({
+            sitter_profile_id: sitterProfile.id,
+            day_of_week: s.day_of_week,
+            time_slot: s.time_slot,
+          })),
+        );
     }
 
     toast({ title: "Profil erfolgreich gespeichert! 🌈" });
@@ -275,7 +280,7 @@ const SitterProfile = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50/30">
+    <div className="min-h-screen bg-slate-50/30 scroll-smooth">
       <Navbar />
 
       {/* Soft Background Elements */}
@@ -293,13 +298,110 @@ const SitterProfile = () => {
               </h1>
               <p className="text-slate-500 mt-2 text-lg">Bearbeite dein Profil und verwalte deine Anfragen.</p>
             </div>
-            <TrustScore score={calcTrustScore()} size="lg" />
+
+            {/* Klickbarer Trust Score mit Smooth Scroll */}
+            <a
+              href="#trust-score-info"
+              className="group flex flex-col items-center md:items-end cursor-pointer transition-all active:scale-95"
+            >
+              <div className="group-hover:shadow-md transition-shadow rounded-full">
+                <TrustScore score={calcTrustScore()} size="lg" />
+              </div>
+              <div className="flex items-center gap-1 mt-1.5 opacity-60 group-hover:opacity-100 transition-opacity">
+                <Info className="w-3 h-3 text-slate-400" />
+                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                  Wie wird das berechnet?
+                </span>
+              </div>
+            </a>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
-            {/* Main Form & Content */}
+            {/* Main Column */}
             <div className="md:col-span-2 space-y-6">
-              {/* NOW COLLAPSIBLE: Booking Manager */}
+              {/* 1. DEIN PROFILBILD (Zentral, wie im Bild gewünscht) */}
+              <div className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden">
+                <div className="p-6 border-b border-slate-50/50">
+                  <h2 className="font-heading font-bold text-slate-800 text-lg">Dein Profilbild</h2>
+                </div>
+                <div className="p-8 flex flex-col items-center text-center">
+                  {/* Avatar Circle */}
+                  <div className="relative group w-40 h-40 mb-6">
+                    <div className="w-full h-full rounded-full overflow-hidden bg-gradient-to-br from-rose-100 via-sky-100 to-amber-100 flex items-center justify-center transition-all shadow-inner">
+                      {avatarUrl ? (
+                        <img src={avatarUrl} alt="Profilbild" className="w-full h-full object-cover" />
+                      ) : (
+                        <UserIcon className="w-16 h-16 text-rose-300/80" strokeWidth={2} />
+                      )}
+                    </div>
+                    <label className="absolute inset-0 rounded-full cursor-pointer flex items-center justify-center bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-sm">
+                      {uploadingAvatar ? (
+                        <Loader2 className="w-8 h-8 animate-spin text-white" />
+                      ) : (
+                        <Upload className="w-8 h-8 text-white" />
+                      )}
+                      <input
+                        type="file"
+                        className="hidden"
+                        accept="image/*"
+                        onChange={handleAvatarUpload}
+                        disabled={uploadingAvatar}
+                      />
+                    </label>
+                  </div>
+
+                  {/* Buttons */}
+                  <div className="flex items-center gap-3 mb-6">
+                    <Button
+                      onClick={() => document.getElementById("avatar-upload")?.click()}
+                      disabled={uploadingAvatar}
+                      className="rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold px-6 shadow-sm"
+                    >
+                      {uploadingAvatar ? "Lädt..." : "Foto hochladen"}
+                    </Button>
+                    <input
+                      id="avatar-upload"
+                      type="file"
+                      className="hidden"
+                      accept="image/*"
+                      onChange={handleAvatarUpload}
+                      disabled={uploadingAvatar}
+                    />
+
+                    {avatarUrl ? (
+                      <Button
+                        onClick={handleAvatarDelete}
+                        disabled={uploadingAvatar}
+                        variant="secondary"
+                        className="rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 font-semibold px-6 shadow-sm border-0"
+                      >
+                        Entfernen
+                      </Button>
+                    ) : (
+                      <Button
+                        disabled
+                        variant="secondary"
+                        className="rounded-full bg-slate-100 text-slate-400 font-semibold px-6 shadow-sm border-0 opacity-50 cursor-not-allowed"
+                      >
+                        Entfernen
+                      </Button>
+                    )}
+                  </div>
+
+                  {/* Info Text */}
+                  <div className="bg-slate-50 p-4 rounded-2xl w-full">
+                    <p className="text-sm text-slate-600 leading-relaxed font-medium">
+                      Zeig den Familien, wer du bist. Ein echtes, freundliches Foto schafft am schnellsten Vertrauen bei
+                      den Eltern.
+                      <span className="text-[13px] text-slate-400 mt-1 block font-normal">
+                        (JPG oder PNG, max. 5 MB)
+                      </span>
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* 2. OFFENE TERMINANFRAGEN */}
               {sitterProfile && (
                 <Collapsible
                   defaultOpen
@@ -308,9 +410,12 @@ const SitterProfile = () => {
                   <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center text-orange-500">
-                        <CalendarCheck className="w-5 h-5" />
+                        <CalendarCheck className="w-5 h-5" strokeWidth={1.5} />
                       </div>
-                      <h2 className="font-heading font-bold text-slate-800 text-lg">Aktuelle Anfragen & Termine</h2>
+                      <div className="text-left">
+                        <h2 className="font-heading font-bold text-slate-800 text-lg">Offene Terminanfragen</h2>
+                        <p className="text-xs font-medium text-slate-500">Eltern, die auf deine Antwort warten</p>
+                      </div>
                     </div>
                     <ChevronDown className="w-5 h-5 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
                   </CollapsibleTrigger>
@@ -320,81 +425,7 @@ const SitterProfile = () => {
                 </Collapsible>
               )}
 
-              {/* NOW COLLAPSIBLE: Completed Bookings */}
-              {sitterProfile && (
-                <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden">
-                  <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-500">
-                        <ClipboardList className="w-5 h-5" />
-                      </div>
-                      <h2 className="font-heading font-bold text-slate-800 text-lg">Abgeschlossene Einsätze</h2>
-                    </div>
-                    <ChevronDown className="w-5 h-5 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
-                  </CollapsibleTrigger>
-                  <CollapsibleContent className="px-6 pb-6 pt-2">
-                    <CompletedBookingsList role="sitter" id={sitterProfile.id} />
-                  </CollapsibleContent>
-                </Collapsible>
-              )}
-
-              {/* Avatar Upload */}
-              <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden">
-                <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-rose-50 flex items-center justify-center text-rose-500">
-                      <UserIcon className="w-5 h-5" />
-                    </div>
-                    <h2 className="font-heading font-bold text-slate-800 text-lg">Dein Profilbild</h2>
-                  </div>
-                  <ChevronDown className="w-5 h-5 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
-                </CollapsibleTrigger>
-                <CollapsibleContent className="px-6 pb-6 pt-2">
-                  <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
-                    <div className="relative group">
-                      <div className="w-28 h-28 rounded-[2rem] overflow-hidden bg-slate-50 border-2 border-slate-100 flex items-center justify-center flex-shrink-0 shadow-sm transition-all group-hover:border-rose-200">
-                        {avatarUrl ? (
-                          <img src={avatarUrl} alt="Profilbild" className="w-full h-full object-cover" />
-                        ) : (
-                          <UserIcon className="w-10 h-10 text-slate-300" />
-                        )}
-                      </div>
-                      <label className="absolute inset-0 rounded-[2rem] cursor-pointer flex items-center justify-center bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-sm">
-                        {uploadingAvatar ? (
-                          <Loader2 className="w-6 h-6 animate-spin text-white" />
-                        ) : (
-                          <Upload className="w-6 h-6 text-white" />
-                        )}
-                        <input
-                          type="file"
-                          className="hidden"
-                          accept="image/*"
-                          onChange={handleAvatarUpload}
-                          disabled={uploadingAvatar}
-                        />
-                      </label>
-                    </div>
-                    <div className="text-center sm:text-left">
-                      <p className="text-[15px] text-slate-700 font-semibold mb-1">Zeig den Familien, wer du bist</p>
-                      <p className="text-sm text-slate-500 leading-relaxed mb-3">
-                        Ein echtes, freundliches Foto schafft am schnellsten Vertrauen bei den Eltern.
-                        <span className="block mt-1">(JPG oder PNG, max. 5 MB)</span>
-                      </p>
-                      {avatarUrl && (
-                        <button
-                          onClick={handleAvatarDelete}
-                          disabled={uploadingAvatar}
-                          className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-500 hover:text-rose-600 px-3 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 transition-colors"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" /> Profilbild entfernen
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </CollapsibleContent>
-              </Collapsible>
-
-              {/* Personal Info */}
+              {/* 3. PERSÖNLICHE DATEN */}
               <Collapsible
                 defaultOpen
                 className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden"
@@ -402,7 +433,7 @@ const SitterProfile = () => {
                 <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-sky-50 flex items-center justify-center text-sky-500">
-                      <FileText className="w-5 h-5" />
+                      <FileText className="w-5 h-5" strokeWidth={1.5} />
                     </div>
                     <h2 className="font-heading font-bold text-slate-800 text-lg">Persönliche Daten</h2>
                   </div>
@@ -516,13 +547,13 @@ const SitterProfile = () => {
                 </CollapsibleContent>
               </Collapsible>
 
-              {/* Specializations & Care Needs */}
+              {/* 4. SPEZIALISIERUNGEN & ERFAHRUNGEN */}
               <div className="grid md:grid-cols-2 gap-6">
                 <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden">
                   <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full bg-violet-50 flex items-center justify-center text-violet-500">
-                        <Award className="w-5 h-5" />
+                        <Award className="w-5 h-5" strokeWidth={1.5} />
                       </div>
                       <h2 className="font-heading font-bold text-slate-800 text-lg">Spezialisierungen</h2>
                     </div>
@@ -551,7 +582,7 @@ const SitterProfile = () => {
                   <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center text-amber-500">
-                        <Heart className="w-5 h-5" />
+                        <Heart className="w-5 h-5" strokeWidth={1.5} />
                       </div>
                       <h2 className="font-heading font-bold text-slate-800 text-lg">Erfahrungen</h2>
                     </div>
@@ -566,12 +597,12 @@ const SitterProfile = () => {
                 </Collapsible>
               </div>
 
-              {/* Time Slots & Calendar */}
+              {/* 5. ZEITEN & KALENDER */}
               <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden">
                 <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-500">
-                      <CalendarDays className="w-5 h-5" />
+                      <CalendarDays className="w-5 h-5" strokeWidth={1.5} />
                     </div>
                     <h2 className="font-heading font-bold text-slate-800 text-lg">Zeiten & Kalender</h2>
                   </div>
@@ -593,12 +624,12 @@ const SitterProfile = () => {
                 </CollapsibleContent>
               </Collapsible>
 
-              {/* Documents */}
+              {/* 6. DOKUMENTE */}
               <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden">
                 <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-500">
-                      <FileBadge className="w-5 h-5" />
+                      <FileBadge className="w-5 h-5" strokeWidth={1.5} />
                     </div>
                     <h2 className="font-heading font-bold text-slate-800 text-lg">Zertifikate & Dokumente</h2>
                   </div>
@@ -650,7 +681,7 @@ const SitterProfile = () => {
                       {uploading ? (
                         <Loader2 className="w-5 h-5 animate-spin text-indigo-500" />
                       ) : (
-                        <Upload className="w-5 h-5 text-indigo-500" />
+                        <Upload className="w-5 h-5 text-indigo-500" strokeWidth={1.5} />
                       )}
                     </div>
                     <span className="text-[15px] font-semibold text-slate-600">
@@ -667,8 +698,26 @@ const SitterProfile = () => {
                 </CollapsibleContent>
               </Collapsible>
 
-              {/* Safe Button */}
-              <div className="pt-4">
+              {/* 7. ABGESCHLOSSENE EINSÄTZE (Ganz nach unten verschoben) */}
+              {sitterProfile && (
+                <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden mt-8">
+                  <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
+                        <ClipboardList className="w-5 h-5" strokeWidth={1.5} />
+                      </div>
+                      <h2 className="font-heading font-bold text-slate-800 text-lg">Abgeschlossene Einsätze</h2>
+                    </div>
+                    <ChevronDown className="w-5 h-5 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                  </CollapsibleTrigger>
+                  <CollapsibleContent className="px-6 pb-6 pt-2">
+                    <CompletedBookingsList role="sitter" id={sitterProfile.id} />
+                  </CollapsibleContent>
+                </Collapsible>
+              )}
+
+              {/* Speichern Button */}
+              <div className="pt-6">
                 <Button
                   onClick={handleSave}
                   disabled={saving}
@@ -682,8 +731,51 @@ const SitterProfile = () => {
 
             {/* Sidebar */}
             <div className="space-y-6">
-              {/* Trust Score Card */}
-              <div className="bg-white rounded-[1.5rem] p-7 border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] text-center">
+              {/* NEU: Warum ein Gesicht zählt */}
+              <div className="bg-white rounded-[1.5rem] p-7 border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)]">
+                <h3 className="font-heading font-extrabold text-slate-800 text-lg mb-5">Warum ein Gesicht zählt</h3>
+                <div className="space-y-5">
+                  <div className="flex gap-3">
+                    <div className="w-8 h-8 rounded-full bg-amber-50 flex items-center justify-center flex-shrink-0">
+                      <HandMetal className="w-4 h-4 text-amber-500" strokeWidth={1.5} />
+                    </div>
+                    <div>
+                      <p className="text-[14px] font-bold text-slate-700">Echt & Freundlich</p>
+                      <p className="text-[13px] text-slate-500 mt-0.5 leading-relaxed">
+                        Ein freundliches Gesicht weckt sofort Vertrauen bei den Eltern.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex gap-3">
+                    <div className="w-8 h-8 rounded-full bg-sky-50 flex items-center justify-center flex-shrink-0">
+                      <Lightbulb className="w-4 h-4 text-sky-500" strokeWidth={1.5} />
+                    </div>
+                    <div>
+                      <p className="text-[14px] font-bold text-slate-700">Gute Beleuchtung</p>
+                      <p className="text-[13px] text-slate-500 mt-0.5 leading-relaxed">
+                        Gute Beleuchtung wirkt einladend und professionell.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex gap-3">
+                    <div className="w-8 h-8 rounded-full bg-rose-50 flex items-center justify-center flex-shrink-0">
+                      <UserIcon className="w-4 h-4 text-rose-500" strokeWidth={1.5} />
+                    </div>
+                    <div>
+                      <p className="text-[14px] font-bold text-slate-700">Alleine im Bild</p>
+                      <p className="text-[13px] text-slate-500 mt-0.5 leading-relaxed">
+                        Bitte nutze ein Foto, auf dem nur du zu sehen bist.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Trust Score Card (mit Ziel-ID für Smooth Scroll) */}
+              <div
+                id="trust-score-info"
+                className="bg-white rounded-[1.5rem] p-7 border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] text-center scroll-mt-24 transition-all duration-700 target:border-rose-300 target:shadow-rose-100/50 target:shadow-lg"
+              >
                 <h3 className="font-heading font-extrabold text-slate-800 text-lg mb-4">Dein Trust-Score</h3>
                 <TrustScore score={calcTrustScore()} size="lg" />
                 <div className="mt-6 space-y-3 text-left">
@@ -702,7 +794,7 @@ const SitterProfile = () => {
               {/* Premium Features */}
               <div className="bg-white rounded-[1.5rem] p-7 border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)]">
                 <h3 className="font-heading font-extrabold text-slate-800 text-lg mb-4 flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-amber-500" />
+                  <Sparkles className="w-5 h-5 text-amber-500" strokeWidth={1.5} />
                   Premium-Features
                 </h3>
                 <div className="space-y-4">
@@ -762,7 +854,7 @@ const SitterProfile = () => {
               <div className="p-5 bg-amber-50/80 rounded-[1.5rem] border border-amber-100/50">
                 <div className="flex items-start gap-3">
                   <div className="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <AlertTriangle className="w-4 h-4 text-amber-600" />
+                    <AlertTriangle className="w-4 h-4 text-amber-600" strokeWidth={2} />
                   </div>
                   <p className="text-[13px] text-amber-800/80 leading-relaxed font-medium">
                     <span className="font-bold text-amber-800">inkludly</span> ist eine Vermittlungsplattform. Die
