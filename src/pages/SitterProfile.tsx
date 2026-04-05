@@ -72,7 +72,6 @@ const SitterProfile = () => {
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
-  // Form state
   const [fullName, setFullName] = useState("");
   const [bio, setBio] = useState("");
   const [city, setCity] = useState("");
@@ -143,7 +142,6 @@ const SitterProfile = () => {
   const handleSave = async () => {
     if (!user || !profile || !sitterProfile) return;
     setSaving(true);
-
     await supabase
       .from("profiles")
       .update({ full_name: fullName, bio, city, postal_code: postalCode })
@@ -157,21 +155,18 @@ const SitterProfile = () => {
         max_radius_km: maxRadiusKm,
       })
       .eq("id", sitterProfile.id);
-
     await supabase.from("sitter_profile_specializations").delete().eq("sitter_profile_id", sitterProfile.id);
     if (specializations.length > 0) {
       await supabase
         .from("sitter_profile_specializations")
         .insert(specializations.map((s) => ({ sitter_profile_id: sitterProfile.id, specialization: s })));
     }
-
     await supabase.from("sitter_care_competencies").delete().eq("sitter_profile_id", sitterProfile.id);
     if (careCompetencies.length > 0) {
       await supabase
         .from("sitter_care_competencies")
         .insert(careCompetencies.map((c) => ({ sitter_profile_id: sitterProfile.id, care_need_type: c })));
     }
-
     await supabase.from("sitter_time_slots").delete().eq("sitter_profile_id", sitterProfile.id);
     if (timeSlots.length > 0) {
       await supabase
@@ -184,7 +179,6 @@ const SitterProfile = () => {
           })),
         );
     }
-
     toast({ title: "Profil gespeichert! 🌈" });
     setSaving(false);
   };
@@ -193,20 +187,16 @@ const SitterProfile = () => {
     if (!e.target.files?.[0] || !user || !sitterProfile) return;
     const file = e.target.files[0];
     setUploadingDoc(true);
-
     const filePath = `${user.id}/${Date.now()}_${file.name}`;
     const { error: uploadError } = await supabase.storage.from("sitter-documents").upload(filePath, file);
-
     if (uploadError) {
       toast({ title: "Upload fehlgeschlagen", variant: "destructive" });
       setUploadingDoc(false);
       return;
     }
-
     const { error: dbError } = await supabase
       .from("sitter_documents")
       .insert({ sitter_profile_id: sitterProfile.id, file_path: filePath, document_type: "qualification" });
-
     if (dbError) {
       toast({ title: "Fehler", variant: "destructive" });
     } else {
@@ -224,22 +214,17 @@ const SitterProfile = () => {
       return;
     }
     setUploadingAvatar(true);
-
     const ext = file.name.split(".").pop();
     const filePath = `${user.id}/avatar.${ext}`;
-
     await supabase.storage.from("avatars").remove([filePath]);
     const { error: uploadError } = await supabase.storage.from("avatars").upload(filePath, file, { upsert: true });
-
     if (uploadError) {
       toast({ title: "Upload fehlgeschlagen", variant: "destructive" });
       setUploadingAvatar(false);
       return;
     }
-
     const { data: publicUrlData } = supabase.storage.from("avatars").getPublicUrl(filePath);
     const newUrl = publicUrlData.publicUrl + "?t=" + Date.now();
-
     await supabase.from("profiles").update({ avatar_url: newUrl }).eq("id", profile!.id);
     setAvatarUrl(newUrl);
     toast({ title: "Profilbild aktualisiert!" });
@@ -263,7 +248,6 @@ const SitterProfile = () => {
     setSpecializations((prev) => (prev.includes(spec) ? prev.filter((s) => s !== spec) : [...prev, spec]));
   };
 
-  // TRUST SCORE LOGIC
   const hasName = !!profile?.full_name;
   const hasBio = !!bio && bio.length > 20;
   const hasAvatar = !!avatarUrl;
@@ -310,8 +294,8 @@ const SitterProfile = () => {
 
           <div className="grid md:grid-cols-3 gap-8">
             <div className="md:col-span-2 space-y-8">
-              {/* ZENTRALER AVATAR & NAME */}
-              <div className="flex flex-col items-center justify-center py-4 mb-4">
+              {/* AVATAR & NAME */}
+              <div className="flex flex-col items-center justify-center py-4 mb-4 text-center">
                 <div className={`relative group transition-all duration-700 ${avatarUrl ? "w-56 h-56" : "w-44 h-44"}`}>
                   <div className="w-full h-full rounded-full overflow-hidden bg-gradient-to-br from-rose-100 via-sky-100 to-amber-100 flex items-center justify-center shadow-xl ring-4 ring-white">
                     {avatarUrl ? (
@@ -350,7 +334,7 @@ const SitterProfile = () => {
                   </div>
                 </div>
 
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-6 text-center">
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-6">
                   <h2 className="text-3xl font-black text-slate-800 tracking-tight">{fullName || "Dein Name"}</h2>
                 </motion.div>
 
@@ -380,7 +364,7 @@ const SitterProfile = () => {
                 )}
               </div>
 
-              {/* OFFENE TERMINANFRAGEN */}
+              {/* COLLAPSIBLE SECTIONS */}
               {sitterProfile && (
                 <Collapsible
                   defaultOpen
@@ -401,7 +385,7 @@ const SitterProfile = () => {
                 </Collapsible>
               )}
 
-              {/* PERSÖNLICHE DATEN */}
+              {/* PERSONAL DATA */}
               <Collapsible
                 defaultOpen
                 className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden"
@@ -475,19 +459,22 @@ const SitterProfile = () => {
                       />
                     </div>
                   </div>
-                  <div className="mt-5 space-y-2">
-                    <Label>Über mich</Label>
+
+                  {/* ÜBER MICH MIT DER NEUEN PLATZHALTER-ANLEITUNG */}
+                  <div className="mt-6 space-y-2">
+                    <Label className="font-bold text-slate-700">Über mich</Label>
                     <Textarea
                       value={bio}
                       onChange={(e) => setBio(e.target.value)}
-                      rows={4}
-                      className="rounded-xl resize-none bg-slate-50/50"
+                      rows={6}
+                      placeholder={`Erzähl was über dich. Was sollen die Familien über dich erfahren? Was macht dich aus? Wieso ist dir Inklusion so wichtig?`}
+                      className="rounded-xl resize-none bg-slate-50/50 leading-relaxed text-[15px]"
                     />
                   </div>
                 </CollapsibleContent>
               </Collapsible>
 
-              {/* SPEZIALISIERUNGEN & ERFAHRUNGEN (WIEDER HERGESTELLT) */}
+              {/* SPEZIALISIERUNGEN & ERFAHRUNGEN */}
               <div className="grid md:grid-cols-2 gap-6">
                 <Collapsible
                   defaultOpen
@@ -539,7 +526,7 @@ const SitterProfile = () => {
                 </Collapsible>
               </div>
 
-              {/* ZEITEN & KALENDER */}
+              {/* TIMES & CALENDAR */}
               <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden">
                 <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
                   <div className="flex items-center gap-3">
@@ -564,7 +551,7 @@ const SitterProfile = () => {
                 </CollapsibleContent>
               </Collapsible>
 
-              {/* DOKUMENTE */}
+              {/* DOCUMENTS */}
               <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden">
                 <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
                   <div className="flex items-center gap-3">
@@ -628,7 +615,7 @@ const SitterProfile = () => {
                 </CollapsibleContent>
               </Collapsible>
 
-              {/* ABGESCHLOSSENE EINSÄTZE (WIEDER HERGESTELLT) */}
+              {/* COMPLETED BOOKINGS */}
               {sitterProfile && (
                 <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden mt-8">
                   <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
@@ -659,23 +646,19 @@ const SitterProfile = () => {
 
             {/* SIDEBAR */}
             <div className="space-y-6">
-              {/* TRUST SCORE IN SIDEBAR */}
-              <div className="bg-white rounded-[2rem] p-8 border border-slate-100 shadow-[0_10px_30px_rgb(0,0,0,0.04)] text-center">
+              <div className="bg-white rounded-[2rem] p-8 border border-slate-100 shadow-[0_10px_30px_rgb(0,0,0,0.04)] text-center sticky top-24">
                 <h3 className="font-heading font-extrabold text-slate-800 text-lg mb-6">Dein Trust-Score</h3>
-
                 <Dialog>
                   <DialogTrigger asChild>
-                    <button className="group flex flex-col items-center cursor-pointer active:scale-95 transition-transform outline-none">
+                    <button className="group flex flex-col items-center cursor-pointer active:scale-95 transition-transform outline-none w-full">
                       <div className="group-hover:drop-shadow-xl transition-all">
                         <TrustScore score={trustScoreValue} size="lg" />
                       </div>
                       <div className="flex items-center gap-1.5 mt-4 text-rose-500 font-bold text-xs uppercase tracking-widest bg-rose-50 px-4 py-2 rounded-full group-hover:bg-rose-100 transition-colors">
-                        <Info className="w-3.5 h-3.5" />
-                        Details ansehen
+                        <Info className="w-3.5 h-3.5" /> Berechnung ansehen
                       </div>
                     </button>
                   </DialogTrigger>
-
                   <DialogContent className="rounded-[2.5rem] max-w-md bg-white border-0 shadow-2xl p-0 overflow-hidden">
                     <div className="bg-gradient-to-br from-rose-50 to-amber-50 p-8 text-center border-b border-rose-100/50">
                       <div className="mb-4 flex justify-center">
@@ -711,32 +694,6 @@ const SitterProfile = () => {
                     </div>
                   </DialogContent>
                 </Dialog>
-              </div>
-
-              <div className="bg-white rounded-[1.5rem] p-7 border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)]">
-                <h3 className="font-heading font-extrabold text-slate-800 text-lg mb-4 flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-amber-500" />
-                  Premium
-                </h3>
-                <div className="space-y-4">
-                  <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100">
-                    <div className="flex items-center gap-2 mb-2">
-                      <Star className="w-4 h-4 text-amber-500" fill="currentColor" />
-                      <span className="text-[15px] font-bold text-slate-700">Top-Sitter</span>
-                    </div>
-                    <p className="text-[13px] text-slate-500 mb-3 leading-relaxed">
-                      Werde 30 Tage lang ganz oben angezeigt.
-                    </p>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="w-full text-xs rounded-xl bg-white text-slate-400"
-                      disabled
-                    >
-                      Bald verfügbar
-                    </Button>
-                  </div>
-                </div>
               </div>
 
               <div className="p-5 bg-amber-50/80 rounded-[1.5rem] border border-amber-100/50">
