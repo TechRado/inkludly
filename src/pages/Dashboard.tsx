@@ -3,8 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import ParentLayout from "@/components/ParentLayout";
-import { MessageSquare, Receipt, CalendarCheck, Loader2, Baby, ClipboardList } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { MessageSquare, Receipt, CalendarCheck, Loader2, Baby, ClipboardList, Heart } from "lucide-react";
 import { motion } from "framer-motion";
 
 interface ChildBubble {
@@ -18,8 +17,18 @@ interface ActionItem {
   href: string;
   icon: typeof MessageSquare;
   badge?: string | number;
-  color: string;
+  iconGradient: string;
 }
+
+// Pastel rainbow gradients for children cards (rotate through)
+const childGradients = [
+  "from-rose-200 to-pink-200",
+  "from-amber-200 to-orange-200",
+  "from-emerald-200 to-green-200",
+  "from-sky-200 to-blue-200",
+  "from-violet-200 to-purple-200",
+  "from-fuchsia-200 to-pink-200",
+];
 
 const Dashboard = () => {
   const { user, profile, roles, loading: authLoading } = useAuth();
@@ -41,7 +50,6 @@ const Dashboard = () => {
     if (!user) return;
     setLoading(true);
 
-    // Parallel fetches
     const [childrenRes, convRes, bookingsRes] = await Promise.all([
       supabase.from("children").select("id, first_name").eq("parent_id", user.id).order("created_at"),
       supabase.from("conversations").select("id").or(`parent_id.eq.${user.id},sitter_user_id.eq.${user.id}`),
@@ -51,10 +59,8 @@ const Dashboard = () => {
         .in("status", ["confirmed", "completed", "pending"]),
     ]);
 
-    // Children
     if (childrenRes.data) setChildren(childrenRes.data);
 
-    // Unread messages
     if (convRes.data && convRes.data.length > 0) {
       const convIds = convRes.data.map((c) => c.id);
       const { count } = await supabase
@@ -66,7 +72,6 @@ const Dashboard = () => {
       setUnreadCount(count ?? 0);
     }
 
-    // Budget & upcoming
     if (bookingsRes.data) {
       const confirmed = bookingsRes.data.filter((b) => b.status === "confirmed" || b.status === "completed");
       const total = confirmed.reduce((sum, b: any) => {
@@ -105,7 +110,7 @@ const Dashboard = () => {
       href: "/nachrichten",
       icon: MessageSquare,
       badge: unreadCount > 0 ? unreadCount : undefined,
-      color: "bg-primary/10 text-primary",
+      iconGradient: "from-sky-200 to-blue-200",
     },
     {
       label: "Kassen-Budget",
@@ -113,7 +118,7 @@ const Dashboard = () => {
       href: "/abrechnung",
       icon: Receipt,
       badge: `${budgetUsed.toFixed(0)}€`,
-      color: "bg-sage/10 text-sage",
+      iconGradient: "from-emerald-200 to-teal-200",
     },
     {
       label: "Termine",
@@ -121,51 +126,60 @@ const Dashboard = () => {
       href: "/termine",
       icon: CalendarCheck,
       badge: upcomingCount > 0 ? upcomingCount : undefined,
-      color: "bg-primary/10 text-primary",
+      iconGradient: "from-amber-200 to-orange-200",
     },
     {
       label: "Meine Buchungen",
-      description: "Abgeschlossene Buchungen",
+      description: "Abgeschlossene Einsätze",
       href: "/buchungen",
       icon: ClipboardList,
-      color: "bg-warm/10 text-warm",
+      iconGradient: "from-violet-200 to-purple-200",
     },
   ];
 
   return (
     <ParentLayout>
-      <div className="container mx-auto px-4 max-w-lg">
-        {/* Greeting */}
+      <div className="container mx-auto px-4 max-w-lg relative">
+        {/* Soft background orbs */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden -z-10">
+          <div className="absolute -top-32 -right-32 w-64 h-64 rounded-full bg-gradient-to-br from-rose-100/30 to-pink-100/20 blur-3xl" />
+          <div className="absolute -bottom-32 -left-32 w-72 h-72 rounded-full bg-gradient-to-br from-sky-100/30 to-blue-100/20 blur-3xl" />
+        </div>
+
+        {/* Greeting with heart */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
-          className="mb-8"
+          className="mb-8 text-center"
         >
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-gradient-to-br from-rose-200 to-pink-200 mb-3 shadow-sm">
+            <Heart className="w-7 h-7 text-rose-500" />
+          </div>
           <h1 className="font-heading text-2xl md:text-3xl font-bold text-foreground">
-            Hallo {firstName}! 👋
+            Hallo {firstName}! 🌈
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            Was möchtest du heute tun?
+            Schön, dass du da bist. Was möchtest du heute tun?
           </p>
         </motion.div>
 
-        {/* Child bubbles */}
+        {/* Child cards */}
         {children.length > 0 && (
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.1 }}
-            className="grid grid-cols-2 gap-4 mb-8"
+            className="grid grid-cols-2 gap-4 mb-6"
           >
-            {children.map((child) => (
+            {children.map((child, i) => (
               <Link
                 key={child.id}
                 to={`/kind/${child.id}`}
-                className="group flex flex-col items-center text-center p-6 rounded-2xl bg-card border border-border hover:border-primary/30 hover:shadow-md transition-all duration-200 active:scale-[0.97]"
+                className="group flex flex-col items-center text-center p-5 rounded-3xl bg-card border border-border/60 hover:shadow-lg hover:-translate-y-1 transition-all duration-300 active:scale-[0.97]"
               >
-                <div className="w-16 h-16 rounded-full bg-primary/10 border-2 border-primary/20 flex items-center justify-center mb-3 transition-transform duration-200 group-hover:scale-110">
-                  <Baby className="w-8 h-8 text-primary" />
+                <div className={`w-18 h-18 w-[72px] h-[72px] rounded-full bg-gradient-to-br ${childGradients[i % childGradients.length]} flex items-center justify-center mb-3 shadow-sm transition-transform duration-300 group-hover:scale-110`}>
+                  <Baby className="w-9 h-9 text-foreground/60" />
                 </div>
                 <span className="text-sm font-semibold text-foreground">
                   {child.first_name}
@@ -178,28 +192,26 @@ const Dashboard = () => {
           </motion.div>
         )}
 
+        {/* Rainbow divider */}
+        <div className="h-1 rounded-full rainbow-gradient opacity-30 mb-6" />
+
         {/* Action grid */}
         <div className="grid grid-cols-2 gap-4">
           {actions.map((action, i) => (
             <motion.div
               key={action.label}
-              initial={{ opacity: 0, scale: 0.95 }}
+              initial={{ opacity: 0, scale: 0.93 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.3, delay: 0.15 + i * 0.07 }}
+              transition={{ duration: 0.35, delay: 0.15 + i * 0.07 }}
             >
               <Link
                 to={action.href}
-                className="group flex flex-col items-center text-center p-6 rounded-2xl bg-card border border-border hover:border-primary/30 hover:shadow-md transition-all duration-200 active:scale-[0.97]"
+                className="group flex flex-col items-center text-center p-5 rounded-3xl bg-card border border-border/60 hover:shadow-lg hover:-translate-y-1 transition-all duration-300 active:scale-[0.97]"
               >
-                <div
-                  className={cn(
-                    "relative w-16 h-16 rounded-full flex items-center justify-center mb-3 transition-transform duration-200 group-hover:scale-110",
-                    action.color
-                  )}
-                >
-                  <action.icon className="w-7 h-7" />
+                <div className={`relative w-[72px] h-[72px] rounded-full bg-gradient-to-br ${action.iconGradient} flex items-center justify-center mb-3 shadow-sm transition-transform duration-300 group-hover:scale-110`}>
+                  <action.icon className="w-8 h-8 text-foreground/60" />
                   {action.badge != null && (
-                    <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground text-[10px] font-bold rounded-full min-w-[22px] h-[22px] flex items-center justify-center px-1">
+                    <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground text-[10px] font-bold rounded-full min-w-[22px] h-[22px] flex items-center justify-center px-1 shadow-sm">
                       {typeof action.badge === "number" && action.badge > 9
                         ? "9+"
                         : action.badge}
