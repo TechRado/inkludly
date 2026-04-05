@@ -23,6 +23,7 @@ import Dashboard from "./pages/Dashboard.tsx";
 import KindDetail from "./pages/KindDetail.tsx";
 import Buchungen from "./pages/Buchungen.tsx";
 import Termine from "./pages/Termine.tsx";
+import Onboarding from "./pages/Onboarding.tsx";
 
 const queryClient = new QueryClient();
 
