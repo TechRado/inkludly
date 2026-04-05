@@ -30,8 +30,6 @@ import {
   CalendarCheck,
   ClipboardList,
   Heart,
-  Lightbulb,
-  HandMetal,
   Info,
   Check,
   Circle,
@@ -70,8 +68,8 @@ const SitterProfile = () => {
   const [maxRadiusKm, setMaxRadiusKm] = useState(10);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [uploadingDoc, setUploadingDoc] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
   // Form state
@@ -194,14 +192,14 @@ const SitterProfile = () => {
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files?.[0] || !user || !sitterProfile) return;
     const file = e.target.files[0];
-    setUploading(true);
+    setUploadingDoc(true);
 
     const filePath = `${user.id}/${Date.now()}_${file.name}`;
     const { error: uploadError } = await supabase.storage.from("sitter-documents").upload(filePath, file);
 
     if (uploadError) {
       toast({ title: "Upload fehlgeschlagen", variant: "destructive" });
-      setUploading(false);
+      setUploadingDoc(false);
       return;
     }
 
@@ -215,7 +213,7 @@ const SitterProfile = () => {
       toast({ title: "Dokument hochgeladen", description: "Wir prüfen es schnellstmöglich." });
       fetchData();
     }
-    setUploading(false);
+    setUploadingDoc(false);
   };
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -312,7 +310,7 @@ const SitterProfile = () => {
 
           <div className="grid md:grid-cols-3 gap-8">
             <div className="md:col-span-2 space-y-8">
-              {/* AVATAR SECTION */}
+              {/* ZENTRALER AVATAR & NAME */}
               <div className="flex flex-col items-center justify-center py-4 mb-4">
                 <div className={`relative group transition-all duration-700 ${avatarUrl ? "w-56 h-56" : "w-44 h-44"}`}>
                   <div className="w-full h-full rounded-full overflow-hidden bg-gradient-to-br from-rose-100 via-sky-100 to-amber-100 flex items-center justify-center shadow-xl ring-4 ring-white">
@@ -382,7 +380,7 @@ const SitterProfile = () => {
                 )}
               </div>
 
-              {/* COLLAPSIBLE SECTIONS */}
+              {/* OFFENE TERMINANFRAGEN */}
               {sitterProfile && (
                 <Collapsible
                   defaultOpen
@@ -403,7 +401,11 @@ const SitterProfile = () => {
                 </Collapsible>
               )}
 
-              <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden">
+              {/* PERSÖNLICHE DATEN */}
+              <Collapsible
+                defaultOpen
+                className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden"
+              >
                 <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-sky-50 flex items-center justify-center text-sky-500">
@@ -485,7 +487,164 @@ const SitterProfile = () => {
                 </CollapsibleContent>
               </Collapsible>
 
-              {/* Weitere Collapsibles hier (Spezialisierungen, Zeiten, Zertifikate)... */}
+              {/* SPEZIALISIERUNGEN & ERFAHRUNGEN (WIEDER HERGESTELLT) */}
+              <div className="grid md:grid-cols-2 gap-6">
+                <Collapsible
+                  defaultOpen
+                  className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden"
+                >
+                  <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-violet-50 flex items-center justify-center text-violet-500">
+                        <Award className="w-5 h-5" />
+                      </div>
+                      <h2 className="font-heading font-bold text-slate-800 text-lg">Spezialisierungen</h2>
+                    </div>
+                    <ChevronDown className="w-5 h-5 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                  </CollapsibleTrigger>
+                  <CollapsibleContent className="px-6 pb-6 pt-2">
+                    <div className="grid grid-cols-1 gap-3">
+                      {SPECIALIZATIONS.map((spec) => (
+                        <label
+                          key={spec.value}
+                          className={`flex items-center gap-3 p-4 rounded-2xl border cursor-pointer transition-all ${specializations.includes(spec.value) ? "border-violet-300 bg-violet-50/50 shadow-sm" : "border-slate-100 bg-slate-50 hover:border-violet-200"}`}
+                        >
+                          <Checkbox
+                            checked={specializations.includes(spec.value)}
+                            onCheckedChange={() => toggleSpecialization(spec.value)}
+                          />
+                          <span className="text-[15px] font-semibold text-slate-700">{spec.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </CollapsibleContent>
+                </Collapsible>
+
+                <Collapsible
+                  defaultOpen
+                  className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden"
+                >
+                  <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center text-amber-500">
+                        <Heart className="w-5 h-5" />
+                      </div>
+                      <h2 className="font-heading font-bold text-slate-800 text-lg">Erfahrungen</h2>
+                    </div>
+                    <ChevronDown className="w-5 h-5 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                  </CollapsibleTrigger>
+                  <CollapsibleContent className="px-6 pb-6 pt-2">
+                    <CareNeedsSelector selected={careCompetencies} onChange={setCareCompetencies} />
+                  </CollapsibleContent>
+                </Collapsible>
+              </div>
+
+              {/* ZEITEN & KALENDER */}
+              <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden">
+                <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-500">
+                      <CalendarDays className="w-5 h-5" />
+                    </div>
+                    <h2 className="font-heading font-bold text-slate-800 text-lg">Zeiten & Kalender</h2>
+                  </div>
+                  <ChevronDown className="w-5 h-5 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="px-6 pb-6 pt-2 space-y-8">
+                  <div>
+                    <h3 className="font-semibold text-slate-700 mb-2">Generelle Verfügbarkeit</h3>
+                    <TimeSlotGrid selected={timeSlots} onChange={setTimeSlots} />
+                  </div>
+                  {sitterProfile && (
+                    <div className="pt-6 border-t border-slate-100">
+                      <h3 className="font-semibold text-slate-700 mb-2">Live-Kalender</h3>
+                      <AvailabilityCalendar sitterProfileId={sitterProfile.id} editable />
+                    </div>
+                  )}
+                </CollapsibleContent>
+              </Collapsible>
+
+              {/* DOKUMENTE */}
+              <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden">
+                <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-500">
+                      <FileBadge className="w-5 h-5" />
+                    </div>
+                    <h2 className="font-heading font-bold text-slate-800 text-lg">Zertifikate</h2>
+                  </div>
+                  <ChevronDown className="w-5 h-5 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="px-6 pb-6 pt-2">
+                  {documents.length > 0 && (
+                    <div className="space-y-3 mb-6">
+                      {documents.map((doc) => (
+                        <div
+                          key={doc.id}
+                          className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100"
+                        >
+                          <div className="flex items-center gap-3">
+                            <FileText className="w-4 h-4 text-slate-400" />
+                            <span className="text-[14px] font-semibold text-slate-700">
+                              {doc.file_path.split("/").pop()}
+                            </span>
+                          </div>
+                          <span
+                            className={`text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full ${
+                              doc.validation_status === "validated"
+                                ? "bg-emerald-100 text-emerald-700"
+                                : doc.validation_status === "rejected"
+                                  ? "bg-rose-100 text-rose-700"
+                                  : "bg-amber-100 text-amber-700"
+                            }`}
+                          >
+                            {doc.validation_status === "validated"
+                              ? "Geprüft ✓"
+                              : doc.validation_status === "rejected"
+                                ? "Abgelehnt"
+                                : "In Prüfung"}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <label className="flex flex-col items-center justify-center gap-3 p-8 border-2 border-dashed border-slate-200 bg-slate-50/50 hover:bg-slate-50 rounded-[1.5rem] cursor-pointer transition-colors group">
+                    <div className="w-12 h-12 rounded-full bg-white shadow-sm flex items-center justify-center group-hover:scale-110 transition-transform">
+                      {uploadingDoc ? (
+                        <Loader2 className="w-5 h-5 animate-spin text-indigo-500" />
+                      ) : (
+                        <Upload className="w-5 h-5 text-indigo-500" />
+                      )}
+                    </div>
+                    <span className="text-[15px] font-semibold text-slate-600">Dokument auswählen (PDF, JPG, PNG)</span>
+                    <input
+                      type="file"
+                      className="hidden"
+                      accept=".pdf,.jpg,.jpeg,.png"
+                      onChange={handleFileUpload}
+                      disabled={uploadingDoc}
+                    />
+                  </label>
+                </CollapsibleContent>
+              </Collapsible>
+
+              {/* ABGESCHLOSSENE EINSÄTZE (WIEDER HERGESTELLT) */}
+              {sitterProfile && (
+                <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden mt-8">
+                  <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
+                        <ClipboardList className="w-5 h-5" />
+                      </div>
+                      <h2 className="font-heading font-bold text-slate-800 text-lg">Abgeschlossene Einsätze</h2>
+                    </div>
+                    <ChevronDown className="w-5 h-5 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                  </CollapsibleTrigger>
+                  <CollapsibleContent className="px-6 pb-6 pt-2">
+                    <CompletedBookingsList role="sitter" id={sitterProfile.id} />
+                  </CollapsibleContent>
+                </Collapsible>
+              )}
 
               <div className="pt-6">
                 <Button
@@ -500,7 +659,7 @@ const SitterProfile = () => {
 
             {/* SIDEBAR */}
             <div className="space-y-6">
-              {/* CENTRAL TRUST SCORE IN SIDEBAR */}
+              {/* TRUST SCORE IN SIDEBAR */}
               <div className="bg-white rounded-[2rem] p-8 border border-slate-100 shadow-[0_10px_30px_rgb(0,0,0,0.04)] text-center">
                 <h3 className="font-heading font-extrabold text-slate-800 text-lg mb-6">Dein Trust-Score</h3>
 
@@ -512,120 +671,80 @@ const SitterProfile = () => {
                       </div>
                       <div className="flex items-center gap-1.5 mt-4 text-rose-500 font-bold text-xs uppercase tracking-widest bg-rose-50 px-4 py-2 rounded-full group-hover:bg-rose-100 transition-colors">
                         <Info className="w-3.5 h-3.5" />
-                        Berechnung & Checkliste
+                        Details ansehen
                       </div>
                     </button>
                   </DialogTrigger>
 
-                  {/* TRUST SCORE DETAILS MODAL */}
                   <DialogContent className="rounded-[2.5rem] max-w-md bg-white border-0 shadow-2xl p-0 overflow-hidden">
                     <div className="bg-gradient-to-br from-rose-50 to-amber-50 p-8 text-center border-b border-rose-100/50">
                       <div className="mb-4 flex justify-center">
                         <TrustScore score={trustScoreValue} size="lg" />
                       </div>
                       <DialogTitle className="text-2xl font-black text-slate-800 tracking-tight">
-                        So sicher ist dein Profil
+                        Profil-Qualität
                       </DialogTitle>
-                      <p className="text-slate-500 mt-2 font-medium">
-                        Je höher der Score, desto mehr Familien melden sich bei dir.
-                      </p>
                     </div>
-
-                    <div className="p-8 space-y-6">
-                      <div>
-                        <h4 className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-4">
-                          Deine Checkliste für 100%
-                        </h4>
-                        <div className="space-y-3">
-                          {[
-                            { label: "Vollständiger Name", points: 10, done: hasName },
-                            { label: "Freundliches Profilbild", points: 10, done: hasAvatar },
-                            { label: "Ausführliche Bio (>20 Zeichen)", points: 20, done: hasBio },
-                            { label: "Geprüftes Dokument (HEP/HEP i.A.)", points: 40, done: hasValidatedDocs },
-                            { label: "Berufserfahrung angegeben", points: 20, done: experienceYears > 0 },
-                          ].map((item) => (
-                            <div
-                              key={item.label}
-                              className={`flex items-center justify-between p-4 rounded-2xl border transition-all ${item.done ? "bg-emerald-50/50 border-emerald-100" : "bg-slate-50 border-slate-100 opacity-70"}`}
-                            >
-                              <div className="flex items-center gap-3">
-                                {item.done ? (
-                                  <div className="w-6 h-6 rounded-full bg-emerald-500 flex items-center justify-center text-white">
-                                    <Check className="w-4 h-4" strokeWidth={3} />
-                                  </div>
-                                ) : (
-                                  <div className="w-6 h-6 rounded-full bg-slate-200 flex items-center justify-center text-slate-400">
-                                    <Circle className="w-4 h-4" />
-                                  </div>
-                                )}
-                                <span
-                                  className={`text-sm font-bold ${item.done ? "text-emerald-700" : "text-slate-500"}`}
-                                >
-                                  {item.label}
-                                </span>
-                              </div>
-                              <span
-                                className={`text-[12px] font-black ${item.done ? "text-emerald-600" : "text-slate-400"}`}
-                              >
-                                +{item.points}
-                              </span>
-                            </div>
-                          ))}
+                    <div className="p-8 space-y-3">
+                      {[
+                        { label: "Vollständiger Name", points: 10, done: hasName },
+                        { label: "Profilbild", points: 10, done: hasAvatar },
+                        { label: "Ausführliche Bio", points: 20, done: hasBio },
+                        { label: "Zertifikat geprüft", points: 40, done: hasValidatedDocs },
+                        { label: "Erfahrung angegeben", points: 20, done: experienceYears > 0 },
+                      ].map((item) => (
+                        <div
+                          key={item.label}
+                          className={`flex items-center justify-between p-4 rounded-2xl border ${item.done ? "bg-emerald-50/50 border-emerald-100" : "bg-slate-50 border-slate-100 opacity-70"}`}
+                        >
+                          <div className="flex items-center gap-3">
+                            {item.done ? (
+                              <Check className="w-5 h-5 text-emerald-500" strokeWidth={3} />
+                            ) : (
+                              <Circle className="w-5 h-5 text-slate-300" />
+                            )}
+                            <span className="text-sm font-bold text-slate-700">{item.label}</span>
+                          </div>
+                          <span className="text-xs font-black text-slate-400">+{item.points}</span>
                         </div>
-                      </div>
-
-                      {!hasValidatedDocs && (
-                        <div className="bg-amber-50 p-4 rounded-2xl border border-amber-100 flex gap-3">
-                          <Shield className="w-5 h-5 text-amber-500 shrink-0" />
-                          <p className="text-xs text-amber-700 leading-relaxed font-medium">
-                            <span className="font-bold">Pro-Tipp:</span> Lade ein Fach-Zertifikat hoch. Sobald ein Admin
-                            es validiert, springt dein Score sofort um <span className="font-bold">40 Punkte</span> nach
-                            oben!
-                          </p>
-                        </div>
-                      )}
+                      ))}
                     </div>
                   </DialogContent>
                 </Dialog>
               </div>
 
-              {/* WARUM EIN GESICHT ZÄHLT */}
               <div className="bg-white rounded-[1.5rem] p-7 border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)]">
-                <h3 className="font-heading font-extrabold text-slate-800 text-lg mb-5">Warum ein Gesicht zählt</h3>
-                <div className="space-y-5">
-                  <div className="flex gap-4">
-                    <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center flex-shrink-0">
-                      <HandMetal className="w-5 h-5 text-amber-500" />
+                <h3 className="font-heading font-extrabold text-slate-800 text-lg mb-4 flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-amber-500" />
+                  Premium
+                </h3>
+                <div className="space-y-4">
+                  <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Star className="w-4 h-4 text-amber-500" fill="currentColor" />
+                      <span className="text-[15px] font-bold text-slate-700">Top-Sitter</span>
                     </div>
-                    <div>
-                      <p className="text-[14px] font-bold text-slate-700">Echt & Freundlich</p>
-                      <p className="text-[13px] text-slate-500 mt-0.5 leading-relaxed">
-                        Ein freundliches Gesicht weckt sofort Vertrauen bei den Eltern.
-                      </p>
-                    </div>
+                    <p className="text-[13px] text-slate-500 mb-3 leading-relaxed">
+                      Werde 30 Tage lang ganz oben angezeigt.
+                    </p>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="w-full text-xs rounded-xl bg-white text-slate-400"
+                      disabled
+                    >
+                      Bald verfügbar
+                    </Button>
                   </div>
-                  <div className="flex gap-4">
-                    <div className="w-10 h-10 rounded-full bg-sky-50 flex items-center justify-center flex-shrink-0">
-                      <Lightbulb className="w-5 h-5 text-sky-500" />
-                    </div>
-                    <div>
-                      <p className="text-[14px] font-bold text-slate-700">Gute Beleuchtung</p>
-                      <p className="text-[13px] text-slate-500 mt-0.5 leading-relaxed">
-                        Gute Beleuchtung wirkt einladend und professionell.
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex gap-4">
-                    <div className="w-10 h-10 rounded-full bg-rose-50 flex items-center justify-center flex-shrink-0">
-                      <UserIcon className="w-5 h-5 text-rose-500" />
-                    </div>
-                    <div>
-                      <p className="text-[14px] font-bold text-slate-700">Alleine im Bild</p>
-                      <p className="text-[13px] text-slate-500 mt-0.5 leading-relaxed">
-                        Bitte nutze ein Foto, auf dem nur du zu sehen bist.
-                      </p>
-                    </div>
-                  </div>
+                </div>
+              </div>
+
+              <div className="p-5 bg-amber-50/80 rounded-[1.5rem] border border-amber-100/50">
+                <div className="flex items-start gap-3">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 mt-1" />
+                  <p className="text-[13px] text-amber-800/80 leading-relaxed font-medium">
+                    inkludly ist Vermittler. Deine Angaben liegen in deiner Verantwortung.
+                  </p>
                 </div>
               </div>
             </div>
