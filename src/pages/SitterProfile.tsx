@@ -212,11 +212,17 @@ const SitterProfile = () => {
     }
   };
 
+  // Trust Score Berechnung (Mit korrekten Variablen-Definitionen)
+  const hasNameValue = !!fullName;
+  const hasAvatarValue = !!avatarUrl;
+  const hasBioValue = bio.length > 20;
+  const hasDocsValue = documents.some((d) => d.validation_status === "validated");
+
   const trustScoreValue =
-    (hasName ? 10 : 0) +
-    (hasAvatar ? 10 : 0) +
-    (bio.length > 20 ? 20 : 0) +
-    (documents.some((d) => d.validation_status === "validated") ? 40 : 0) +
+    (hasNameValue ? 10 : 0) +
+    (hasAvatarValue ? 10 : 0) +
+    (hasBioValue ? 20 : 0) +
+    (hasDocsValue ? 40 : 0) +
     Math.min(experienceYears * 4, 20);
 
   if (loading)
@@ -229,6 +235,11 @@ const SitterProfile = () => {
   return (
     <div className="min-h-screen bg-slate-50/30 scroll-smooth">
       <Navbar />
+
+      <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
+        <div className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full bg-rose-100/30 blur-3xl" />
+        <div className="absolute bottom-0 left-0 w-[500px] h-[500px] rounded-full bg-amber-100/30 blur-3xl" />
+      </div>
 
       <div className="pt-24 pb-20 container mx-auto px-4 max-w-5xl">
         <div className="grid md:grid-cols-3 gap-8">
@@ -280,7 +291,7 @@ const SitterProfile = () => {
                   </div>
                   <div className="text-left">
                     <h2 className="font-bold text-slate-800 text-lg">Meine Verfügbarkeit</h2>
-                    <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest">
+                    <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest text-left">
                       Wann hast du generell Zeit?
                     </p>
                   </div>
@@ -453,7 +464,7 @@ const SitterProfile = () => {
               </Collapsible>
             </div>
 
-            {/* DOKUMENTE & ZERTIFIKATE (Wiederhergestellt) */}
+            {/* DOKUMENTE & ZERTIFIKATE */}
             <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden">
               <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 transition-colors group">
                 <div className="flex items-center gap-3">
@@ -547,7 +558,7 @@ const SitterProfile = () => {
           {/* SIDEBAR */}
           <div className="space-y-6">
             <div className="bg-white rounded-[2rem] p-8 border border-slate-100 shadow-[0_10px_30px_rgb(0,0,0,0.04)] text-center sticky top-24">
-              <h3 className="font-heading font-extrabold text-slate-800 text-lg mb-6">Dein Trust-Score</h3>
+              <h3 className="font-heading font-extrabold text-slate-800 text-lg mb-6 text-left">Dein Trust-Score</h3>
               <Dialog>
                 <DialogTrigger asChild>
                   <button className="group flex flex-col items-center cursor-pointer active:scale-95 transition-transform outline-none w-full">
@@ -565,14 +576,10 @@ const SitterProfile = () => {
                   </DialogHeader>
                   <div className="space-y-3">
                     {[
-                      { label: "Vollständiger Name", points: 10, done: !!fullName },
-                      { label: "Profilbild", points: 10, done: !!avatarUrl },
-                      { label: "Bio (>20 Zeichen)", points: 20, done: bio.length > 20 },
-                      {
-                        label: "Fach-Dokument geprüft",
-                        points: 40,
-                        done: documents.some((d) => d.validation_status === "validated"),
-                      },
+                      { label: "Vollständiger Name", points: 10, done: hasNameValue },
+                      { label: "Profilbild", points: 10, done: hasAvatarValue },
+                      { label: "Bio (>20 Zeichen)", points: 20, done: hasBioValue },
+                      { label: "Fach-Dokument geprüft", points: 40, done: hasDocsValue },
                       { label: "Erfahrung angegeben", points: 20, done: experienceYears > 0 },
                     ].map((item) => (
                       <div
