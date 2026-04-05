@@ -12,7 +12,10 @@ const Navbar = () => {
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
-    if (!user) { setUnreadCount(0); return; }
+    if (!user) {
+      setUnreadCount(0);
+      return;
+    }
 
     const fetchUnread = async () => {
       const { data: convs } = await supabase
@@ -45,7 +48,9 @@ const Navbar = () => {
       })
       .subscribe();
 
-    return () => { supabase.removeChannel(channel); };
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [user]);
 
   const isEltern = roles.includes("eltern");
@@ -55,7 +60,7 @@ const Navbar = () => {
   const profileLink = isFachkraft ? "/sitter/profil" : isEltern ? "/eltern/profil" : null;
 
   const navLinks = [
-    { label: "Fachkraft suchen", href: "/suche", icon: Search },
+    { label: "Sitter finden", href: "/suche", icon: Search },
     ...(user
       ? [
           ...(isEltern ? [{ label: "Mein Dashboard", href: "/dashboard", icon: LayoutDashboard }] : []),
@@ -67,29 +72,32 @@ const Navbar = () => {
   ];
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-card/80 backdrop-blur-lg border-b border-border">
-      <div className="container mx-auto flex items-center justify-between h-16 px-4">
-        <Link to="/" className="flex items-center gap-2">
-          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-rose-300 to-amber-200 flex items-center justify-center shadow-sm">
-            <Heart className="w-5 h-5 text-rose-600" />
+    <nav className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-lg border-b border-slate-100">
+      <div className="container mx-auto flex items-center justify-between h-16 px-4 md:px-6">
+        {/* Logo / Brand */}
+        <Link to="/" className="flex items-center gap-2.5 transition-transform active:scale-95">
+          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-rose-200 to-amber-200 flex items-center justify-center shadow-sm">
+            <Heart className="w-5 h-5 text-rose-600 fill-rose-100" strokeWidth={1.5} />
           </div>
           <div className="flex flex-col">
-            <span className="font-heading font-bold text-lg text-foreground leading-none">Inklusions-Match</span>
-            <div className="rainbow-gradient h-[2px] w-full rounded-full mt-0.5" />
+            <span className="font-heading font-extrabold text-[22px] text-slate-800 leading-none tracking-tight">
+              inkludly<span className="text-rose-500">.</span>
+            </span>
           </div>
         </Link>
 
-        <div className="hidden md:flex items-center gap-5">
+        {/* Desktop Navigation Links */}
+        <div className="hidden md:flex items-center gap-6">
           {navLinks.map((link) => (
             <Link
               key={link.href}
               to={link.href}
-              className="relative flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+              className="relative flex items-center gap-1.5 text-[15px] font-semibold text-slate-500 hover:text-slate-900 transition-colors"
             >
-              {"icon" in link && link.icon && <link.icon className="w-4 h-4" />}
+              {"icon" in link && link.icon && <link.icon className="w-[18px] h-[18px] opacity-80" />}
               {link.label}
               {"badge" in link && (link as any).badge > 0 && (
-                <span className="absolute -top-2 -right-3 bg-destructive text-destructive-foreground text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                <span className="absolute -top-2 -right-3 bg-rose-500 text-white text-[10px] font-bold rounded-full min-w-[20px] h-5 flex items-center justify-center px-1 shadow-sm border border-white">
                   {(link as any).badge > 9 ? "9+" : (link as any).badge}
                 </span>
               )}
@@ -97,35 +105,51 @@ const Navbar = () => {
           ))}
         </div>
 
+        {/* Desktop Actions */}
         <div className="hidden md:flex items-center gap-3">
           {user ? (
-            <Button variant="ghost" size="sm" onClick={signOut} className="flex items-center gap-1.5">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={signOut}
+              className="flex items-center gap-1.5 text-slate-500 hover:text-slate-900 rounded-xl"
+            >
               <LogOut className="w-4 h-4" />
               Abmelden
             </Button>
           ) : (
             <>
-              <Button variant="ghost" size="sm" asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="rounded-xl text-slate-600 font-semibold hover:bg-slate-50"
+                asChild
+              >
                 <Link to="/login">Anmelden</Link>
               </Button>
-              <Button size="sm" asChild>
-                <Link to="/registrieren">Jetzt registrieren</Link>
+              <Button
+                size="sm"
+                className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold shadow-sm"
+                asChild
+              >
+                <Link to="/registrieren">Registrieren</Link>
               </Button>
             </>
           )}
         </div>
 
+        {/* Mobile Navigation Icons */}
         <div className="md:hidden flex items-center gap-2">
           {user && unreadCount > 0 && (
             <Link to="/nachrichten" className="relative p-2">
-              <MessageSquare className="w-5 h-5 text-foreground" />
-              <span className="absolute top-0.5 right-0.5 bg-destructive text-destructive-foreground text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
+              <MessageSquare className="w-[22px] h-[22px] text-slate-700" />
+              <span className="absolute top-0.5 right-0.5 bg-rose-500 text-white text-[9px] font-bold rounded-full w-[18px] h-[18px] flex items-center justify-center border-2 border-white">
                 {unreadCount > 9 ? "9+" : unreadCount}
               </span>
             </Link>
           )}
           <button
-            className="text-foreground"
+            className="text-slate-700 p-1.5 active:scale-95 transition-transform"
             onClick={() => setMobileOpen(!mobileOpen)}
             aria-label="Menü öffnen"
           >
@@ -134,46 +158,68 @@ const Navbar = () => {
         </div>
       </div>
 
+      {/* Mobile Menu Dropdown */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className="md:hidden bg-card border-b border-border overflow-hidden"
+            className="md:hidden bg-white border-b border-slate-100 overflow-hidden shadow-lg absolute w-full"
           >
-            <div className="px-4 py-4 flex flex-col gap-3">
+            <div className="px-5 py-4 flex flex-col gap-2">
               {navLinks.map((link) => (
                 <Link
                   key={link.href}
                   to={link.href}
-                  className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground py-2"
+                  className="flex items-center gap-3 text-[15px] font-semibold text-slate-600 hover:text-slate-900 py-3 px-2 rounded-xl hover:bg-slate-50 transition-colors"
                   onClick={() => setMobileOpen(false)}
                 >
-                  {"icon" in link && link.icon && <link.icon className="w-4 h-4" />}
+                  {"icon" in link && link.icon && <link.icon className="w-5 h-5 opacity-70 text-slate-500" />}
                   {link.label}
                   {"badge" in link && (link as any).badge > 0 && (
-                    <span className="bg-destructive text-destructive-foreground text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center ml-1">
+                    <span className="bg-rose-500 text-white text-[11px] font-bold rounded-full min-w-[20px] h-5 flex items-center justify-center px-1 ml-auto shadow-sm">
                       {(link as any).badge > 9 ? "9+" : (link as any).badge}
                     </span>
                   )}
                 </Link>
               ))}
-              <hr className="border-border" />
+
+              <div className="h-px bg-slate-100 my-2" />
+
               {user ? (
-                <Button variant="ghost" size="sm" onClick={() => { signOut(); setMobileOpen(false); }} className="justify-start gap-2">
-                  <LogOut className="w-4 h-4" />
-                  Abmelden
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    signOut();
+                    setMobileOpen(false);
+                  }}
+                  className="justify-start gap-3 py-6 px-2 text-slate-500 hover:text-slate-900 rounded-xl hover:bg-slate-50"
+                >
+                  <LogOut className="w-5 h-5 opacity-70" />
+                  <span className="text-[15px] font-semibold">Abmelden</span>
                 </Button>
               ) : (
-                <>
-                  <Button variant="ghost" size="sm" asChild>
-                    <Link to="/login" onClick={() => setMobileOpen(false)}>Anmelden</Link>
+                <div className="flex flex-col gap-3 pt-2">
+                  <Button
+                    variant="outline"
+                    className="w-full rounded-xl py-6 border-slate-200 text-slate-700 font-semibold"
+                    asChild
+                  >
+                    <Link to="/login" onClick={() => setMobileOpen(false)}>
+                      Anmelden
+                    </Link>
                   </Button>
-                  <Button size="sm" asChild>
-                    <Link to="/registrieren" onClick={() => setMobileOpen(false)}>Jetzt registrieren</Link>
+                  <Button
+                    className="w-full rounded-xl py-6 bg-slate-900 hover:bg-slate-800 text-white font-bold"
+                    asChild
+                  >
+                    <Link to="/registrieren" onClick={() => setMobileOpen(false)}>
+                      Jetzt registrieren
+                    </Link>
                   </Button>
-                </>
+                </div>
               )}
             </div>
           </motion.div>
