@@ -99,22 +99,26 @@ const SitterProfile = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
 
+  // Daten-States
   const [sitterProfile, setSitterProfile] = useState<any>(null);
   const [documents, setDocuments] = useState<any[]>([]);
   const [specializations, setSpecializations] = useState<SpecType[]>([]);
   const [careCompetencies, setCareCompetencies] = useState<CareNeedType[]>([]);
   const [timeSlots, setTimeSlots] = useState<{ day: number; slot: TimeSlotValue }[]>([]);
 
+  // Neue States
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
   const [isSmoker, setIsSmoker] = useState<string>("no");
-  const [isPetFriendly, setIsPetFriendly] = useState<string>("yes"); // Standard: Ja
+  const [isPetFriendly, setIsPetFriendly] = useState<string>("yes");
   const [langSearch, setLangSearch] = useState("");
 
+  // UI-States
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
+  // Form-States
   const [fullName, setFullName] = useState("");
   const [bio, setBio] = useState("");
   const [city, setCity] = useState("");
@@ -143,7 +147,7 @@ const SitterProfile = () => {
       setHourlyRate(sp.hourly_rate?.toString() ?? "");
       setSelectedLanguages(sp.languages || []);
       setIsSmoker(sp.is_smoker ? "yes" : "no");
-      setIsPetFriendly(sp.has_pets ? "yes" : "no"); // Wir nutzen das has_pets feld für pet-friendly logic
+      setIsPetFriendly(sp.has_pets ? "yes" : "no");
 
       const { data: slots } = await supabase
         .from("sitter_time_slots")
@@ -251,11 +255,16 @@ const SitterProfile = () => {
     }
   };
 
+  // Trust Score Logik (Fix für die Build-Fehler)
+  const hasName = !!fullName;
+  const hasAvatar = !!avatarUrl;
+  const hasBio = bio.length > 20;
+  const hasDocs = documents.some((d) => d.validation_status === "validated");
   const trustScoreValue =
-    (!!fullName ? 10 : 0) +
-    (!!avatarUrl ? 10 : 0) +
-    (bio.length > 20 ? 20 : 0) +
-    (documents.some((d) => d.validation_status === "validated") ? 40 : 0) +
+    (hasName ? 10 : 0) +
+    (hasAvatar ? 10 : 0) +
+    (hasBio ? 20 : 0) +
+    (hasDocs ? 40 : 0) +
     Math.min(experienceYears * 4, 20);
 
   if (loading)
@@ -305,7 +314,7 @@ const SitterProfile = () => {
               </CollapsibleContent>
             </Collapsible>
 
-            {/* VERFÜGBARKEIT */}
+            {/* VERFÜGBARKEIT (MINIMIERBAR) */}
             <Collapsible
               defaultOpen
               className="bg-white rounded-[2rem] border border-slate-100 shadow-sm overflow-hidden"
@@ -318,7 +327,7 @@ const SitterProfile = () => {
                   <div className="text-left">
                     <h2 className="font-bold text-slate-800 text-lg">Meine Verfügbarkeit</h2>
                     <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest">
-                      Wann bist du generell bereit?
+                      Wann bist du bereit?
                     </p>
                   </div>
                 </div>
@@ -661,14 +670,10 @@ const SitterProfile = () => {
                   </DialogHeader>
                   <div className="space-y-3">
                     {[
-                      { label: "Name", points: 10, done: !!fullName },
-                      { label: "Profilbild", points: 10, done: !!avatarUrl },
-                      { label: "Bio (>20 Zeichen)", points: 20, done: bio.length > 20 },
-                      {
-                        label: "Dokument geprüft",
-                        points: 40,
-                        done: documents.some((d) => d.validation_status === "validated"),
-                      },
+                      { label: "Name", points: 10, done: hasName },
+                      { label: "Profilbild", points: 10, done: hasAvatar },
+                      { label: "Bio (>20 Zeichen)", points: 20, done: hasBio },
+                      { label: "Dokument geprüft", points: 40, done: hasDocs },
                       { label: "Erfahrung", points: 20, done: experienceYears > 0 },
                     ].map((item) => (
                       <div
