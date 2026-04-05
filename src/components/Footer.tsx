@@ -1,21 +1,20 @@
 import { Link } from "react-router-dom";
-import { Shield } from "lucide-react";
+import { Heart } from "lucide-react";
 
 const Footer = () => (
   <footer className="bg-card py-12">
-    {/* Rainbow top border */}
     <div className="rainbow-gradient h-[3px] w-full" />
     <div className="container mx-auto px-4 pt-8">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
         <div>
           <Link to="/" className="flex items-center gap-2 mb-3">
-            <div className="w-8 h-8 rounded-lg hero-gradient flex items-center justify-center">
-              <Shield className="w-4 h-4 text-primary-foreground" />
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-rose-300 to-amber-200 flex items-center justify-center">
+              <Heart className="w-4 h-4 text-rose-600" />
             </div>
-            <span className="font-heading font-bold text-foreground">SpezialSitter</span>
+            <span className="font-heading font-bold text-foreground">Inklusions-Match</span>
           </Link>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            Der Marktplatz für Inklusions-Betreuung – für Familien mit besonderem Betreuungsbedarf.
+            Damit Eltern besonderer Kinder wieder Zeit füreinander finden – mit Fachkräften, denen sie vertrauen können.
           </p>
         </div>
         <div>
@@ -36,16 +35,16 @@ const Footer = () => (
         </div>
         <div>
           <h4 className="font-heading font-semibold text-foreground mb-3 text-sm">Kontakt</h4>
-          <p className="text-sm text-muted-foreground">info@spezialsitter.de</p>
-          <p className="text-sm text-muted-foreground mt-1">Fragen? Wir helfen gerne.</p>
+          <p className="text-sm text-muted-foreground">info@inklusions-match.de</p>
+          <p className="text-sm text-muted-foreground mt-1">Fragen? Wir helfen gerne. 💛</p>
         </div>
       </div>
       <div className="mt-8 pt-6 border-t border-border">
         <p className="text-[11px] text-muted-foreground/60 text-center max-w-2xl mx-auto mb-4">
-          SpezialSitter vermittelt Betreuungskräfte – ohne eigenes Beschäftigungsverhältnis oder Haftung. Gesundheitsdaten werden nur mit Einwilligung verarbeitet.
+          Inklusions-Match ist reiner Vermittler. Die Vergütung erfolgt im Rahmen einer Privatvereinbarung direkt zwischen Eltern und Fachkraft. Gesundheitsdaten werden nur mit Einwilligung verarbeitet.
         </p>
         <p className="text-xs text-muted-foreground text-center">
-          © {new Date().getFullYear()} SpezialSitter. Alle Rechte vorbehalten.
+          © {new Date().getFullYear()} Inklusions-Match. Alle Rechte vorbehalten.
         </p>
       </div>
     </div>

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Menu, X, Shield, MessageSquare, Search, User, LogOut, LayoutDashboard } from "lucide-react";
+import { Menu, X, Heart, MessageSquare, Search, User, LogOut, LayoutDashboard, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
@@ -15,7 +15,6 @@ const Navbar = () => {
     if (!user) { setUnreadCount(0); return; }
 
     const fetchUnread = async () => {
-      // Get conversations for this user
       const { data: convs } = await supabase
         .from("conversations")
         .select("id")
@@ -36,7 +35,6 @@ const Navbar = () => {
 
     fetchUnread();
 
-    // Realtime subscription for new messages
     const channel = supabase
       .channel("navbar-unread")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, () => {
@@ -72,11 +70,11 @@ const Navbar = () => {
     <nav className="fixed top-0 left-0 right-0 z-50 bg-card/80 backdrop-blur-lg border-b border-border">
       <div className="container mx-auto flex items-center justify-between h-16 px-4">
         <Link to="/" className="flex items-center gap-2">
-          <div className="w-9 h-9 rounded-lg hero-gradient flex items-center justify-center">
-            <Shield className="w-5 h-5 text-primary-foreground" />
+          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-rose-300 to-amber-200 flex items-center justify-center shadow-sm">
+            <Heart className="w-5 h-5 text-rose-600" />
           </div>
           <div className="flex flex-col">
-            <span className="font-heading font-bold text-lg text-foreground leading-none">SpezialSitter</span>
+            <span className="font-heading font-bold text-lg text-foreground leading-none">Inklusions-Match</span>
             <div className="rainbow-gradient h-[2px] w-full rounded-full mt-0.5" />
           </div>
         </Link>
