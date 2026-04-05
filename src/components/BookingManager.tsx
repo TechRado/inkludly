@@ -11,7 +11,7 @@ import {
   MessageSquare,
   Sparkles,
   CalendarCheck,
-  ArrowRight,
+  User as UserIcon,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -54,7 +54,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
       .from("bookings")
       .select("*")
       .eq("sitter_profile_id", sitterProfileId)
-      .in("status", ["pending", "confirmed"]) // NUR aktive Buchungen laden
+      .in("status", ["pending", "confirmed"])
       .order("created_at", { ascending: false });
 
     if (data) {
@@ -152,7 +152,6 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
 
   return (
     <div className="space-y-8">
-      {/* SEKTION: NEUE ANFRAGEN (Focus Point) */}
       {pending.length > 0 && (
         <div className="space-y-4">
           <div className="flex items-center gap-2 px-1">
@@ -259,7 +258,6 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
         </div>
       )}
 
-      {/* SEKTION: BESTÄTIGTE EINSÄTZE */}
       {confirmed.length > 0 && (
         <div className="space-y-4 pt-4">
           <div className="flex items-center gap-2 px-1">
