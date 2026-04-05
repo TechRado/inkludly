@@ -170,29 +170,23 @@ const Dashboard = () => {
           <div className="absolute top-1/3 -left-20 w-72 h-72 rounded-full bg-sky-100/40 blur-3xl" />
         </div>
 
-        {/* Heart-Felt Greeting */}
-        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="pt-6 mb-8 text-center">
+        {/* Header Section: Greeting + Motivation Card Combined */}
+        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="pt-6 mb-12 text-center">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-white shadow-sm border border-slate-100 mb-4">
             <Heart className="w-8 h-8 text-rose-400" strokeWidth={1.5} />
           </div>
-          <h1 className="font-heading text-3xl font-extrabold tracking-tight text-slate-800">Hallo {firstName}! 🌈</h1>
-          <p className="text-slate-500 mt-2 text-base px-4">Wie kann ich euch heute entlasten?</p>
-        </motion.div>
+          <h1 className="font-heading text-3xl font-extrabold tracking-tight text-slate-800 mb-6">
+            Hallo {firstName}! 🌈
+          </h1>
 
-        {/* Premium Encouragement Card */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.98 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.1 }}
-          className="mb-12"
-        >
-          <div className="rounded-[2rem] bg-white shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-slate-100/80 p-7 relative overflow-hidden">
-            {/* Subtle glow accent instead of solid colors */}
+          {/* Premium Encouragement Card (Now directly under the greeting) */}
+          <div className="rounded-[2rem] bg-white shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-slate-100/80 p-7 relative overflow-hidden mx-auto">
+            {/* Subtle glow accent */}
             <div className="absolute -top-12 -right-12 w-40 h-40 bg-rose-50/80 rounded-full blur-3xl pointer-events-none" />
 
             {nextBookingDate ? (
               <div className="relative z-10 flex flex-col items-center text-center">
-                <div className="w-16 h-16 rounded-[1.5rem] bg-slate-900 flex items-center justify-center shadow-md mb-4">
+                <div className="w-16 h-16 rounded-[1.5rem] bg-rose-500 flex items-center justify-center shadow-md mb-4">
                   <Sparkles className="w-8 h-8 text-white" strokeWidth={1.5} />
                 </div>
                 <h2 className="font-extrabold text-slate-800 text-xl mb-1">Auszeit naht! 💛</h2>
@@ -201,21 +195,19 @@ const Dashboard = () => {
                 </p>
               </div>
             ) : (
-              <div className="relative z-10">
-                <div className="flex items-center gap-3 mb-2">
-                  <h2 className="font-extrabold text-slate-800 text-xl tracking-tight">Zeit zum Durchatmen</h2>
-                </div>
-                <p className="text-slate-500 text-[15px] leading-relaxed mb-6">
+              <div className="relative z-10 flex flex-col items-center text-center">
+                <h2 className="font-extrabold text-slate-800 text-xl tracking-tight mb-2">Zeit zum Durchatmen</h2>
+                <p className="text-slate-500 text-[15px] leading-relaxed mb-6 max-w-[280px]">
                   Schön, dass du da bist. Der Alltag verlangt euch viel ab – gönn dir eine wohlverdiente Pause. Wir
                   kümmern uns um den Rest.
                 </p>
-                {/* Premium Dark Button (much more elegant than red) */}
+                {/* Warm colored button */}
                 <Button
                   asChild
-                  className="w-full rounded-2xl py-6 text-[15px] font-bold shadow-sm hover:shadow-md transition-all bg-slate-900 hover:bg-slate-800 text-white border-0"
+                  className="w-full rounded-2xl py-6 text-[15px] font-bold shadow-sm hover:shadow-md transition-all bg-rose-500 hover:bg-rose-600 text-white border-0"
                 >
                   <Link to="/suche">
-                    <Search className="w-5 h-5 mr-2 opacity-80" />
+                    <Search className="w-5 h-5 mr-2 opacity-90" />
                     Sitter finden
                   </Link>
                 </Button>
