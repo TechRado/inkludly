@@ -54,6 +54,7 @@ const App = () => (
             <Route path="/kind/:id" element={<KindDetail />} />
             <Route path="/buchungen" element={<Buchungen />} />
             <Route path="/termine" element={<Termine />} />
+            <Route path="/onboarding" element={<Onboarding />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
