@@ -10,7 +10,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import ParentLayout from "@/components/ParentLayout";
-import { Plus, Trash2, Loader2, Baby, Heart, FileText, Camera, UserRound } from "lucide-react";
+import { Plus, Trash2, Loader2, Baby, Heart, FileText, Camera, UserRound, ChevronDown } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   Select,
   SelectContent,
@@ -304,9 +305,12 @@ const ElternProfile = () => {
         </div>
 
           {/* Personal Info */}
-          <div className="bg-card rounded-xl p-6 border border-border mb-6">
-            <h2 className="font-heading font-semibold text-foreground mb-4">Persönliche Daten</h2>
-            
+          <Collapsible defaultOpen className="bg-card rounded-xl border border-border mb-6">
+            <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-4 cursor-pointer group">
+              <h2 className="font-heading font-semibold text-foreground">Persönliche Daten</h2>
+              <ChevronDown className="w-5 h-5 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+            </CollapsibleTrigger>
+            <CollapsibleContent className="px-6 pb-6">
             {/* Avatar */}
             <div className="flex items-center gap-4 mb-6">
               <div className="relative group">
@@ -355,7 +359,8 @@ const ElternProfile = () => {
               <Label htmlFor="bio">Über unsere Familie</Label>
               <Textarea id="bio" value={bio} onChange={(e) => setBio(e.target.value)} rows={3} placeholder="Optional: Erzähle kurz etwas über eure Situation..." />
             </div>
-          </div>
+            </CollapsibleContent>
+          </Collapsible>
 
           {/* Children */}
           <div className="space-y-6">
@@ -382,15 +387,19 @@ const ElternProfile = () => {
             )}
 
             {children.map((child, index) => (
-              <div key={child.id ?? index} className="bg-card rounded-xl p-6 border border-border space-y-5">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-heading font-semibold text-foreground">
-                    {child.first_name || `Kind ${index + 1}`}
-                  </h3>
+              <Collapsible key={child.id ?? index} defaultOpen={children.length === 1} className="bg-card rounded-xl border border-border">
+                <div className="flex items-center justify-between p-6 pb-0">
+                  <CollapsibleTrigger className="flex items-center gap-2 cursor-pointer group flex-1">
+                    <h3 className="font-heading font-semibold text-foreground">
+                      {child.first_name || `Kind ${index + 1}`}
+                    </h3>
+                    <ChevronDown className="w-4 h-4 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                  </CollapsibleTrigger>
                   <Button variant="ghost" size="icon" onClick={() => removeChild(index)}>
                     <Trash2 className="w-4 h-4 text-destructive" />
                   </Button>
                 </div>
+                <CollapsibleContent className="p-6 pt-4 space-y-5">
 
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
@@ -540,7 +549,8 @@ const ElternProfile = () => {
                     placeholder="z.B. besondere Bedürfnisse, Trigger, Lieblingsbeschäftigungen..."
                   />
                 </div>
-              </div>
+                </CollapsibleContent>
+              </Collapsible>
             ))}
           </div>
 

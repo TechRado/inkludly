@@ -11,8 +11,9 @@ import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
 import TrustScore from "@/components/TrustScore";
 import {
-  Shield, Upload, CheckCircle2, FileText, Sparkles, Star, AlertTriangle, Loader2, CalendarDays, Trash2, Clock
+  Shield, Upload, CheckCircle2, FileText, Sparkles, Star, AlertTriangle, Loader2, CalendarDays, Trash2, Clock, ChevronDown
 } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { Database } from "@/integrations/supabase/types";
 import AvailabilityCalendar from "@/components/AvailabilityCalendar";
 import BookingManager from "@/components/BookingManager";
@@ -304,8 +305,12 @@ const SitterProfile = () => {
               )}
 
               {/* Avatar Upload */}
-              <div className="bg-card rounded-xl p-6 border border-border">
-                <h2 className="font-heading font-semibold text-foreground mb-4">Profilbild</h2>
+              <Collapsible defaultOpen className="bg-card rounded-xl border border-border">
+                <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-4 cursor-pointer group">
+                  <h2 className="font-heading font-semibold text-foreground">Profilbild</h2>
+                  <ChevronDown className="w-5 h-5 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="px-6 pb-6">
                 <div className="flex items-center gap-6">
                   <div className="relative group">
                     <div className="w-24 h-24 rounded-full overflow-hidden bg-primary/10 flex items-center justify-center flex-shrink-0">
@@ -339,11 +344,16 @@ const SitterProfile = () => {
                     )}
                   </div>
                 </div>
-              </div>
+                </CollapsibleContent>
+              </Collapsible>
 
               {/* Personal Info */}
-              <div className="bg-card rounded-xl p-6 border border-border">
-                <h2 className="font-heading font-semibold text-foreground mb-4">Persönliche Daten</h2>
+              <Collapsible defaultOpen className="bg-card rounded-xl border border-border">
+                <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-4 cursor-pointer group">
+                  <h2 className="font-heading font-semibold text-foreground">Persönliche Daten</h2>
+                  <ChevronDown className="w-5 h-5 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="px-6 pb-6">
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="fullName">Vollständiger Name</Label>
@@ -388,11 +398,16 @@ const SitterProfile = () => {
                   <Label htmlFor="qualifications">Qualifikationen</Label>
                   <Textarea id="qualifications" value={qualifications} onChange={(e) => setQualifications(e.target.value)} rows={3} placeholder="z.B. HEP-Abschluss, Sonderpädagogik-Studium..." />
                 </div>
-              </div>
+                </CollapsibleContent>
+              </Collapsible>
 
               {/* Specializations */}
-              <div className="bg-card rounded-xl p-6 border border-border">
-                <h2 className="font-heading font-semibold text-foreground mb-4">Spezialisierungen</h2>
+              <Collapsible defaultOpen className="bg-card rounded-xl border border-border">
+                <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-4 cursor-pointer group">
+                  <h2 className="font-heading font-semibold text-foreground">Spezialisierungen</h2>
+                  <ChevronDown className="w-5 h-5 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="px-6 pb-6">
                 <div className="grid grid-cols-2 gap-3">
                   {SPECIALIZATIONS.map((spec) => (
                     <label
@@ -415,11 +430,16 @@ const SitterProfile = () => {
                   <span className="text-amber-500">🏆</span>
                   Auszeichnungen wie „Zuverlässig" oder „Erfahren" werden automatisch vergeben, sobald du genügend Einsätze erfolgreich abgeschlossen hast.
                 </p>
-              </div>
+                </CollapsibleContent>
+              </Collapsible>
 
               {/* Care Competencies */}
-              <div className="bg-card rounded-xl p-6 border border-border">
-                <h2 className="font-heading font-semibold text-foreground mb-4">Meine Fachgebiete & Erfahrungen</h2>
+              <Collapsible className="bg-card rounded-xl border border-border">
+                <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-4 cursor-pointer group">
+                  <h2 className="font-heading font-semibold text-foreground">Meine Fachgebiete & Erfahrungen</h2>
+                  <ChevronDown className="w-5 h-5 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="px-6 pb-6">
                 <p className="text-sm text-muted-foreground mb-4">
                   Wähle die Bereiche aus, in denen du Erfahrung und Kompetenz mitbringst.
                 </p>
@@ -427,14 +447,19 @@ const SitterProfile = () => {
                   selected={careCompetencies}
                   onChange={setCareCompetencies}
                 />
-              </div>
+                </CollapsibleContent>
+              </Collapsible>
 
               {/* Time Slots */}
-              <div className="bg-card rounded-xl p-6 border border-border">
-                <h2 className="font-heading font-semibold text-foreground mb-4 flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-primary" />
-                  Einsatzzeiten
-                </h2>
+              <Collapsible className="bg-card rounded-xl border border-border">
+                <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-4 cursor-pointer group">
+                  <h2 className="font-heading font-semibold text-foreground flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-primary" />
+                    Einsatzzeiten
+                  </h2>
+                  <ChevronDown className="w-5 h-5 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="px-6 pb-6">
                 <p className="text-sm text-muted-foreground mb-4">
                   Markiere, wann du generell für Einsätze verfügbar bist.
                 </p>
@@ -442,25 +467,35 @@ const SitterProfile = () => {
                   selected={timeSlots}
                   onChange={setTimeSlots}
                 />
-              </div>
+                </CollapsibleContent>
+              </Collapsible>
 
               {/* Availability Calendar */}
               {sitterProfile && (
-                <div className="bg-card rounded-xl p-6 border border-border">
-                  <h2 className="font-heading font-semibold text-foreground mb-4 flex items-center gap-2">
-                    <CalendarDays className="w-4 h-4 text-primary" />
-                    Verfügbarkeit
-                  </h2>
+                <Collapsible className="bg-card rounded-xl border border-border">
+                  <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-4 cursor-pointer group">
+                    <h2 className="font-heading font-semibold text-foreground flex items-center gap-2">
+                      <CalendarDays className="w-4 h-4 text-primary" />
+                      Verfügbarkeit
+                    </h2>
+                    <ChevronDown className="w-5 h-5 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                  </CollapsibleTrigger>
+                  <CollapsibleContent className="px-6 pb-6">
                   <p className="text-sm text-muted-foreground mb-4">
                     Trage deine wöchentlichen Verfügbarkeiten ein, damit Familien sehen können, wann du Zeit hast.
                   </p>
                   <AvailabilityCalendar sitterProfileId={sitterProfile.id} editable />
-                </div>
+                  </CollapsibleContent>
+                </Collapsible>
               )}
 
-
-              <div className="bg-card rounded-xl p-6 border border-border">
-                <h2 className="font-heading font-semibold text-foreground mb-4">Dokumente</h2>
+              {/* Documents */}
+              <Collapsible className="bg-card rounded-xl border border-border">
+                <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-4 cursor-pointer group">
+                  <h2 className="font-heading font-semibold text-foreground">Dokumente</h2>
+                  <ChevronDown className="w-5 h-5 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="px-6 pb-6">
                 <p className="text-sm text-muted-foreground mb-4">
                   Lade Qualifikationsnachweise hoch (HEP-Urkunde, Zeugnisse etc.). Der Admin prüft sie und du erhältst ein „Geprüft"-Siegel.
                 </p>
@@ -498,7 +533,8 @@ const SitterProfile = () => {
                   </span>
                   <input type="file" className="hidden" accept=".pdf,.jpg,.jpeg,.png" onChange={handleFileUpload} disabled={uploading} />
                 </label>
-              </div>
+                </CollapsibleContent>
+              </Collapsible>
 
               <Button onClick={handleSave} disabled={saving} className="w-full">
                 {saving ? "Speichern..." : "Profil speichern"}
