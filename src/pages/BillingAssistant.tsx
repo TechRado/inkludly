@@ -437,11 +437,33 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
     const legalText =
       "Die Ersatzpflege wurde stundenweise (unter 8 Std./Tag) erbracht. " +
       "Es besteht kein Beschäftigungsverhältnis zwischen Sitter und Plattform. " +
-      "Die aufgeführten Leistungen wurden tatsächlich erbracht und die Angaben sind vollständig und richtig.";
+      "Die aufgeführten Leistungen wurden tatsächlich erbracht und die Angaben sind vollständig und richtig. " +
+      "Hinweis: Inklusions-Match ist reiner Vermittler. Die Vergütung erfolgt im Rahmen einer Privatvereinbarung " +
+      "direkt zwischen Eltern und Sitter (Direktabrechnung zwischen den Parteien).";
     const splitLegal = doc.splitTextToSize(legalText, pageW - 30);
     doc.text(splitLegal, 15, legalY);
-    legalY += splitLegal.length * 4 + 12;
+    legalY += splitLegal.length * 4 + 10;
 
+    // Quittungsfeld: Bestätigung des Erhalts der Vergütung
+    if (legalY > 230) { doc.addPage(); legalY = 20; }
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "bold");
+    doc.text("Bestätigung des Erhalts der Vergütung", 15, legalY);
+    legalY += 6;
+    doc.setFontSize(8);
+    doc.setFont("helvetica", "normal");
+    doc.text("Hiermit bestätige ich den Erhalt der Vergütung in Höhe von:", 15, legalY);
+    legalY += 6;
+    doc.setFontSize(11);
+    doc.setFont("helvetica", "bold");
+    doc.text(`${selectedTotal.toFixed(2)} €`, 15, legalY);
+    legalY += 8;
+    doc.setFontSize(8);
+    doc.setFont("helvetica", "normal");
+    doc.text("Die Zahlung erfolgte als Direktabrechnung zwischen den Parteien.", 15, legalY);
+    legalY += 10;
+
+    // Signature lines
     if (legalY > 250) { doc.addPage(); legalY = 20; }
     const sigW = (pageW - 40) / 2;
     doc.setFontSize(9);
@@ -972,6 +994,15 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
                     <li>Das jährliche Budget für Verhinderungspflege beträgt 1.612 €.</li>
                     <li>Stammdaten (Krankenkasse, Vers.-Nr., Pflegegrad) werden im Eltern-Profil beim jeweiligen Kind gepflegt.</li>
                   </ul>
+                </CardContent>
+              </Card>
+
+              {/* Legal Disclaimer */}
+              <Card className="border-border/50">
+                <CardContent className="pt-5">
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    <strong>Hinweis:</strong> Inklusions-Match ist reiner Vermittler. Die Vergütung erfolgt im Rahmen einer Privatvereinbarung direkt zwischen Eltern und Sitter (Direktabrechnung zwischen den Parteien). Bitte beachtet die geltenden Bestimmungen zur Anmeldung von Minijobs und zur Versteuerung von Einkünften.
+                  </p>
                 </CardContent>
               </Card>
             </div>
