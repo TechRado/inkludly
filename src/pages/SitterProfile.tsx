@@ -169,15 +169,13 @@ const SitterProfile = () => {
 
     await supabase.from("sitter_time_slots").delete().eq("sitter_profile_id", sitterProfile.id);
     if (timeSlots.length > 0) {
-      await supabase
-        .from("sitter_time_slots")
-        .insert(
-          timeSlots.map((s) => ({
-            sitter_profile_id: sitterProfile.id,
-            day_of_week: s.day_of_week,
-            time_slot: s.time_slot,
-          })),
-        );
+      await supabase.from("sitter_time_slots").insert(
+        timeSlots.map((s) => ({
+          sitter_profile_id: sitterProfile.id,
+          day_of_week: s.day_of_week,
+          time_slot: s.time_slot,
+        })),
+      );
     }
 
     toast({ title: "Profil erfolgreich gespeichert! 🌈" });
@@ -347,7 +345,7 @@ const SitterProfile = () => {
                     <div className="w-10 h-10 rounded-full bg-rose-50 flex items-center justify-center text-rose-500">
                       <UserIcon className="w-5 h-5" />
                     </div>
-                    <h2 className="font-heading font-bold text-slate-800 text-lg">Dein Gesicht</h2>
+                    <h2 className="font-heading font-bold text-slate-800 text-lg">Dein Profilbild</h2>
                   </div>
                   <ChevronDown className="w-5 h-5 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
                 </CollapsibleTrigger>
