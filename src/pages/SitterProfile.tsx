@@ -11,7 +11,24 @@ import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
 import TrustScore from "@/components/TrustScore";
 import {
-  Shield, Upload, CheckCircle2, FileText, Sparkles, Star, AlertTriangle, Loader2, CalendarDays, Trash2, Clock, ChevronDown, User, FileBadge, Award, CalendarCheck, ClipboardList, Heart
+  Shield,
+  Upload,
+  CheckCircle2,
+  FileText,
+  Sparkles,
+  Star,
+  AlertTriangle,
+  Loader2,
+  CalendarDays,
+  Trash2,
+  Clock,
+  ChevronDown,
+  User as UserIcon,
+  FileBadge,
+  Award,
+  CalendarCheck,
+  ClipboardList,
+  Heart,
 } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { Database } from "@/integrations/supabase/types";
@@ -36,7 +53,9 @@ const SitterProfile = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  const [sitterProfile, setSitterProfile] = useState<Database["public"]["Tables"]["sitter_profiles"]["Row"] | null>(null);
+  const [sitterProfile, setSitterProfile] = useState<Database["public"]["Tables"]["sitter_profiles"]["Row"] | null>(
+    null,
+  );
   const [documents, setDocuments] = useState<Database["public"]["Tables"]["sitter_documents"]["Row"][]>([]);
   const [specializations, setSpecializations] = useState<SpecType[]>([]);
   const [careCompetencies, setCareCompetencies] = useState<CareNeedType[]>([]);
@@ -59,8 +78,14 @@ const SitterProfile = () => {
 
   useEffect(() => {
     if (authLoading) return;
-    if (!user) { navigate("/auth"); return; }
-    if (!roles.includes("fachkraft")) { navigate("/"); return; }
+    if (!user) {
+      navigate("/auth");
+      return;
+    }
+    if (!roles.includes("fachkraft")) {
+      navigate("/");
+      return;
+    }
     fetchData();
   }, [user, roles, authLoading]);
 
@@ -68,11 +93,7 @@ const SitterProfile = () => {
     if (!user || !profile) return;
     setLoading(true);
 
-    const { data: sp } = await supabase
-      .from("sitter_profiles")
-      .select("*")
-      .eq("profile_id", profile.id)
-      .single();
+    const { data: sp } = await supabase.from("sitter_profiles").select("*").eq("profile_id", profile.id).single();
 
     if (sp) {
       setSitterProfile(sp);
@@ -84,14 +105,26 @@ const SitterProfile = () => {
       const { data: docs } = await supabase.from("sitter_documents").select("*").eq("sitter_profile_id", sp.id);
       if (docs) setDocuments(docs);
 
-      const { data: specs } = await supabase.from("sitter_profile_specializations").select("specialization").eq("sitter_profile_id", sp.id);
+      const { data: specs } = await supabase
+        .from("sitter_profile_specializations")
+        .select("specialization")
+        .eq("sitter_profile_id", sp.id);
       if (specs) setSpecializations(specs.map((s) => s.specialization));
 
-      const { data: comps } = await supabase.from("sitter_care_competencies").select("care_need_type").eq("sitter_profile_id", sp.id);
+      const { data: comps } = await supabase
+        .from("sitter_care_competencies")
+        .select("care_need_type")
+        .eq("sitter_profile_id", sp.id);
       if (comps) setCareCompetencies(comps.map((c) => c.care_need_type as CareNeedType));
 
-      const { data: slots } = await supabase.from("sitter_time_slots").select("day_of_week, time_slot").eq("sitter_profile_id", sp.id);
-      if (slots) setTimeSlots(slots.map((s) => ({ day_of_week: s.day_of_week, time_slot: s.time_slot as TimeSlotEntry["time_slot"] })));
+      const { data: slots } = await supabase
+        .from("sitter_time_slots")
+        .select("day_of_week, time_slot")
+        .eq("sitter_profile_id", sp.id);
+      if (slots)
+        setTimeSlots(
+          slots.map((s) => ({ day_of_week: s.day_of_week, time_slot: s.time_slot as TimeSlotEntry["time_slot"] })),
+        );
     }
 
     setFullName(profile.full_name);
@@ -106,22 +139,45 @@ const SitterProfile = () => {
     if (!user || !profile || !sitterProfile) return;
     setSaving(true);
 
-    await supabase.from("profiles").update({ full_name: fullName, bio, city, postal_code: postalCode }).eq("id", profile.id);
-    await supabase.from("sitter_profiles").update({ experience_years: experienceYears, hourly_rate: hourlyRate ? parseFloat(hourlyRate) : null, qualifications, max_radius_km: maxRadiusKm }).eq("id", sitterProfile.id);
-    
+    await supabase
+      .from("profiles")
+      .update({ full_name: fullName, bio, city, postal_code: postalCode })
+      .eq("id", profile.id);
+    await supabase
+      .from("sitter_profiles")
+      .update({
+        experience_years: experienceYears,
+        hourly_rate: hourlyRate ? parseFloat(hourlyRate) : null,
+        qualifications,
+        max_radius_km: maxRadiusKm,
+      })
+      .eq("id", sitterProfile.id);
+
     await supabase.from("sitter_profile_specializations").delete().eq("sitter_profile_id", sitterProfile.id);
     if (specializations.length > 0) {
-      await supabase.from("sitter_profile_specializations").insert(specializations.map((s) => ({ sitter_profile_id: sitterProfile.id, specialization: s })));
+      await supabase
+        .from("sitter_profile_specializations")
+        .insert(specializations.map((s) => ({ sitter_profile_id: sitterProfile.id, specialization: s })));
     }
 
     await supabase.from("sitter_care_competencies").delete().eq("sitter_profile_id", sitterProfile.id);
     if (careCompetencies.length > 0) {
-      await supabase.from("sitter_care_competencies").insert(careCompetencies.map((c) => ({ sitter_profile_id: sitterProfile.id, care_need_type: c })));
+      await supabase
+        .from("sitter_care_competencies")
+        .insert(careCompetencies.map((c) => ({ sitter_profile_id: sitterProfile.id, care_need_type: c })));
     }
 
     await supabase.from("sitter_time_slots").delete().eq("sitter_profile_id", sitterProfile.id);
     if (timeSlots.length > 0) {
-      await supabase.from("sitter_time_slots").insert(timeSlots.map((s) => ({ sitter_profile_id: sitterProfile.id, day_of_week: s.day_of_week, time_slot: s.time_slot })));
+      await supabase
+        .from("sitter_time_slots")
+        .insert(
+          timeSlots.map((s) => ({
+            sitter_profile_id: sitterProfile.id,
+            day_of_week: s.day_of_week,
+            time_slot: s.time_slot,
+          })),
+        );
     }
 
     toast({ title: "Profil erfolgreich gespeichert! 🌈" });
@@ -138,10 +194,13 @@ const SitterProfile = () => {
 
     if (uploadError) {
       toast({ title: "Upload fehlgeschlagen", description: uploadError.message, variant: "destructive" });
-      setUploading(false); return;
+      setUploading(false);
+      return;
     }
 
-    const { error: dbError } = await supabase.from("sitter_documents").insert({ sitter_profile_id: sitterProfile.id, file_path: filePath, document_type: "qualification" });
+    const { error: dbError } = await supabase
+      .from("sitter_documents")
+      .insert({ sitter_profile_id: sitterProfile.id, file_path: filePath, document_type: "qualification" });
 
     if (dbError) {
       toast({ title: "Fehler", description: dbError.message, variant: "destructive" });
@@ -155,7 +214,10 @@ const SitterProfile = () => {
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files?.[0] || !user) return;
     const file = e.target.files[0];
-    if (!file.type.startsWith("image/")) { toast({ title: "Nur Bilddateien erlaubt", variant: "destructive" }); return; }
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Nur Bilddateien erlaubt", variant: "destructive" });
+      return;
+    }
     setUploadingAvatar(true);
 
     const ext = file.name.split(".").pop();
@@ -166,7 +228,8 @@ const SitterProfile = () => {
 
     if (uploadError) {
       toast({ title: "Upload fehlgeschlagen", description: uploadError.message, variant: "destructive" });
-      setUploadingAvatar(false); return;
+      setUploadingAvatar(false);
+      return;
     }
 
     const { data: publicUrlData } = supabase.storage.from("avatars").getPublicUrl(filePath);
@@ -192,7 +255,7 @@ const SitterProfile = () => {
   };
 
   const toggleSpecialization = (spec: SpecType) => {
-    setSpecializations((prev) => prev.includes(spec) ? prev.filter((s) => s !== spec) : [...prev, spec]);
+    setSpecializations((prev) => (prev.includes(spec) ? prev.filter((s) => s !== spec) : [...prev, spec]));
   };
 
   const calcTrustScore = () => {
@@ -216,7 +279,7 @@ const SitterProfile = () => {
   return (
     <div className="min-h-screen bg-slate-50/30">
       <Navbar />
-      
+
       {/* Soft Background Elements */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
         <div className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full bg-rose-100/30 blur-3xl" />
@@ -227,7 +290,9 @@ const SitterProfile = () => {
         <div className="container mx-auto px-4 max-w-5xl">
           <div className="flex flex-col md:flex-row md:items-center justify-between mb-10 gap-6">
             <div>
-              <h1 className="font-heading text-3xl md:text-4xl font-extrabold text-slate-800 tracking-tight">Mein Sitter-Profil</h1>
+              <h1 className="font-heading text-3xl md:text-4xl font-extrabold text-slate-800 tracking-tight">
+                Mein Sitter-Profil
+              </h1>
               <p className="text-slate-500 mt-2 text-lg">Bearbeite dein Profil und verwalte deine Anfragen.</p>
             </div>
             <TrustScore score={calcTrustScore()} size="lg" />
@@ -236,14 +301,16 @@ const SitterProfile = () => {
           <div className="grid md:grid-cols-3 gap-8">
             {/* Main Form & Content */}
             <div className="md:col-span-2 space-y-6">
-              
               {/* NOW COLLAPSIBLE: Booking Manager */}
               {sitterProfile && (
-                <Collapsible defaultOpen className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden">
+                <Collapsible
+                  defaultOpen
+                  className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden"
+                >
                   <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center text-orange-500">
-                        <CalendarCheck className="w-5 h-5" strokeWidth={1.5} />
+                        <CalendarCheck className="w-5 h-5" />
                       </div>
                       <h2 className="font-heading font-bold text-slate-800 text-lg">Aktuelle Anfragen & Termine</h2>
                     </div>
@@ -261,4 +328,456 @@ const SitterProfile = () => {
                   <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-500">
-                        <ClipboardList className="w-5 h-5" strokeWidth
+                        <ClipboardList className="w-5 h-5" />
+                      </div>
+                      <h2 className="font-heading font-bold text-slate-800 text-lg">Abgeschlossene Einsätze</h2>
+                    </div>
+                    <ChevronDown className="w-5 h-5 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                  </CollapsibleTrigger>
+                  <CollapsibleContent className="px-6 pb-6 pt-2">
+                    <CompletedBookingsList role="sitter" id={sitterProfile.id} />
+                  </CollapsibleContent>
+                </Collapsible>
+              )}
+
+              {/* Avatar Upload */}
+              <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden">
+                <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-rose-50 flex items-center justify-center text-rose-500">
+                      <UserIcon className="w-5 h-5" />
+                    </div>
+                    <h2 className="font-heading font-bold text-slate-800 text-lg">Dein Gesicht</h2>
+                  </div>
+                  <ChevronDown className="w-5 h-5 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="px-6 pb-6 pt-2">
+                  <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
+                    <div className="relative group">
+                      <div className="w-28 h-28 rounded-[2rem] overflow-hidden bg-slate-50 border-2 border-slate-100 flex items-center justify-center flex-shrink-0 shadow-sm transition-all group-hover:border-rose-200">
+                        {avatarUrl ? (
+                          <img src={avatarUrl} alt="Profilbild" className="w-full h-full object-cover" />
+                        ) : (
+                          <UserIcon className="w-10 h-10 text-slate-300" />
+                        )}
+                      </div>
+                      <label className="absolute inset-0 rounded-[2rem] cursor-pointer flex items-center justify-center bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-sm">
+                        {uploadingAvatar ? (
+                          <Loader2 className="w-6 h-6 animate-spin text-white" />
+                        ) : (
+                          <Upload className="w-6 h-6 text-white" />
+                        )}
+                        <input
+                          type="file"
+                          className="hidden"
+                          accept="image/*"
+                          onChange={handleAvatarUpload}
+                          disabled={uploadingAvatar}
+                        />
+                      </label>
+                    </div>
+                    <div className="text-center sm:text-left">
+                      <p className="text-[15px] text-slate-700 font-semibold mb-1">Zeig den Familien, wer du bist</p>
+                      <p className="text-sm text-slate-500 leading-relaxed mb-3">
+                        Ein echtes, freundliches Foto schafft am schnellsten Vertrauen bei den Eltern.
+                        <span className="block mt-1">(JPG oder PNG, max. 5 MB)</span>
+                      </p>
+                      {avatarUrl && (
+                        <button
+                          onClick={handleAvatarDelete}
+                          disabled={uploadingAvatar}
+                          className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-500 hover:text-rose-600 px-3 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" /> Profilbild entfernen
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </CollapsibleContent>
+              </Collapsible>
+
+              {/* Personal Info */}
+              <Collapsible
+                defaultOpen
+                className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden"
+              >
+                <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-sky-50 flex items-center justify-center text-sky-500">
+                      <FileText className="w-5 h-5" />
+                    </div>
+                    <h2 className="font-heading font-bold text-slate-800 text-lg">Persönliche Daten</h2>
+                  </div>
+                  <ChevronDown className="w-5 h-5 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="px-6 pb-6 pt-2">
+                  <div className="grid sm:grid-cols-2 gap-5">
+                    <div className="space-y-2">
+                      <Label htmlFor="fullName" className="text-slate-600 font-semibold">
+                        Vollständiger Name
+                      </Label>
+                      <Input
+                        id="fullName"
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        className="rounded-xl border-slate-200 focus-visible:ring-sky-500/20 bg-slate-50/50"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="city" className="text-slate-600 font-semibold">
+                        Stadt
+                      </Label>
+                      <Input
+                        id="city"
+                        value={city}
+                        onChange={(e) => setCity(e.target.value)}
+                        className="rounded-xl border-slate-200 focus-visible:ring-sky-500/20 bg-slate-50/50"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="postalCode" className="text-slate-600 font-semibold">
+                        Postleitzahl
+                      </Label>
+                      <Input
+                        id="postalCode"
+                        value={postalCode}
+                        onChange={(e) => setPostalCode(e.target.value)}
+                        className="rounded-xl border-slate-200 focus-visible:ring-sky-500/20 bg-slate-50/50"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="maxRadius" className="text-slate-600 font-semibold">
+                        Maximaler Einsatzradius
+                      </Label>
+                      <Select value={maxRadiusKm.toString()} onValueChange={(v) => setMaxRadiusKm(parseInt(v))}>
+                        <SelectTrigger className="rounded-xl border-slate-200 bg-slate-50/50">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="rounded-xl border-slate-100 shadow-lg">
+                          <SelectItem value="5">5 km</SelectItem>
+                          <SelectItem value="10">10 km</SelectItem>
+                          <SelectItem value="25">25 km</SelectItem>
+                          <SelectItem value="50">50 km</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="experienceYears" className="text-slate-600 font-semibold">
+                        Erfahrung (Jahre)
+                      </Label>
+                      <Input
+                        id="experienceYears"
+                        type="number"
+                        min={0}
+                        value={experienceYears}
+                        onChange={(e) => setExperienceYears(parseInt(e.target.value) || 0)}
+                        className="rounded-xl border-slate-200 focus-visible:ring-sky-500/20 bg-slate-50/50"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="hourlyRate" className="text-slate-600 font-semibold">
+                        Stundensatz (€)
+                      </Label>
+                      <Input
+                        id="hourlyRate"
+                        type="number"
+                        step="0.50"
+                        value={hourlyRate}
+                        onChange={(e) => setHourlyRate(e.target.value)}
+                        placeholder="z.B. 25.00"
+                        className="rounded-xl border-slate-200 focus-visible:ring-sky-500/20 bg-slate-50/50"
+                      />
+                    </div>
+                  </div>
+                  <div className="mt-5 space-y-2">
+                    <Label htmlFor="bio" className="text-slate-600 font-semibold">
+                      Über mich
+                    </Label>
+                    <Textarea
+                      id="bio"
+                      value={bio}
+                      onChange={(e) => setBio(e.target.value)}
+                      rows={4}
+                      placeholder="Erzähle den Familien etwas über dich, deine Motivation und wie du arbeitest..."
+                      className="rounded-xl border-slate-200 focus-visible:ring-sky-500/20 bg-slate-50/50 resize-none"
+                    />
+                  </div>
+                  <div className="mt-5 space-y-2">
+                    <Label htmlFor="qualifications" className="text-slate-600 font-semibold">
+                      Qualifikationen & Ausbildung
+                    </Label>
+                    <Textarea
+                      id="qualifications"
+                      value={qualifications}
+                      onChange={(e) => setQualifications(e.target.value)}
+                      rows={3}
+                      placeholder="z.B. Staatlich anerkannte:r Heilerziehungspfleger:in..."
+                      className="rounded-xl border-slate-200 focus-visible:ring-sky-500/20 bg-slate-50/50 resize-none"
+                    />
+                  </div>
+                </CollapsibleContent>
+              </Collapsible>
+
+              {/* Specializations & Care Needs */}
+              <div className="grid md:grid-cols-2 gap-6">
+                <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden">
+                  <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-violet-50 flex items-center justify-center text-violet-500">
+                        <Award className="w-5 h-5" />
+                      </div>
+                      <h2 className="font-heading font-bold text-slate-800 text-lg">Spezialisierungen</h2>
+                    </div>
+                    <ChevronDown className="w-5 h-5 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                  </CollapsibleTrigger>
+                  <CollapsibleContent className="px-6 pb-6 pt-2">
+                    <div className="grid grid-cols-1 gap-3">
+                      {SPECIALIZATIONS.map((spec) => (
+                        <label
+                          key={spec.value}
+                          className={`flex items-center gap-3 p-4 rounded-2xl border cursor-pointer transition-all ${specializations.includes(spec.value) ? "border-violet-300 bg-violet-50/50 shadow-sm" : "border-slate-100 bg-slate-50 hover:border-violet-200 hover:bg-slate-50/80"}`}
+                        >
+                          <Checkbox
+                            checked={specializations.includes(spec.value)}
+                            onCheckedChange={() => toggleSpecialization(spec.value)}
+                            className="data-[state=checked]:bg-violet-500 data-[state=checked]:border-violet-500"
+                          />
+                          <span className="text-[15px] font-semibold text-slate-700">{spec.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </CollapsibleContent>
+                </Collapsible>
+
+                <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden">
+                  <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center text-amber-500">
+                        <Heart className="w-5 h-5" />
+                      </div>
+                      <h2 className="font-heading font-bold text-slate-800 text-lg">Erfahrungen</h2>
+                    </div>
+                    <ChevronDown className="w-5 h-5 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                  </CollapsibleTrigger>
+                  <CollapsibleContent className="px-6 pb-6 pt-2">
+                    <p className="text-[13px] text-slate-500 mb-4 leading-relaxed">
+                      Wähle die Bereiche aus, in denen du dich sicher fühlst.
+                    </p>
+                    <CareNeedsSelector selected={careCompetencies} onChange={setCareCompetencies} />
+                  </CollapsibleContent>
+                </Collapsible>
+              </div>
+
+              {/* Time Slots & Calendar */}
+              <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden">
+                <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-500">
+                      <CalendarDays className="w-5 h-5" />
+                    </div>
+                    <h2 className="font-heading font-bold text-slate-800 text-lg">Zeiten & Kalender</h2>
+                  </div>
+                  <ChevronDown className="w-5 h-5 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="px-6 pb-6 pt-2 space-y-8">
+                  <div>
+                    <h3 className="font-semibold text-slate-700 mb-2">Generelle Verfügbarkeit</h3>
+                    <p className="text-sm text-slate-500 mb-4">Wann hast du normalerweise Zeit für Einsätze?</p>
+                    <TimeSlotGrid selected={timeSlots} onChange={setTimeSlots} />
+                  </div>
+                  {sitterProfile && (
+                    <div className="pt-6 border-t border-slate-100">
+                      <h3 className="font-semibold text-slate-700 mb-2">Dein Live-Kalender</h3>
+                      <p className="text-sm text-slate-500 mb-4">Blockiere spezifische Tage oder trage Urlaub ein.</p>
+                      <AvailabilityCalendar sitterProfileId={sitterProfile.id} editable />
+                    </div>
+                  )}
+                </CollapsibleContent>
+              </Collapsible>
+
+              {/* Documents */}
+              <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden">
+                <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-500">
+                      <FileBadge className="w-5 h-5" />
+                    </div>
+                    <h2 className="font-heading font-bold text-slate-800 text-lg">Zertifikate & Dokumente</h2>
+                  </div>
+                  <ChevronDown className="w-5 h-5 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="px-6 pb-6 pt-2">
+                  <p className="text-[15px] text-slate-500 mb-6 leading-relaxed">
+                    Lade Nachweise hoch (z.B. Urkunden, Zeugnisse). Wir prüfen sie und schalten das begehrte{" "}
+                    <span className="font-bold text-emerald-600">Geprüft-Siegel</span> für dich frei.
+                  </p>
+
+                  {documents.length > 0 && (
+                    <div className="space-y-3 mb-6">
+                      {documents.map((doc) => (
+                        <div
+                          key={doc.id}
+                          className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center shadow-sm">
+                              <FileText className="w-4 h-4 text-slate-400" />
+                            </div>
+                            <span className="text-[14px] font-semibold text-slate-700">
+                              {doc.file_path.split("/").pop()}
+                            </span>
+                          </div>
+                          <span
+                            className={`text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full ${
+                              doc.validation_status === "validated"
+                                ? "bg-emerald-100 text-emerald-700"
+                                : doc.validation_status === "rejected"
+                                  ? "bg-rose-100 text-rose-700"
+                                  : "bg-amber-100 text-amber-700"
+                            }`}
+                          >
+                            {doc.validation_status === "validated"
+                              ? "Geprüft ✓"
+                              : doc.validation_status === "rejected"
+                                ? "Abgelehnt"
+                                : "In Prüfung"}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <label className="flex flex-col items-center justify-center gap-3 p-8 border-2 border-dashed border-slate-200 bg-slate-50/50 hover:bg-slate-50 rounded-[1.5rem] cursor-pointer transition-colors group">
+                    <div className="w-12 h-12 rounded-full bg-white shadow-sm flex items-center justify-center group-hover:scale-110 transition-transform">
+                      {uploading ? (
+                        <Loader2 className="w-5 h-5 animate-spin text-indigo-500" />
+                      ) : (
+                        <Upload className="w-5 h-5 text-indigo-500" />
+                      )}
+                    </div>
+                    <span className="text-[15px] font-semibold text-slate-600">
+                      {uploading ? "Wird hochgeladen..." : "Dokument auswählen (PDF, JPG, PNG)"}
+                    </span>
+                    <input
+                      type="file"
+                      className="hidden"
+                      accept=".pdf,.jpg,.jpeg,.png"
+                      onChange={handleFileUpload}
+                      disabled={uploading}
+                    />
+                  </label>
+                </CollapsibleContent>
+              </Collapsible>
+
+              {/* Safe Button */}
+              <div className="pt-4">
+                <Button
+                  onClick={handleSave}
+                  disabled={saving}
+                  className="w-full py-7 text-lg rounded-[1.5rem] bg-slate-900 hover:bg-slate-800 text-white font-bold shadow-md border-0 transition-all active:scale-[0.98]"
+                >
+                  {saving ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : null}
+                  {saving ? "Wird gespeichert..." : "Änderungen speichern"}
+                </Button>
+              </div>
+            </div>
+
+            {/* Sidebar */}
+            <div className="space-y-6">
+              {/* Trust Score Card */}
+              <div className="bg-white rounded-[1.5rem] p-7 border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] text-center">
+                <h3 className="font-heading font-extrabold text-slate-800 text-lg mb-4">Dein Trust-Score</h3>
+                <TrustScore score={calcTrustScore()} size="lg" />
+                <div className="mt-6 space-y-3 text-left">
+                  <div className="flex items-center gap-3 text-sm font-medium text-slate-600 bg-slate-50 px-3 py-2 rounded-xl">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Profil ausgefüllt (+10)
+                  </div>
+                  <div className="flex items-center gap-3 text-sm font-medium text-slate-600 bg-slate-50 px-3 py-2 rounded-xl">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Bio hinzugefügt (+10)
+                  </div>
+                  <div className="flex items-center gap-3 text-sm font-medium text-slate-600 bg-slate-50 px-3 py-2 rounded-xl">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Dokument validiert (+30)
+                  </div>
+                </div>
+              </div>
+
+              {/* Premium Features */}
+              <div className="bg-white rounded-[1.5rem] p-7 border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)]">
+                <h3 className="font-heading font-extrabold text-slate-800 text-lg mb-4 flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-amber-500" />
+                  Premium-Features
+                </h3>
+                <div className="space-y-4">
+                  <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Star className="w-4 h-4 text-amber-500" fill="currentColor" />
+                      <span className="text-[15px] font-bold text-slate-700">Top-Sitter Highlight</span>
+                    </div>
+                    <p className="text-[13px] text-slate-500 mb-3 leading-relaxed">
+                      Werde 30 Tage lang ganz oben in den Suchergebnissen angezeigt.
+                    </p>
+                    {sitterProfile?.is_highlighted ? (
+                      <span className="inline-block px-3 py-1 bg-emerald-100 text-emerald-700 text-xs font-bold rounded-full">
+                        Aktiv ✓
+                      </span>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="w-full text-xs rounded-xl bg-white border-slate-200 text-slate-400"
+                        disabled
+                      >
+                        Bald verfügbar
+                      </Button>
+                    )}
+                  </div>
+                  <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Shield className="w-4 h-4 text-rose-500" />
+                      <span className="text-[15px] font-bold text-slate-700">Validierungs-Service</span>
+                    </div>
+                    <p className="text-[13px] text-slate-500 mb-3 leading-relaxed">
+                      Ein Admin prüft deine Urkunden manuell.
+                    </p>
+                    {documents.some((d) => d.validation_status === "validated") ? (
+                      <span className="inline-block px-3 py-1 bg-emerald-100 text-emerald-700 text-xs font-bold rounded-full">
+                        Geprüft ✓
+                      </span>
+                    ) : documents.length > 0 ? (
+                      <span className="inline-block px-3 py-1 bg-amber-100 text-amber-700 text-xs font-bold rounded-full">
+                        In Prüfung...
+                      </span>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="w-full text-xs rounded-xl bg-white border-slate-200 text-slate-500"
+                      >
+                        Zuerst Dokument hochladen
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Disclaimer */}
+              <div className="p-5 bg-amber-50/80 rounded-[1.5rem] border border-amber-100/50">
+                <div className="flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <AlertTriangle className="w-4 h-4 text-amber-600" />
+                  </div>
+                  <p className="text-[13px] text-amber-800/80 leading-relaxed font-medium">
+                    <span className="font-bold text-amber-800">inkludly</span> ist eine Vermittlungsplattform. Die
+                    Richtigkeit deiner Angaben liegt in deiner eigenen Verantwortung.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default SitterProfile;
