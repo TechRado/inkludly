@@ -92,13 +92,15 @@ const Navbar = () => {
             <Link
               key={link.href}
               to={link.href}
-              className="group relative flex items-center gap-2 px-3 py-2 text-[15px] font-semibold text-slate-500 hover:text-slate-900 transition-colors rounded-2xl hover:bg-rose-50/50"
+              className="group relative flex items-center gap-2.5 px-3 py-2 text-[15px] font-semibold text-slate-500 hover:text-slate-900 transition-colors rounded-2xl hover:bg-rose-50/40"
             >
               {"icon" in link && link.icon && (
-                <link.icon
-                  className="w-[18px] h-[18px] text-slate-400 group-hover:text-rose-400 transition-colors"
-                  strokeWidth={1.5}
-                />
+                <div className="w-7 h-7 rounded-full bg-slate-50 group-hover:bg-rose-100/50 flex items-center justify-center transition-colors">
+                  <link.icon
+                    className="w-4 h-4 text-slate-400 fill-slate-100/50 group-hover:text-rose-500 group-hover:fill-rose-100 transition-all"
+                    strokeWidth={1.5}
+                  />
+                </div>
               )}
               {link.label}
               {"badge" in link && (link as any).badge > 0 && (
@@ -117,12 +119,14 @@ const Navbar = () => {
               variant="ghost"
               size="sm"
               onClick={signOut}
-              className="group flex items-center gap-2 text-slate-500 hover:text-slate-900 rounded-xl hover:bg-slate-50"
+              className="group flex items-center gap-2.5 text-slate-500 hover:text-slate-900 rounded-xl hover:bg-slate-50 py-5"
             >
-              <LogOut
-                className="w-[18px] h-[18px] text-slate-400 group-hover:text-slate-600 transition-colors"
-                strokeWidth={1.5}
-              />
+              <div className="w-7 h-7 rounded-full bg-slate-50 group-hover:bg-slate-200/50 flex items-center justify-center transition-colors">
+                <LogOut
+                  className="w-4 h-4 text-slate-400 fill-slate-100/50 group-hover:text-slate-600 group-hover:fill-slate-200 transition-all"
+                  strokeWidth={1.5}
+                />
+              </div>
               Abmelden
             </Button>
           ) : (
@@ -151,7 +155,7 @@ const Navbar = () => {
           {user && unreadCount > 0 && (
             <Link to="/nachrichten" className="relative p-2 group">
               <MessageSquare
-                className="w-6 h-6 text-slate-400 group-hover:text-rose-400 transition-colors"
+                className="w-6 h-6 text-slate-400 fill-slate-50 group-hover:text-rose-500 group-hover:fill-rose-100 transition-colors"
                 strokeWidth={1.5}
               />
               <span className="absolute top-1 right-1 bg-rose-500 text-white text-[10px] font-bold rounded-full w-[18px] h-[18px] flex items-center justify-center border-2 border-white shadow-sm">
@@ -189,7 +193,7 @@ const Navbar = () => {
                   {"icon" in link && link.icon && (
                     <div className="w-8 h-8 rounded-full bg-slate-50 group-hover:bg-rose-100/50 flex items-center justify-center transition-colors">
                       <link.icon
-                        className="w-5 h-5 text-slate-400 group-hover:text-rose-500 transition-colors"
+                        className="w-5 h-5 text-slate-400 fill-slate-100/50 group-hover:text-rose-500 group-hover:fill-rose-100 transition-colors"
                         strokeWidth={1.5}
                       />
                     </div>
@@ -217,7 +221,7 @@ const Navbar = () => {
                 >
                   <div className="w-8 h-8 rounded-full bg-slate-50 group-hover:bg-slate-200/50 flex items-center justify-center transition-colors">
                     <LogOut
-                      className="w-5 h-5 text-slate-400 group-hover:text-slate-600 transition-colors"
+                      className="w-5 h-5 text-slate-400 fill-slate-100/50 group-hover:text-slate-600 group-hover:fill-slate-200 transition-colors"
                       strokeWidth={1.5}
                     />
                   </div>
