@@ -1,10 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import ParentLayout from "@/components/ParentLayout";
-import { MessageSquare, Receipt, CalendarCheck, Loader2, Baby, ClipboardList, Heart } from "lucide-react";
+import { MessageSquare, Receipt, CalendarCheck, Loader2, Baby, ClipboardList, Heart, Sparkles, Search } from "lucide-react";
 import { motion } from "framer-motion";
+import { Button } from "@/components/ui/button";
 
 interface ChildBubble {
   id: string;
@@ -20,7 +21,6 @@ interface ActionItem {
   iconGradient: string;
 }
 
-// Pastel rainbow gradients for children cards (rotate through)
 const childGradients = [
   "from-rose-200 to-pink-200",
   "from-amber-200 to-orange-200",
@@ -30,6 +30,14 @@ const childGradients = [
   "from-fuchsia-200 to-pink-200",
 ];
 
+const DATE_NIGHT_IDEAS = [
+  { emoji: "🍽️", text: "Zusammen essen gehen – ohne Kinderstuhl" },
+  { emoji: "🎬", text: "Endlich den Film sehen, der schon ewig wartet" },
+  { emoji: "🌙", text: "Einfach spazieren gehen. Nur ihr zwei." },
+  { emoji: "🎳", text: "Bowling, Minigolf oder was Verrücktes" },
+  { emoji: "🛁", text: "Abend zu Hause – Wein, Couch, Ruhe" },
+];
+
 const Dashboard = () => {
   const { user, profile, roles, loading: authLoading } = useAuth();
   const navigate = useNavigate();
@@ -37,7 +45,10 @@ const Dashboard = () => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [budgetUsed, setBudgetUsed] = useState(0);
   const [upcomingCount, setUpcomingCount] = useState(0);
+  const [nextBookingDate, setNextBookingDate] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const randomIdea = useMemo(() => DATE_NIGHT_IDEAS[Math.floor(Math.random() * DATE_NIGHT_IDEAS.length)], []);
 
   useEffect(() => {
     if (authLoading) return;
@@ -54,7 +65,7 @@ const Dashboard = () => {
       supabase.from("children").select("id, first_name").eq("parent_id", user.id).order("created_at"),
       supabase.from("conversations").select("id").or(`parent_id.eq.${user.id},sitter_user_id.eq.${user.id}`),
       supabase.from("bookings")
-        .select("sitter_earnings, total_price, hourly_rate_at_booking, start_time, end_time, status")
+        .select("sitter_earnings, total_price, hourly_rate_at_booking, start_time, end_time, status, created_at")
         .eq("parent_id", user.id)
         .in("status", ["confirmed", "completed", "pending"]),
     ]);
@@ -86,6 +97,14 @@ const Dashboard = () => {
 
       const upcoming = bookingsRes.data.filter((b) => b.status === "confirmed" || b.status === "pending");
       setUpcomingCount(upcoming.length);
+
+      // Find next upcoming booking date
+      if (upcoming.length > 0) {
+        const sorted = [...upcoming].sort((a, b) => 
+          new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+        );
+        setNextBookingDate(sorted[0].created_at);
+      }
     }
 
     setLoading(false);
@@ -151,7 +170,7 @@ const Dashboard = () => {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
-          className="mb-8 text-center"
+          className="mb-6 text-center"
         >
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-gradient-to-br from-rose-200 to-pink-200 mb-3 shadow-sm">
             <Heart className="w-7 h-7 text-rose-500" />
@@ -162,6 +181,51 @@ const Dashboard = () => {
           <p className="text-muted-foreground mt-1 text-sm">
             Schön, dass du da bist. Was möchtest du heute tun?
           </p>
+        </motion.div>
+
+        {/* Date-Night Widget */}
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.05 }}
+          className="mb-6"
+        >
+          <div className="rounded-3xl bg-gradient-to-br from-rose-100/80 to-amber-100/80 border border-rose-200/40 p-5 relative overflow-hidden">
+            <div className="absolute top-2 right-3 opacity-20 text-4xl">✨</div>
+            {nextBookingDate ? (
+              <div className="flex items-center gap-4">
+                <div className="w-14 h-14 rounded-full bg-gradient-to-br from-rose-200 to-amber-200 flex items-center justify-center shadow-sm flex-shrink-0">
+                  <Sparkles className="w-7 h-7 text-amber-600" />
+                </div>
+                <div>
+                  <p className="font-heading font-semibold text-foreground text-sm">Euer nächster freier Abend 💛</p>
+                  <p className="text-foreground/70 text-sm mt-0.5">
+                    Termin steht! Vorfreude ist die schönste Freude.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-rose-200 to-amber-200 flex items-center justify-center shadow-sm flex-shrink-0">
+                    <Heart className="w-6 h-6 text-rose-500" />
+                  </div>
+                  <div>
+                    <p className="font-heading font-semibold text-foreground text-sm">Idee für eure nächste Date-Night</p>
+                  </div>
+                </div>
+                <p className="text-foreground/80 text-base mb-3 pl-1">
+                  {randomIdea.emoji} {randomIdea.text}
+                </p>
+                <Button size="sm" variant="outline" asChild className="rounded-full bg-white/60 hover:bg-white/80 border-rose-200/60">
+                  <Link to="/suche" className="flex items-center gap-2">
+                    <Search className="w-3.5 h-3.5" />
+                    Fachkraft finden
+                  </Link>
+                </Button>
+              </div>
+            )}
+          </div>
         </motion.div>
 
         {/* Child cards */}
@@ -178,7 +242,7 @@ const Dashboard = () => {
                 to={`/kind/${child.id}`}
                 className="group flex flex-col items-center text-center p-5 rounded-3xl bg-card border border-border/60 hover:shadow-lg hover:-translate-y-1 transition-all duration-300 active:scale-[0.97]"
               >
-                <div className={`w-18 h-18 w-[72px] h-[72px] rounded-full bg-gradient-to-br ${childGradients[i % childGradients.length]} flex items-center justify-center mb-3 shadow-sm transition-transform duration-300 group-hover:scale-110`}>
+                <div className={`w-[72px] h-[72px] rounded-full bg-gradient-to-br ${childGradients[i % childGradients.length]} flex items-center justify-center mb-3 shadow-sm transition-transform duration-300 group-hover:scale-110`}>
                   <Baby className="w-9 h-9 text-foreground/60" />
                 </div>
                 <span className="text-sm font-semibold text-foreground">
