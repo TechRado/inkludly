@@ -33,9 +33,15 @@ import {
   Info,
   Check,
   Circle,
+  Languages,
+  Cigarette,
+  PawPrint,
+  Search,
+  X,
 } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { Database } from "@/integrations/supabase/types";
 import BookingManager from "@/components/BookingManager";
 import CompletedBookingsList from "@/components/CompletedBookingsList";
@@ -51,6 +57,19 @@ const HOURS: { label: string; range: string; value: TimeSlotValue }[] = [
   { label: "Vormittags", range: "07:00 - 12:00", value: "vormittags" },
   { label: "Nachmittags", range: "12:00 - 17:00", value: "nachmittags" },
   { label: "Abends", range: "17:00 - 23:00", value: "abends" },
+];
+
+const COMMON_LANGUAGES = [
+  "Deutsch",
+  "Englisch",
+  "Französisch",
+  "Spanisch",
+  "Türkisch",
+  "Arabisch",
+  "Russisch",
+  "Italienisch",
+  "Polnisch",
+  "Gebärdensprache",
 ];
 
 const SPECIALIZATIONS: { value: SpecType; label: string }[] = [
@@ -71,6 +90,12 @@ const SitterProfile = () => {
   const [specializations, setSpecializations] = useState<SpecType[]>([]);
   const [careCompetencies, setCareCompetencies] = useState<CareNeedType[]>([]);
   const [timeSlots, setTimeSlots] = useState<{ day: number; slot: TimeSlotValue }[]>([]);
+
+  // Neue States für Sprachen, Rauchen & Haustiere
+  const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
+  const [isSmoker, setIsSmoker] = useState<string>("no");
+  const [hasPets, setHasPets] = useState<string>("no");
+  const [langSearch, setLangSearch] = useState("");
 
   // UI-States
   const [loading, setLoading] = useState(true);
@@ -105,6 +130,9 @@ const SitterProfile = () => {
       setSitterProfile(sp);
       setExperienceYears(sp.experience_years ?? 0);
       setHourlyRate(sp.hourly_rate?.toString() ?? "");
+      setSelectedLanguages(sp.languages || []);
+      setIsSmoker(sp.is_smoker ? "yes" : "no");
+      setHasPets(sp.has_pets ? "yes" : "no");
 
       const { data: slots } = await supabase
         .from("sitter_time_slots")
@@ -134,6 +162,14 @@ const SitterProfile = () => {
     setPostalCode(profile.postal_code || "");
     setAvatarUrl(profile.avatar_url || null);
     setLoading(false);
+  };
+
+  const toggleLanguage = (lang: string) => {
+    if (selectedLanguages.includes(lang)) {
+      setSelectedLanguages(selectedLanguages.filter((l) => l !== lang));
+    } else {
+      setSelectedLanguages([...selectedLanguages, lang]);
+    }
   };
 
   const toggleSlot = (day: number, slot: TimeSlotValue) => {
@@ -178,7 +214,13 @@ const SitterProfile = () => {
         .eq("id", user.id);
       await supabase
         .from("sitter_profiles")
-        .update({ experience_years: experienceYears, hourly_rate: hourlyRate ? parseFloat(hourlyRate) : null })
+        .update({
+          experience_years: experienceYears,
+          hourly_rate: hourlyRate ? parseFloat(hourlyRate) : null,
+          languages: selectedLanguages,
+          is_smoker: isSmoker === "yes",
+          has_pets: hasPets === "yes",
+        })
         .eq("id", sitterProfile.id);
 
       await supabase.from("sitter_time_slots").delete().eq("sitter_profile_id", sitterProfile.id);
@@ -212,17 +254,11 @@ const SitterProfile = () => {
     }
   };
 
-  // Trust Score Berechnung (Mit korrekten Variablen-Definitionen)
-  const hasNameValue = !!fullName;
-  const hasAvatarValue = !!avatarUrl;
-  const hasBioValue = bio.length > 20;
-  const hasDocsValue = documents.some((d) => d.validation_status === "validated");
-
   const trustScoreValue =
-    (hasNameValue ? 10 : 0) +
-    (hasAvatarValue ? 10 : 0) +
-    (hasBioValue ? 20 : 0) +
-    (hasDocsValue ? 40 : 0) +
+    (!!fullName ? 10 : 0) +
+    (!!avatarUrl ? 10 : 0) +
+    (bio.length > 20 ? 20 : 0) +
+    (documents.some((d) => d.validation_status === "validated") ? 40 : 0) +
     Math.min(experienceYears * 4, 20);
 
   if (loading)
@@ -279,7 +315,7 @@ const SitterProfile = () => {
               </Collapsible>
             )}
 
-            {/* SMART KALENDER (Jetzt minimierbar) */}
+            {/* SMART KALENDER */}
             <Collapsible
               defaultOpen
               className="bg-white rounded-[2rem] border border-slate-100 shadow-sm overflow-hidden"
@@ -360,8 +396,8 @@ const SitterProfile = () => {
                 </div>
                 <ChevronDown className="w-5 h-5 text-slate-400 transition-transform group-data-[state=open]:rotate-180" />
               </CollapsibleTrigger>
-              <CollapsibleContent className="px-6 pb-6">
-                <div className="grid sm:grid-cols-2 gap-5 mb-6">
+              <CollapsibleContent className="px-6 pb-6 space-y-6">
+                <div className="grid sm:grid-cols-2 gap-5">
                   <div className="space-y-2">
                     <Label>Name</Label>
                     <Input
@@ -398,14 +434,105 @@ const SitterProfile = () => {
                     />
                   </div>
                 </div>
-                <Label className="font-bold text-slate-700">Über mich</Label>
-                <Textarea
-                  value={bio}
-                  onChange={(e) => setBio(e.target.value)}
-                  rows={6}
-                  placeholder="Erzähl was über dich. Was sollen die Familien erfahren? Was macht dich aus? Wieso ist dir Inklusion wichtig?"
-                  className="rounded-xl bg-slate-50/50 resize-none mt-2 leading-relaxed"
-                />
+
+                {/* SPRACHEN SEARCH BAR DROPDOWN */}
+                <div className="space-y-3">
+                  <Label className="flex items-center gap-2">
+                    <Languages className="w-4 h-4 text-slate-400" /> Gesprochene Sprachen
+                  </Label>
+                  <div className="flex flex-wrap gap-2 mb-2">
+                    {selectedLanguages.map((lang) => (
+                      <span
+                        key={lang}
+                        className="bg-sky-50 text-sky-700 text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 border border-sky-100"
+                      >
+                        {lang}
+                        <X
+                          className="w-3 h-3 cursor-pointer hover:text-rose-500"
+                          onClick={() => toggleLanguage(lang)}
+                        />
+                      </span>
+                    ))}
+                  </div>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className="w-full justify-between rounded-xl bg-slate-50/50 border-slate-200"
+                      >
+                        Sprachen auswählen...
+                        <Search className="w-4 h-4 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[300px] p-0 rounded-2xl shadow-xl border-slate-100" align="start">
+                      <div className="p-3 border-b border-slate-50">
+                        <Input
+                          placeholder="Suchen..."
+                          value={langSearch}
+                          onChange={(e) => setLangSearch(e.target.value)}
+                          className="h-8 rounded-lg border-slate-100"
+                        />
+                      </div>
+                      <div className="max-h-[200px] overflow-y-auto p-1">
+                        {COMMON_LANGUAGES.filter((l) => l.toLowerCase().includes(langSearch.toLowerCase())).map(
+                          (lang) => (
+                            <div
+                              key={lang}
+                              onClick={() => toggleLanguage(lang)}
+                              className="flex items-center justify-between px-3 py-2 hover:bg-slate-50 rounded-lg cursor-pointer text-sm font-medium"
+                            >
+                              {lang}
+                              {selectedLanguages.includes(lang) && <Check className="w-4 h-4 text-emerald-500" />}
+                            </div>
+                          ),
+                        )}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                </div>
+
+                {/* RAUCHER & HAUSTIERE DROPDOWNS */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      <Cigarette className="w-4 h-4 text-slate-400" /> Raucher?
+                    </Label>
+                    <Select value={isSmoker} onValueChange={setIsSmoker}>
+                      <SelectTrigger className="rounded-xl bg-slate-50/50 border-slate-200">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-xl">
+                        <SelectItem value="no">Nichtraucher</SelectItem>
+                        <SelectItem value="yes">Raucher</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      <PawPrint className="w-4 h-4 text-slate-400" /> Haustiere?
+                    </Label>
+                    <Select value={hasPets} onValueChange={setHasPets}>
+                      <SelectTrigger className="rounded-xl bg-slate-50/50 border-slate-200">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-xl">
+                        <SelectItem value="no">Keine Haustiere</SelectItem>
+                        <SelectItem value="yes">Habe Haustiere</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="pt-2">
+                  <Label className="font-bold text-slate-700">Über mich</Label>
+                  <Textarea
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                    rows={6}
+                    placeholder="Erzähl was über dich. Was sollen die Familien erfahren? Was macht dich aus? Wieso ist dir Inklusion wichtig?"
+                    className="rounded-xl bg-slate-50/50 resize-none mt-2 leading-relaxed"
+                  />
+                </div>
               </CollapsibleContent>
             </Collapsible>
 
@@ -576,10 +703,14 @@ const SitterProfile = () => {
                   </DialogHeader>
                   <div className="space-y-3">
                     {[
-                      { label: "Vollständiger Name", points: 10, done: hasNameValue },
-                      { label: "Profilbild", points: 10, done: hasAvatarValue },
-                      { label: "Bio (>20 Zeichen)", points: 20, done: hasBioValue },
-                      { label: "Fach-Dokument geprüft", points: 40, done: hasDocsValue },
+                      { label: "Vollständiger Name", points: 10, done: !!fullName },
+                      { label: "Profilbild", points: 10, done: !!avatarUrl },
+                      { label: "Bio (>20 Zeichen)", points: 20, done: bio.length > 20 },
+                      {
+                        label: "Fach-Dokument geprüft",
+                        points: 40,
+                        done: documents.some((d) => d.validation_status === "validated"),
+                      },
                       { label: "Erfahrung angegeben", points: 20, done: experienceYears > 0 },
                     ].map((item) => (
                       <div
