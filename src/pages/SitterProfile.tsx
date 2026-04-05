@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
 import TrustScore from "@/components/TrustScore";
+import { motion } from "framer-motion";
 import {
   Shield,
   Upload,
