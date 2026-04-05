@@ -48,9 +48,9 @@ type SpecType = Database["public"]["Enums"]["specialization_type"];
 
 const DAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const HOURS: { label: string; range: string; value: TimeSlotValue }[] = [
-  { label: "Vormittags", range: "08:00 - 12:00", value: "vormittags" },
+  { label: "Vormittags", range: "07:00 - 12:00", value: "vormittags" },
   { label: "Nachmittags", range: "12:00 - 17:00", value: "nachmittags" },
-  { label: "Abends", range: "17:00 - 21:00", value: "abends" },
+  { label: "Abends", range: "17:00 - 23:00", value: "abends" },
 ];
 
 const SPECIALIZATIONS: { value: SpecType; label: string }[] = [
@@ -75,7 +75,7 @@ const SitterProfile = () => {
   // UI-States
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [uploadingDoc, setUploadingDoc] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
   // Form-States
@@ -145,6 +145,29 @@ const SitterProfile = () => {
     }
   };
 
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files?.[0] || !user || !sitterProfile) return;
+    const file = e.target.files[0];
+    setUploadingDoc(true);
+    const filePath = `${user.id}/${Date.now()}_${file.name}`;
+    const { error: uploadError } = await supabase.storage.from("sitter-documents").upload(filePath, file);
+    if (uploadError) {
+      toast({ title: "Upload fehlgeschlagen", variant: "destructive" });
+      setUploadingDoc(false);
+      return;
+    }
+    const { error: dbError } = await supabase
+      .from("sitter_documents")
+      .insert({ sitter_profile_id: sitterProfile.id, file_path: filePath, document_type: "qualification" });
+    if (dbError) {
+      toast({ title: "Fehler", variant: "destructive" });
+    } else {
+      toast({ title: "Dokument hochgeladen!", description: "Wir prüfen es schnellstmöglich." });
+      fetchData();
+    }
+    setUploadingDoc(false);
+  };
+
   const handleSaveAll = async () => {
     if (!user || !sitterProfile) return;
     setSaving(true);
@@ -189,16 +212,11 @@ const SitterProfile = () => {
     }
   };
 
-  // Trust Score Berechnung
-  const hasName = !!profile?.full_name;
-  const hasAvatar = !!avatarUrl;
-  const hasBio = bio.length > 20;
-  const hasDocs = documents.some((d) => d.validation_status === "validated");
   const trustScoreValue =
     (hasName ? 10 : 0) +
     (hasAvatar ? 10 : 0) +
-    (hasBio ? 20 : 0) +
-    (hasDocs ? 40 : 0) +
+    (bio.length > 20 ? 20 : 0) +
+    (documents.some((d) => d.validation_status === "validated") ? 40 : 0) +
     Math.min(experienceYears * 4, 20);
 
   if (loading)
@@ -211,11 +229,6 @@ const SitterProfile = () => {
   return (
     <div className="min-h-screen bg-slate-50/30 scroll-smooth">
       <Navbar />
-
-      <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full bg-rose-100/30 blur-3xl" />
-        <div className="absolute bottom-0 left-0 w-[500px] h-[500px] rounded-full bg-amber-100/30 blur-3xl" />
-      </div>
 
       <div className="pt-24 pb-20 container mx-auto px-4 max-w-5xl">
         <div className="grid md:grid-cols-3 gap-8">
@@ -240,14 +253,14 @@ const SitterProfile = () => {
                 defaultOpen
                 className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden"
               >
-                <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 transition-colors">
+                <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 transition-colors group">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center text-orange-500">
                       <CalendarCheck className="w-5 h-5" />
                     </div>
                     <h2 className="font-bold text-slate-800 text-lg">Offene Terminanfragen</h2>
                   </div>
-                  <ChevronDown className="w-5 h-5 text-slate-400" />
+                  <ChevronDown className="w-5 h-5 text-slate-400 transition-transform group-data-[state=open]:rotate-180" />
                 </CollapsibleTrigger>
                 <CollapsibleContent className="px-6 pb-6">
                   <BookingManager sitterProfileId={sitterProfile.id} />
@@ -255,75 +268,86 @@ const SitterProfile = () => {
               </Collapsible>
             )}
 
-            {/* SMART KALENDER */}
-            <div className="bg-white rounded-[2rem] border border-slate-100 shadow-sm overflow-hidden">
-              <div className="p-6 bg-slate-50/50 flex items-center gap-3 border-b border-slate-100">
-                <div className="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-sm">
-                  <CalendarDays className="w-5 h-5" />
+            {/* SMART KALENDER (Jetzt minimierbar) */}
+            <Collapsible
+              defaultOpen
+              className="bg-white rounded-[2rem] border border-slate-100 shadow-sm overflow-hidden"
+            >
+              <CollapsibleTrigger className="flex items-center justify-between w-full p-6 bg-slate-50/50 hover:bg-slate-100 transition-colors group">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-sm">
+                    <CalendarDays className="w-5 h-5" />
+                  </div>
+                  <div className="text-left">
+                    <h2 className="font-bold text-slate-800 text-lg">Meine Verfügbarkeit</h2>
+                    <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest">
+                      Wann hast du generell Zeit?
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h2 className="font-bold text-slate-800 text-lg">Meine Verfügbarkeit</h2>
-                  <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest">
-                    Wann hast du generell Zeit?
-                  </p>
-                </div>
-              </div>
+                <ChevronDown className="w-5 h-5 text-slate-400 transition-transform group-data-[state=open]:rotate-180" />
+              </CollapsibleTrigger>
 
-              <div className="p-6 overflow-x-auto">
-                <div className="min-w-[550px]">
-                  <div className="grid grid-cols-8 mb-4">
-                    <div className="h-8"></div>
-                    {DAYS.map((d) => (
-                      <div
-                        key={d}
-                        className="text-center text-[11px] font-black text-slate-400 uppercase tracking-widest"
-                      >
-                        {d}
+              <CollapsibleContent>
+                <div className="p-6 overflow-x-auto">
+                  <div className="min-w-[550px]">
+                    <div className="grid grid-cols-8 mb-4">
+                      <div className="h-8"></div>
+                      {DAYS.map((d) => (
+                        <div
+                          key={d}
+                          className="text-center text-[11px] font-black text-slate-400 uppercase tracking-widest"
+                        >
+                          {d}
+                        </div>
+                      ))}
+                    </div>
+
+                    {HOURS.map((hour) => (
+                      <div key={hour.value} className="grid grid-cols-8 h-16 border-t border-slate-50 first:border-0">
+                        <div className="flex flex-col justify-center pr-4">
+                          <span className="text-[11px] font-bold text-slate-400">{hour.label}</span>
+                          <span className="text-[9px] text-slate-300 font-medium whitespace-nowrap">{hour.range}</span>
+                        </div>
+                        {[0, 1, 2, 3, 4, 5, 6].map((dayIndex) => {
+                          const active = timeSlots.some((s) => s.day === dayIndex && s.slot === hour.value);
+                          return (
+                            <div
+                              key={`${dayIndex}-${hour.value}`}
+                              onClick={() => toggleSlot(dayIndex, hour.value)}
+                              className={`border-l border-slate-50 relative cursor-pointer transition-all hover:bg-slate-50/80 ${active ? "bg-emerald-50/50" : ""}`}
+                            >
+                              {active && (
+                                <div className="absolute inset-2 rounded-xl bg-emerald-500 shadow-sm flex items-center justify-center text-white scale-100 animate-in zoom-in-75">
+                                  <Check className="w-4 h-4" strokeWidth={4} />
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
                     ))}
                   </div>
-
-                  {HOURS.map((hour) => (
-                    <div key={hour.value} className="grid grid-cols-8 h-16 border-t border-slate-50 first:border-0">
-                      <div className="flex flex-col justify-center pr-4">
-                        <span className="text-[11px] font-bold text-slate-400">{hour.label}</span>
-                        <span className="text-[9px] text-slate-300 font-medium whitespace-nowrap">{hour.range}</span>
-                      </div>
-                      {[0, 1, 2, 3, 4, 5, 6].map((dayIndex) => {
-                        const active = timeSlots.some((s) => s.day === dayIndex && s.slot === hour.value);
-                        return (
-                          <div
-                            key={`${dayIndex}-${hour.value}`}
-                            onClick={() => toggleSlot(dayIndex, hour.value)}
-                            className={`border-l border-slate-50 relative cursor-pointer transition-all hover:bg-slate-50/80 ${active ? "bg-emerald-50/50" : ""}`}
-                          >
-                            {active && (
-                              <div className="absolute inset-2 rounded-xl bg-emerald-500 shadow-sm flex items-center justify-center text-white scale-100 animate-in zoom-in-75">
-                                <Check className="w-4 h-4" strokeWidth={4} />
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ))}
                 </div>
-              </div>
-            </div>
+                <div className="p-4 bg-slate-50/50 text-[11px] text-slate-400 text-center font-medium italic border-t border-slate-100">
+                  Klicke auf die Felder, um deine Einsatzzeiten zu planen.
+                </div>
+              </CollapsibleContent>
+            </Collapsible>
 
             {/* PERSÖNLICHE DATEN & BIO */}
             <Collapsible
               defaultOpen
               className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden"
             >
-              <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 transition-colors">
+              <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 transition-colors group">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-sky-50 flex items-center justify-center text-sky-500">
                     <FileText className="w-5 h-5" />
                   </div>
                   <h2 className="font-bold text-slate-800 text-lg">Persönliche Daten</h2>
                 </div>
-                <ChevronDown className="w-5 h-5 text-slate-400" />
+                <ChevronDown className="w-5 h-5 text-slate-400 transition-transform group-data-[state=open]:rotate-180" />
               </CollapsibleTrigger>
               <CollapsibleContent className="px-6 pb-6">
                 <div className="grid sm:grid-cols-2 gap-5 mb-6">
@@ -368,7 +392,7 @@ const SitterProfile = () => {
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
                   rows={6}
-                  placeholder="Erzähl was über dich. Was sollen die Familien über dich erfahren? Was macht dich aus? Wieso ist dir Inklusion wichtig?"
+                  placeholder="Erzähl was über dich. Was sollen die Familien erfahren? Was macht dich aus? Wieso ist dir Inklusion wichtig?"
                   className="rounded-xl bg-slate-50/50 resize-none mt-2 leading-relaxed"
                 />
               </CollapsibleContent>
@@ -380,14 +404,14 @@ const SitterProfile = () => {
                 defaultOpen
                 className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden"
               >
-                <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 transition-colors">
+                <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 transition-colors group">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-violet-50 flex items-center justify-center text-violet-500">
                       <Award className="w-5 h-5" />
                     </div>
                     <h2 className="font-bold text-slate-800 text-lg">Skills</h2>
                   </div>
-                  <ChevronDown className="w-5 h-5 text-slate-400" />
+                  <ChevronDown className="w-5 h-5 text-slate-400 transition-transform group-data-[state=open]:rotate-180" />
                 </CollapsibleTrigger>
                 <CollapsibleContent className="px-6 pb-6">
                   <div className="space-y-3">
@@ -414,14 +438,14 @@ const SitterProfile = () => {
                 defaultOpen
                 className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden"
               >
-                <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 transition-colors">
+                <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 transition-colors group">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center text-amber-500">
                       <Heart className="w-5 h-5" />
                     </div>
                     <h2 className="font-bold text-slate-800 text-lg">Erfahrungen</h2>
                   </div>
-                  <ChevronDown className="w-5 h-5 text-slate-400" />
+                  <ChevronDown className="w-5 h-5 text-slate-400 transition-transform group-data-[state=open]:rotate-180" />
                 </CollapsibleTrigger>
                 <CollapsibleContent className="px-6 pb-6">
                   <CareNeedsSelector selected={careCompetencies} onChange={setCareCompetencies} />
@@ -429,16 +453,82 @@ const SitterProfile = () => {
               </Collapsible>
             </div>
 
+            {/* DOKUMENTE & ZERTIFIKATE (Wiederhergestellt) */}
+            <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden">
+              <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 transition-colors group">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-500">
+                    <FileBadge className="w-5 h-5" />
+                  </div>
+                  <h2 className="font-bold text-slate-800 text-lg">Zertifikate & Dokumente</h2>
+                </div>
+                <ChevronDown className="w-5 h-5 text-slate-400 transition-transform group-data-[state=open]:rotate-180" />
+              </CollapsibleTrigger>
+              <CollapsibleContent className="px-6 pb-6">
+                {documents.length > 0 && (
+                  <div className="space-y-3 mb-6">
+                    {documents.map((doc) => (
+                      <div
+                        key={doc.id}
+                        className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100"
+                      >
+                        <div className="flex items-center gap-3">
+                          <FileText className="w-4 h-4 text-slate-400" />
+                          <span className="text-[14px] font-semibold text-slate-700">
+                            {doc.file_path.split("/").pop()}
+                          </span>
+                        </div>
+                        <span
+                          className={`text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full ${
+                            doc.validation_status === "validated"
+                              ? "bg-emerald-100 text-emerald-700"
+                              : doc.validation_status === "rejected"
+                                ? "bg-rose-100 text-rose-700"
+                                : "bg-amber-100 text-amber-700"
+                          }`}
+                        >
+                          {doc.validation_status === "validated"
+                            ? "Geprüft ✓"
+                            : doc.validation_status === "rejected"
+                              ? "Abgelehnt"
+                              : "In Prüfung"}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <label className="flex flex-col items-center justify-center gap-3 p-8 border-2 border-dashed border-slate-200 bg-slate-50/50 hover:bg-slate-50 rounded-[1.5rem] cursor-pointer transition-colors group">
+                  <div className="w-12 h-12 rounded-full bg-white shadow-sm flex items-center justify-center group-hover:scale-110 transition-transform">
+                    {uploadingDoc ? (
+                      <Loader2 className="w-5 h-5 animate-spin text-indigo-500" />
+                    ) : (
+                      <Upload className="w-5 h-5 text-indigo-500" />
+                    )}
+                  </div>
+                  <span className="text-[15px] font-semibold text-slate-600">
+                    {uploadingDoc ? "Wird hochgeladen..." : "Dokument auswählen (PDF, JPG, PNG)"}
+                  </span>
+                  <input
+                    type="file"
+                    className="hidden"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    onChange={handleFileUpload}
+                    disabled={uploadingDoc}
+                  />
+                </label>
+              </CollapsibleContent>
+            </Collapsible>
+
             {/* EINSATZ ARCHIV */}
             <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden">
-              <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 transition-colors">
+              <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 transition-colors group">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
                     <ClipboardList className="w-5 h-5" />
                   </div>
                   <h2 className="font-bold text-slate-800 text-lg">Einsatz-Archiv</h2>
                 </div>
-                <ChevronDown className="w-5 h-5 text-slate-400" />
+                <ChevronDown className="w-5 h-5 text-slate-400 transition-transform group-data-[state=open]:rotate-180" />
               </CollapsibleTrigger>
               <CollapsibleContent className="px-6 pb-6">
                 <CompletedBookingsList role="sitter" id={sitterProfile?.id || ""} />
@@ -475,10 +565,14 @@ const SitterProfile = () => {
                   </DialogHeader>
                   <div className="space-y-3">
                     {[
-                      { label: "Vollständiger Name", points: 10, done: hasName },
-                      { label: "Profilbild", points: 10, done: hasAvatar },
-                      { label: "Bio (>20 Zeichen)", points: 20, done: hasBio },
-                      { label: "Fach-Dokument geprüft", points: 40, done: hasDocs },
+                      { label: "Vollständiger Name", points: 10, done: !!fullName },
+                      { label: "Profilbild", points: 10, done: !!avatarUrl },
+                      { label: "Bio (>20 Zeichen)", points: 20, done: bio.length > 20 },
+                      {
+                        label: "Fach-Dokument geprüft",
+                        points: 40,
+                        done: documents.some((d) => d.validation_status === "validated"),
+                      },
                       { label: "Erfahrung angegeben", points: 20, done: experienceYears > 0 },
                     ].map((item) => (
                       <div
@@ -499,15 +593,6 @@ const SitterProfile = () => {
                   </div>
                 </DialogContent>
               </Dialog>
-              <p className="text-[11px] text-slate-400 font-bold uppercase mt-6 tracking-widest">Wichtig</p>
-              <div className="p-4 bg-amber-50/80 rounded-2xl border border-amber-100 mt-2">
-                <div className="flex items-start gap-2">
-                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                  <p className="text-[12px] text-amber-800 text-left leading-relaxed">
-                    Bitte achte auf die Richtigkeit deiner Angaben.
-                  </p>
-                </div>
-              </div>
             </div>
           </div>
         </div>
