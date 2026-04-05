@@ -120,6 +120,11 @@ const Auth = () => {
           title: "Registrierung erfolgreich!",
           description: "Bitte bestätige deine E-Mail-Adresse.",
         });
+
+        // Mark for onboarding if parent
+        if (role === "eltern") {
+          localStorage.setItem("onboarding_pending", "true");
+        }
       }
     } catch (error: any) {
       toast({ title: "Fehler", description: error.message, variant: "destructive" });
