@@ -319,85 +319,115 @@ const SitterProfile = () => {
           <div className="grid md:grid-cols-3 gap-8">
             {/* Main Column */}
             <div className="md:col-span-2 space-y-6">
-              {/* 1. DEIN PROFILBILD (Zentral, wie im Bild gewünscht) */}
+              {/* 1. DEIN PROFILBILD (Interaktiv) */}
               <div className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden">
                 <div className="p-6 border-b border-slate-50/50">
                   <h2 className="font-heading font-bold text-slate-800 text-lg">Dein Profilbild</h2>
                 </div>
                 <div className="p-8 flex flex-col items-center text-center">
-                  {/* Avatar Circle */}
-                  <div className="relative group w-40 h-40 mb-6">
-                    <div className="w-full h-full rounded-full overflow-hidden bg-gradient-to-br from-rose-100 via-sky-100 to-amber-100 flex items-center justify-center transition-all shadow-inner">
+                  {/* Avatar Circle - passt sich an, wenn Bild da ist */}
+                  <div
+                    className={`relative group transition-all duration-500 ${avatarUrl ? "w-48 h-48 mb-2" : "w-40 h-40 mb-6"}`}
+                  >
+                    <div className="w-full h-full rounded-full overflow-hidden bg-gradient-to-br from-rose-100 via-sky-100 to-amber-100 flex items-center justify-center shadow-inner border-[6px] border-white ring-1 ring-slate-100">
                       {avatarUrl ? (
                         <img src={avatarUrl} alt="Profilbild" className="w-full h-full object-cover" />
                       ) : (
                         <UserIcon className="w-16 h-16 text-rose-300/80" strokeWidth={2} />
                       )}
                     </div>
-                    <label className="absolute inset-0 rounded-full cursor-pointer flex items-center justify-center bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-sm">
-                      {uploadingAvatar ? (
-                        <Loader2 className="w-8 h-8 animate-spin text-white" />
-                      ) : (
-                        <Upload className="w-8 h-8 text-white" />
-                      )}
-                      <input
-                        type="file"
-                        className="hidden"
-                        accept="image/*"
-                        onChange={handleAvatarUpload}
-                        disabled={uploadingAvatar}
-                      />
-                    </label>
-                  </div>
 
-                  {/* Buttons */}
-                  <div className="flex items-center gap-3 mb-6">
-                    <Button
-                      onClick={() => document.getElementById("avatar-upload")?.click()}
-                      disabled={uploadingAvatar}
-                      className="rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold px-6 shadow-sm"
-                    >
-                      {uploadingAvatar ? "Lädt..." : "Foto hochladen"}
-                    </Button>
-                    <input
-                      id="avatar-upload"
-                      type="file"
-                      className="hidden"
-                      accept="image/*"
-                      onChange={handleAvatarUpload}
-                      disabled={uploadingAvatar}
-                    />
-
+                    {/* Hover-Effekte: Unterscheiden sich, ob Bild da ist oder nicht */}
                     {avatarUrl ? (
-                      <Button
-                        onClick={handleAvatarDelete}
-                        disabled={uploadingAvatar}
-                        variant="secondary"
-                        className="rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 font-semibold px-6 shadow-sm border-0"
-                      >
-                        Entfernen
-                      </Button>
+                      // Hover wenn Bild existiert (Die Optionen)
+                      <div className="absolute inset-0 rounded-full flex flex-col items-center justify-center gap-3 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-all duration-300 backdrop-blur-[2px]">
+                        {uploadingAvatar ? (
+                          <Loader2 className="w-8 h-8 animate-spin text-white" />
+                        ) : (
+                          <>
+                            <label className="cursor-pointer bg-white/20 hover:bg-white/40 text-white px-4 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm w-32 justify-center">
+                              <Upload className="w-3.5 h-3.5" /> Neues Foto
+                              <input
+                                type="file"
+                                className="hidden"
+                                accept="image/*"
+                                onChange={handleAvatarUpload}
+                                disabled={uploadingAvatar}
+                              />
+                            </label>
+                            <button
+                              onClick={handleAvatarDelete}
+                              disabled={uploadingAvatar}
+                              className="cursor-pointer bg-rose-500/80 hover:bg-rose-500 text-white px-4 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm w-32 justify-center"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" /> Entfernen
+                            </button>
+                          </>
+                        )}
+                      </div>
                     ) : (
-                      <Button
-                        disabled
-                        variant="secondary"
-                        className="rounded-full bg-slate-100 text-slate-400 font-semibold px-6 shadow-sm border-0 opacity-50 cursor-not-allowed"
-                      >
-                        Entfernen
-                      </Button>
+                      // Hover wenn KEIN Bild da ist (Simpler Upload-Klick)
+                      <label className="absolute inset-0 rounded-full cursor-pointer flex items-center justify-center bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-sm">
+                        {uploadingAvatar ? (
+                          <Loader2 className="w-8 h-8 animate-spin text-white" />
+                        ) : (
+                          <Upload className="w-8 h-8 text-white" />
+                        )}
+                        <input
+                          type="file"
+                          className="hidden"
+                          accept="image/*"
+                          onChange={handleAvatarUpload}
+                          disabled={uploadingAvatar}
+                        />
+                      </label>
                     )}
                   </div>
 
-                  {/* Info Text */}
-                  <div className="bg-slate-50 p-4 rounded-2xl w-full">
-                    <p className="text-sm text-slate-600 leading-relaxed font-medium">
-                      Zeig den Familien, wer du bist. Ein echtes, freundliches Foto schafft am schnellsten Vertrauen bei
-                      den Eltern.
-                      <span className="text-[13px] text-slate-400 mt-1 block font-normal">
-                        (JPG oder PNG, max. 5 MB)
-                      </span>
-                    </p>
-                  </div>
+                  {/* Bedingte Ansicht: Text & dicke Buttons nur wenn KEIN Bild da ist */}
+                  {!avatarUrl && (
+                    <>
+                      <div className="flex items-center gap-3 mb-6">
+                        <Button
+                          onClick={() => document.getElementById("avatar-upload-empty")?.click()}
+                          disabled={uploadingAvatar}
+                          className="rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold px-6 shadow-sm"
+                        >
+                          {uploadingAvatar ? "Lädt..." : "Foto hochladen"}
+                        </Button>
+                        <input
+                          id="avatar-upload-empty"
+                          type="file"
+                          className="hidden"
+                          accept="image/*"
+                          onChange={handleAvatarUpload}
+                          disabled={uploadingAvatar}
+                        />
+                      </div>
+
+                      <div className="bg-slate-50 p-4 rounded-2xl w-full">
+                        <p className="text-sm text-slate-600 leading-relaxed font-medium">
+                          Zeig den Familien, wer du bist. Ein echtes, freundliches Foto schafft am schnellsten Vertrauen
+                          bei den Eltern.
+                          <span className="text-[13px] text-slate-400 mt-1 block font-normal">
+                            (JPG oder PNG, max. 5 MB)
+                          </span>
+                        </p>
+                      </div>
+                    </>
+                  )}
+
+                  {/* Bedingte Ansicht: Kleiner Hinweis, wenn ein Bild hochgeladen WURDE */}
+                  {avatarUrl && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="mt-3 flex items-center gap-1.5 bg-emerald-50 text-emerald-600 px-4 py-2 rounded-full border border-emerald-100"
+                    >
+                      <CheckCircle2 className="w-4 h-4" strokeWidth={2.5} />
+                      <span className="text-[13px] font-bold">Dein Profilbild sieht super aus!</span>
+                    </motion.div>
+                  )}
                 </div>
               </div>
 
