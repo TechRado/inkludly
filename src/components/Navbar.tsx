@@ -87,17 +87,22 @@ const Navbar = () => {
         </Link>
 
         {/* Desktop Navigation Links */}
-        <div className="hidden md:flex items-center gap-6">
+        <div className="hidden md:flex items-center gap-2">
           {navLinks.map((link) => (
             <Link
               key={link.href}
               to={link.href}
-              className="relative flex items-center gap-1.5 text-[15px] font-semibold text-slate-500 hover:text-slate-900 transition-colors"
+              className="group relative flex items-center gap-2 px-3 py-2 text-[15px] font-semibold text-slate-500 hover:text-slate-900 transition-colors rounded-2xl hover:bg-rose-50/50"
             >
-              {"icon" in link && link.icon && <link.icon className="w-[18px] h-[18px] opacity-80" />}
+              {"icon" in link && link.icon && (
+                <link.icon
+                  className="w-[18px] h-[18px] text-slate-400 group-hover:text-rose-400 transition-colors"
+                  strokeWidth={1.5}
+                />
+              )}
               {link.label}
               {"badge" in link && (link as any).badge > 0 && (
-                <span className="absolute -top-2 -right-3 bg-rose-500 text-white text-[10px] font-bold rounded-full min-w-[20px] h-5 flex items-center justify-center px-1 shadow-sm border border-white">
+                <span className="absolute top-1 right-1 bg-rose-500 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1 shadow-sm border border-white">
                   {(link as any).badge > 9 ? "9+" : (link as any).badge}
                 </span>
               )}
@@ -112,9 +117,12 @@ const Navbar = () => {
               variant="ghost"
               size="sm"
               onClick={signOut}
-              className="flex items-center gap-1.5 text-slate-500 hover:text-slate-900 rounded-xl"
+              className="group flex items-center gap-2 text-slate-500 hover:text-slate-900 rounded-xl hover:bg-slate-50"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut
+                className="w-[18px] h-[18px] text-slate-400 group-hover:text-slate-600 transition-colors"
+                strokeWidth={1.5}
+              />
               Abmelden
             </Button>
           ) : (
@@ -139,21 +147,24 @@ const Navbar = () => {
         </div>
 
         {/* Mobile Navigation Icons */}
-        <div className="md:hidden flex items-center gap-2">
+        <div className="md:hidden flex items-center gap-3">
           {user && unreadCount > 0 && (
-            <Link to="/nachrichten" className="relative p-2">
-              <MessageSquare className="w-[22px] h-[22px] text-slate-700" />
-              <span className="absolute top-0.5 right-0.5 bg-rose-500 text-white text-[9px] font-bold rounded-full w-[18px] h-[18px] flex items-center justify-center border-2 border-white">
+            <Link to="/nachrichten" className="relative p-2 group">
+              <MessageSquare
+                className="w-6 h-6 text-slate-400 group-hover:text-rose-400 transition-colors"
+                strokeWidth={1.5}
+              />
+              <span className="absolute top-1 right-1 bg-rose-500 text-white text-[10px] font-bold rounded-full w-[18px] h-[18px] flex items-center justify-center border-2 border-white shadow-sm">
                 {unreadCount > 9 ? "9+" : unreadCount}
               </span>
             </Link>
           )}
           <button
-            className="text-slate-700 p-1.5 active:scale-95 transition-transform"
+            className="text-slate-500 hover:text-slate-800 p-1.5 active:scale-95 transition-transform bg-slate-50 rounded-xl"
             onClick={() => setMobileOpen(!mobileOpen)}
             aria-label="Menü öffnen"
           >
-            {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            {mobileOpen ? <X className="w-6 h-6" strokeWidth={1.5} /> : <Menu className="w-6 h-6" strokeWidth={1.5} />}
           </button>
         </div>
       </div>
@@ -167,15 +178,22 @@ const Navbar = () => {
             exit={{ opacity: 0, height: 0 }}
             className="md:hidden bg-white border-b border-slate-100 overflow-hidden shadow-lg absolute w-full"
           >
-            <div className="px-5 py-4 flex flex-col gap-2">
+            <div className="px-4 py-4 flex flex-col gap-1">
               {navLinks.map((link) => (
                 <Link
                   key={link.href}
                   to={link.href}
-                  className="flex items-center gap-3 text-[15px] font-semibold text-slate-600 hover:text-slate-900 py-3 px-2 rounded-xl hover:bg-slate-50 transition-colors"
+                  className="group flex items-center gap-3 text-[15px] font-semibold text-slate-600 hover:text-slate-900 py-3 px-3 rounded-2xl hover:bg-rose-50/50 transition-colors"
                   onClick={() => setMobileOpen(false)}
                 >
-                  {"icon" in link && link.icon && <link.icon className="w-5 h-5 opacity-70 text-slate-500" />}
+                  {"icon" in link && link.icon && (
+                    <div className="w-8 h-8 rounded-full bg-slate-50 group-hover:bg-rose-100/50 flex items-center justify-center transition-colors">
+                      <link.icon
+                        className="w-5 h-5 text-slate-400 group-hover:text-rose-500 transition-colors"
+                        strokeWidth={1.5}
+                      />
+                    </div>
+                  )}
                   {link.label}
                   {"badge" in link && (link as any).badge > 0 && (
                     <span className="bg-rose-500 text-white text-[11px] font-bold rounded-full min-w-[20px] h-5 flex items-center justify-center px-1 ml-auto shadow-sm">
@@ -185,7 +203,7 @@ const Navbar = () => {
                 </Link>
               ))}
 
-              <div className="h-px bg-slate-100 my-2" />
+              <div className="h-px bg-slate-100 my-3 mx-2" />
 
               {user ? (
                 <Button
@@ -195,16 +213,21 @@ const Navbar = () => {
                     signOut();
                     setMobileOpen(false);
                   }}
-                  className="justify-start gap-3 py-6 px-2 text-slate-500 hover:text-slate-900 rounded-xl hover:bg-slate-50"
+                  className="group justify-start gap-3 py-6 px-3 text-slate-500 hover:text-slate-900 rounded-2xl hover:bg-slate-50"
                 >
-                  <LogOut className="w-5 h-5 opacity-70" />
+                  <div className="w-8 h-8 rounded-full bg-slate-50 group-hover:bg-slate-200/50 flex items-center justify-center transition-colors">
+                    <LogOut
+                      className="w-5 h-5 text-slate-400 group-hover:text-slate-600 transition-colors"
+                      strokeWidth={1.5}
+                    />
+                  </div>
                   <span className="text-[15px] font-semibold">Abmelden</span>
                 </Button>
               ) : (
-                <div className="flex flex-col gap-3 pt-2">
+                <div className="flex flex-col gap-3 pt-2 px-2">
                   <Button
                     variant="outline"
-                    className="w-full rounded-xl py-6 border-slate-200 text-slate-700 font-semibold"
+                    className="w-full rounded-2xl py-6 border-slate-200 text-slate-700 font-semibold"
                     asChild
                   >
                     <Link to="/login" onClick={() => setMobileOpen(false)}>
@@ -212,7 +235,7 @@ const Navbar = () => {
                     </Link>
                   </Button>
                   <Button
-                    className="w-full rounded-xl py-6 bg-slate-900 hover:bg-slate-800 text-white font-bold"
+                    className="w-full rounded-2xl py-6 bg-slate-900 hover:bg-slate-800 text-white font-bold"
                     asChild
                   >
                     <Link to="/registrieren" onClick={() => setMobileOpen(false)}>
