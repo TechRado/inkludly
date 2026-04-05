@@ -222,21 +222,22 @@ const Index = () => {
               </div>
               <div className="space-y-5 text-slate-600 leading-relaxed text-[15px]">
                 <p className="text-lg font-bold text-slate-800">
-                  „Ich bin Jan, Vater eines non-verbalen autistischen Sohnes. Ich wollte nie eine App bauen – ich wollte
-                  einen freien Abend mit meiner Frau."
+                  „Ich bin Alex, Vater eines 4-jänon-verbalen autistischen Sohnes. Ich wollte nie eine App bauen – ich
+                  wollte einen freien Abend mit meiner Frau."
                 </p>
                 <p>
-                  Sitter für unseren Sohn zu finden, war unmöglich. Nicht weil es keine guten Leute gibt – sondern weil
-                  es keinen Ort gab, sie zu finden. Sitter, denen man vertrauen kann, weil sie wissen, was sie tun.
+                  Einen Babysitter für unseren Sohn zu finden, war unmöglich. Paarzeit? Nur wenn Oma mal Zeit hat. Ich
+                  wollte eine App schaffen, bei dir wir einen Babysitter finden, denen man vertrauen kann, weil sie
+                  wissen, was sie tun. Weil Sie Erfahrung haben mit besondern Kindern&Eltern.
                 </p>
                 <p>
                   Meine Mission: Nicht nur Inklusion für unsere Kinder – sondern dass wir Eltern wieder am Leben
-                  teilnehmen können. Keine zusätzlichen To-Do-Listen, keine Anträge zum Ausfüllen. Alles in einer App.
-                  Abrechnung mit der Pflegekasse inklusive.
+                  teilnehmen können. Keine zusätzlichen To-Do-Listen, nicht nochmal alles prüfen. Echte Entlastung.
+                  Alles in einer App. Abrechnung mit der Pflegekasse inklusive.
                 </p>
                 <p className="text-rose-600/80 font-medium italic pt-2">
                   Für die staatliche Anerkennung der Entlastungsleistungen brauchen wir noch Zeit. Aber wir fangen jetzt
-                  an und machen die Welt ein bisschen leichter. 💛
+                  an und machen die Welt ein bisschen leichter, weil wir nicht mehr warten wollen 💛
                 </p>
               </div>
             </div>
