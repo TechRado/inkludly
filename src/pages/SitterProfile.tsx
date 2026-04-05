@@ -10,7 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
 import TrustScore from "@/components/TrustScore";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Shield,
   Upload,
@@ -284,7 +284,6 @@ const SitterProfile = () => {
     <div className="min-h-screen bg-slate-50/30 scroll-smooth">
       <Navbar />
 
-      {/* Soft Background Elements */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
         <div className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full bg-rose-100/30 blur-3xl" />
         <div className="absolute bottom-0 left-0 w-[500px] h-[500px] rounded-full bg-amber-100/30 blur-3xl" />
@@ -292,15 +291,15 @@ const SitterProfile = () => {
 
       <div className="pt-24 pb-20">
         <div className="container mx-auto px-4 max-w-5xl">
-          <div className="flex flex-col md:flex-row md:items-center justify-between mb-10 gap-6">
+          {/* Header Section mit Trust Score */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between mb-12 gap-6">
             <div>
               <h1 className="font-heading text-3xl md:text-4xl font-extrabold text-slate-800 tracking-tight">
                 Mein Sitter-Profil
               </h1>
-              <p className="text-slate-500 mt-2 text-lg">Bearbeite dein Profil und verwalte deine Anfragen.</p>
+              <p className="text-slate-500 mt-2 text-lg">Verwalte deine Präsenz auf inkludly.</p>
             </div>
 
-            {/* Klickbarer Trust Score mit Smooth Scroll */}
             <a
               href="#trust-score-info"
               className="group flex flex-col items-center md:items-end cursor-pointer transition-all active:scale-95"
@@ -311,128 +310,95 @@ const SitterProfile = () => {
               <div className="flex items-center gap-1 mt-1.5 opacity-60 group-hover:opacity-100 transition-opacity">
                 <Info className="w-3 h-3 text-slate-400" />
                 <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                  Wie wird das berechnet?
+                  Berechnung ansehen
                 </span>
               </div>
             </a>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
-            {/* Main Column */}
-            <div className="md:col-span-2 space-y-6">
-              {/* 1. DEIN PROFILBILD (Interaktiv) */}
-              <div className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden">
-                <div className="p-6 border-b border-slate-50/50">
-                  <h2 className="font-heading font-bold text-slate-800 text-lg">Dein Profilbild</h2>
-                </div>
-                <div className="p-8 flex flex-col items-center text-center">
-                  {/* Avatar Circle - passt sich an, wenn Bild da ist */}
-                  <div
-                    className={`relative group transition-all duration-500 ${avatarUrl ? "w-48 h-48 mb-2" : "w-40 h-40 mb-6"}`}
-                  >
-                    <div className="w-full h-full rounded-full overflow-hidden bg-gradient-to-br from-rose-100 via-sky-100 to-amber-100 flex items-center justify-center shadow-inner border-[6px] border-white ring-1 ring-slate-100">
-                      {avatarUrl ? (
-                        <img src={avatarUrl} alt="Profilbild" className="w-full h-full object-cover" />
-                      ) : (
-                        <UserIcon className="w-16 h-16 text-rose-300/80" strokeWidth={2} />
-                      )}
-                    </div>
-
-                    {/* Hover-Effekte: Unterscheiden sich, ob Bild da ist oder nicht */}
+            <div className="md:col-span-2 space-y-8">
+              {/* ZENTRALES PROFILBILD / AVATAR */}
+              <div className="flex flex-col items-center justify-center py-4 mb-4">
+                <div className={`relative group transition-all duration-700 ${avatarUrl ? "w-56 h-56" : "w-44 h-44"}`}>
+                  {/* Das Bild ohne weißen Rahmen, nur Schatten und Ring */}
+                  <div className="w-full h-full rounded-full overflow-hidden bg-gradient-to-br from-rose-100 via-sky-100 to-amber-100 flex items-center justify-center shadow-xl ring-4 ring-white">
                     {avatarUrl ? (
-                      // Hover wenn Bild existiert (Die Optionen)
-                      <div className="absolute inset-0 rounded-full flex flex-col items-center justify-center gap-3 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-all duration-300 backdrop-blur-[2px]">
-                        {uploadingAvatar ? (
-                          <Loader2 className="w-8 h-8 animate-spin text-white" />
-                        ) : (
-                          <>
-                            <label className="cursor-pointer bg-white/20 hover:bg-white/40 text-white px-4 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm w-32 justify-center">
-                              <Upload className="w-3.5 h-3.5" /> Neues Foto
-                              <input
-                                type="file"
-                                className="hidden"
-                                accept="image/*"
-                                onChange={handleAvatarUpload}
-                                disabled={uploadingAvatar}
-                              />
-                            </label>
-                            <button
-                              onClick={handleAvatarDelete}
-                              disabled={uploadingAvatar}
-                              className="cursor-pointer bg-rose-500/80 hover:bg-rose-500 text-white px-4 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm w-32 justify-center"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" /> Entfernen
-                            </button>
-                          </>
-                        )}
-                      </div>
+                      <img src={avatarUrl} alt="Profilbild" className="w-full h-full object-cover" />
                     ) : (
-                      // Hover wenn KEIN Bild da ist (Simpler Upload-Klick)
-                      <label className="absolute inset-0 rounded-full cursor-pointer flex items-center justify-center bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-sm">
-                        {uploadingAvatar ? (
-                          <Loader2 className="w-8 h-8 animate-spin text-white" />
-                        ) : (
-                          <Upload className="w-8 h-8 text-white" />
-                        )}
-                        <input
-                          type="file"
-                          className="hidden"
-                          accept="image/*"
-                          onChange={handleAvatarUpload}
-                          disabled={uploadingAvatar}
-                        />
-                      </label>
+                      <UserIcon className="w-20 h-20 text-rose-300/60" strokeWidth={1.5} />
                     )}
                   </div>
 
-                  {/* Bedingte Ansicht: Text & dicke Buttons nur wenn KEIN Bild da ist */}
-                  {!avatarUrl && (
-                    <>
-                      <div className="flex items-center gap-3 mb-6">
-                        <Button
-                          onClick={() => document.getElementById("avatar-upload-empty")?.click()}
-                          disabled={uploadingAvatar}
-                          className="rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold px-6 shadow-sm"
-                        >
-                          {uploadingAvatar ? "Lädt..." : "Foto hochladen"}
-                        </Button>
-                        <input
-                          id="avatar-upload-empty"
-                          type="file"
-                          className="hidden"
-                          accept="image/*"
-                          onChange={handleAvatarUpload}
-                          disabled={uploadingAvatar}
-                        />
-                      </div>
-
-                      <div className="bg-slate-50 p-4 rounded-2xl w-full">
-                        <p className="text-sm text-slate-600 leading-relaxed font-medium">
-                          Zeig den Familien, wer du bist. Ein echtes, freundliches Foto schafft am schnellsten Vertrauen
-                          bei den Eltern.
-                          <span className="text-[13px] text-slate-400 mt-1 block font-normal">
-                            (JPG oder PNG, max. 5 MB)
-                          </span>
-                        </p>
-                      </div>
-                    </>
-                  )}
-
-                  {/* Bedingte Ansicht: Kleiner Hinweis, wenn ein Bild hochgeladen WURDE */}
-                  {avatarUrl && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="mt-3 flex items-center gap-1.5 bg-emerald-50 text-emerald-600 px-4 py-2 rounded-full border border-emerald-100"
-                    >
-                      <CheckCircle2 className="w-4 h-4" strokeWidth={2.5} />
-                      <span className="text-[13px] font-bold">Dein Profilbild sieht super aus!</span>
-                    </motion.div>
-                  )}
+                  {/* Hover Interaktionen */}
+                  <div className="absolute inset-0 rounded-full flex flex-col items-center justify-center gap-3 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-all duration-300 backdrop-blur-[3px]">
+                    {uploadingAvatar ? (
+                      <Loader2 className="w-10 h-10 animate-spin text-white" />
+                    ) : (
+                      <>
+                        <label className="cursor-pointer bg-white text-slate-900 px-5 py-2.5 rounded-full text-xs font-bold flex items-center gap-2 transition-all hover:scale-105 shadow-lg">
+                          <Upload className="w-4 h-4" /> Foto ändern
+                          <input
+                            type="file"
+                            className="hidden"
+                            accept="image/*"
+                            onChange={handleAvatarUpload}
+                            disabled={uploadingAvatar}
+                          />
+                        </label>
+                        {avatarUrl && (
+                          <button
+                            onClick={handleAvatarDelete}
+                            disabled={uploadingAvatar}
+                            className="bg-rose-500 hover:bg-rose-600 text-white px-5 py-2.5 rounded-full text-xs font-bold flex items-center gap-2 transition-all hover:scale-105 shadow-lg"
+                          >
+                            <Trash2 className="w-4 h-4" /> Löschen
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
                 </div>
+
+                {/* Name direkt unter dem Avatar */}
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-6 text-center">
+                  <h2 className="text-3xl font-black text-slate-800 tracking-tight">{fullName || "Dein Name"}</h2>
+                  {avatarUrl && (
+                    <span className="inline-flex items-center gap-1.5 text-emerald-500 font-bold text-sm mt-2 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-100">
+                      <CheckCircle2 className="w-4 h-4" /> Profilbild aktiv
+                    </span>
+                  )}
+                </motion.div>
+
+                {/* Wenn kein Foto da ist, zeige den "Ersten Schritt" als Karte */}
+                {!avatarUrl && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="mt-8 bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm text-center max-w-sm"
+                  >
+                    <p className="text-slate-600 font-medium mb-6">
+                      Lade ein Foto von dir hoch, damit Familien dich kennenlernen können.
+                    </p>
+                    <Button
+                      onClick={() => document.getElementById("main-upload")?.click()}
+                      className="rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-6 px-8 h-auto shadow-md"
+                    >
+                      Foto jetzt hochladen
+                    </Button>
+                    <input
+                      id="main-upload"
+                      type="file"
+                      className="hidden"
+                      accept="image/*"
+                      onChange={handleAvatarUpload}
+                    />
+                    <p className="text-xs text-slate-400 mt-4">JPG, PNG oder HEIC bis 5MB</p>
+                  </motion.div>
+                )}
               </div>
 
-              {/* 2. OFFENE TERMINANFRAGEN */}
+              {/* OFFENE ANFRAGEN */}
               {sitterProfile && (
                 <Collapsible
                   defaultOpen
@@ -445,7 +411,7 @@ const SitterProfile = () => {
                       </div>
                       <div className="text-left">
                         <h2 className="font-heading font-bold text-slate-800 text-lg">Offene Terminanfragen</h2>
-                        <p className="text-xs font-medium text-slate-500">Eltern, die auf deine Antwort warten</p>
+                        <p className="text-xs font-medium text-slate-500">Unbeantwortete Anfragen von Eltern</p>
                       </div>
                     </div>
                     <ChevronDown className="w-5 h-5 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
@@ -456,11 +422,8 @@ const SitterProfile = () => {
                 </Collapsible>
               )}
 
-              {/* 3. PERSÖNLICHE DATEN */}
-              <Collapsible
-                defaultOpen
-                className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden"
-              >
+              {/* PERSÖNLICHE DATEN */}
+              <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden">
                 <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-sky-50 flex items-center justify-center text-sky-500">
@@ -507,13 +470,13 @@ const SitterProfile = () => {
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="maxRadius" className="text-slate-600 font-semibold">
-                        Maximaler Einsatzradius
+                        Einsatzradius (km)
                       </Label>
                       <Select value={maxRadiusKm.toString()} onValueChange={(v) => setMaxRadiusKm(parseInt(v))}>
                         <SelectTrigger className="rounded-xl border-slate-200 bg-slate-50/50">
                           <SelectValue />
                         </SelectTrigger>
-                        <SelectContent className="rounded-xl border-slate-100 shadow-lg">
+                        <SelectContent className="rounded-xl shadow-lg">
                           <SelectItem value="5">5 km</SelectItem>
                           <SelectItem value="10">10 km</SelectItem>
                           <SelectItem value="25">25 km</SelectItem>
@@ -558,8 +521,8 @@ const SitterProfile = () => {
                       value={bio}
                       onChange={(e) => setBio(e.target.value)}
                       rows={4}
-                      placeholder="Erzähle den Familien etwas über dich, deine Motivation und wie du arbeitest..."
-                      className="rounded-xl border-slate-200 focus-visible:ring-sky-500/20 bg-slate-50/50 resize-none"
+                      placeholder="Erzähle den Familien etwas über dich..."
+                      className="rounded-xl border-slate-200 resize-none bg-slate-50/50"
                     />
                   </div>
                   <div className="mt-5 space-y-2">
@@ -571,31 +534,31 @@ const SitterProfile = () => {
                       value={qualifications}
                       onChange={(e) => setQualifications(e.target.value)}
                       rows={3}
-                      placeholder="z.B. Staatlich anerkannte:r Heilerziehungspfleger:in..."
-                      className="rounded-xl border-slate-200 focus-visible:ring-sky-500/20 bg-slate-50/50 resize-none"
+                      placeholder="z.B. Erzieher:in, HEP..."
+                      className="rounded-xl border-slate-200 resize-none bg-slate-50/50"
                     />
                   </div>
                 </CollapsibleContent>
               </Collapsible>
 
-              {/* 4. SPEZIALISIERUNGEN & ERFAHRUNGEN */}
+              {/* SPEZIALISIERUNGEN */}
               <div className="grid md:grid-cols-2 gap-6">
                 <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden">
                   <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full bg-violet-50 flex items-center justify-center text-violet-500">
-                        <Award className="w-5 h-5" strokeWidth={1.5} />
+                        <Award className="w-5 h-5" />
                       </div>
                       <h2 className="font-heading font-bold text-slate-800 text-lg">Spezialisierungen</h2>
                     </div>
-                    <ChevronDown className="w-5 h-5 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                    <ChevronDown className="w-5 h-5 text-slate-400 transition-transform group-data-[state=open]:rotate-180" />
                   </CollapsibleTrigger>
                   <CollapsibleContent className="px-6 pb-6 pt-2">
                     <div className="grid grid-cols-1 gap-3">
                       {SPECIALIZATIONS.map((spec) => (
                         <label
                           key={spec.value}
-                          className={`flex items-center gap-3 p-4 rounded-2xl border cursor-pointer transition-all ${specializations.includes(spec.value) ? "border-violet-300 bg-violet-50/50 shadow-sm" : "border-slate-100 bg-slate-50 hover:border-violet-200 hover:bg-slate-50/80"}`}
+                          className={`flex items-center gap-3 p-4 rounded-2xl border cursor-pointer transition-all ${specializations.includes(spec.value) ? "border-violet-300 bg-violet-50/50 shadow-sm" : "border-slate-100 bg-slate-50 hover:border-violet-200"}`}
                         >
                           <Checkbox
                             checked={specializations.includes(spec.value)}
@@ -613,65 +576,55 @@ const SitterProfile = () => {
                   <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center text-amber-500">
-                        <Heart className="w-5 h-5" strokeWidth={1.5} />
+                        <Heart className="w-5 h-5" />
                       </div>
                       <h2 className="font-heading font-bold text-slate-800 text-lg">Erfahrungen</h2>
                     </div>
-                    <ChevronDown className="w-5 h-5 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                    <ChevronDown className="w-5 h-5 text-slate-400 transition-transform group-data-[state=open]:rotate-180" />
                   </CollapsibleTrigger>
                   <CollapsibleContent className="px-6 pb-6 pt-2">
-                    <p className="text-[13px] text-slate-500 mb-4 leading-relaxed">
-                      Wähle die Bereiche aus, in denen du dich sicher fühlst.
-                    </p>
                     <CareNeedsSelector selected={careCompetencies} onChange={setCareCompetencies} />
                   </CollapsibleContent>
                 </Collapsible>
               </div>
 
-              {/* 5. ZEITEN & KALENDER */}
+              {/* ZEITEN & KALENDER */}
               <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden">
                 <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-500">
-                      <CalendarDays className="w-5 h-5" strokeWidth={1.5} />
+                      <CalendarDays className="w-5 h-5" />
                     </div>
                     <h2 className="font-heading font-bold text-slate-800 text-lg">Zeiten & Kalender</h2>
                   </div>
-                  <ChevronDown className="w-5 h-5 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                  <ChevronDown className="w-5 h-5 text-slate-400 transition-transform group-data-[state=open]:rotate-180" />
                 </CollapsibleTrigger>
                 <CollapsibleContent className="px-6 pb-6 pt-2 space-y-8">
                   <div>
                     <h3 className="font-semibold text-slate-700 mb-2">Generelle Verfügbarkeit</h3>
-                    <p className="text-sm text-slate-500 mb-4">Wann hast du normalerweise Zeit für Einsätze?</p>
                     <TimeSlotGrid selected={timeSlots} onChange={setTimeSlots} />
                   </div>
                   {sitterProfile && (
                     <div className="pt-6 border-t border-slate-100">
-                      <h3 className="font-semibold text-slate-700 mb-2">Dein Live-Kalender</h3>
-                      <p className="text-sm text-slate-500 mb-4">Blockiere spezifische Tage oder trage Urlaub ein.</p>
+                      <h3 className="font-semibold text-slate-700 mb-2">Live-Kalender</h3>
                       <AvailabilityCalendar sitterProfileId={sitterProfile.id} editable />
                     </div>
                   )}
                 </CollapsibleContent>
               </Collapsible>
 
-              {/* 6. DOKUMENTE */}
+              {/* DOKUMENTE */}
               <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden">
                 <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-500">
-                      <FileBadge className="w-5 h-5" strokeWidth={1.5} />
+                      <FileBadge className="w-5 h-5" />
                     </div>
-                    <h2 className="font-heading font-bold text-slate-800 text-lg">Zertifikate & Dokumente</h2>
+                    <h2 className="font-heading font-bold text-slate-800 text-lg">Zertifikate</h2>
                   </div>
-                  <ChevronDown className="w-5 h-5 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                  <ChevronDown className="w-5 h-5 text-slate-400 transition-transform group-data-[state=open]:rotate-180" />
                 </CollapsibleTrigger>
                 <CollapsibleContent className="px-6 pb-6 pt-2">
-                  <p className="text-[15px] text-slate-500 mb-6 leading-relaxed">
-                    Lade Nachweise hoch (z.B. Urkunden, Zeugnisse). Wir prüfen sie und schalten das begehrte{" "}
-                    <span className="font-bold text-emerald-600">Geprüft-Siegel</span> für dich frei.
-                  </p>
-
                   {documents.length > 0 && (
                     <div className="space-y-3 mb-6">
                       {documents.map((doc) => (
@@ -680,9 +633,7 @@ const SitterProfile = () => {
                           className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100"
                         >
                           <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center shadow-sm">
-                              <FileText className="w-4 h-4 text-slate-400" />
-                            </div>
+                            <FileText className="w-4 h-4 text-slate-400" />
                             <span className="text-[14px] font-semibold text-slate-700">
                               {doc.file_path.split("/").pop()}
                             </span>
@@ -706,13 +657,12 @@ const SitterProfile = () => {
                       ))}
                     </div>
                   )}
-
                   <label className="flex flex-col items-center justify-center gap-3 p-8 border-2 border-dashed border-slate-200 bg-slate-50/50 hover:bg-slate-50 rounded-[1.5rem] cursor-pointer transition-colors group">
                     <div className="w-12 h-12 rounded-full bg-white shadow-sm flex items-center justify-center group-hover:scale-110 transition-transform">
                       {uploading ? (
                         <Loader2 className="w-5 h-5 animate-spin text-indigo-500" />
                       ) : (
-                        <Upload className="w-5 h-5 text-indigo-500" strokeWidth={1.5} />
+                        <Upload className="w-5 h-5 text-indigo-500" />
                       )}
                     </div>
                     <span className="text-[15px] font-semibold text-slate-600">
@@ -729,17 +679,17 @@ const SitterProfile = () => {
                 </CollapsibleContent>
               </Collapsible>
 
-              {/* 7. ABGESCHLOSSENE EINSÄTZE (Ganz nach unten verschoben) */}
+              {/* ABGESCHLOSSENE EINSÄTZE */}
               {sitterProfile && (
                 <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden mt-8">
                   <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-5 cursor-pointer group hover:bg-slate-50/50 transition-colors">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
-                        <ClipboardList className="w-5 h-5" strokeWidth={1.5} />
+                        <ClipboardList className="w-5 h-5" />
                       </div>
                       <h2 className="font-heading font-bold text-slate-800 text-lg">Abgeschlossene Einsätze</h2>
                     </div>
-                    <ChevronDown className="w-5 h-5 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                    <ChevronDown className="w-5 h-5 text-slate-400 transition-transform group-data-[state=open]:rotate-180" />
                   </CollapsibleTrigger>
                   <CollapsibleContent className="px-6 pb-6 pt-2">
                     <CompletedBookingsList role="sitter" id={sitterProfile.id} />
@@ -747,28 +697,25 @@ const SitterProfile = () => {
                 </Collapsible>
               )}
 
-              {/* Speichern Button */}
               <div className="pt-6">
                 <Button
                   onClick={handleSave}
                   disabled={saving}
-                  className="w-full py-7 text-lg rounded-[1.5rem] bg-slate-900 hover:bg-slate-800 text-white font-bold shadow-md border-0 transition-all active:scale-[0.98]"
+                  className="w-full py-8 text-lg rounded-[1.5rem] bg-slate-900 hover:bg-slate-800 text-white font-bold shadow-md transition-all active:scale-[0.98]"
                 >
-                  {saving ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : null}
-                  {saving ? "Wird gespeichert..." : "Änderungen speichern"}
+                  {saving ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : "Profil-Änderungen speichern"}
                 </Button>
               </div>
             </div>
 
-            {/* Sidebar */}
+            {/* SIDEBAR */}
             <div className="space-y-6">
-              {/* NEU: Warum ein Gesicht zählt */}
               <div className="bg-white rounded-[1.5rem] p-7 border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)]">
                 <h3 className="font-heading font-extrabold text-slate-800 text-lg mb-5">Warum ein Gesicht zählt</h3>
                 <div className="space-y-5">
-                  <div className="flex gap-3">
-                    <div className="w-8 h-8 rounded-full bg-amber-50 flex items-center justify-center flex-shrink-0">
-                      <HandMetal className="w-4 h-4 text-amber-500" strokeWidth={1.5} />
+                  <div className="flex gap-4">
+                    <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center flex-shrink-0">
+                      <HandMetal className="w-5 h-5 text-amber-500" />
                     </div>
                     <div>
                       <p className="text-[14px] font-bold text-slate-700">Echt & Freundlich</p>
@@ -777,9 +724,9 @@ const SitterProfile = () => {
                       </p>
                     </div>
                   </div>
-                  <div className="flex gap-3">
-                    <div className="w-8 h-8 rounded-full bg-sky-50 flex items-center justify-center flex-shrink-0">
-                      <Lightbulb className="w-4 h-4 text-sky-500" strokeWidth={1.5} />
+                  <div className="flex gap-4">
+                    <div className="w-10 h-10 rounded-full bg-sky-50 flex items-center justify-center flex-shrink-0">
+                      <Lightbulb className="w-5 h-5 text-sky-500" />
                     </div>
                     <div>
                       <p className="text-[14px] font-bold text-slate-700">Gute Beleuchtung</p>
@@ -788,9 +735,9 @@ const SitterProfile = () => {
                       </p>
                     </div>
                   </div>
-                  <div className="flex gap-3">
-                    <div className="w-8 h-8 rounded-full bg-rose-50 flex items-center justify-center flex-shrink-0">
-                      <UserIcon className="w-4 h-4 text-rose-500" strokeWidth={1.5} />
+                  <div className="flex gap-4">
+                    <div className="w-10 h-10 rounded-full bg-rose-50 flex items-center justify-center flex-shrink-0">
+                      <UserIcon className="w-5 h-5 text-rose-500" />
                     </div>
                     <div>
                       <p className="text-[14px] font-bold text-slate-700">Alleine im Bild</p>
@@ -802,7 +749,6 @@ const SitterProfile = () => {
                 </div>
               </div>
 
-              {/* Trust Score Card (mit Ziel-ID für Smooth Scroll) */}
               <div
                 id="trust-score-info"
                 className="bg-white rounded-[1.5rem] p-7 border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)] text-center scroll-mt-24 transition-all duration-700 target:border-rose-300 target:shadow-rose-100/50 target:shadow-lg"
@@ -822,74 +768,37 @@ const SitterProfile = () => {
                 </div>
               </div>
 
-              {/* Premium Features */}
               <div className="bg-white rounded-[1.5rem] p-7 border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.03)]">
                 <h3 className="font-heading font-extrabold text-slate-800 text-lg mb-4 flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-amber-500" strokeWidth={1.5} />
-                  Premium-Features
+                  <Sparkles className="w-5 h-5 text-amber-500" />
+                  Premium
                 </h3>
                 <div className="space-y-4">
                   <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100">
                     <div className="flex items-center gap-2 mb-2">
                       <Star className="w-4 h-4 text-amber-500" fill="currentColor" />
-                      <span className="text-[15px] font-bold text-slate-700">Top-Sitter Highlight</span>
+                      <span className="text-[15px] font-bold text-slate-700">Top-Sitter</span>
                     </div>
                     <p className="text-[13px] text-slate-500 mb-3 leading-relaxed">
-                      Werde 30 Tage lang ganz oben in den Suchergebnissen angezeigt.
+                      Werde 30 Tage lang ganz oben angezeigt.
                     </p>
-                    {sitterProfile?.is_highlighted ? (
-                      <span className="inline-block px-3 py-1 bg-emerald-100 text-emerald-700 text-xs font-bold rounded-full">
-                        Aktiv ✓
-                      </span>
-                    ) : (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="w-full text-xs rounded-xl bg-white border-slate-200 text-slate-400"
-                        disabled
-                      >
-                        Bald verfügbar
-                      </Button>
-                    )}
-                  </div>
-                  <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100">
-                    <div className="flex items-center gap-2 mb-2">
-                      <Shield className="w-4 h-4 text-rose-500" />
-                      <span className="text-[15px] font-bold text-slate-700">Validierungs-Service</span>
-                    </div>
-                    <p className="text-[13px] text-slate-500 mb-3 leading-relaxed">
-                      Ein Admin prüft deine Urkunden manuell.
-                    </p>
-                    {documents.some((d) => d.validation_status === "validated") ? (
-                      <span className="inline-block px-3 py-1 bg-emerald-100 text-emerald-700 text-xs font-bold rounded-full">
-                        Geprüft ✓
-                      </span>
-                    ) : documents.length > 0 ? (
-                      <span className="inline-block px-3 py-1 bg-amber-100 text-amber-700 text-xs font-bold rounded-full">
-                        In Prüfung...
-                      </span>
-                    ) : (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="w-full text-xs rounded-xl bg-white border-slate-200 text-slate-500"
-                      >
-                        Zuerst Dokument hochladen
-                      </Button>
-                    )}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="w-full text-xs rounded-xl bg-white text-slate-400"
+                      disabled
+                    >
+                      Bald verfügbar
+                    </Button>
                   </div>
                 </div>
               </div>
 
-              {/* Disclaimer */}
               <div className="p-5 bg-amber-50/80 rounded-[1.5rem] border border-amber-100/50">
                 <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <AlertTriangle className="w-4 h-4 text-amber-600" strokeWidth={2} />
-                  </div>
+                  <AlertTriangle className="w-4 h-4 text-amber-600 mt-1" />
                   <p className="text-[13px] text-amber-800/80 leading-relaxed font-medium">
-                    <span className="font-bold text-amber-800">inkludly</span> ist eine Vermittlungsplattform. Die
-                    Richtigkeit deiner Angaben liegt in deiner eigenen Verantwortung.
+                    inkludly ist Vermittler. Deine Angaben liegen in deiner Verantwortung.
                   </p>
                 </div>
               </div>
