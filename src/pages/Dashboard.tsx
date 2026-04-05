@@ -81,7 +81,6 @@ const Dashboard = () => {
     try {
       const [childrenRes, convRes, bookingsRes] = await Promise.all([
         supabase.from("children").select("id, first_name").eq("parent_id", user.id).order("created_at"),
-        // Geändert zu klassischem String, um Parser-Fehler in Lovable zu vermeiden:
         supabase
           .from("conversations")
           .select("id")
@@ -126,7 +125,6 @@ const Dashboard = () => {
     }
   };
 
-  // WICHTIG: Loading-Spinner zurückgebracht, damit die UI nicht abstürzt
   if (authLoading || loading) {
     return (
       <ParentLayout>
@@ -177,9 +175,9 @@ const Dashboard = () => {
     <ParentLayout>
       <div className="container mx-auto px-4 pb-20 max-w-lg relative">
         {/* Soft Animated Background */}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden -z-10">
-          <div className="absolute -top-20 -right-20 w-64 h-64 rounded-full bg-rose-100/40 blur-3xl animate-pulse" />
-          <div className="absolute top-1/2 -left-20 w-72 h-72 rounded-full bg-sky-100/40 blur-3xl" />
+        <div className="absolute inset-0 pointer-events-none overflow-hidden -z-10 bg-slate-50/50">
+          <div className="absolute -top-20 -right-20 w-64 h-64 rounded-full bg-rose-100/50 blur-3xl animate-pulse" />
+          <div className="absolute top-1/3 -left-20 w-72 h-72 rounded-full bg-sky-100/50 blur-3xl" />
         </div>
 
         {/* Heart-Felt Greeting */}
@@ -198,9 +196,9 @@ const Dashboard = () => {
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: 0.1 }}
-          className="mb-8"
+          className="mb-10"
         >
-          <div className="rounded-[2.5rem] bg-white border border-rose-100 shadow-sm p-6 relative overflow-hidden">
+          <div className="rounded-[2.5rem] bg-white border border-rose-100/60 shadow-sm p-6 relative overflow-hidden">
             <div className="absolute -top-4 -right-4 w-20 h-20 bg-rose-50 rounded-full opacity-50" />
 
             {nextBookingDate ? (
@@ -240,48 +238,53 @@ const Dashboard = () => {
           </div>
         </motion.div>
 
-        {/* Children Quick Access */}
+        {/* Children Quick Access - FIX: Link goes to specific child */}
         {children.length > 0 && (
-          <div className="mb-10 text-center">
-            <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-widest px-1 mb-4 flex items-center justify-center gap-2">
+          <div className="mb-12 text-center">
+            <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-widest px-1 mb-5 flex items-center justify-center gap-2">
               <Baby className="w-4 h-4" /> Eure Kinder
             </h3>
-            <div className="flex justify-center flex-wrap gap-6 pb-2">
+            <div className="flex justify-center flex-wrap gap-8 pb-2">
               {children.map((child, i) => (
-                <Link key={child.id} to={`/profile`} className="flex-shrink-0 flex flex-col items-center group">
+                <Link
+                  key={child.id}
+                  to={`/kind/${child.id}`}
+                  className="flex-shrink-0 flex flex-col items-center group"
+                >
                   <div
-                    className={`w-20 h-20 rounded-[2rem] bg-gradient-to-br ${childGradients[i % childGradients.length]} flex items-center justify-center shadow-sm group-hover:shadow-md group-active:scale-95 transition-all duration-300`}
+                    className={`w-20 h-20 rounded-[2rem] bg-gradient-to-br ${childGradients[i % childGradients.length]} flex items-center justify-center shadow-md group-hover:shadow-lg group-active:scale-95 transition-all duration-300 group-hover:-translate-y-1`}
                   >
-                    <Baby className="w-10 h-10 text-white/90" />
+                    <Baby className="w-10 h-10 text-white" />
                   </div>
-                  <span className="text-sm font-bold mt-2 text-foreground">{child.first_name}</span>
+                  <span className="text-base font-bold mt-3 text-foreground">{child.first_name}</span>
                 </Link>
               ))}
             </div>
           </div>
         )}
 
-        {/* The Hub: Action Grid */}
-        <div className="grid grid-cols-2 gap-4 mb-10">
-          {actions.map((action, i) => (
+        {/* The Hub: Action Grid - FIX: Free standing, massive icons */}
+        <div className="grid grid-cols-2 gap-y-10 gap-x-4 mb-14">
+          {actions.map((action) => (
             <Link
               key={action.label}
               to={action.href}
-              className="group flex flex-col items-center text-center p-6 rounded-[2.5rem] bg-white border border-slate-100 shadow-sm hover:shadow-md transition-all active:scale-95"
+              className="group flex flex-col items-center text-center transition-all active:scale-95"
             >
               <div className="relative mb-3 flex items-center justify-center">
+                {/* RIESIGES, freistehendes Icon */}
                 <action.icon
-                  className={`w-14 h-14 ${action.iconColor} drop-shadow-sm transition-transform duration-300 group-hover:scale-110`}
-                  strokeWidth={1.5}
+                  className={`w-16 h-16 ${action.iconColor} drop-shadow-md transition-transform duration-300 group-hover:scale-110 group-hover:-translate-y-1`}
+                  strokeWidth={1.2}
                 />
                 {action.badge && (
-                  <span className="absolute -top-1 -right-2 bg-rose-500 text-white text-[11px] font-black rounded-full h-6 min-w-[24px] flex items-center justify-center px-1 border-2 border-white shadow-sm z-10">
+                  <span className="absolute -top-1 -right-2 bg-rose-500 text-white text-[12px] font-black rounded-full h-6 min-w-[24px] flex items-center justify-center px-1 border-2 border-slate-50 shadow-sm z-10">
                     {action.badge}
                   </span>
                 )}
               </div>
-              <span className="text-[15px] font-bold text-foreground leading-tight">{action.label}</span>
-              <span className="text-[11px] text-muted-foreground mt-1">{action.description}</span>
+              <span className="text-base font-bold text-foreground leading-tight">{action.label}</span>
+              <span className="text-[12px] text-muted-foreground mt-1">{action.description}</span>
             </Link>
           ))}
         </div>
@@ -290,10 +293,10 @@ const Dashboard = () => {
         <motion.div
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
-          className="p-6 rounded-[2.5rem] bg-slate-50 border border-slate-200/60 mb-10"
+          className="p-6 rounded-[2.5rem] bg-white border border-slate-100 shadow-sm mb-10"
         >
           <div className="flex items-center gap-2 mb-3">
-            <ShieldCheck className="w-5 h-5 text-sky-600" />
+            <ShieldCheck className="w-5 h-5 text-sky-500" />
             <h4 className="font-bold text-slate-800">Gegen die Bürokratie</h4>
           </div>
           <p className="text-sm text-slate-600 leading-relaxed mb-4">
@@ -307,13 +310,13 @@ const Dashboard = () => {
               <span>Jetzt: Hilfe bei Verhinderungspflege (PDF-Export)</span>
             </div>
             <div className="flex items-center gap-3 text-xs font-semibold text-slate-400">
-              <div className="w-6 h-6 rounded-full bg-slate-300 text-white flex items-center justify-center flex-shrink-0">
+              <div className="w-6 h-6 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center flex-shrink-0">
                 2
               </div>
               <span>In Arbeit: Zertifiziertes Qualitäts-Siegel</span>
             </div>
             <div className="flex items-center gap-3 text-xs font-semibold text-slate-400">
-              <div className="w-6 h-6 rounded-full bg-slate-300 text-white flex items-center justify-center flex-shrink-0">
+              <div className="w-6 h-6 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center flex-shrink-0">
                 3
               </div>
               <span>Ziel: Direkte Abrechnung der 125€ Entlastung</span>
