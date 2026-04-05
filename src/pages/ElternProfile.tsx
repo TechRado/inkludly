@@ -555,10 +555,30 @@ const ElternProfile = () => {
           </div>
 
           {/* My Bookings */}
-          {user && <MyBookingsList parentId={user.id} />}
+          {user && (
+            <Collapsible className="bg-card rounded-xl border border-border">
+              <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-4 cursor-pointer group">
+                <h2 className="font-heading font-semibold text-foreground">Meine Buchungen</h2>
+                <ChevronDown className="w-5 h-5 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+              </CollapsibleTrigger>
+              <CollapsibleContent className="px-6 pb-6">
+                <MyBookingsList parentId={user.id} />
+              </CollapsibleContent>
+            </Collapsible>
+          )}
 
           {/* Completed Bookings */}
-          {user && <CompletedBookingsList role="parent" id={user.id} />}
+          {user && (
+            <Collapsible className="bg-card rounded-xl border border-border">
+              <CollapsibleTrigger className="flex items-center justify-between w-full p-6 pb-4 cursor-pointer group">
+                <h2 className="font-heading font-semibold text-foreground">Abgeschlossene Einsätze</h2>
+                <ChevronDown className="w-5 h-5 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+              </CollapsibleTrigger>
+              <CollapsibleContent className="px-6 pb-6">
+                <CompletedBookingsList role="parent" id={user.id} />
+              </CollapsibleContent>
+            </Collapsible>
+          )}
 
           <Button onClick={handleSave} disabled={saving} className="w-full mt-6">
             {saving ? "Speichern..." : "Profil speichern"}
