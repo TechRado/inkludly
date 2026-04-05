@@ -42,8 +42,15 @@ import CompletedBookingsList from "@/components/CompletedBookingsList";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+// Definition der exakten Typen, die die Datenbank erwartet
+type TimeSlotValue = "vormittags" | "nachmittags" | "abends";
+
 const DAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
-const HOURS = ["Morgens", "Mittags", "Nachmittags", "Abends"];
+const HOURS: { label: string; value: TimeSlotValue }[] = [
+  { label: "Vormittags", value: "vormittags" },
+  { label: "Nachmittags", value: "nachmittags" },
+  { label: "Abends", value: "abends" },
+];
 
 const SitterProfile = () => {
   const { user, profile, roles, loading: authLoading } = useAuth();
@@ -51,14 +58,12 @@ const SitterProfile = () => {
   const { toast } = useToast();
 
   const [sitterProfile, setSitterProfile] = useState<any>(null);
-  const [specializations, setSpecializations] = useState<any[]>([]);
-  const [careCompetencies, setCareCompetencies] = useState<CareNeedType[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
-  // Einfache Zeit-Slots (Tag-Index 0-6, Zeit-Slot Name)
-  const [timeSlots, setTimeSlots] = useState<{ day: number; slot: string }[]>([]);
+  // Zeit-Slots State mit den korrekten Typen
+  const [timeSlots, setTimeSlots] = useState<{ day: number; slot: TimeSlotValue }[]>([]);
 
   // Form State
   const [fullName, setFullName] = useState("");
@@ -86,12 +91,19 @@ const SitterProfile = () => {
       setExperienceYears(sp.experience_years ?? 0);
       setHourlyRate(sp.hourly_rate?.toString() ?? "");
 
-      // Lade existierende Zeit-Slots aus deiner aktuellen Tabelle
       const { data: slots } = await supabase
         .from("sitter_time_slots")
         .select("day_of_week, time_slot")
         .eq("sitter_profile_id", sp.id);
-      if (slots) setTimeSlots(slots.map((s) => ({ day: s.day_of_week, slot: s.time_slot })));
+      if (slots) {
+        // Sicherstellen, dass die geladenen Daten als TimeSlotValue behandelt werden
+        setTimeSlots(
+          slots.map((s) => ({
+            day: s.day_of_week,
+            slot: s.time_slot as TimeSlotValue,
+          })),
+        );
+      }
     }
     setFullName(profile.full_name || "");
     setBio(profile.bio || "");
@@ -101,7 +113,7 @@ const SitterProfile = () => {
     setLoading(false);
   };
 
-  const toggleSlot = (day: number, slot: string) => {
+  const toggleSlot = (day: number, slot: TimeSlotValue) => {
     const exists = timeSlots.find((s) => s.day === day && s.slot === slot);
     if (exists) {
       setTimeSlots(timeSlots.filter((s) => !(s.day === day && s.slot === slot)));
@@ -114,28 +126,42 @@ const SitterProfile = () => {
     if (!user || !sitterProfile) return;
     setSaving(true);
 
-    // 1. Profil-Update
-    await supabase
-      .from("profiles")
-      .update({ full_name: fullName, bio, city, postal_code: postalCode })
-      .eq("id", user.id);
-
-    // 2. Sitter-Profil Update
-    await supabase
-      .from("sitter_profiles")
-      .update({ experience_years: experienceYears, hourly_rate: hourlyRate ? parseFloat(hourlyRate) : null })
-      .eq("id", sitterProfile.id);
-
-    // 3. Zeit-Slots speichern (Einfaches Löschen & Neu-Eintragen)
-    await supabase.from("sitter_time_slots").delete().eq("sitter_profile_id", sitterProfile.id);
-    if (timeSlots.length > 0) {
+    try {
+      // 1. Profil-Update
       await supabase
-        .from("sitter_time_slots")
-        .insert(timeSlots.map((s) => ({ sitter_profile_id: sitterProfile.id, day_of_week: s.day, time_slot: s.slot })));
-    }
+        .from("profiles")
+        .update({ full_name: fullName, bio, city, postal_code: postalCode })
+        .eq("id", user.id);
 
-    toast({ title: "Profil & Kalender gespeichert! ✨" });
-    setSaving(false);
+      // 2. Sitter-Profil Update
+      await supabase
+        .from("sitter_profiles")
+        .update({
+          experience_years: experienceYears,
+          hourly_rate: hourlyRate ? parseFloat(hourlyRate) : null,
+        })
+        .eq("id", sitterProfile.id);
+
+      // 3. Zeit-Slots speichern
+      await supabase.from("sitter_time_slots").delete().eq("sitter_profile_id", sitterProfile.id);
+
+      if (timeSlots.length > 0) {
+        const slotsToInsert = timeSlots.map((s) => ({
+          sitter_profile_id: sitterProfile.id as string,
+          day_of_week: s.day,
+          time_slot: s.slot as "vormittags" | "nachmittags" | "abends",
+        }));
+
+        const { error: insertError } = await supabase.from("sitter_time_slots").insert(slotsToInsert);
+        if (insertError) throw insertError;
+      }
+
+      toast({ title: "Profil & Kalender gespeichert! ✨" });
+    } catch (error: any) {
+      toast({ title: "Fehler beim Speichern", description: error.message, variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
   };
 
   const trustScoreValue =
@@ -169,7 +195,7 @@ const SitterProfile = () => {
               <h2 className="text-3xl font-black text-slate-800 mt-6">{fullName || "Dein Name"}</h2>
             </div>
 
-            {/* VEREINFACHTER SMART KALENDER (Grid Look, Simple Click) */}
+            {/* SMART KALENDER */}
             <div className="bg-white rounded-[2rem] border border-slate-100 shadow-sm overflow-hidden">
               <div className="p-6 bg-slate-50/50 flex items-center gap-3 border-b border-slate-100">
                 <div className="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-sm">
@@ -178,7 +204,7 @@ const SitterProfile = () => {
                 <div>
                   <h2 className="font-bold text-slate-800 text-lg">Meine Verfügbarkeit</h2>
                   <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest text-left">
-                    Wähle deine bevorzugten Zeiten
+                    Wann hast du generell Zeit?
                   </p>
                 </div>
               </div>
@@ -187,7 +213,7 @@ const SitterProfile = () => {
                 <div className="min-w-[500px]">
                   <div className="grid grid-cols-8 mb-2">
                     <div className="h-8"></div>
-                    {DAYS.map((d, i) => (
+                    {DAYS.map((d) => (
                       <div
                         key={d}
                         className="text-center text-[10px] font-black text-slate-400 uppercase tracking-tighter"
@@ -197,19 +223,19 @@ const SitterProfile = () => {
                     ))}
                   </div>
 
-                  {HOURS.map((slotName) => (
-                    <div key={slotName} className="grid grid-cols-8 h-14 border-t border-slate-50 first:border-0">
-                      <div className="text-[10px] font-bold text-slate-300 flex items-center pr-2">{slotName}</div>
+                  {HOURS.map((hour) => (
+                    <div key={hour.value} className="grid grid-cols-8 h-14 border-t border-slate-50 first:border-0">
+                      <div className="text-[10px] font-bold text-slate-300 flex items-center pr-2">{hour.label}</div>
                       {[0, 1, 2, 3, 4, 5, 6].map((dayIndex) => {
-                        const active = timeSlots.some((s) => s.day === dayIndex && s.slot === slotName);
+                        const active = timeSlots.some((s) => s.day === dayIndex && s.slot === hour.value);
                         return (
                           <div
-                            key={`${dayIndex}-${slotName}`}
-                            onClick={() => toggleSlot(dayIndex, slotName)}
+                            key={`${dayIndex}-${hour.value}`}
+                            onClick={() => toggleSlot(dayIndex, hour.value)}
                             className={`border-l border-slate-50 relative cursor-pointer transition-all hover:bg-slate-50/80 ${active ? "bg-emerald-50/50" : ""}`}
                           >
                             {active && (
-                              <div className="absolute inset-1.5 rounded-lg bg-emerald-500 shadow-sm flex items-center justify-center text-white scale-100 animate-in zoom-in-75 duration-200">
+                              <div className="absolute inset-1.5 rounded-lg bg-emerald-500 shadow-sm flex items-center justify-center text-white">
                                 <Check className="w-3.5 h-3.5" strokeWidth={4} />
                               </div>
                             )}
@@ -221,7 +247,7 @@ const SitterProfile = () => {
                 </div>
               </div>
               <div className="p-4 bg-slate-50/50 text-[11px] text-slate-400 text-center font-medium italic border-t border-slate-100">
-                Klicke auf die Felder, um zu zeigen, wann du generell Zeit hast.
+                Klicke auf die Felder, um deine Einsatzzeiten zu planen.
               </div>
             </div>
 
@@ -230,7 +256,7 @@ const SitterProfile = () => {
               defaultOpen
               className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden"
             >
-              <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50">
+              <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 transition-colors">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-sky-50 flex items-center justify-center text-sky-500">
                     <FileText className="w-5 h-5" />
@@ -243,19 +269,28 @@ const SitterProfile = () => {
                 <div className="grid sm:grid-cols-2 gap-5 mb-6">
                   <div className="space-y-2">
                     <Label>Name</Label>
-                    <Input value={fullName} onChange={(e) => setFullName(e.target.value)} className="rounded-xl" />
+                    <Input
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      className="rounded-xl bg-slate-50/50"
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label>Stadt</Label>
-                    <Input value={city} onChange={(e) => setCity(e.target.value)} className="rounded-xl" />
+                    <Input
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      className="rounded-xl bg-slate-50/50"
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label>Stundensatz (€)</Label>
                     <Input
                       type="number"
+                      step="0.50"
                       value={hourlyRate}
                       onChange={(e) => setHourlyRate(e.target.value)}
-                      className="rounded-xl"
+                      className="rounded-xl bg-slate-50/50"
                     />
                   </div>
                   <div className="space-y-2">
@@ -264,17 +299,17 @@ const SitterProfile = () => {
                       type="number"
                       value={experienceYears}
                       onChange={(e) => setExperienceYears(parseInt(e.target.value) || 0)}
-                      className="rounded-xl"
+                      className="rounded-xl bg-slate-50/50"
                     />
                   </div>
                 </div>
-                <Label>Über mich</Label>
+                <Label className="font-bold text-slate-700">Über mich</Label>
                 <Textarea
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
                   rows={6}
                   placeholder="Erzähl was über dich. Was sollen die Familien erfahren? Was macht dich aus? Wieso ist dir Inklusion wichtig?"
-                  className="rounded-xl resize-none mt-2"
+                  className="rounded-xl bg-slate-50/50 resize-none mt-2"
                 />
               </CollapsibleContent>
             </Collapsible>
@@ -293,7 +328,7 @@ const SitterProfile = () => {
             <div className="bg-white rounded-[2rem] p-8 border border-slate-100 shadow-[0_10px_30px_rgb(0,0,0,0.04)] text-center sticky top-24">
               <h3 className="font-heading font-extrabold text-slate-800 text-lg mb-6">Dein Trust-Score</h3>
               <TrustScore score={trustScoreValue} size="lg" />
-              <p className="text-xs text-slate-400 font-medium mt-4">Ein vollständiges Profil schafft Vertrauen.</p>
+              <p className="text-xs text-slate-400 font-medium mt-4">Ein gepflegtes Profil führt zu mehr Buchungen.</p>
             </div>
           </div>
         </div>
