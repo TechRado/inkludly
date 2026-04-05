@@ -11,8 +11,9 @@ import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
 import TrustScore from "@/components/TrustScore";
 import {
-  Shield, Upload, CheckCircle2, FileText, Sparkles, Star, AlertTriangle, Loader2, CalendarDays, Trash2, Clock
+  Shield, Upload, CheckCircle2, FileText, Sparkles, Star, AlertTriangle, Loader2, CalendarDays, Trash2, Clock, ChevronDown
 } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { Database } from "@/integrations/supabase/types";
 import AvailabilityCalendar from "@/components/AvailabilityCalendar";
 import BookingManager from "@/components/BookingManager";
