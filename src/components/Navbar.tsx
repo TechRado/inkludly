@@ -72,7 +72,7 @@ const Navbar = () => {
   ];
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-lg border-b border-slate-100">
+    <nav className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-lg border-b border-rose-50">
       <div className="container mx-auto flex items-center justify-between h-16 px-4 md:px-6">
         {/* Logo / Brand */}
         <Link to="/" className="flex items-center gap-2.5 transition-transform active:scale-95">
@@ -92,19 +92,19 @@ const Navbar = () => {
             <Link
               key={link.href}
               to={link.href}
-              className="group relative flex items-center gap-2.5 px-3 py-2 text-[15px] font-semibold text-slate-500 hover:text-slate-900 transition-colors rounded-2xl hover:bg-rose-50/40"
+              className="group relative flex items-center gap-2.5 px-3 py-2 text-[15px] font-semibold text-slate-500 hover:text-slate-800 transition-colors rounded-2xl hover:bg-rose-50/40"
             >
               {"icon" in link && link.icon && (
-                <div className="w-7 h-7 rounded-full bg-slate-50 group-hover:bg-rose-100/50 flex items-center justify-center transition-colors">
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-rose-50 to-amber-50 group-hover:from-rose-100 group-hover:to-amber-100 border border-rose-100/50 flex items-center justify-center transition-all shadow-sm">
                   <link.icon
-                    className="w-4 h-4 text-slate-400 fill-slate-100/50 group-hover:text-rose-500 group-hover:fill-rose-100 transition-all"
+                    className="w-4 h-4 text-rose-400 fill-rose-100/50 group-hover:text-rose-500 group-hover:fill-rose-200 transition-all"
                     strokeWidth={1.5}
                   />
                 </div>
               )}
               {link.label}
               {"badge" in link && (link as any).badge > 0 && (
-                <span className="absolute top-1 right-1 bg-rose-500 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1 shadow-sm border border-white">
+                <span className="absolute top-1 right-1 bg-rose-500 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1 shadow-sm border border-white z-10">
                   {(link as any).badge > 9 ? "9+" : (link as any).badge}
                 </span>
               )}
@@ -119,11 +119,11 @@ const Navbar = () => {
               variant="ghost"
               size="sm"
               onClick={signOut}
-              className="group flex items-center gap-2.5 text-slate-500 hover:text-slate-900 rounded-xl hover:bg-slate-50 py-5"
+              className="group flex items-center gap-2.5 text-slate-500 hover:text-slate-800 rounded-xl hover:bg-rose-50/40 py-5"
             >
-              <div className="w-7 h-7 rounded-full bg-slate-50 group-hover:bg-slate-200/50 flex items-center justify-center transition-colors">
+              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-rose-50 to-amber-50 group-hover:from-rose-100 group-hover:to-amber-100 border border-rose-100/50 flex items-center justify-center transition-all shadow-sm">
                 <LogOut
-                  className="w-4 h-4 text-slate-400 fill-slate-100/50 group-hover:text-slate-600 group-hover:fill-slate-200 transition-all"
+                  className="w-4 h-4 text-rose-400 fill-rose-100/50 group-hover:text-rose-500 group-hover:fill-rose-200 transition-all"
                   strokeWidth={1.5}
                 />
               </div>
@@ -134,7 +134,7 @@ const Navbar = () => {
               <Button
                 variant="ghost"
                 size="sm"
-                className="rounded-xl text-slate-600 font-semibold hover:bg-slate-50"
+                className="rounded-xl text-slate-600 font-semibold hover:bg-rose-50/50"
                 asChild
               >
                 <Link to="/login">Anmelden</Link>
@@ -153,22 +153,25 @@ const Navbar = () => {
         {/* Mobile Navigation Icons */}
         <div className="md:hidden flex items-center gap-3">
           {user && unreadCount > 0 && (
-            <Link to="/nachrichten" className="relative p-2 group">
-              <MessageSquare
-                className="w-6 h-6 text-slate-400 fill-slate-50 group-hover:text-rose-500 group-hover:fill-rose-100 transition-colors"
-                strokeWidth={1.5}
-              />
-              <span className="absolute top-1 right-1 bg-rose-500 text-white text-[10px] font-bold rounded-full w-[18px] h-[18px] flex items-center justify-center border-2 border-white shadow-sm">
+            <Link to="/nachrichten" className="relative p-1 group">
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-rose-50 to-amber-50 border border-rose-100/50 flex items-center justify-center shadow-sm">
+                <MessageSquare className="w-5 h-5 text-rose-400 fill-rose-100/50" strokeWidth={1.5} />
+              </div>
+              <span className="absolute top-0 right-0 bg-rose-500 text-white text-[10px] font-bold rounded-full w-[18px] h-[18px] flex items-center justify-center border-2 border-white shadow-sm">
                 {unreadCount > 9 ? "9+" : unreadCount}
               </span>
             </Link>
           )}
           <button
-            className="text-slate-500 hover:text-slate-800 p-1.5 active:scale-95 transition-transform bg-slate-50 rounded-xl"
+            className="w-10 h-10 rounded-full bg-gradient-to-br from-rose-50 to-amber-50 border border-rose-100/50 flex items-center justify-center shadow-sm active:scale-95 transition-transform"
             onClick={() => setMobileOpen(!mobileOpen)}
             aria-label="Menü öffnen"
           >
-            {mobileOpen ? <X className="w-6 h-6" strokeWidth={1.5} /> : <Menu className="w-6 h-6" strokeWidth={1.5} />}
+            {mobileOpen ? (
+              <X className="w-5 h-5 text-rose-500" strokeWidth={1.5} />
+            ) : (
+              <Menu className="w-5 h-5 text-rose-500" strokeWidth={1.5} />
+            )}
           </button>
         </div>
       </div>
@@ -180,7 +183,7 @@ const Navbar = () => {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className="md:hidden bg-white border-b border-slate-100 overflow-hidden shadow-lg absolute w-full"
+            className="md:hidden bg-white border-b border-rose-50 overflow-hidden shadow-lg absolute w-full"
           >
             <div className="px-4 py-4 flex flex-col gap-1">
               {navLinks.map((link) => (
@@ -191,9 +194,9 @@ const Navbar = () => {
                   onClick={() => setMobileOpen(false)}
                 >
                   {"icon" in link && link.icon && (
-                    <div className="w-8 h-8 rounded-full bg-slate-50 group-hover:bg-rose-100/50 flex items-center justify-center transition-colors">
+                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-rose-50 to-amber-50 border border-rose-100/50 flex items-center justify-center transition-all shadow-sm">
                       <link.icon
-                        className="w-5 h-5 text-slate-400 fill-slate-100/50 group-hover:text-rose-500 group-hover:fill-rose-100 transition-colors"
+                        className="w-[18px] h-[18px] text-rose-400 fill-rose-100/50 group-hover:text-rose-500 group-hover:fill-rose-200 transition-colors"
                         strokeWidth={1.5}
                       />
                     </div>
@@ -207,7 +210,7 @@ const Navbar = () => {
                 </Link>
               ))}
 
-              <div className="h-px bg-slate-100 my-3 mx-2" />
+              <div className="h-px bg-rose-50 my-3 mx-2" />
 
               {user ? (
                 <Button
@@ -217,11 +220,11 @@ const Navbar = () => {
                     signOut();
                     setMobileOpen(false);
                   }}
-                  className="group justify-start gap-3 py-6 px-3 text-slate-500 hover:text-slate-900 rounded-2xl hover:bg-slate-50"
+                  className="group justify-start gap-3 py-6 px-3 text-slate-500 hover:text-slate-900 rounded-2xl hover:bg-rose-50/50"
                 >
-                  <div className="w-8 h-8 rounded-full bg-slate-50 group-hover:bg-slate-200/50 flex items-center justify-center transition-colors">
+                  <div className="w-9 h-9 rounded-full bg-gradient-to-br from-rose-50 to-amber-50 border border-rose-100/50 flex items-center justify-center transition-all shadow-sm">
                     <LogOut
-                      className="w-5 h-5 text-slate-400 fill-slate-100/50 group-hover:text-slate-600 group-hover:fill-slate-200 transition-colors"
+                      className="w-[18px] h-[18px] text-rose-400 fill-rose-100/50 group-hover:text-rose-500 group-hover:fill-rose-200 transition-colors"
                       strokeWidth={1.5}
                     />
                   </div>
