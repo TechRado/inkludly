@@ -550,10 +550,13 @@ export type Database = {
         Row: {
           created_at: string
           experience_years: number | null
+          has_pets: boolean | null
           highlight_expires_at: string | null
           hourly_rate: number | null
           id: string
           is_highlighted: boolean
+          is_smoker: boolean | null
+          languages: string[] | null
           max_radius_km: number
           profile_id: string
           qualifications: string | null
@@ -562,10 +565,13 @@ export type Database = {
         Insert: {
           created_at?: string
           experience_years?: number | null
+          has_pets?: boolean | null
           highlight_expires_at?: string | null
           hourly_rate?: number | null
           id?: string
           is_highlighted?: boolean
+          is_smoker?: boolean | null
+          languages?: string[] | null
           max_radius_km?: number
           profile_id: string
           qualifications?: string | null
@@ -574,10 +580,13 @@ export type Database = {
         Update: {
           created_at?: string
           experience_years?: number | null
+          has_pets?: boolean | null
           highlight_expires_at?: string | null
           hourly_rate?: number | null
           id?: string
           is_highlighted?: boolean
+          is_smoker?: boolean | null
+          languages?: string[] | null
           max_radius_km?: number
           profile_id?: string
           qualifications?: string | null
