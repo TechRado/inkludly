@@ -131,6 +131,7 @@ const SitterProfile = () => {
   const [postalCode, setPostalCode] = useState("");
   const [experienceYears, setExperienceYears] = useState(0);
   const [hourlyRate, setHourlyRate] = useState("");
+  const [maxRadius, setMaxRadius] = useState(10);
 
   useEffect(() => {
     if (authLoading) return;
@@ -152,6 +153,7 @@ const SitterProfile = () => {
       setSitterProfile(sitterData);
       setExperienceYears(sitterData.experience_years ?? 0);
       setHourlyRate(sitterData.hourly_rate?.toString() ?? "");
+      setMaxRadius(sitterData.max_radius_km ?? 10);
       setSelectedLanguages(sitterData.languages || []);
       setSettingPreference(sitterData.setting_preference || []);
       setIsSmoker(sitterData.is_smoker ? "yes" : "no");
@@ -229,6 +231,7 @@ const SitterProfile = () => {
         setting_preference: settingPreference,
         is_smoker: isSmoker === "yes",
         has_pets: isPetFriendly === "yes",
+        max_radius_km: maxRadius,
       };
 
       await supabase.from("sitter_profiles").update(updateData).eq("id", sitterProfile.id);
@@ -458,6 +461,22 @@ const SitterProfile = () => {
                       onChange={(e) => setCity(e.target.value)}
                       className="rounded-xl bg-slate-50/50"
                     />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2 font-bold text-slate-700">
+                      <MapPin className="w-4 h-4 text-rose-500" /> Max. Fahrradius
+                    </Label>
+                    <Select value={String(maxRadius)} onValueChange={(v) => setMaxRadius(Number(v))}>
+                      <SelectTrigger className="rounded-xl bg-slate-50/50">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-xl">
+                        <SelectItem value="5">5 km</SelectItem>
+                        <SelectItem value="10">10 km</SelectItem>
+                        <SelectItem value="20">20 km</SelectItem>
+                        <SelectItem value="50">50 km</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div className="space-y-2">
                     <Label>Stundensatz (€)</Label>
