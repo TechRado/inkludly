@@ -12,8 +12,10 @@ import {
   MapPin,
   Star,
   CheckCircle2,
-  X,
-  ChevronDown,
+  ShieldCheck,
+  Sparkles,
+  Home,
+  Smile,
 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
@@ -37,18 +39,19 @@ const SitterSearch = () => {
   // Filter States
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedLanguage, setSelectedLanguage] = useState<string>("all");
+  const [filterSetting, setFilterSetting] = useState<string>("all");
   const [onlyNonSmokers, setOnlyNonSmokers] = useState(false);
   const [onlyPetFriendly, setOnlyPetFriendly] = useState(false);
   const [maxRate, setMaxRate] = useState<string>("all");
 
   useEffect(() => {
     fetchSitters();
-  }, [selectedLanguage, onlyNonSmokers, onlyPetFriendly, maxRate]);
+  }, [selectedLanguage, filterSetting, onlyNonSmokers, onlyPetFriendly, maxRate]);
 
   const fetchSitters = async () => {
     setLoading(true);
     try {
-      // Basis-Query mit Join auf Profiles für Name und Bild
+      // Da die Typen jetzt synchronisiert sind, brauchen wir kein "as any" mehr!
       let query = supabase.from("sitter_profiles").select(`
           *,
           profiles:profile_id (
@@ -59,22 +62,22 @@ const SitterSearch = () => {
           )
         `);
 
-      // 1. Filter: Sprachen (PostgreSQL Array Check)
       if (selectedLanguage !== "all") {
         query = query.contains("languages", [selectedLanguage]);
       }
 
-      // 2. Filter: Rauchen
+      if (filterSetting !== "all") {
+        query = query.contains("setting_preference", [filterSetting]);
+      }
+
       if (onlyNonSmokers) {
         query = query.eq("is_smoker", false);
       }
 
-      // 3. Filter: Haustiere (Sitter ist fine damit)
       if (onlyPetFriendly) {
         query = query.eq("has_pets", true);
       }
 
-      // 4. Filter: Stundensatz
       if (maxRate !== "all") {
         query = query.lte("hourly_rate", parseInt(maxRate));
       }
@@ -89,12 +92,21 @@ const SitterSearch = () => {
     }
   };
 
+  // Lokaler Filter für die Textsuche (Name & Stadt)
+  const filteredSitters = sitters.filter((sitter) => {
+    if (!searchTerm) return true;
+    const term = searchTerm.toLowerCase();
+    const nameMatch = sitter.profiles?.full_name?.toLowerCase().includes(term);
+    const cityMatch = sitter.profiles?.city?.toLowerCase().includes(term);
+    return nameMatch || cityMatch;
+  });
+
   return (
     <div className="min-h-screen bg-slate-50/50">
       <Navbar />
 
       <div className="pt-24 pb-12 container mx-auto px-4">
-        {/* TITEL & SUCHE */}
+        {/* TITEL & TEXTSUCHE */}
         <div className="max-w-3xl mx-auto text-center mb-10">
           <h1 className="text-4xl font-black text-slate-800 tracking-tight mb-4">Finde die perfekte Unterstützung</h1>
           <div className="relative group">
@@ -110,6 +122,20 @@ const SitterSearch = () => {
 
         {/* FILTER BAR */}
         <div className="flex flex-wrap items-center justify-center gap-3 mb-12">
+          {/* Einsatzbereich Filter */}
+          <Select value={filterSetting} onValueChange={setFilterSetting}>
+            <SelectTrigger className="w-[180px] rounded-full bg-white border-slate-200 font-semibold text-slate-600">
+              <Sparkles className="w-4 h-4 mr-2 text-rose-500" />
+              <SelectValue placeholder="Einsatzbereich" />
+            </SelectTrigger>
+            <SelectContent className="rounded-2xl">
+              <SelectItem value="all">Alle Bereiche</SelectItem>
+              <SelectItem value="home">Hausbesuch</SelectItem>
+              <SelectItem value="escort">Begleitung</SelectItem>
+              <SelectItem value="leisure">Freizeit</SelectItem>
+            </SelectContent>
+          </Select>
+
           {/* Sprache */}
           <Select value={selectedLanguage} onValueChange={setSelectedLanguage}>
             <SelectTrigger className="w-[180px] rounded-full bg-white border-slate-200 font-semibold text-slate-600">
@@ -161,83 +187,97 @@ const SitterSearch = () => {
         {/* ERGEBNIS-GRID */}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
           <AnimatePresence>
-            {sitters.map((sitter) => (
-              <motion.div
-                layout
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                key={sitter.id}
-                className="bg-white rounded-[2.5rem] p-6 border border-slate-100 shadow-[0_10px_40px_rgb(0,0,0,0.03)] hover:shadow-xl transition-all group"
-              >
-                <div className="flex items-start justify-between mb-6">
-                  <div className="relative">
-                    <div className="w-20 h-20 rounded-3xl overflow-hidden shadow-inner ring-4 ring-slate-50">
-                      <img
-                        src={sitter.profiles.avatar_url || "/placeholder-avatar.png"}
-                        alt={sitter.profiles.full_name}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    {sitter.is_highlighted && (
-                      <div className="absolute -top-2 -right-2 bg-amber-400 text-white p-1.5 rounded-xl shadow-lg">
-                        <Star className="w-4 h-4 fill-current" />
+            {filteredSitters.map((sitter) => {
+              // Dummy-Berechnung für den Trust-Score (in einer echten App aus der DB)
+              const trustScore = 75 + (sitter.is_verified ? 20 : 0);
+
+              return (
+                <motion.div
+                  layout
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.9 }}
+                  key={sitter.id}
+                  className="bg-white rounded-[2.5rem] p-6 border border-slate-100 shadow-[0_10px_40px_rgb(0,0,0,0.03)] hover:shadow-xl transition-all group relative overflow-hidden"
+                >
+                  {/* Verified Glow Effect */}
+                  {sitter.is_verified && (
+                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-sky-400 via-indigo-400 to-sky-400" />
+                  )}
+
+                  <div className="flex items-start justify-between mb-6">
+                    <div className="relative">
+                      <div className="w-20 h-20 rounded-3xl overflow-hidden shadow-inner ring-4 ring-slate-50">
+                        <img
+                          src={sitter.profiles?.avatar_url || "/placeholder-avatar.png"}
+                          alt={sitter.profiles?.full_name}
+                          className="w-full h-full object-cover"
+                        />
                       </div>
+                      {/* Zeige das blaue Schild, wenn verifiziert */}
+                      {sitter.is_verified && (
+                        <div className="absolute -bottom-2 -right-2 bg-sky-500 text-white p-1.5 rounded-xl shadow-lg border-2 border-white">
+                          <ShieldCheck className="w-4 h-4 fill-current" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="text-right">
+                      <TrustScore score={trustScore} size="sm" />
+                      <p className="text-emerald-600 font-black text-xl mt-2">
+                        {sitter.hourly_rate}€<span className="text-xs text-slate-400 font-bold ml-1">/ Std.</span>
+                      </p>
+                    </div>
+                  </div>
+
+                  <h3 className="text-xl font-black text-slate-800 mb-1 flex items-center gap-2">
+                    {sitter.profiles?.full_name}
+                    {sitter.is_verified && (
+                      <CheckCircle2 className="w-5 h-5 text-sky-500 opacity-80" fill="currentColor" />
+                    )}
+                  </h3>
+
+                  <p className="text-slate-400 text-sm font-bold flex items-center gap-1 mb-4">
+                    <MapPin className="w-3.5 h-3.5" /> {sitter.profiles?.city || "Ort unbekannt"}
+                  </p>
+
+                  <p className="text-slate-500 text-sm leading-relaxed line-clamp-2 mb-6 italic">
+                    "{sitter.profiles?.bio || "Noch keine Bio vorhanden..."}"
+                  </p>
+
+                  {/* MATCHING BADGES */}
+                  <div className="flex flex-wrap gap-2 pt-4 border-t border-slate-50">
+                    {sitter.languages?.slice(0, 2).map((lang: string) => (
+                      <Badge
+                        key={lang}
+                        variant="secondary"
+                        className="bg-sky-50 text-sky-600 border-none rounded-lg px-2 py-1 text-[10px] font-bold uppercase tracking-wider"
+                      >
+                        <Languages className="w-3 h-3 mr-1" /> {lang}
+                      </Badge>
+                    ))}
+                    {sitter.has_pets && (
+                      <Badge className="bg-emerald-50 text-emerald-600 border-none rounded-lg px-2 py-1 text-[10px] font-bold uppercase tracking-wider">
+                        <PawPrint className="w-3 h-3 mr-1" /> Tierlieb
+                      </Badge>
+                    )}
+                    {!sitter.is_smoker && (
+                      <Badge className="bg-orange-50 text-orange-600 border-none rounded-lg px-2 py-1 text-[10px] font-bold uppercase tracking-wider">
+                        <CigaretteOff className="w-3 h-3 mr-1" /> Nichtraucher
+                      </Badge>
                     )}
                   </div>
-                  <div className="text-right">
-                    <TrustScore score={75} size="sm" /> {/* Dynamisch berechnet */}
-                    <p className="text-emerald-600 font-black text-xl mt-2">
-                      {sitter.hourly_rate}€<span className="text-xs text-slate-400 font-bold ml-1">/ Std.</span>
-                    </p>
-                  </div>
-                </div>
 
-                <h3 className="text-xl font-black text-slate-800 mb-1 flex items-center gap-2">
-                  {sitter.profiles.full_name}
-                  <CheckCircle2 className="w-5 h-5 text-sky-500" fill="currentColor" />
-                </h3>
-
-                <p className="text-slate-400 text-sm font-bold flex items-center gap-1 mb-4">
-                  <MapPin className="w-3.5 h-3.5" /> {sitter.profiles.city || "Ort unbekannt"}
-                </p>
-
-                <p className="text-slate-500 text-sm leading-relaxed line-clamp-2 mb-6 italic">
-                  "{sitter.profiles.bio || "Noch keine Bio vorhanden..."}"
-                </p>
-
-                {/* MATCHING BADGES */}
-                <div className="flex flex-wrap gap-2 pt-4 border-t border-slate-50">
-                  {sitter.languages?.slice(0, 2).map((lang: string) => (
-                    <Badge
-                      key={lang}
-                      variant="secondary"
-                      className="bg-sky-50 text-sky-600 border-none rounded-lg px-2 py-1 text-[10px] font-bold uppercase tracking-wider"
-                    >
-                      <Languages className="w-3 h-3 mr-1" /> {lang}
-                    </Badge>
-                  ))}
-                  {sitter.has_pets && (
-                    <Badge className="bg-emerald-50 text-emerald-600 border-none rounded-lg px-2 py-1 text-[10px] font-bold uppercase tracking-wider">
-                      <PawPrint className="w-3 h-3 mr-1" /> Tierlieb
-                    </Badge>
-                  )}
-                  {!sitter.is_smoker && (
-                    <Badge className="bg-orange-50 text-orange-600 border-none rounded-lg px-2 py-1 text-[10px] font-bold uppercase tracking-wider">
-                      <CigaretteOff className="w-3 h-3 mr-1" /> Nichtraucher
-                    </Badge>
-                  )}
-                </div>
-
-                <Button className="w-full mt-6 py-6 rounded-2xl bg-slate-900 hover:bg-rose-500 text-white font-bold transition-all shadow-lg shadow-slate-200">
-                  Profil ansehen
-                </Button>
-              </motion.div>
-            ))}
+                  <Button className="w-full mt-6 py-6 rounded-2xl bg-slate-900 hover:bg-rose-500 text-white font-bold transition-all shadow-lg shadow-slate-200">
+                    Profil ansehen
+                  </Button>
+                </motion.div>
+              );
+            })}
           </AnimatePresence>
         </div>
 
         {/* EMPTY STATE */}
-        {!loading && sitters.length === 0 && (
+        {!loading && filteredSitters.length === 0 && (
           <div className="text-center py-20">
             <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <Filter className="w-10 h-10 text-slate-300" />
@@ -247,7 +287,9 @@ const SitterSearch = () => {
             <Button
               variant="link"
               onClick={() => {
+                setSearchTerm("");
                 setSelectedLanguage("all");
+                setFilterSetting("all");
                 setOnlyNonSmokers(false);
                 setOnlyPetFriendly(false);
                 setMaxRate("all");
