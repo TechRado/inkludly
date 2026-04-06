@@ -1,0 +1,4 @@
+ALTER TABLE public.sitter_profiles
+ADD COLUMN IF NOT EXISTS languages TEXT[] DEFAULT '{}',
+ADD COLUMN IF NOT EXISTS is_smoker BOOLEAN DEFAULT false,
+ADD COLUMN IF NOT EXISTS has_pets BOOLEAN DEFAULT false;
