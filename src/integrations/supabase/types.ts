@@ -444,6 +444,38 @@ export type Database = {
           },
         ]
       }
+      sitter_availability_slots: {
+        Row: {
+          created_at: string
+          day_date: string
+          hour_of_day: number
+          id: string
+          sitter_profile_id: string
+        }
+        Insert: {
+          created_at?: string
+          day_date: string
+          hour_of_day: number
+          id?: string
+          sitter_profile_id: string
+        }
+        Update: {
+          created_at?: string
+          day_date?: string
+          hour_of_day?: number
+          id?: string
+          sitter_profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sitter_availability_slots_sitter_profile_id_fkey"
+            columns: ["sitter_profile_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sitter_care_competencies: {
         Row: {
           care_need_type: Database["public"]["Enums"]["care_need_type"]
@@ -556,10 +588,12 @@ export type Database = {
           id: string
           is_highlighted: boolean
           is_smoker: boolean | null
+          is_verified: boolean | null
           languages: string[] | null
           max_radius_km: number
           profile_id: string
           qualifications: string | null
+          setting_preference: string[] | null
           updated_at: string
         }
         Insert: {
@@ -571,10 +605,12 @@ export type Database = {
           id?: string
           is_highlighted?: boolean
           is_smoker?: boolean | null
+          is_verified?: boolean | null
           languages?: string[] | null
           max_radius_km?: number
           profile_id: string
           qualifications?: string | null
+          setting_preference?: string[] | null
           updated_at?: string
         }
         Update: {
@@ -586,10 +622,12 @@ export type Database = {
           id?: string
           is_highlighted?: boolean
           is_smoker?: boolean | null
+          is_verified?: boolean | null
           languages?: string[] | null
           max_radius_km?: number
           profile_id?: string
           qualifications?: string | null
+          setting_preference?: string[] | null
           updated_at?: string
         }
         Relationships: [
