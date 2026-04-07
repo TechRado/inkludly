@@ -1,51 +1,45 @@
 
 
-## Plan: Eltern-Profil komplett neu aufbauen
+## Plan: Eltern-Profil komplett umbauen
 
-### Problem
-`ElternProfile.tsx` wurde versehentlich durch eine statische "Diagnosen & Details"-Komponente ersetzt. Alle Profildaten, Kinder-Informationen und der Logout-Button sind weg.
+### Ziel
+`ElternProfile.tsx` neu schreiben mit Datenbankanbindung, korrekten Sektionen und dem bestehenden Design-Stil (rounded-[2.5rem], Pastell-Akzente, AnimatePresence).
 
-### Loesung
-Die Datei `src/pages/ElternProfile.tsx` komplett neu schreiben — im neuen inkludly-Design (rounded-[1.5rem], Pastell-Akzente, weiche Schatten), aber mit voller Datenbankanbindung.
+### Änderungen (nur `src/pages/ElternProfile.tsx`)
 
-### Sektionen der neuen Seite
+**1. Header**: "Familienprofil" statt "Profil & Care". Avatar + Name aus `profiles`-Tabelle. Logout-Button.
 
-1. **Avatar & Name Header**
-   - Profilbild aus `profiles.avatar_url` (Upload-Moeglichkeit via avatars-Bucket)
-   - Name, PLZ, Stadt aus `profiles`
-   - Editierbar (inline oder Modal)
+**2. Sektion "Familie"** (neue Collapsible-Sektion)
+- PLZ (editierbar, aus `profiles.postal_code`)
+- Haustiere Ja/Nein (Toggle, gespeichert ggf. in `profiles.bio` oder als neues Feld — prüfen ob `profiles` ein Feld hat, sonst im Bio-Freitext)
+- Raucher Ja/Nein (gleiche Logik)
+- Da `profiles` keine `has_pets`/`is_smoker` Felder hat, speichern wir diese als JSON in `profiles.bio` oder besser: wir fügen zwei Spalten `is_smoker boolean` und `has_pets boolean` zur `profiles`-Tabelle per Migration hinzu.
 
-2. **Allgemeine Infos (editierbar)**
-   - PLZ / Stadt
-   - Nichtraucher-Haushalt (Toggle)
-   - Haustiere (Toggle)
-   - Bio / Freitext
+**3. Sektion "Kinder"** (statt "Stammdaten Kind")
+- Label nur "Kind" (nicht "Stammdaten Kind")
+- Liste aller Kinder aus `children`-Tabelle
+- Pro Kind: Name, Geburtsjahr, Pflegegrad, Versicherungsnummer
+- "Kind hinzufügen"-Button mit Dialog (Name, Geburtsjahr, Pflegegrad, Versicherungsnummer, Krankenkasse)
+- Klick auf Kind → `/kind/{id}`
 
-3. **Kinder-Bereich**
-   - Liste aller Kinder aus `children`-Tabelle (parent_id = user.id)
-   - Pro Kind: Name, Geburtsjahr, Pflegegrad, Diagnosen, Kommunikation, Krankenkasse, Versicherungsnummer
-   - Klick auf Kind fuehrt zu `/kind/{id}` (KindDetail)
-   - Button zum Kind hinzufuegen (Dialog/Modal mit Formular)
+**4. Diagnosen & Details** bleiben als Collapsible-Sektionen, aber werden mit echten `children.diagnoses` verknüpft (pro Kind).
 
-4. **Diagnosen & Pflege-Beduerfnisse**
-   - Zusammenfassung der Diagnosen aller Kinder als Badges
-   - Care-Needs aus `child_care_needs`
+**5. Abrechnungstool**
+- Nur Verhinderungspflege anzeigen (Entlastung-Karte entfernen)
+- Budget-Anzeige: 1.612 € Jahresbudget, davon verbraucht = Summe aller `completed` Bookings
+- Verbrauch wird aus `bookings` berechnet (Status `completed`, `parent_id = user.id`)
 
-5. **Abmelden-Button**
-   - `signOut` aus useAuth, wie im SitterProfile
-
-### Daten-Queries
-- `profiles` (eigenes Profil, update)
-- `children` (alle Kinder des Elternteils)
-- `child_care_needs` (pro Kind)
-
-### Design-Stil
-- Gleicher Stil wie SitterProfile: `Collapsible`-Sektionen, `rounded-[1.5rem]`, pastellfarbene Icon-Badges, `font-bold`/`font-black` Typografie
-- Mobile-first (390px Viewport)
+### DB-Migration nötig
+Zwei neue Spalten auf `profiles`:
+```sql
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS has_pets boolean DEFAULT false;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS is_smoker boolean DEFAULT false;
+```
 
 ### Dateien
-- `src/pages/ElternProfile.tsx` — kompletter Neuaufbau (einzige Datei)
+- `src/pages/ElternProfile.tsx` — kompletter Neuaufbau
+- DB-Migration für `has_pets` und `is_smoker` auf `profiles`
 
-### Keine DB-Aenderungen noetig
-Alle Tabellen und Spalten existieren bereits.
+### Design
+Gleicher Stil beibehalten: `rounded-[2.5rem]`, `border-[3px]`, `font-black`, Pastell-Icons, `AnimatePresence` für Collapsibles.
 
