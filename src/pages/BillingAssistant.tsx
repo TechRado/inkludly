@@ -526,12 +526,11 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
 
   if (authLoading || loading) {
     return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
+      <AppShell backTo="/eltern/profil" title="Abrechnung">
         <div className="flex items-center justify-center pt-32">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
         </div>
-      </div>
+      </AppShell>
     );
   }
 
