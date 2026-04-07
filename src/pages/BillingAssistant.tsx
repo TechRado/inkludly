@@ -995,11 +995,10 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
                   </p>
                 </CardContent>
               </Card>
-            </div>
-          </motion.div>
           </div>
-        </div>
+        </motion.div>
       </div>
+    </AppShell>
 
       {/* 🎉 Success Modal */}
       <Dialog open={showSuccessModal} onOpenChange={setShowSuccessModal}>
