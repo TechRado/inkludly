@@ -1,70 +1,41 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import Navbar from "@/components/Navbar";
+import AppShell from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
-  Search,
-  Languages,
-  CigaretteOff,
-  PawPrint,
-  Filter,
-  MapPin,
-  BadgeCheck,
-  Shield,
-  Sparkles, // BadgeCheck und Shield sind neu
+  Search, Languages, CigaretteOff, PawPrint, Filter, MapPin, BadgeCheck, Shield, Sparkles,
 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { motion, AnimatePresence } from "framer-motion";
 
-const COMMON_LANGUAGES = [
-  "Deutsch",
-  "Englisch",
-  "Französisch",
-  "Spanisch",
-  "Türkisch",
-  "Gebärdensprache",
-  "Leichte Sprache",
-];
+const COMMON_LANGUAGES = ["Deutsch", "Englisch", "Französisch", "Spanisch", "Türkisch", "Gebärdensprache", "Leichte Sprache"];
 
 const SitterSearch = () => {
   const navigate = useNavigate();
   const [sitters, setSitters] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-
-  // Filter States
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedLanguage, setSelectedLanguage] = useState<string>("all");
   const [filterSetting, setFilterSetting] = useState<string>("all");
   const [onlyNonSmokers, setOnlyNonSmokers] = useState(false);
   const [onlyPetFriendly, setOnlyPetFriendly] = useState(false);
   const [maxRate, setMaxRate] = useState<string>("all");
+  const [showFilters, setShowFilters] = useState(false);
 
-  useEffect(() => {
-    fetchSitters();
-  }, [selectedLanguage, filterSetting, onlyNonSmokers, onlyPetFriendly, maxRate]);
+  useEffect(() => { fetchSitters(); }, [selectedLanguage, filterSetting, onlyNonSmokers, onlyPetFriendly, maxRate]);
 
   const fetchSitters = async () => {
     setLoading(true);
     try {
-      let query = supabase.from("sitter_profiles").select(`
-          *,
-          profiles:profile_id (
-            full_name,
-            avatar_url,
-            city,
-            bio
-          )
-        `);
-
+      let query = supabase.from("sitter_profiles").select(`*, profiles:profile_id (full_name, avatar_url, city, bio)`);
       if (selectedLanguage !== "all") query = query.contains("languages", [selectedLanguage]);
       if (filterSetting !== "all") query = query.contains("setting_preference", [filterSetting]);
       if (onlyNonSmokers) query = query.eq("is_smoker", false);
       if (onlyPetFriendly) query = query.eq("has_pets", true);
       if (maxRate !== "all") query = query.lte("hourly_rate", parseInt(maxRate));
-
       const { data, error } = await query;
       if (error) throw error;
       setSitters(data || []);
@@ -78,212 +49,159 @@ const SitterSearch = () => {
   const filteredSitters = sitters.filter((sitter) => {
     if (!searchTerm) return true;
     const term = searchTerm.toLowerCase();
-    const nameMatch = sitter.profiles?.full_name?.toLowerCase().includes(term);
-    const cityMatch = sitter.profiles?.city?.toLowerCase().includes(term);
-    return nameMatch || cityMatch;
+    return sitter.profiles?.full_name?.toLowerCase().includes(term) || sitter.profiles?.city?.toLowerCase().includes(term);
   });
 
   return (
-    <div className="min-h-screen bg-slate-50/50">
-      <Navbar />
+    <AppShell>
+      <div className="px-4 pt-4 pb-4 space-y-4">
+        {/* Search */}
+        <div className="relative">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5" />
+          <Input
+            placeholder="Stadt oder Name..."
+            className="pl-11 py-6 rounded-2xl text-base"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
 
-      <div className="pt-24 pb-12 container mx-auto px-4">
-        {/* TITEL & TEXTSUCHE */}
-        <div className="max-w-3xl mx-auto text-center mb-10">
-          <h1 className="text-4xl font-black text-slate-800 tracking-tight mb-4">Finde die perfekte Unterstützung</h1>
-          <div className="relative group">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-rose-400 transition-colors" />
-            <Input
-              placeholder="Nach Stadt oder Name suchen..."
-              className="pl-12 py-7 rounded-[2rem] border-slate-200 shadow-sm focus-visible:ring-rose-500/20 text-lg"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
+        {/* Filter toggle */}
+        <Button
+          variant="outline"
+          size="sm"
+          className="rounded-full text-xs"
+          onClick={() => setShowFilters(!showFilters)}
+        >
+          <Filter className="w-3.5 h-3.5 mr-1.5" />
+          Filter {showFilters ? "ausblenden" : "anzeigen"}
+        </Button>
+
+        {/* Filters */}
+        {showFilters && (
+          <div className="flex flex-wrap gap-2">
+            <Select value={filterSetting} onValueChange={setFilterSetting}>
+              <SelectTrigger className="w-[150px] rounded-full text-xs h-9">
+                <SelectValue placeholder="Bereich" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Alle Bereiche</SelectItem>
+                <SelectItem value="home">Hausbesuch</SelectItem>
+                <SelectItem value="escort">Begleitung</SelectItem>
+                <SelectItem value="leisure">Freizeit</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={selectedLanguage} onValueChange={setSelectedLanguage}>
+              <SelectTrigger className="w-[140px] rounded-full text-xs h-9">
+                <SelectValue placeholder="Sprache" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Alle Sprachen</SelectItem>
+                {COMMON_LANGUAGES.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={maxRate} onValueChange={setMaxRate}>
+              <SelectTrigger className="w-[130px] rounded-full text-xs h-9">
+                <SelectValue placeholder="Preis" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Jeder Preis</SelectItem>
+                <SelectItem value="15">Bis 15€</SelectItem>
+                <SelectItem value="25">Bis 25€</SelectItem>
+                <SelectItem value="40">Bis 40€</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button
+              variant={onlyNonSmokers ? "default" : "outline"}
+              size="sm"
+              onClick={() => setOnlyNonSmokers(!onlyNonSmokers)}
+              className="rounded-full text-xs h-9"
+            >
+              <CigaretteOff className="w-3.5 h-3.5 mr-1" /> NR
+            </Button>
+            <Button
+              variant={onlyPetFriendly ? "default" : "outline"}
+              size="sm"
+              onClick={() => setOnlyPetFriendly(!onlyPetFriendly)}
+              className="rounded-full text-xs h-9"
+            >
+              <PawPrint className="w-3.5 h-3.5 mr-1" /> Tiere
+            </Button>
           </div>
-        </div>
+        )}
 
-        {/* FILTER BAR */}
-        <div className="flex flex-wrap items-center justify-center gap-3 mb-12">
-          {/* Einsatzbereich Filter */}
-          <Select value={filterSetting} onValueChange={setFilterSetting}>
-            <SelectTrigger className="w-[180px] rounded-full bg-white border-slate-200 font-semibold text-slate-600">
-              <Sparkles className="w-4 h-4 mr-2 text-rose-500" />
-              <SelectValue placeholder="Einsatzbereich" />
-            </SelectTrigger>
-            <SelectContent className="rounded-2xl">
-              <SelectItem value="all">Alle Bereiche</SelectItem>
-              <SelectItem value="home">Hausbesuch</SelectItem>
-              <SelectItem value="escort">Begleitung</SelectItem>
-              <SelectItem value="leisure">Freizeit</SelectItem>
-            </SelectContent>
-          </Select>
-
-          {/* Sprache */}
-          <Select value={selectedLanguage} onValueChange={setSelectedLanguage}>
-            <SelectTrigger className="w-[180px] rounded-full bg-white border-slate-200 font-semibold text-slate-600">
-              <Languages className="w-4 h-4 mr-2 text-sky-500" />
-              <SelectValue placeholder="Sprache" />
-            </SelectTrigger>
-            <SelectContent className="rounded-2xl">
-              <SelectItem value="all">Alle Sprachen</SelectItem>
-              {COMMON_LANGUAGES.map((l) => (
-                <SelectItem key={l} value={l}>
-                  {l}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          {/* Stundensatz */}
-          <Select value={maxRate} onValueChange={setMaxRate}>
-            <SelectTrigger className="w-[180px] rounded-full bg-white border-slate-200 font-semibold text-slate-600">
-              <span className="mr-2 text-emerald-500 font-bold">€</span>
-              <SelectValue placeholder="Max. Preis" />
-            </SelectTrigger>
-            <SelectContent className="rounded-2xl">
-              <SelectItem value="all">Beliebiger Preis</SelectItem>
-              <SelectItem value="15">Bis 15€ / Std.</SelectItem>
-              <SelectItem value="25">Bis 25€ / Std.</SelectItem>
-              <SelectItem value="40">Bis 40€ / Std.</SelectItem>
-            </SelectContent>
-          </Select>
-
-          {/* Toggles */}
-          <Button
-            variant={onlyNonSmokers ? "default" : "outline"}
-            onClick={() => setOnlyNonSmokers(!onlyNonSmokers)}
-            className={`rounded-full font-bold transition-all ${onlyNonSmokers ? "bg-slate-800" : "bg-white"}`}
-          >
-            <CigaretteOff className="w-4 h-4 mr-2" /> Nichtraucher
-          </Button>
-
-          <Button
-            variant={onlyPetFriendly ? "default" : "outline"}
-            onClick={() => setOnlyPetFriendly(!onlyPetFriendly)}
-            className={`rounded-full font-bold transition-all ${onlyPetFriendly ? "bg-slate-800" : "bg-white"}`}
-          >
-            <PawPrint className="w-4 h-4 mr-2" /> Tierlieb
-          </Button>
-        </div>
-
-        {/* ERGEBNIS-GRID */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+        {/* Results */}
+        <div className="space-y-4">
           <AnimatePresence>
             {filteredSitters.map((sitter) => {
-              // Dummy-Berechnung für den Trust-Score (in einer echten App aus der DB)
               const trustScore = 75 + (sitter.is_verified ? 20 : 0);
-
               return (
                 <motion.div
                   layout
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.9 }}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
                   key={sitter.id}
-                  className="bg-white rounded-[2.5rem] p-6 border border-slate-100 shadow-[0_10px_40px_rgb(0,0,0,0.03)] hover:shadow-xl transition-all group relative overflow-hidden flex flex-col"
+                  className="bg-card rounded-2xl p-4 border border-border"
+                  onClick={() => navigate(`/fachkraft/${sitter.id}`)}
                 >
-                  {/* Verified Glow Effect - Dezent blauer Rand oben */}
-                  {sitter.is_verified && (
-                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-400 via-sky-400 to-blue-400" />
-                  )}
-
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="w-20 h-20 rounded-3xl overflow-hidden shadow-inner ring-4 ring-slate-50 flex-shrink-0">
+                  <div className="flex items-start gap-3">
+                    <div className="w-14 h-14 rounded-2xl overflow-hidden bg-muted flex-shrink-0">
                       <img
-                        src={sitter.profiles?.avatar_url || "/placeholder-avatar.png"}
+                        src={sitter.profiles?.avatar_url || "/placeholder.svg"}
                         alt={sitter.profiles?.full_name}
                         className="w-full h-full object-cover"
                       />
                     </div>
-
-                    {/* NEU: Eindeutiger Trust-Score & Preis */}
-                    <div className="text-right flex flex-col items-end">
-                      <div className="inline-flex items-center gap-1.5 bg-emerald-50 px-3 py-1.5 rounded-xl mb-2">
-                        <Shield className="w-3.5 h-3.5 text-emerald-600" />
-                        <span className="text-xs font-black text-emerald-700 tracking-wide">TRUST: {trustScore}%</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <h3 className="font-bold text-foreground text-sm truncate">{sitter.profiles?.full_name}</h3>
+                        {sitter.is_verified && <BadgeCheck className="w-4 h-4 text-primary flex-shrink-0" fill="currentColor" />}
                       </div>
-                      <p className="text-emerald-600 font-black text-2xl leading-none">
-                        {sitter.hourly_rate}€
-                        <span className="text-[10px] text-slate-400 font-bold ml-1 uppercase">/ Std.</span>
+                      <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+                        <MapPin className="w-3 h-3" /> {sitter.profiles?.city || "Ort unbekannt"}
                       </p>
+                      <p className="text-xs text-muted-foreground mt-1 line-clamp-1 italic">
+                        {sitter.profiles?.bio || "Noch keine Bio..."}
+                      </p>
+                    </div>
+                    <div className="text-right flex-shrink-0">
+                      <p className="text-lg font-extrabold text-foreground">{sitter.hourly_rate}€</p>
+                      <p className="text-[10px] text-muted-foreground">/Std.</p>
                     </div>
                   </div>
 
-                  {/* NEU: Name mit Instagram-Style Verified Badge */}
-                  <h3 className="text-xl font-black text-slate-800 mb-1 flex items-center gap-1.5">
-                    {sitter.profiles?.full_name}
-                    {sitter.is_verified && <BadgeCheck className="w-6 h-6 text-blue-500" fill="currentColor" />}
-                  </h3>
-
-                  <p className="text-slate-400 text-sm font-bold flex items-center gap-1 mb-4">
-                    <MapPin className="w-3.5 h-3.5" /> {sitter.profiles?.city || "Ort unbekannt"}
-                  </p>
-
-                  <p className="text-slate-500 text-sm leading-relaxed line-clamp-2 mb-6 italic flex-grow">
-                    "{sitter.profiles?.bio || "Noch keine Bio vorhanden..."}"
-                  </p>
-
-                  {/* MATCHING BADGES */}
-                  <div className="flex flex-wrap gap-2 mb-6">
+                  <div className="flex flex-wrap gap-1.5 mt-3">
                     {sitter.languages?.slice(0, 2).map((lang: string) => (
-                      <Badge
-                        key={lang}
-                        variant="secondary"
-                        className="bg-sky-50 text-sky-600 border-none rounded-lg px-2 py-1 text-[10px] font-bold uppercase tracking-wider"
-                      >
-                        <Languages className="w-3 h-3 mr-1" /> {lang}
+                      <Badge key={lang} variant="secondary" className="text-[10px] px-2 py-0.5 rounded-lg">
+                        {lang}
                       </Badge>
                     ))}
-                    {sitter.has_pets && (
-                      <Badge className="bg-emerald-50 text-emerald-600 border-none rounded-lg px-2 py-1 text-[10px] font-bold uppercase tracking-wider">
-                        <PawPrint className="w-3 h-3 mr-1" /> Tierlieb
-                      </Badge>
-                    )}
-                    {!sitter.is_smoker && (
-                      <Badge className="bg-orange-50 text-orange-600 border-none rounded-lg px-2 py-1 text-[10px] font-bold uppercase tracking-wider">
-                        <CigaretteOff className="w-3 h-3 mr-1" /> Nichtraucher
-                      </Badge>
-                    )}
+                    {sitter.has_pets && <Badge variant="secondary" className="text-[10px] px-2 py-0.5 rounded-lg">🐾 Tierlieb</Badge>}
+                    {!sitter.is_smoker && <Badge variant="secondary" className="text-[10px] px-2 py-0.5 rounded-lg">🚭 NR</Badge>}
                   </div>
-
-                  <Button
-                    onClick={() => navigate(`/fachkraft/${sitter.id}`)}
-                    className="w-full py-6 rounded-2xl bg-slate-900 hover:bg-rose-500 text-white font-bold transition-all shadow-lg shadow-slate-200 mt-auto"
-                  >
-                    Profil ansehen
-                  </Button>
                 </motion.div>
               );
             })}
           </AnimatePresence>
         </div>
 
-        {/* EMPTY STATE */}
         {!loading && filteredSitters.length === 0 && (
-          <div className="text-center py-20">
-            <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Filter className="w-10 h-10 text-slate-300" />
-            </div>
-            <h3 className="text-xl font-bold text-slate-800">Keine Sitter gefunden</h3>
-            <p className="text-slate-400 mt-2">Versuche es mit weniger Filtern oder einem anderen Ort.</p>
+          <div className="text-center py-12">
+            <Filter className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+            <h3 className="font-bold text-foreground">Keine Sitter gefunden</h3>
+            <p className="text-sm text-muted-foreground mt-1">Versuche es mit weniger Filtern.</p>
             <Button
               variant="link"
-              onClick={() => {
-                setSearchTerm("");
-                setSelectedLanguage("all");
-                setFilterSetting("all");
-                setOnlyNonSmokers(false);
-                setOnlyPetFriendly(false);
-                setMaxRate("all");
-              }}
-              className="mt-4 text-rose-500 font-bold"
+              onClick={() => { setSearchTerm(""); setSelectedLanguage("all"); setFilterSetting("all"); setOnlyNonSmokers(false); setOnlyPetFriendly(false); setMaxRate("all"); }}
+              className="mt-2 text-primary text-sm"
             >
-              Alle Filter zurücksetzen
+              Filter zurücksetzen
             </Button>
           </div>
         )}
       </div>
-    </div>
+    </AppShell>
   );
 };
 
