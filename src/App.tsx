@@ -28,6 +28,39 @@ import Onboarding from "./pages/Onboarding.tsx";
 
 const queryClient = new QueryClient();
 
+const AnimatedRoutes = () => {
+  const location = useLocation();
+  return (
+    <AnimatePresence mode="wait">
+      <Routes location={location} key={location.pathname}>
+        <Route path="/" element={<Index />} />
+        <Route path="/auth" element={<Auth />} />
+        <Route path="/login" element={<Auth />} />
+        <Route path="/registrieren" element={<Auth />} />
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/sitter/profil" element={<SitterProfile />} />
+        <Route path="/eltern/profil" element={<ElternProfile />} />
+        <Route path="/suche" element={<SitterSuche />} />
+        <Route path="/fachkraft/:id" element={<SitterDetail />} />
+        <Route path="/nachrichten" element={<Nachrichten />} />
+        <Route path="/impressum" element={<Impressum />} />
+        <Route path="/datenschutz" element={<Datenschutz />} />
+        <Route path="/agb" element={<AGB />} />
+        <Route path="/admin" element={<Admin />} />
+        <Route path="/antrag-verhinderungspflege" element={<AntragVerhinderungspflege />} />
+        <Route path="/abrechnung" element={<BillingAssistant />} />
+        <Route path="/passwort-zuruecksetzen" element={<PasswortZuruecksetzen />} />
+        <Route path="/kind/:id" element={<KindDetail />} />
+        <Route path="/buchungen" element={<Buchungen />} />
+        <Route path="/termine" element={<Termine />} />
+        <Route path="/onboarding" element={<Onboarding />} />
+        {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </AnimatePresence>
+  );
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
@@ -35,31 +68,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AuthProvider>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/auth" element={<Auth />} />
-            <Route path="/login" element={<Auth />} />
-            <Route path="/registrieren" element={<Auth />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/sitter/profil" element={<SitterProfile />} />
-            <Route path="/eltern/profil" element={<ElternProfile />} />
-            <Route path="/suche" element={<SitterSuche />} />
-            <Route path="/fachkraft/:id" element={<SitterDetail />} />
-            <Route path="/nachrichten" element={<Nachrichten />} />
-            <Route path="/impressum" element={<Impressum />} />
-            <Route path="/datenschutz" element={<Datenschutz />} />
-            <Route path="/agb" element={<AGB />} />
-            <Route path="/admin" element={<Admin />} />
-            <Route path="/antrag-verhinderungspflege" element={<AntragVerhinderungspflege />} />
-            <Route path="/abrechnung" element={<BillingAssistant />} />
-            <Route path="/passwort-zuruecksetzen" element={<PasswortZuruecksetzen />} />
-            <Route path="/kind/:id" element={<KindDetail />} />
-            <Route path="/buchungen" element={<Buchungen />} />
-            <Route path="/termine" element={<Termine />} />
-            <Route path="/onboarding" element={<Onboarding />} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          <AnimatedRoutes />
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
