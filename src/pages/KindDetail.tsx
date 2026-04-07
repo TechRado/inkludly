@@ -502,22 +502,23 @@ const KindDetail = () => {
         >
           <div className="p-5">
             <div className="flex flex-wrap gap-2">
-              {([
-                { value: "nonverbal" as CommunicationType, label: "Nonverbal" },
-                { value: "verbal" as CommunicationType, label: "Verbal" },
-                { value: "talker" as CommunicationType, label: "Talker" },
-                { value: "gebaerden" as CommunicationType, label: "Gebärden" },
-              ]).map((c) => {
-                const active = (editDiagnoses.length >= 0) && // dummy to reuse state
-                  child && true; // ensure child loaded
-                const commActive = editCareNeeds.length >= 0; // placeholder
-                // Use a separate state for communication
-                return null; // handled below
+              {COMM_OPTIONS.map((c) => {
+                const active = editComm.includes(c.value);
+                return (
+                  <button
+                    key={c.value}
+                    onClick={() => isEditing && toggleComm(c.value)}
+                    disabled={!isEditing}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border-2 disabled:cursor-default ${
+                      active
+                        ? "bg-amber-500 border-amber-500 text-white"
+                        : `bg-white border-slate-100 text-slate-500 ${isEditing ? "hover:border-amber-200" : ""}`
+                    }`}
+                  >
+                    {c.label}
+                  </button>
+                );
               })}
-              {/* Communication chips */}
-              <CommunicationChips isEditing={isEditing} child={child} onUpdate={(methods) => {
-                // We'll handle this via a callback
-              }} />
             </div>
           </div>
         </SectionCard>
