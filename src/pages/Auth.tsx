@@ -50,150 +50,152 @@ const Auth = () => {
 
   return (
     <div className="min-h-screen bg-white flex flex-col justify-center items-center p-6 relative overflow-hidden font-sans">
-      {/* FRISCHE HINTERGRUND-AURA (Weg vom Beige, hin zu Clean & Bright) */}
+      {/* SOFT BACKGROUND AURA */}
       <motion.div
         animate={{ scale: [1, 1.1, 1] }}
-        transition={{ duration: 10, repeat: Infinity }}
+        transition={{ duration: 12, repeat: Infinity }}
         className="absolute top-[-10%] left-[-10%] w-[40rem] h-[40rem] bg-sky-50 rounded-full blur-[120px] opacity-60"
       />
       <motion.div
         animate={{ scale: [1, 1.2, 1] }}
-        transition={{ duration: 8, repeat: Infinity, delay: 1 }}
+        transition={{ duration: 10, repeat: Infinity, delay: 2 }}
         className="absolute bottom-[-10%] right-[-10%] w-[35rem] h-[35rem] bg-emerald-50 rounded-full blur-[130px] opacity-50"
       />
-      <div className="absolute top-[10%] right-[5%] w-72 h-72 bg-amber-50 rounded-full blur-[100px] opacity-40" />
 
-      <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-[480px] bg-white rounded-[3.5rem] shadow-[0_40px_100px_rgba(0,0,0,0.05)] border-2 border-slate-50 p-8 md:p-12 relative z-10"
-      >
-        {/* LOGO BEREICH: DIE STRAHLENDE SONNE */}
-        <div className="text-center mb-10">
-          <div className="relative inline-block">
-            <motion.div
-              animate={{ rotate: 360 }}
-              transition={{ duration: 25, repeat: Infinity, ease: "linear" }}
-              className="absolute inset-0 bg-gradient-to-tr from-amber-200 via-rose-200 to-sky-200 rounded-full blur-lg opacity-30"
-            />
-            <div className="w-24 h-24 bg-amber-100 rounded-full flex items-center justify-center relative z-10 shadow-sm border-4 border-white">
-              <Sun className="w-12 h-12 text-amber-500 fill-amber-500/20" />
-            </div>
-          </div>
-
-          <h1 className="text-4xl font-black text-slate-800 tracking-tight mt-6">
-            inkludly <span className="text-rose-400">!</span>
-          </h1>
-          <p className="text-slate-400 font-bold text-lg mt-1 flex items-center justify-center gap-2">
-            Bunt. Offen. Wir. <Sparkles className="w-4 h-4 text-amber-400 fill-current" />
-          </p>
-        </div>
-
-        {/* SWITCHER (Modern & Neutraler) */}
-        <div className="flex bg-slate-50 p-1.5 rounded-[2.2rem] mb-10 border border-slate-100">
-          <button
-            onClick={() => setIsSignUp(false)}
-            className={`flex-1 py-3.5 rounded-[1.8rem] text-sm font-black transition-all ${!isSignUp ? "bg-white text-slate-800 shadow-md" : "text-slate-400 hover:text-slate-500"}`}
-          >
-            Login
-          </button>
-          <button
-            onClick={() => setIsSignUp(true)}
-            className={`flex-1 py-3.5 rounded-[1.8rem] text-sm font-black transition-all ${isSignUp ? "bg-white text-slate-800 shadow-md" : "text-slate-400 hover:text-slate-500"}`}
-          >
-            Neu hier?
-          </button>
-        </div>
-
-        <form onSubmit={handleAuth} className="space-y-6">
-          {/* ROLE SELECTOR (Cleanere Farben) */}
-          <AnimatePresence>
-            {isSignUp && (
+      {/* --- NEU: DER BUNTE REGENBOGEN-RAHMEN (Wrapper) --- */}
+      <div className="w-full max-w-[486px] p-[3px] rounded-[3.6rem] bg-gradient-to-r from-amber-200 via-rose-200 to-sky-200 shadow-[0_40px_120px_rgba(139,115,85,0.08)] z-10">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.98 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="w-full bg-white rounded-[3.5rem] p-8 md:p-12 relative"
+        >
+          {/* LOGO BEREICH: DIE STRAHLENDE SONNE */}
+          <div className="text-center mb-10">
+            <div className="relative inline-block">
               <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                className="space-y-4 mb-8 overflow-hidden"
-              >
-                <div className="grid grid-cols-2 gap-4 p-1">
-                  <button
-                    type="button"
-                    onClick={() => setRole("parent")}
-                    className={`p-6 rounded-[2.5rem] border-[3px] flex flex-col items-center gap-3 transition-all transform active:scale-95 ${role === "parent" ? "border-amber-200 bg-amber-50/50 shadow-lg shadow-amber-100/50" : "border-slate-50 bg-slate-50/50 opacity-60"}`}
-                  >
-                    <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center shadow-sm">
-                      <Baby className={`w-6 h-6 ${role === "parent" ? "text-amber-500" : "text-slate-400"}`} />
-                    </div>
-                    <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Familie</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setRole("sitter")}
-                    className={`p-6 rounded-[2.5rem] border-[3px] flex flex-col items-center gap-3 transition-all transform active:scale-95 ${role === "sitter" ? "border-emerald-200 bg-emerald-50/50 shadow-lg shadow-emerald-100/50" : "border-slate-50 bg-slate-50/50 opacity-60"}`}
-                  >
-                    <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center shadow-sm">
-                      <Hand className={`w-6 h-6 ${role === "sitter" ? "text-emerald-500" : "text-slate-400"}`} />
-                    </div>
-                    <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Sitter</span>
-                  </button>
+                animate={{ rotate: 360 }}
+                transition={{ duration: 25, repeat: Infinity, ease: "linear" }}
+                className="absolute inset-0 bg-gradient-to-tr from-amber-200 via-rose-200 to-sky-200 rounded-full blur-lg opacity-30"
+              />
+              <div className="w-24 h-24 bg-amber-100 rounded-full flex items-center justify-center relative z-10 shadow-sm border-4 border-white">
+                <Sun className="w-12 h-12 text-amber-500 fill-amber-500/20" />
+              </div>
+            </div>
+
+            <h1 className="text-4xl font-black text-slate-800 tracking-tight mt-6">
+              inkludly <span className="text-rose-400">!</span>
+            </h1>
+            <p className="text-slate-400 font-bold text-lg mt-1 flex items-center justify-center gap-2">
+              Bunt. Offen. Wir. <Sparkles className="w-4 h-4 text-amber-400 fill-current" />
+            </p>
+          </div>
+
+          {/* SWITCHER (Modern & Clean) */}
+          <div className="flex bg-slate-50 p-1.5 rounded-[2.2rem] mb-10 border border-slate-100">
+            <button
+              onClick={() => setIsSignUp(false)}
+              className={`flex-1 py-3.5 rounded-[1.8rem] text-sm font-black transition-all ${!isSignUp ? "bg-white text-slate-800 shadow-md" : "text-slate-400 hover:text-slate-500"}`}
+            >
+              Login
+            </button>
+            <button
+              onClick={() => setIsSignUp(true)}
+              className={`flex-1 py-3.5 rounded-[1.8rem] text-sm font-black transition-all ${isSignUp ? "bg-white text-slate-800 shadow-md" : "text-slate-400 hover:text-slate-500"}`}
+            >
+              Neu hier?
+            </button>
+          </div>
+
+          <form onSubmit={handleAuth} className="space-y-6">
+            {/* ROLE SELECTOR */}
+            <AnimatePresence>
+              {isSignUp && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="space-y-4 mb-8 overflow-hidden"
+                >
+                  <div className="grid grid-cols-2 gap-4 p-1">
+                    <button
+                      type="button"
+                      onClick={() => setRole("parent")}
+                      className={`p-6 rounded-[2.5rem] border-[3px] flex flex-col items-center gap-3 transition-all transform active:scale-95 ${role === "parent" ? "border-amber-200 bg-amber-50/50 shadow-lg shadow-amber-100/50" : "border-slate-50 bg-slate-50/50 opacity-60"}`}
+                    >
+                      <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center shadow-sm">
+                        <Baby className={`w-6 h-6 ${role === "parent" ? "text-amber-500" : "text-slate-400"}`} />
+                      </div>
+                      <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Familie</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRole("sitter")}
+                      className={`p-6 rounded-[2.5rem] border-[3px] flex flex-col items-center gap-3 transition-all transform active:scale-95 ${role === "sitter" ? "border-emerald-200 bg-emerald-50/50 shadow-lg shadow-emerald-100/50" : "border-slate-50 bg-slate-50/50 opacity-60"}`}
+                    >
+                      <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center shadow-sm">
+                        <Hand className={`w-6 h-6 ${role === "sitter" ? "text-emerald-500" : "text-slate-400"}`} />
+                      </div>
+                      <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Sitter</span>
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* FORM FIELDS */}
+            <div className="space-y-4">
+              <div className="relative group">
+                <div className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-sky-400 transition-colors">
+                  <Mail className="w-5 h-5" />
                 </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* FORM FIELDS (Weiß statt Beige) */}
-          <div className="space-y-4">
-            <div className="relative group">
-              <div className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-sky-400 transition-colors">
-                <Mail className="w-5 h-5" />
+                <Input
+                  type="email"
+                  placeholder="Deine E-Mail Adresse"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="pl-16 py-7 rounded-[2rem] bg-slate-50 border-transparent focus:bg-white focus:border-sky-100 focus:ring-4 focus:ring-sky-50 text-slate-700 font-bold text-lg transition-all"
+                />
               </div>
-              <Input
-                type="email"
-                placeholder="Deine E-Mail Adresse"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="pl-16 py-7 rounded-[2rem] bg-slate-50 border-transparent focus:bg-white focus:border-sky-100 focus:ring-4 focus:ring-sky-50 text-slate-700 font-bold text-lg transition-all"
-              />
-            </div>
-            <div className="relative group">
-              <div className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-violet-400 transition-colors">
-                <Lock className="w-5 h-5" />
+              <div className="relative group">
+                <div className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-violet-400 transition-colors">
+                  <Lock className="w-5 h-5" />
+                </div>
+                <Input
+                  type="password"
+                  placeholder="Dein Passwort"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="pl-16 py-7 rounded-[2rem] bg-slate-50 border-transparent focus:bg-white focus:border-violet-100 focus:ring-4 focus:ring-violet-50 text-slate-700 font-bold text-lg transition-all"
+                />
               </div>
-              <Input
-                type="password"
-                placeholder="Dein Passwort"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="pl-16 py-7 rounded-[2rem] bg-slate-50 border-transparent focus:bg-white focus:border-violet-100 focus:ring-4 focus:ring-violet-50 text-slate-700 font-bold text-lg transition-all"
-              />
             </div>
-          </div>
 
-          {/* SUBMIT BUTTON (Modern & Bold) */}
-          <Button
-            disabled={loading}
-            className="w-full py-9 rounded-[2.5rem] bg-slate-900 hover:bg-slate-800 text-white font-black text-xl transition-all shadow-2xl shadow-slate-200 relative overflow-hidden group active:scale-95"
-          >
-            {loading ? (
-              <Loader2 className="w-8 h-8 animate-spin" />
-            ) : (
-              <span className="flex items-center gap-3">
-                Ab geht's <ArrowRight className="w-6 h-6 group-hover:translate-x-2 transition-transform" />
-              </span>
-            )}
-          </Button>
-        </form>
+            {/* --- NEU: TEXT GEÄNDERT auf "Los geht's" --- */}
+            <Button
+              disabled={loading}
+              className="w-full py-9 rounded-[2.5rem] bg-slate-900 hover:bg-slate-800 text-white font-black text-xl transition-all shadow-2xl shadow-slate-200 relative overflow-hidden group active:scale-95"
+            >
+              {loading ? (
+                <Loader2 className="w-8 h-8 animate-spin" />
+              ) : (
+                <span className="flex items-center gap-3">
+                  Los geht's <ArrowRight className="w-6 h-6 group-hover:translate-x-2 transition-transform" />
+                </span>
+              )}
+            </Button>
+          </form>
 
-        <div className="mt-12 text-center">
-          <div className="flex justify-center gap-4 mb-4">
-            <div className="w-1.5 h-1.5 rounded-full bg-amber-300" />
-            <div className="w-1.5 h-1.5 rounded-full bg-rose-300" />
-            <div className="w-1.5 h-1.5 rounded-full bg-sky-300" />
-            <div className="w-1.5 h-1.5 rounded-full bg-emerald-300" />
+          <div className="mt-12 text-center">
+            <div className="flex justify-center gap-4 mb-4">
+              <div className="w-1.5 h-1.5 rounded-full bg-amber-300" />
+              <div className="w-1.5 h-1.5 rounded-full bg-rose-300" />
+              <div className="w-1.5 h-1.5 rounded-full bg-sky-300" />
+              <div className="w-1.5 h-1.5 rounded-full bg-emerald-300" />
+            </div>
+            <p className="text-slate-400 text-[10px] font-black uppercase tracking-[0.3em]">Gemeinsam mehr erreichen</p>
           </div>
-          <p className="text-slate-400 text-[10px] font-black uppercase tracking-[0.3em]">Gemeinsam mehr erreichen</p>
-        </div>
-      </motion.div>
+        </motion.div>
+      </div>
 
       {/* FOOTER DEKO */}
       <div className="mt-8 flex items-center gap-6 opacity-20 grayscale">
