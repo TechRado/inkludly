@@ -1,0 +1,146 @@
+import { useNavigate } from "react-router-dom";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { BadgeCheck, MapPin, Shield, CheckCircle2 } from "lucide-react";
+import { motion } from "framer-motion";
+
+interface SitterCardProps {
+  sitter: any;
+  matchScore: number;
+  matchedNeeds: string[];
+}
+
+const CARE_NEED_LABELS: Record<string, string> = {
+  autismus_spektrum: "Autismus",
+  adhs_ads: "ADHS",
+  trisomie_21: "Down-Syndrom",
+  cerebralparese: "Cerebralparese",
+  rollstuhl_nutzer: "Rollstuhl",
+  epilepsie: "Epilepsie",
+  geistige_behinderung: "Geist. Behinderung",
+  hoerschaedigung_gehoerlosigkeit: "Hörschädigung",
+  sehbehinderung_blindheit: "Sehbehinderung",
+  unterstuetzte_kommunikation: "UK",
+  diabetes_typ1: "Diabetes Typ 1",
+  chronische_erkrankungen: "Chronisch",
+  schwere_allergien: "Allergien",
+  muskelerkrankungen: "Muskelerkrankung",
+  sozial_emotionale_stoerungen: "Sozial-emotional",
+  globale_entwicklungsverzoegerung: "Entwicklungsverzögerung",
+  spina_bifida: "Spina bifida",
+  fehlbildungen_dysmelien: "Dysmelien",
+  lernbehinderungen: "Lernbehinderung",
+};
+
+function getMatchColor(score: number) {
+  if (score >= 90) return "bg-emerald-500 text-white";
+  if (score >= 75) return "bg-sky-500 text-white";
+  if (score >= 50) return "bg-amber-500 text-white";
+  return "bg-muted text-muted-foreground";
+}
+
+export default function SitterCard({ sitter, matchScore, matchedNeeds }: SitterCardProps) {
+  const navigate = useNavigate();
+  const trustScore = 70 + (sitter.is_verified ? 20 : 0) + (sitter.experience_years ? Math.min(sitter.experience_years, 10) : 0);
+  const competencies: string[] = sitter.sitter_care_competencies?.map((c: any) => c.care_need_type) || [];
+
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -8 }}
+      className="bg-card rounded-[1.5rem] p-4 border border-border shadow-sm hover:shadow-md transition-shadow relative"
+    >
+      {/* Match badge */}
+      {matchScore > 0 && (
+        <div className={`absolute top-3 right-3 px-2.5 py-1 rounded-xl text-[11px] font-bold ${getMatchColor(matchScore)}`}>
+          {matchScore}% Match
+        </div>
+      )}
+
+      <div className="flex items-start gap-3">
+        {/* Avatar */}
+        <div className="w-16 h-16 rounded-2xl overflow-hidden bg-muted flex-shrink-0 ring-2 ring-white shadow">
+          <img
+            src={sitter.profiles?.avatar_url || "/placeholder.svg"}
+            alt={sitter.profiles?.full_name}
+            className="w-full h-full object-cover"
+          />
+        </div>
+
+        <div className="flex-1 min-w-0 pr-16">
+          {/* Name + verified */}
+          <div className="flex items-center gap-1.5">
+            <h3 className="font-bold text-foreground text-sm truncate">{sitter.profiles?.full_name || "Unbekannt"}</h3>
+            {sitter.is_verified && <BadgeCheck className="w-4.5 h-4.5 text-primary flex-shrink-0" fill="currentColor" />}
+          </div>
+
+          {/* Location */}
+          <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+            <MapPin className="w-3 h-3" /> {sitter.profiles?.city || "Ort unbekannt"}
+          </p>
+
+          {/* Trust + Rate */}
+          <div className="flex items-center gap-3 mt-1.5">
+            <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+              <Shield className="w-3.5 h-3.5 text-primary/70" /> {trustScore}
+            </span>
+            <span className="text-sm font-extrabold text-foreground">{sitter.hourly_rate ?? "–"}€<span className="text-[10px] font-normal text-muted-foreground">/Std.</span></span>
+          </div>
+        </div>
+      </div>
+
+      {/* Bio */}
+      {sitter.profiles?.bio && (
+        <p className="text-xs text-muted-foreground mt-2.5 line-clamp-2 italic leading-relaxed">
+          {sitter.profiles.bio}
+        </p>
+      )}
+
+      {/* Competencies */}
+      {competencies.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 mt-3">
+          {competencies.slice(0, 5).map((need) => {
+            const isMatched = matchedNeeds.includes(need);
+            return (
+              <Badge
+                key={need}
+                variant="secondary"
+                className={`text-[10px] px-2 py-0.5 rounded-lg flex items-center gap-1 ${isMatched ? "bg-emerald-100 text-emerald-700 border-emerald-200" : ""}`}
+              >
+                {isMatched && <CheckCircle2 className="w-3 h-3" />}
+                {CARE_NEED_LABELS[need] || need}
+              </Badge>
+            );
+          })}
+          {competencies.length > 5 && (
+            <Badge variant="secondary" className="text-[10px] px-2 py-0.5 rounded-lg">
+              +{competencies.length - 5}
+            </Badge>
+          )}
+        </div>
+      )}
+
+      {/* Tags */}
+      <div className="flex flex-wrap gap-1.5 mt-2">
+        {sitter.languages?.slice(0, 2).map((lang: string) => (
+          <Badge key={lang} variant="outline" className="text-[10px] px-2 py-0.5 rounded-lg">
+            {lang}
+          </Badge>
+        ))}
+        {!sitter.is_smoker && <Badge variant="outline" className="text-[10px] px-2 py-0.5 rounded-lg">🚭</Badge>}
+        {sitter.has_pets && <Badge variant="outline" className="text-[10px] px-2 py-0.5 rounded-lg">🐾</Badge>}
+      </div>
+
+      {/* CTA */}
+      <Button
+        onClick={() => navigate(`/fachkraft/${sitter.id}`)}
+        className="w-full mt-3 rounded-xl text-xs h-9"
+        size="sm"
+      >
+        Profil ansehen
+      </Button>
+    </motion.div>
+  );
+}
