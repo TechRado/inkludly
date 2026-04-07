@@ -1,43 +1,34 @@
 
 
-## Plan: Eltern-Profil Fixes & Kind-Avatar
+## Plan: Navigation + Kind-Ansicht fixes
 
-### Probleme
-1. **Haustiere/Raucher-Toggles** und **Bio-Feld** sind nur im Bearbeitungsmodus klickbar — Nutzer muss erst "Bearbeiten" drücken. Fix: Toggles und Bio immer editierbar machen (ohne extra Bearbeiten-Button), oder den Bearbeitungs-Flow offensichtlicher gestalten. Empfehlung: Toggles immer klickbar, sofort speichern (auto-save bei Toggle-Klick). PLZ/Stadt/Bio behalten den Bearbeiten-Button.
-2. **Kind-Avatar fehlt** — `children`-Tabelle hat kein `avatar_url`-Feld. Braucht DB-Migration + Upload-Logik.
-3. **Diagnosen-Badges unter Kind entfernen** — die Zeilen 369-380 mit den Diagnose-Badges unter jedem Kind-Eintrag raus.
+### Problem
+1. **ElternProfile** hat keine Bottom-Tab-Navigation (nutzt kein `AppShell`)
+2. **Kind-Liste** im Profil zeigt Jahrgang, Pflegegrad, Versicherungsnummer — soll nur Name + Avatar zeigen
+3. **KindDetail** ist im alten Design (einfache Cards) und nicht editierbar
 
-### DB-Migration
-```sql
-ALTER TABLE public.children ADD COLUMN IF NOT EXISTS avatar_url text;
-```
+### Aenderungen
 
-### Aenderungen in `src/pages/ElternProfile.tsx`
+**1. `src/pages/ElternProfile.tsx`**
+- In `AppShell` wrappen (statt eigenes `div`-Layout), damit die Bottom-Tabs erscheinen
+- Bei den Kind-Eintraegen die Badges fuer Jahrgang, Pflegegrad und Versicherungsnummer entfernen — nur Avatar + Name + Chevron bleiben
 
-**1. Toggles (Haustiere/Raucher) immer klickbar**
-- `disabled` entfernen bei ToggleChip
-- Bei Klick sofort `supabase.from("profiles").update(...)` ausfuehren (auto-save)
-- Kein Bearbeiten-Modus noetig fuer Toggles
-
-**2. Bio-Feld editierbar**
-- Bio-Textarea ebenfalls immer editierbar (oder zumindest den Bearbeiten-Button auffaelliger machen)
-- Alternativ: Bio bekommt eigenen kleinen Speichern-Button der nur erscheint wenn Text geaendert wurde
-
-**3. Kind-Avatar**
-- Pro Kind ein kleines Avatar-Bild (rund, links neben dem Namen)
-- Upload via Klick auf Avatar-Platzhalter (aehnlich wie Profil-Avatar)
-- Speichert in `avatars`-Bucket unter `children/{childId}/...`
-- Avatar-URL in `children.avatar_url`
-
-**4. Diagnosen unter Kind entfernen**
-- Die Diagnose-Badges (Zeilen 369-380) unter jedem Kind-Eintrag entfernen
-- Nur Name, Geburtsjahr, Pflegegrad, Versicherungsnummer bleiben
-
-**5. Type-Casts entfernen**
-- `(p as any).has_pets` durch `p.has_pets` ersetzen (Types sind aktualisiert)
-- `as any` beim Update entfernen
+**2. `src/pages/KindDetail.tsx` — kompletter Neuaufbau**
+- Neues inkludly-Design: `rounded-[2.5rem]`, `border-[3px]`, `font-black`, Pastell-Icons, Collapsible-Sektionen (wie im Familienprofil)
+- `AppShell` mit `backTo="/eltern/profil"` beibehalten
+- **Editierbare Sektionen:**
+  - **Stammdaten**: Name, Geburtsjahr, Pflegegrad — inline editierbar mit Speichern-Button
+  - **Versicherung**: Krankenkasse, Versicherungsnummer — editierbar
+  - **Diagnosen**: Badges mit Toggle-Auswahl (autismus, adhs, etc.)
+  - **Kommunikation**: Badges mit Toggle-Auswahl
+  - **Pflege-Beduerfnisse**: aus `child_care_needs`
+  - **Notizen**: Freitext-Feld
+- Avatar-Emoji-Picker (wie im Profil) oben neben dem Namen
+- Alle Aenderungen speichern via `supabase.from("children").update(...)`
 
 ### Dateien
-- DB-Migration: neue Spalte `avatar_url` auf `children`
-- `src/pages/ElternProfile.tsx`: alle oben genannten Aenderungen
+- `src/pages/ElternProfile.tsx` — AppShell wrappen + Kind-Details entfernen
+- `src/pages/KindDetail.tsx` — kompletter Neuaufbau im inkludly-Design mit Editier-Funktionen
+
+### Keine DB-Aenderungen noetig
 
