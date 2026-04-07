@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Home, Search, MessageSquare, User, LayoutDashboard, ArrowLeft, Heart, Bell, Shield } from "lucide-react";
+import { Home, Search, MessageSquare, User, LayoutDashboard, ArrowLeft, Heart, Shield } from "lucide-react";
+import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 
@@ -83,7 +84,14 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
 
       {/* Main Content */}
       <main className={cn("flex-1 pt-14", !hideTabs && "pb-20")}>
-        {children}
+        <motion.div
+          key={location.pathname}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, ease: "easeOut" }}
+        >
+          {children}
+        </motion.div>
       </main>
 
       {/* Bottom Tab Bar */}
@@ -99,13 +107,25 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
                   key={tab.href}
                   to={tab.href}
                   className={cn(
-                    "flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-lg transition-colors min-w-[60px]",
+                    "relative flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-lg transition-colors min-w-[60px]",
                     active
                       ? "text-primary"
                       : "text-muted-foreground hover:text-foreground"
                   )}
                 >
-                  <tab.icon className={cn("w-5 h-5", active && "stroke-[2.5]")} />
+                  {active && (
+                    <motion.div
+                      layoutId="tab-indicator"
+                      className="absolute -top-px left-2 right-2 h-0.5 rounded-full bg-primary"
+                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                    />
+                  )}
+                  <motion.div
+                    whileTap={{ scale: 0.85 }}
+                    transition={{ duration: 0.1 }}
+                  >
+                    <tab.icon className={cn("w-5 h-5", active && "stroke-[2.5]")} />
+                  </motion.div>
                   <span className="text-[10px] font-medium">{tab.label}</span>
                 </Link>
               );
