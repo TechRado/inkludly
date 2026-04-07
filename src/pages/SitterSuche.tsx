@@ -196,15 +196,29 @@ const SitterSearch = () => {
           {/* Results */}
           <div className="lg:col-span-3 space-y-3">
             {/* Result count */}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between flex-wrap gap-2">
               <p className="text-xs text-muted-foreground">
                 {loading ? "Suche..." : `${filteredAndScoredSitters.length} Fachkräfte gefunden`}
               </p>
-              {activeFilterCount > 0 && (
-                <Button variant="ghost" size="sm" onClick={resetFilters} className="text-xs h-7 px-2 text-muted-foreground">
-                  <X className="w-3 h-3 mr-1" /> Filter löschen
-                </Button>
-              )}
+              <div className="flex items-center gap-2">
+                <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
+                  <SelectTrigger className="h-7 text-xs rounded-lg w-auto gap-1 border-border px-2">
+                    <ArrowUpDown className="w-3 h-3 text-muted-foreground" />
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="match">Match-Score</SelectItem>
+                    <SelectItem value="trust">Trust-Score</SelectItem>
+                    <SelectItem value="price_asc">Preis ↑</SelectItem>
+                    <SelectItem value="price_desc">Preis ↓</SelectItem>
+                  </SelectContent>
+                </Select>
+                {activeFilterCount > 0 && (
+                  <Button variant="ghost" size="sm" onClick={resetFilters} className="text-xs h-7 px-2 text-muted-foreground">
+                    <X className="w-3 h-3 mr-1" /> Filter löschen
+                  </Button>
+                )}
+              </div>
             </div>
 
             {/* Loading skeleton */}
