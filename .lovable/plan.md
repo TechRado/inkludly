@@ -1,31 +1,73 @@
 
 
-## Plan: Sitter-Profil mit Eltern-Ansicht verknüpfen
+## Plan: Mobile-First App-Redesign
 
-### Problem
-Der "Profil ansehen"-Button in der Sitter-Suche hat keinen `onClick`/Link — er tut nichts. Die Route `/fachkraft/:id` existiert bereits, aber `SitterDetail.tsx` zeigt nur Dummy-Daten statt echte DB-Daten.
+### Ziel
+Alle Ansichten auf eine reine App-Erfahrung umstellen: Bottom-Tab-Navigation statt Desktop-Navbar, kein Footer, alle Layouts für 390px-Screens optimiert.
 
 ### Änderungen
 
-**1. SitterSuche.tsx — Button verlinken**
-- `useNavigate` importieren
-- Den "Profil ansehen"-Button mit `onClick={() => navigate(`/fachkraft/${sitter.id}`)}` versehen
+**1. Neue AppShell-Komponente erstellen**
+- Ersetzt `Navbar` + `Footer` durch eine einheitliche App-Shell
+- Oben: kompakte Top-Bar (Logo klein + ggf. Benachrichtigungs-Glocke)
+- Unten: Bottom-Tab-Bar (wie `ParentLayout`, aber rollenabhängig)
+- Eltern-Tabs: Home, Suche, Nachrichten, Profil
+- Fachkraft-Tabs: Dashboard, Termine, Nachrichten, Profil
+- Unangemeldet: Home, Suche, Anmelden
+- `safe-area-pb` für iPhone-Notch-Support
 
-**2. SitterDetail.tsx — Echte Daten laden**
-- Komplett umbauen: `useParams` für die Sitter-ID, Supabase-Query für `sitter_profiles` mit Join auf `profiles`
-- Alle Felder aus der DB laden: Name, Stadt, Bio, Avatar, Stundensatz, Sprachen, Erfahrung, Verifizierung, Haustiere, Nichtraucher, Qualifikationen, Spezialisierungen
-- Zusätzlich: Bewertungen aus `reviews` laden und Durchschnitt anzeigen
-- Verfügbarkeit aus `availability_slots` laden und als Wochen-Grid darstellen
-- Navbar oben einfügen
-- Loading- und Error-States einbauen
-- "Jetzt anfragen"-Button navigiert zu Nachrichten oder erstellt eine Konversation
+**2. Landing Page (Index.tsx) → App-Startseite**
+- Hero vereinfachen: kein 2-Spalten-Grid, stattdessen vertikales Mobile-Layout
+- Social-Proof-Stats als horizontale Scroll-Leiste
+- Feature-Karten als vertikale Liste statt Grid
+- Footer komplett entfernen
+- Wenn User eingeloggt → direkt zum Dashboard redirecten
 
-### Keine DB-Änderungen nötig
-Alle benötigten Tabellen und Spalten existieren bereits.
+**3. Alle Seiten auf AppShell umstellen**
+- `SitterSuche`, `SitterDetail`, `Nachrichten`, `ElternProfile`, `SitterProfile`, `Dashboard`, `Buchungen`, `Termine`, `BillingAssistant`, `AntragVerhinderungspflege`, `KindDetail`, `Onboarding`
+- Jeweils: `<Navbar />` entfernen, stattdessen `<AppShell>` wrappen
+- `pb-20` für Bottom-Tab-Platz
+- Kompakte Top-Bar mit Zurück-Button wo nötig
+
+**4. ParentLayout vereinheitlichen**
+- ParentLayout wird durch die neue AppShell ersetzt (oder AppShell wird zu ParentLayout)
+- Alle Seiten nutzen dieselbe Shell
+
+**5. Nachrichten-Seite**
+- Bereits Chat-artig, aber sicherstellen dass sie den vollen Screen nutzt (kein Navbar overhead)
+- Bottom-Tab ausblenden wenn Chat offen
+
+**6. Auth/Login-Seiten**
+- Kein Bottom-Tab, nur zentriertes Formular im App-Stil
+- Zurück-Pfeil oben links
+
+**7. Rechtliche Seiten (Impressum, Datenschutz, AGB)**
+- Einfache Scroll-Ansicht mit Zurück-Button oben
 
 ### Dateien
+
 | Datei | Änderung |
 |-------|----------|
-| `src/pages/SitterSuche.tsx` | `useNavigate` + onClick auf Button |
-| `src/pages/SitterDetail.tsx` | Kompletter Umbau mit echten Supabase-Daten |
+| `src/components/AppShell.tsx` | **Neu** — Zentrale App-Shell mit Top-Bar + Bottom-Tabs |
+| `src/pages/Index.tsx` | Mobile-First Hero, vertikales Layout, kein Footer |
+| `src/pages/Dashboard.tsx` | AppShell statt Navbar |
+| `src/pages/SitterSuche.tsx` | AppShell statt Navbar |
+| `src/pages/SitterDetail.tsx` | AppShell mit Zurück-Button |
+| `src/pages/Nachrichten.tsx` | AppShell, Tab-Bar im Chat ausblenden |
+| `src/pages/ElternProfile.tsx` | AppShell statt ParentLayout |
+| `src/pages/SitterProfile.tsx` | AppShell statt Navbar |
+| `src/pages/Auth.tsx` | Minimal-Shell ohne Tabs |
+| `src/pages/Buchungen.tsx` | AppShell |
+| `src/pages/Termine.tsx` | AppShell |
+| `src/pages/KindDetail.tsx` | AppShell + Zurück |
+| `src/pages/Onboarding.tsx` | Minimal ohne Tabs |
+| `src/pages/BillingAssistant.tsx` | AppShell |
+| `src/pages/AntragVerhinderungspflege.tsx` | AppShell |
+| `src/pages/Impressum.tsx` | Minimal + Zurück |
+| `src/pages/Datenschutz.tsx` | Minimal + Zurück |
+| `src/pages/AGB.tsx` | Minimal + Zurück |
+| `src/components/ParentLayout.tsx` | Entfernen oder durch AppShell ersetzen |
+| `src/components/SitterDashboardView.tsx` | Navbar entfernen, AppShell nutzen |
+
+### Keine Datenbank-Änderungen nötig
 
