@@ -75,9 +75,10 @@ const AvailabilityCalendar = ({ sitterProfileId, editable = false }: Props) => {
   const updateSlot = async (slotId: string, field: "start_time" | "end_time", value: string) => {
     setSlots((prev) => prev.map((s) => (s.id === slotId ? { ...s, [field]: value } : s)));
 
+    const updateData: { start_time?: string; end_time?: string } = { [field]: value };
     const { error } = await supabase
       .from("availability_slots")
-      .update({ [field]: value })
+      .update(updateData)
       .eq("id", slotId);
 
     if (error) {
