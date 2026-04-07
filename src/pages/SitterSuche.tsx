@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import Navbar from "@/components/Navbar";
 import { Input } from "@/components/ui/input";
@@ -29,6 +30,7 @@ const COMMON_LANGUAGES = [
 ];
 
 const SitterSearch = () => {
+  const navigate = useNavigate();
   const [sitters, setSitters] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -244,7 +246,10 @@ const SitterSearch = () => {
                     )}
                   </div>
 
-                  <Button className="w-full py-6 rounded-2xl bg-slate-900 hover:bg-rose-500 text-white font-bold transition-all shadow-lg shadow-slate-200 mt-auto">
+                  <Button
+                    onClick={() => navigate(`/fachkraft/${sitter.id}`)}
+                    className="w-full py-6 rounded-2xl bg-slate-900 hover:bg-rose-500 text-white font-bold transition-all shadow-lg shadow-slate-200 mt-auto"
+                  >
                     Profil ansehen
                   </Button>
                 </motion.div>
