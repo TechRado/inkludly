@@ -3,12 +3,15 @@ import { supabase } from "@/integrations/supabase/client";
 import AppShell from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, Filter, SlidersHorizontal, X } from "lucide-react";
+import { Search, Filter, SlidersHorizontal, X, ArrowUpDown } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AnimatePresence } from "framer-motion";
 import { Skeleton } from "@/components/ui/skeleton";
 import SitterSearchFilters, { type SitterFilters, INITIAL_FILTERS } from "@/components/SitterSearchFilters";
 import SitterCard from "@/components/SitterCard";
+
+type SortOption = "match" | "price_asc" | "price_desc" | "trust";
 
 const SitterSearch = () => {
   const [sitters, setSitters] = useState<any[]>([]);
@@ -16,6 +19,7 @@ const SitterSearch = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [filters, setFilters] = useState<SitterFilters>(INITIAL_FILTERS);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [sortBy, setSortBy] = useState<SortOption>("match");
 
   useEffect(() => {
     fetchSitters();
