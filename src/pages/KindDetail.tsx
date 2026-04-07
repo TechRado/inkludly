@@ -153,6 +153,7 @@ const KindDetail = () => {
   const [editDiagnoses, setEditDiagnoses] = useState<DiagnosisType[]>([]);
   const [editDiagnosisSubChips, setEditDiagnosisSubChips] = useState<string[]>([]);
   const [editAssistanceNeeds, setEditAssistanceNeeds] = useState<string[]>([]);
+  const [editComm, setEditComm] = useState<CommunicationType[]>([]);
   const [editNotes, setEditNotes] = useState("");
   const [editAvatar, setEditAvatar] = useState("");
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
@@ -182,6 +183,7 @@ const KindDetail = () => {
       setEditInsuranceNr(c.insurance_number || "");
       setEditDiagnoses(c.diagnoses || []);
       setEditNotes(c.notes || "");
+      setEditComm(c.communication_methods || []);
       setEditAvatar(c.avatar_url || "🐻");
       // physical_medical_needs stores both sub-chips and assistance needs
       const allNeeds = c.physical_medical_needs || [];
@@ -211,6 +213,7 @@ const KindDetail = () => {
         health_insurance: editInsurance || null,
         insurance_number: editInsuranceNr || null,
         diagnoses: editDiagnoses,
+        communication_methods: editComm,
         notes: editNotes || null,
         avatar_url: editAvatar,
         physical_medical_needs: allPhysicalNeeds,
@@ -562,44 +565,6 @@ const KindDetail = () => {
     </AppShell>
   );
 };
-
-/* ─── Communication Chips (separate mini-component to keep state simple) ─── */
-
-function CommunicationChips({ isEditing, child, onUpdate }: {
-  isEditing: boolean;
-  child: ChildData;
-  onUpdate: (methods: CommunicationType[]) => void;
-}) {
-  const COMM_OPTIONS: { value: CommunicationType; label: string }[] = [
-    { value: "nonverbal", label: "Nonverbal" },
-    { value: "verbal", label: "Verbal" },
-    { value: "talker", label: "Talker" },
-    { value: "gebaerden", label: "Gebärden" },
-  ];
-
-  // This is a simplified approach - parent manages the actual state
-  // For proper implementation, we lift state up
-  return (
-    <>
-      {COMM_OPTIONS.map((c) => {
-        const active = child.communication_methods?.includes(c.value);
-        return (
-          <button
-            key={c.value}
-            disabled={!isEditing}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border-2 disabled:cursor-default ${
-              active
-                ? "bg-amber-500 border-amber-500 text-white"
-                : `bg-white border-slate-100 text-slate-500 ${isEditing ? "hover:border-amber-200" : ""}`
-            }`}
-          >
-            {c.label}
-          </button>
-        );
-      })}
-    </>
-  );
-}
 
 /* ─── Section Card ────────────────────────── */
 
