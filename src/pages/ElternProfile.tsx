@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   User,
-  MapPin,
   Heart,
   Baby,
   Plus,
@@ -14,8 +13,9 @@ import {
   Cigarette,
   Camera,
   Save,
-  Shield,
+  ChevronRight,
 } from "lucide-react";
+import AppShell from "@/components/AppShell";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -47,13 +47,11 @@ const ElternProfile = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  // Edit states for profile
   const [editPostalCode, setEditPostalCode] = useState("");
   const [editCity, setEditCity] = useState("");
   const [editBio, setEditBio] = useState("");
   const [bioChanged, setBioChanged] = useState(false);
 
-  // Add child dialog
   const [showAddChild, setShowAddChild] = useState(false);
   const [newChildName, setNewChildName] = useState("");
   const [newChildBirthYear, setNewChildBirthYear] = useState("");
@@ -62,10 +60,7 @@ const ElternProfile = () => {
   const [newChildHealthInsurance, setNewChildHealthInsurance] = useState("");
   const [newChildAvatar, setNewChildAvatar] = useState("🦊");
 
-  // Avatar picker for existing child
   const [avatarPickerChildId, setAvatarPickerChildId] = useState<string | null>(null);
-
-  // Billing
   const [completedTotal, setCompletedTotal] = useState(0);
 
   useEffect(() => {
@@ -75,17 +70,11 @@ const ElternProfile = () => {
   const fetchData = async () => {
     if (!user) return;
     setLoading(true);
-
     const [profileRes, childrenRes, bookingsRes] = await Promise.all([
       supabase.from("profiles").select("*").eq("user_id", user.id).single(),
       supabase.from("children").select("*").eq("parent_id", user.id).order("created_at"),
-      supabase
-        .from("bookings")
-        .select("total_price")
-        .eq("parent_id", user.id)
-        .eq("status", "completed"),
+      supabase.from("bookings").select("total_price").eq("parent_id", user.id).eq("status", "completed"),
     ]);
-
     if (profileRes.data) {
       const p = profileRes.data;
       setProfile(p);
@@ -96,9 +85,7 @@ const ElternProfile = () => {
     }
     if (childrenRes.data) setChildren(childrenRes.data);
     if (bookingsRes.data) {
-      setCompletedTotal(
-        bookingsRes.data.reduce((sum, b) => sum + (b.total_price || 0), 0)
-      );
+      setCompletedTotal(bookingsRes.data.reduce((sum, b) => sum + (b.total_price || 0), 0));
     }
     setLoading(false);
   };
@@ -107,85 +94,45 @@ const ElternProfile = () => {
     if (!user || !profile) return;
     const { error } = await supabase
       .from("profiles")
-      .update({
-        postal_code: editPostalCode,
-        city: editCity,
-        bio: editBio,
-      })
+      .update({ postal_code: editPostalCode, city: editCity, bio: editBio })
       .eq("user_id", user.id);
-
-    if (error) {
-      toast.error("Fehler beim Speichern");
-    } else {
-      toast.success("Profil gespeichert");
-      setIsEditing(false);
-      setBioChanged(false);
-      fetchData();
-    }
+    if (error) { toast.error("Fehler beim Speichern"); }
+    else { toast.success("Profil gespeichert"); setIsEditing(false); setBioChanged(false); fetchData(); }
   };
 
   const handleToggle = async (field: "has_pets" | "is_smoker", currentValue: boolean) => {
     if (!user || !profile) return;
     const newValue = !currentValue;
     const updateData = field === "has_pets" ? { has_pets: newValue } : { is_smoker: newValue };
-    const { error } = await supabase
-      .from("profiles")
-      .update(updateData)
-      .eq("user_id", user.id);
-
-    if (error) {
-      toast.error("Fehler beim Speichern");
-    } else {
-      setProfile({ ...profile, [field]: newValue });
-    }
+    const { error } = await supabase.from("profiles").update(updateData).eq("user_id", user.id);
+    if (error) { toast.error("Fehler beim Speichern"); }
+    else { setProfile({ ...profile, [field]: newValue }); }
   };
 
   const handleSaveBio = async () => {
     if (!user || !profile) return;
-    const { error } = await supabase
-      .from("profiles")
-      .update({ bio: editBio })
-      .eq("user_id", user.id);
-    if (error) {
-      toast.error("Fehler beim Speichern");
-    } else {
-      toast.success("Gespeichert");
-      setBioChanged(false);
-      setProfile({ ...profile, bio: editBio });
-    }
+    const { error } = await supabase.from("profiles").update({ bio: editBio }).eq("user_id", user.id);
+    if (error) { toast.error("Fehler beim Speichern"); }
+    else { toast.success("Gespeichert"); setBioChanged(false); setProfile({ ...profile, bio: editBio }); }
   };
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
     const path = `${user.id}/${Date.now()}-${file.name}`;
-    const { error: uploadError } = await supabase.storage
-      .from("avatars")
-      .upload(path, file, { upsert: true });
-    if (uploadError) {
-      toast.error("Upload fehlgeschlagen");
-      return;
-    }
+    const { error: uploadError } = await supabase.storage.from("avatars").upload(path, file, { upsert: true });
+    if (uploadError) { toast.error("Upload fehlgeschlagen"); return; }
     const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(path);
-    await supabase
-      .from("profiles")
-      .update({ avatar_url: urlData.publicUrl })
-      .eq("user_id", user.id);
+    await supabase.from("profiles").update({ avatar_url: urlData.publicUrl }).eq("user_id", user.id);
     toast.success("Profilbild aktualisiert");
     fetchData();
   };
 
   const handleChildAvatarSelect = async (childId: string, emoji: string) => {
-    const { error } = await supabase
-      .from("children")
-      .update({ avatar_url: emoji })
-      .eq("id", childId);
-    if (error) {
-      toast.error("Fehler beim Speichern");
-    } else {
-      setChildren((prev) =>
-        prev.map((c) => (c.id === childId ? { ...c, avatar_url: emoji } : c))
-      );
+    const { error } = await supabase.from("children").update({ avatar_url: emoji }).eq("id", childId);
+    if (error) { toast.error("Fehler beim Speichern"); }
+    else {
+      setChildren((prev) => prev.map((c) => (c.id === childId ? { ...c, avatar_url: emoji } : c)));
       setAvatarPickerChildId(null);
     }
   };
@@ -201,452 +148,215 @@ const ElternProfile = () => {
       health_insurance: newChildHealthInsurance || null,
       avatar_url: newChildAvatar,
     });
-    if (error) {
-      toast.error("Fehler beim Hinzufügen");
-    } else {
+    if (error) { toast.error("Fehler beim Hinzufügen"); }
+    else {
       toast.success("Kind hinzugefügt");
       setShowAddChild(false);
-      setNewChildName("");
-      setNewChildBirthYear("");
-      setNewChildCareLevel("");
-      setNewChildInsuranceNumber("");
-      setNewChildHealthInsurance("");
-      setNewChildAvatar("🦊");
+      setNewChildName(""); setNewChildBirthYear(""); setNewChildCareLevel("");
+      setNewChildInsuranceNumber(""); setNewChildHealthInsurance(""); setNewChildAvatar("🦊");
       fetchData();
     }
   };
 
-  const toggleSection = (id: string) =>
-    setExpandedSection(expandedSection === id ? null : id);
+  const toggleSection = (id: string) => setExpandedSection(expandedSection === id ? null : id);
 
   const budgetTotal = 1612;
   const budgetRemaining = Math.max(0, budgetTotal - completedTotal);
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-slate-800" />
-      </div>
+      <AppShell>
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+        </div>
+      </AppShell>
     );
   }
 
   return (
-    <div className="space-y-6 max-w-2xl mx-auto p-4 pb-20">
-      {/* HEADER */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-4">
-          <div className="relative group">
-            {profile?.avatar_url ? (
-              <img
-                src={profile.avatar_url}
-                alt="Avatar"
-                className="w-16 h-16 rounded-2xl object-cover shadow-lg"
-              />
-            ) : (
-              <div className="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center shadow-lg">
-                <User className="w-7 h-7 text-slate-400" />
-              </div>
-            )}
-            <label className="absolute inset-0 flex items-center justify-center bg-black/30 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
-              <Camera className="w-5 h-5 text-white" />
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleAvatarUpload}
-              />
-            </label>
-          </div>
-          <div>
-            <h2 className="text-2xl font-black text-slate-800 tracking-tight">
-              Familienprofil
-            </h2>
-            <p className="text-sm text-slate-400 font-medium">
-              {profile?.full_name || "Name nicht gesetzt"}
-            </p>
-          </div>
-        </div>
-        <button
-          onClick={() => signOut()}
-          className="p-3 rounded-2xl bg-slate-50 text-slate-400 hover:bg-red-50 hover:text-red-500 transition-all"
-        >
-          <LogOut className="w-5 h-5" />
-        </button>
-      </div>
-
-      {/* SEKTION: FAMILIE */}
-      <Section
-        id="familie"
-        label="Familie"
-        icon={<Heart className="w-5 h-5" />}
-        iconColor="text-rose-500"
-        expanded={expandedSection === "familie"}
-        onToggle={() => toggleSection("familie")}
-      >
-        <div className="p-6 space-y-4">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-black uppercase text-slate-400 tracking-widest">
-              Allgemeine Infos
-            </span>
-            <button
-              onClick={() => (isEditing ? handleSaveProfile() : setIsEditing(true))}
-              className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${
-                isEditing
-                  ? "bg-emerald-500 text-white"
-                  : "bg-slate-100 text-slate-500"
-              }`}
-            >
-              {isEditing ? (
-                <span className="flex items-center gap-1">
-                  <Save className="w-3 h-3" /> Speichern
-                </span>
+    <AppShell>
+      <div className="space-y-6 max-w-2xl mx-auto p-4 pb-6">
+        {/* HEADER */}
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-4">
+            <div className="relative group">
+              {profile?.avatar_url ? (
+                <img src={profile.avatar_url} alt="Avatar" className="w-16 h-16 rounded-2xl object-cover shadow-lg" />
               ) : (
-                "Bearbeiten"
+                <div className="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center shadow-lg">
+                  <User className="w-7 h-7 text-slate-400" />
+                </div>
               )}
-            </button>
-          </div>
-
-          {/* PLZ & Stadt */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-[10px] font-black uppercase text-slate-400 ml-2">
-                PLZ
+              <label className="absolute inset-0 flex items-center justify-center bg-black/30 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+                <Camera className="w-5 h-5 text-white" />
+                <input type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
               </label>
-              <input
-                disabled={!isEditing}
-                value={editPostalCode}
-                onChange={(e) => setEditPostalCode(e.target.value)}
-                className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none disabled:opacity-60 text-sm"
-                placeholder="z.B. 10115"
-              />
             </div>
             <div>
-              <label className="text-[10px] font-black uppercase text-slate-400 ml-2">
-                Stadt
-              </label>
-              <input
-                disabled={!isEditing}
-                value={editCity}
-                onChange={(e) => setEditCity(e.target.value)}
-                className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none disabled:opacity-60 text-sm"
-                placeholder="z.B. Berlin"
-              />
+              <h2 className="text-2xl font-black text-slate-800 tracking-tight">Familienprofil</h2>
+              <p className="text-sm text-slate-400 font-medium">{profile?.full_name || "Name nicht gesetzt"}</p>
             </div>
           </div>
-
-          {/* Toggles - always clickable, auto-save */}
-          <div className="flex gap-3">
-            <ToggleChip
-              icon={<PawPrint className="w-4 h-4" />}
-              label="Haustiere"
-              active={profile?.has_pets ?? false}
-              onToggle={() => handleToggle("has_pets", profile?.has_pets ?? false)}
-            />
-            <ToggleChip
-              icon={<Cigarette className="w-4 h-4" />}
-              label="Raucher"
-              active={profile?.is_smoker ?? false}
-              onToggle={() => handleToggle("is_smoker", profile?.is_smoker ?? false)}
-            />
-          </div>
-
-          {/* Bio - always editable */}
-          <div>
-            <label className="text-[10px] font-black uppercase text-slate-400 ml-2">
-              Über uns
-            </label>
-            <textarea
-              value={editBio}
-              onChange={(e) => {
-                setEditBio(e.target.value);
-                setBioChanged(e.target.value !== (profile?.bio || ""));
-              }}
-              rows={3}
-              className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm resize-none"
-              placeholder="Erzähle etwas über eure Familie…"
-            />
-            {bioChanged && (
-              <button
-                onClick={handleSaveBio}
-                className="mt-1 px-4 py-2 rounded-xl text-xs font-black bg-emerald-500 text-white hover:bg-emerald-600 transition-all"
-              >
-                <span className="flex items-center gap-1">
-                  <Save className="w-3 h-3" /> Speichern
-                </span>
-              </button>
-            )}
-          </div>
+          <button onClick={() => signOut()} className="p-3 rounded-2xl bg-slate-50 text-slate-400 hover:bg-red-50 hover:text-red-500 transition-all">
+            <LogOut className="w-5 h-5" />
+          </button>
         </div>
-      </Section>
 
-      {/* SEKTION: KINDER */}
-      <Section
-        id="kinder"
-        label="Kind"
-        icon={<Baby className="w-5 h-5" />}
-        iconColor="text-blue-500"
-        expanded={expandedSection === "kinder"}
-        onToggle={() => toggleSection("kinder")}
-      >
-        <div className="p-6 space-y-4">
-          {children.length === 0 && (
-            <p className="text-sm text-slate-400 font-medium text-center py-4">
-              Noch kein Kind hinterlegt.
-            </p>
-          )}
-          {children.map((child) => (
-            <div key={child.id} className="w-full p-4 bg-slate-50 rounded-2xl group">
-              <div className="flex items-center gap-3">
-                {/* Child Avatar */}
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setAvatarPickerChildId(
-                      avatarPickerChildId === child.id ? null : child.id
-                    );
-                  }}
-                  className="w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center text-2xl hover:scale-105 transition-transform shrink-0"
-                >
-                  {child.avatar_url || "🐻"}
-                </button>
+        {/* SEKTION: FAMILIE */}
+        <Section id="familie" label="Familie" icon={<Heart className="w-5 h-5" />} iconColor="text-rose-500" expanded={expandedSection === "familie"} onToggle={() => toggleSection("familie")}>
+          <div className="p-6 space-y-4">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-black uppercase text-slate-400 tracking-widest">Allgemeine Infos</span>
+              <button onClick={() => (isEditing ? handleSaveProfile() : setIsEditing(true))} className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${isEditing ? "bg-emerald-500 text-white" : "bg-slate-100 text-slate-500"}`}>
+                {isEditing ? <span className="flex items-center gap-1"><Save className="w-3 h-3" /> Speichern</span> : "Bearbeiten"}
+              </button>
+            </div>
 
-                <button
-                  onClick={() => navigate(`/kind/${child.id}`)}
-                  className="flex-1 text-left"
-                >
-                  <p className="font-black text-slate-700">{child.first_name}</p>
-                  <div className="flex flex-wrap gap-2 mt-1">
-                    {child.birth_year && (
-                      <span className="text-[10px] font-bold bg-blue-50 text-blue-600 px-2 py-0.5 rounded-lg">
-                        Jg. {child.birth_year}
-                      </span>
-                    )}
-                    {child.care_level != null && (
-                      <span className="text-[10px] font-bold bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded-lg">
-                        <Shield className="w-3 h-3 inline mr-0.5" />
-                        PG {child.care_level}
-                      </span>
-                    )}
-                    {child.insurance_number && (
-                      <span className="text-[10px] font-bold bg-violet-50 text-violet-600 px-2 py-0.5 rounded-lg">
-                        VNr: {child.insurance_number}
-                      </span>
-                    )}
-                  </div>
-                </button>
-
-                <ChevronDown className="w-4 h-4 text-slate-300 group-hover:text-slate-500 -rotate-90 shrink-0" />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-[10px] font-black uppercase text-slate-400 ml-2">PLZ</label>
+                <input disabled={!isEditing} value={editPostalCode} onChange={(e) => setEditPostalCode(e.target.value)} className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none disabled:opacity-60 text-sm" placeholder="z.B. 10115" />
               </div>
+              <div>
+                <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Stadt</label>
+                <input disabled={!isEditing} value={editCity} onChange={(e) => setEditCity(e.target.value)} className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none disabled:opacity-60 text-sm" placeholder="z.B. Berlin" />
+              </div>
+            </div>
 
-              {/* Avatar Picker */}
-              <AnimatePresence>
-                {avatarPickerChildId === child.id && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    className="overflow-hidden"
+            <div className="flex gap-3">
+              <ToggleChip icon={<PawPrint className="w-4 h-4" />} label="Haustiere" active={profile?.has_pets ?? false} onToggle={() => handleToggle("has_pets", profile?.has_pets ?? false)} />
+              <ToggleChip icon={<Cigarette className="w-4 h-4" />} label="Raucher" active={profile?.is_smoker ?? false} onToggle={() => handleToggle("is_smoker", profile?.is_smoker ?? false)} />
+            </div>
+
+            <div>
+              <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Über uns</label>
+              <textarea value={editBio} onChange={(e) => { setEditBio(e.target.value); setBioChanged(e.target.value !== (profile?.bio || "")); }} rows={3} className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm resize-none" placeholder="Erzähle etwas über eure Familie…" />
+              {bioChanged && (
+                <button onClick={handleSaveBio} className="mt-1 px-4 py-2 rounded-xl text-xs font-black bg-emerald-500 text-white hover:bg-emerald-600 transition-all">
+                  <span className="flex items-center gap-1"><Save className="w-3 h-3" /> Speichern</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </Section>
+
+        {/* SEKTION: KINDER */}
+        <Section id="kinder" label="Kind" icon={<Baby className="w-5 h-5" />} iconColor="text-blue-500" expanded={expandedSection === "kinder"} onToggle={() => toggleSection("kinder")}>
+          <div className="p-6 space-y-4">
+            {children.length === 0 && (
+              <p className="text-sm text-slate-400 font-medium text-center py-4">Noch kein Kind hinterlegt.</p>
+            )}
+            {children.map((child) => (
+              <div key={child.id} className="w-full p-4 bg-slate-50 rounded-2xl group">
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setAvatarPickerChildId(avatarPickerChildId === child.id ? null : child.id); }}
+                    className="w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center text-2xl hover:scale-105 transition-transform shrink-0"
                   >
-                    <div className="grid grid-cols-8 gap-2 mt-3 pt-3 border-t border-slate-100">
+                    {child.avatar_url || "🐻"}
+                  </button>
+
+                  <button onClick={() => navigate(`/kind/${child.id}`)} className="flex-1 text-left">
+                    <p className="font-black text-slate-700">{child.first_name}</p>
+                  </button>
+
+                  <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-500 shrink-0" />
+                </div>
+
+                <AnimatePresence>
+                  {avatarPickerChildId === child.id && (
+                    <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+                      <div className="grid grid-cols-8 gap-2 mt-3 pt-3 border-t border-slate-100">
+                        {CHILD_AVATARS.map((emoji) => (
+                          <button key={emoji} onClick={() => handleChildAvatarSelect(child.id, emoji)} className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl hover:scale-110 transition-transform ${child.avatar_url === emoji ? "bg-slate-800 shadow-lg" : "bg-white hover:bg-slate-100"}`}>
+                            {emoji}
+                          </button>
+                        ))}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            ))}
+
+            <Dialog open={showAddChild} onOpenChange={setShowAddChild}>
+              <DialogTrigger asChild>
+                <button className="w-full flex items-center justify-center gap-2 p-4 border-2 border-dashed border-slate-200 rounded-2xl text-slate-400 font-bold text-sm hover:border-slate-400 hover:text-slate-600 transition-all">
+                  <Plus className="w-4 h-4" /> Kind hinzufügen
+                </button>
+              </DialogTrigger>
+              <DialogContent className="rounded-[1.5rem]">
+                <DialogHeader>
+                  <DialogTitle className="font-black text-slate-800">Neues Kind hinzufügen</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-3 pt-2">
+                  <div>
+                    <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Avatar</label>
+                    <div className="grid grid-cols-8 gap-2 mt-1">
                       {CHILD_AVATARS.map((emoji) => (
-                        <button
-                          key={emoji}
-                          onClick={() => handleChildAvatarSelect(child.id, emoji)}
-                          className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl hover:scale-110 transition-transform ${
-                            child.avatar_url === emoji
-                              ? "bg-slate-800 shadow-lg"
-                              : "bg-white hover:bg-slate-100"
-                          }`}
-                        >
+                        <button key={emoji} type="button" onClick={() => setNewChildAvatar(emoji)} className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl hover:scale-110 transition-transform ${newChildAvatar === emoji ? "bg-slate-800 shadow-lg" : "bg-slate-50 hover:bg-slate-100"}`}>
                           {emoji}
                         </button>
                       ))}
                     </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          ))}
-
-          <Dialog open={showAddChild} onOpenChange={setShowAddChild}>
-            <DialogTrigger asChild>
-              <button className="w-full flex items-center justify-center gap-2 p-4 border-2 border-dashed border-slate-200 rounded-2xl text-slate-400 font-bold text-sm hover:border-slate-400 hover:text-slate-600 transition-all">
-                <Plus className="w-4 h-4" />
-                Kind hinzufügen
-              </button>
-            </DialogTrigger>
-            <DialogContent className="rounded-[1.5rem]">
-              <DialogHeader>
-                <DialogTitle className="font-black text-slate-800">
-                  Neues Kind hinzufügen
-                </DialogTitle>
-              </DialogHeader>
-              <div className="space-y-3 pt-2">
-                {/* Avatar picker in dialog */}
-                <div>
-                  <label className="text-[10px] font-black uppercase text-slate-400 ml-2">
-                    Avatar
-                  </label>
-                  <div className="grid grid-cols-8 gap-2 mt-1">
-                    {CHILD_AVATARS.map((emoji) => (
-                      <button
-                        key={emoji}
-                        type="button"
-                        onClick={() => setNewChildAvatar(emoji)}
-                        className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl hover:scale-110 transition-transform ${
-                          newChildAvatar === emoji
-                            ? "bg-slate-800 shadow-lg"
-                            : "bg-slate-50 hover:bg-slate-100"
-                        }`}
-                      >
-                        {emoji}
-                      </button>
-                    ))}
                   </div>
+                  <input value={newChildName} onChange={(e) => setNewChildName(e.target.value)} className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm" placeholder="Vorname *" />
+                  <div className="grid grid-cols-2 gap-3">
+                    <input type="number" value={newChildBirthYear} onChange={(e) => setNewChildBirthYear(e.target.value)} className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm" placeholder="Geburtsjahr" />
+                    <select value={newChildCareLevel} onChange={(e) => setNewChildCareLevel(e.target.value)} className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm">
+                      <option value="">Pflegegrad</option>
+                      {[1, 2, 3, 4, 5].map((l) => <option key={l} value={l}>Pflegegrad {l}</option>)}
+                    </select>
+                  </div>
+                  <input value={newChildHealthInsurance} onChange={(e) => setNewChildHealthInsurance(e.target.value)} className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm" placeholder="Krankenkasse" />
+                  <input value={newChildInsuranceNumber} onChange={(e) => setNewChildInsuranceNumber(e.target.value)} className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm" placeholder="Versicherungsnummer" />
+                  <button onClick={handleAddChild} disabled={!newChildName.trim()} className="w-full bg-slate-900 text-white py-3 rounded-2xl font-black hover:scale-[1.02] transition-transform disabled:opacity-40">
+                    Kind speichern
+                  </button>
                 </div>
-                <input
-                  value={newChildName}
-                  onChange={(e) => setNewChildName(e.target.value)}
-                  className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm"
-                  placeholder="Vorname *"
-                />
-                <div className="grid grid-cols-2 gap-3">
-                  <input
-                    type="number"
-                    value={newChildBirthYear}
-                    onChange={(e) => setNewChildBirthYear(e.target.value)}
-                    className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm"
-                    placeholder="Geburtsjahr"
-                  />
-                  <select
-                    value={newChildCareLevel}
-                    onChange={(e) => setNewChildCareLevel(e.target.value)}
-                    className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm"
-                  >
-                    <option value="">Pflegegrad</option>
-                    {[1, 2, 3, 4, 5].map((l) => (
-                      <option key={l} value={l}>
-                        Pflegegrad {l}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <input
-                  value={newChildHealthInsurance}
-                  onChange={(e) => setNewChildHealthInsurance(e.target.value)}
-                  className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm"
-                  placeholder="Krankenkasse"
-                />
-                <input
-                  value={newChildInsuranceNumber}
-                  onChange={(e) => setNewChildInsuranceNumber(e.target.value)}
-                  className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm"
-                  placeholder="Versicherungsnummer"
-                />
-                <button
-                  onClick={handleAddChild}
-                  disabled={!newChildName.trim()}
-                  className="w-full bg-slate-900 text-white py-3 rounded-2xl font-black hover:scale-[1.02] transition-transform disabled:opacity-40"
-                >
-                  Kind speichern
-                </button>
-              </div>
-            </DialogContent>
-          </Dialog>
-        </div>
-      </Section>
-
-      {/* SEKTION: ABRECHNUNGSTOOL */}
-      <Section
-        id="billing"
-        label="Abrechnungstool"
-        icon={<Wallet className="w-5 h-5" />}
-        iconColor="text-emerald-500"
-        expanded={expandedSection === "billing"}
-        onToggle={() => toggleSection("billing")}
-      >
-        <div className="p-6 space-y-4">
-          <div className="p-5 bg-emerald-50 rounded-[2rem] border-2 border-emerald-100">
-            <p className="text-[10px] font-black uppercase text-emerald-600 mb-1">
-              Verhinderungspflege – Jahresbudget
-            </p>
-            <div className="flex items-end justify-between">
-              <p className="text-2xl font-black text-emerald-700">
-                {budgetRemaining.toFixed(2).replace(".", ",")} €
-              </p>
-              <p className="text-xs font-bold text-emerald-500">
-                von {budgetTotal.toFixed(2).replace(".", ",")} €
-              </p>
-            </div>
-            <div className="mt-3 h-2 bg-emerald-100 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-emerald-500 rounded-full transition-all"
-                style={{
-                  width: `${Math.min(100, (completedTotal / budgetTotal) * 100)}%`,
-                }}
-              />
-            </div>
-            <p className="text-[10px] font-bold text-emerald-500 mt-1">
-              {completedTotal.toFixed(2).replace(".", ",")} € verbraucht (abgeschlossene Termine)
-            </p>
+              </DialogContent>
+            </Dialog>
           </div>
-        </div>
-      </Section>
-    </div>
+        </Section>
+
+        {/* SEKTION: ABRECHNUNGSTOOL */}
+        <Section id="billing" label="Abrechnungstool" icon={<Wallet className="w-5 h-5" />} iconColor="text-emerald-500" expanded={expandedSection === "billing"} onToggle={() => toggleSection("billing")}>
+          <div className="p-6 space-y-4">
+            <div className="p-5 bg-emerald-50 rounded-[2rem] border-2 border-emerald-100">
+              <p className="text-[10px] font-black uppercase text-emerald-600 mb-1">Verhinderungspflege – Jahresbudget</p>
+              <div className="flex items-end justify-between">
+                <p className="text-2xl font-black text-emerald-700">{budgetRemaining.toFixed(2).replace(".", ",")} €</p>
+                <p className="text-xs font-bold text-emerald-500">von {budgetTotal.toFixed(2).replace(".", ",")} €</p>
+              </div>
+              <div className="mt-3 h-2 bg-emerald-100 rounded-full overflow-hidden">
+                <div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: `${Math.min(100, (completedTotal / budgetTotal) * 100)}%` }} />
+              </div>
+              <p className="text-[10px] font-bold text-emerald-500 mt-1">{completedTotal.toFixed(2).replace(".", ",")} € verbraucht (abgeschlossene Termine)</p>
+            </div>
+          </div>
+        </Section>
+      </div>
+    </AppShell>
   );
 };
 
 /* ─── Shared sub-components ────────────────────────── */
 
-function Section({
-  id,
-  label,
-  icon,
-  iconColor,
-  expanded,
-  onToggle,
-  children,
-}: {
-  id: string;
-  label: string;
-  icon: React.ReactNode;
-  iconColor: string;
-  expanded: boolean;
-  onToggle: () => void;
-  children: React.ReactNode;
+function Section({ id, label, icon, iconColor, expanded, onToggle, children }: {
+  id: string; label: string; icon: React.ReactNode; iconColor: string; expanded: boolean; onToggle: () => void; children: React.ReactNode;
 }) {
   return (
     <div>
-      <button
-        onClick={onToggle}
-        className={`w-full flex items-center justify-between p-5 rounded-[2.5rem] border-[3px] transition-all ${
-          expanded
-            ? "border-slate-800 bg-white shadow-xl"
-            : "border-slate-50 bg-slate-50/50"
-        }`}
-      >
+      <button onClick={onToggle} className={`w-full flex items-center justify-between p-5 rounded-[2.5rem] border-[3px] transition-all ${expanded ? "border-slate-800 bg-white shadow-xl" : "border-slate-50 bg-slate-50/50"}`}>
         <div className="flex items-center gap-4">
-          <div
-            className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-white shadow-sm ${iconColor}`}
-          >
-            {icon}
-          </div>
+          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-white shadow-sm ${iconColor}`}>{icon}</div>
           <span className="font-black text-slate-700 text-lg">{label}</span>
         </div>
-        {expanded ? (
-          <ChevronUp className="text-slate-400" />
-        ) : (
-          <ChevronDown className="text-slate-400" />
-        )}
+        {expanded ? <ChevronUp className="text-slate-400" /> : <ChevronDown className="text-slate-400" />}
       </button>
       <AnimatePresence>
         {expanded && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            className="overflow-hidden"
-          >
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
             {children}
           </motion.div>
         )}
@@ -655,26 +365,9 @@ function Section({
   );
 }
 
-function ToggleChip({
-  icon,
-  label,
-  active,
-  onToggle,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  active: boolean;
-  onToggle: () => void;
-}) {
+function ToggleChip({ icon, label, active, onToggle }: { icon: React.ReactNode; label: string; active: boolean; onToggle: () => void; }) {
   return (
-    <button
-      onClick={onToggle}
-      className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-2xl text-sm font-bold transition-all border-2 ${
-        active
-          ? "bg-slate-900 border-slate-900 text-white"
-          : "bg-white border-slate-100 text-slate-400"
-      }`}
-    >
+    <button onClick={onToggle} className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-2xl text-sm font-bold transition-all border-2 ${active ? "bg-slate-900 border-slate-900 text-white" : "bg-white border-slate-100 text-slate-400"}`}>
       {icon}
       {label}: {active ? "Ja" : "Nein"}
     </button>
