@@ -1,12 +1,24 @@
 import { useState } from "react";
-import { Heart, Sparkles, Brain, Accessibility, Smile, Info, ChevronDown, ChevronUp, Check } from "lucide-react";
+import {
+  Heart,
+  Sparkles,
+  Brain,
+  Accessibility,
+  MessageCircle,
+  Languages,
+  Smile,
+  Info,
+  ChevronDown,
+  ChevronUp,
+  Check,
+  Mic,
+  Activity,
+} from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
-const ExtendedCareNeeds = () => {
-  // State für die aufgeklappten Kategorien
-  const [expandedCategory, setExpandedCategory] = useState<string | null>("physical");
-  // State für die tatsächlich gewählten Unterpunkte
-  const [selectedDetails, setSelectedDetails] = useState<string[]>([]);
+const UltimateCareNeeds = () => {
+  const [expandedCategory, setExpandedCategory] = useState<string | null>("communication");
+  const [selectedDetails, setSelectedDetails] = useState<string[]>(["nonverbal", "gebaerden"]);
 
   const toggleDetail = (id: string) => {
     if (selectedDetails.includes(id)) setSelectedDetails(selectedDetails.filter((i) => i !== id));
@@ -15,72 +27,98 @@ const ExtendedCareNeeds = () => {
 
   const categories = [
     {
+      id: "communication",
+      label: "Kommunikation",
+      icon: <MessageCircle />,
+      color: "bg-cyan-50 text-cyan-500",
+      subItems: [
+        { id: "verbal", label: "Verbal" },
+        { id: "nonverbal", label: "Non-verbal" },
+        { id: "gebaerden", label: "Gebärdensprache (DGS/LBG)" },
+        { id: "talker", label: "Talker / AAC-Gerät" },
+        { id: "uk", label: "Unterstützte Kommunikation (UK)" },
+        { id: "pecs", label: "PECS / Symbolkarten" },
+      ],
+    },
+    {
       id: "autismus",
       label: "Autismus-Spektrum",
       icon: <Heart />,
       color: "bg-rose-50 text-rose-500",
-      subItems: ["Frühkindlicher Autismus", "Asperger-Syndrom", "Atypischer Autismus", "High-Functioning"],
+      subItems: [
+        { id: "fruehkindlich", label: "Frühkindlicher Autismus" },
+        { id: "asperger", label: "Asperger-Syndrom" },
+        { id: "atypisch", label: "Atypischer Autismus" },
+        { id: "high_functioning", label: "High-Functioning" },
+      ],
     },
     {
       id: "adhs",
       label: "ADHS / ADS",
       icon: <Sparkles />,
       color: "bg-amber-50 text-amber-500",
-      subItems: ["Vorwiegend Unaufmerksam (ADS)", "Hyperaktiv-Impulsiv", "Mischtyp"],
+      subItems: [
+        { id: "ads", label: "Vorwiegend Unaufmerksam (ADS)" },
+        { id: "adhs_h", label: "Hyperaktiv-Impulsiv" },
+        { id: "mischtyp", label: "Mischtyp" },
+      ],
     },
     {
       id: "physical",
       label: "Körperliche Behinderung",
       icon: <Accessibility />,
       color: "bg-emerald-50 text-emerald-500",
-      subItems: ["Rollstuhlnutzer", "Spastik / Tetraparese", "Muskelerkrankung", "Gehbehinderung", "Prothesen-Träger"],
-    },
-    {
-      id: "mental",
-      label: "Geistige Behinderung",
-      icon: <Brain />,
-      color: "bg-violet-50 text-violet-500",
-      subItems: ["Lernbehinderung", "Entwicklungsverzögerung", "Trisomie 21", "Schwerst-Mehrfachbehinderung"],
+      subItems: [
+        { id: "rollstuhl", label: "Rollstuhlnutzer" },
+        { id: "spastik", label: "Spastik / Tetraparese" },
+        { id: "muskel", label: "Muskelerkrankung" },
+        { id: "prothese", label: "Prothesen-Träger" },
+      ],
     },
   ];
 
   return (
-    <div className="space-y-6 max-w-2xl mx-auto p-4">
-      <div className="flex items-center gap-3 mb-8">
-        <div className="p-3 bg-rose-100 rounded-2xl text-rose-600 shadow-sm">
-          <Heart className="w-6 h-6" />
+    <div className="space-y-6 max-w-2xl mx-auto p-4 bg-white">
+      <div className="flex items-center gap-4 mb-10 px-2">
+        <div className="w-16 h-16 bg-gradient-to-tr from-rose-100 to-amber-100 rounded-[2rem] flex items-center justify-center shadow-inner">
+          <Smile className="w-8 h-8 text-slate-700" />
         </div>
-        <h2 className="text-3xl font-black text-slate-800 tracking-tight">Diagnosen & Details</h2>
+        <div>
+          <h2 className="text-3xl font-black text-slate-800 tracking-tight italic">Das Profil deines Kindes</h2>
+          <p className="text-slate-400 font-bold text-sm">Hilf Sittern, dein Kind besser zu verstehen.</p>
+        </div>
       </div>
 
       <div className="space-y-4">
         {categories.map((cat) => (
-          <div key={cat.id} className="group">
-            {/* HAUPT-KATEGORIE */}
+          <div key={cat.id} className="relative">
+            {/* KATEGORIE-KARTE */}
             <button
               onClick={() => setExpandedCategory(expandedCategory === cat.id ? null : cat.id)}
-              className={`w-full flex items-center justify-between p-6 rounded-[2.5rem] border-[3px] transition-all ${
+              className={`w-full flex items-center justify-between p-6 rounded-[2.5rem] border-[3px] transition-all duration-300 ${
                 expandedCategory === cat.id
-                  ? "border-slate-800 bg-white shadow-xl shadow-slate-100"
-                  : "border-slate-50 bg-slate-50/50 hover:border-slate-100"
+                  ? "border-slate-800 bg-white shadow-2xl translate-y-[-4px]"
+                  : "border-slate-50 bg-slate-50/50 hover:bg-white hover:border-slate-100"
               }`}
             >
               <div className="flex items-center gap-5">
                 <div
-                  className={`w-14 h-14 rounded-2xl flex items-center justify-center shadow-sm ${cat.color} bg-white`}
+                  className={`w-14 h-14 rounded-2xl flex items-center justify-center shadow-sm ${cat.color} bg-white transition-transform ${expandedCategory === cat.id ? "scale-110" : ""}`}
                 >
                   {cat.icon}
                 </div>
-                <span className="font-black text-slate-700 text-lg">{cat.label}</span>
+                <span
+                  className={`font-black tracking-tight text-lg ${expandedCategory === cat.id ? "text-slate-800" : "text-slate-500"}`}
+                >
+                  {cat.label}
+                </span>
               </div>
-              {expandedCategory === cat.id ? (
-                <ChevronUp className="text-slate-400" />
-              ) : (
-                <ChevronDown className="text-slate-400" />
-              )}
+              <div className={`transition-transform duration-300 ${expandedCategory === cat.id ? "rotate-180" : ""}`}>
+                <ChevronDown className="text-slate-300 w-6 h-6" />
+              </div>
             </button>
 
-            {/* UNTERPUNKTE (Einklappbar) */}
+            {/* DETAILS (Sub-Items) */}
             <AnimatePresence>
               {expandedCategory === cat.id && (
                 <motion.div
@@ -89,21 +127,19 @@ const ExtendedCareNeeds = () => {
                   exit={{ height: 0, opacity: 0 }}
                   className="overflow-hidden"
                 >
-                  <div className="p-6 pt-2 flex flex-wrap gap-3">
+                  <div className="p-6 pt-4 flex flex-wrap gap-3">
                     {cat.subItems.map((sub) => (
                       <button
-                        key={sub}
-                        onClick={() => toggleDetail(sub)}
-                        className={`px-5 py-3 rounded-2xl text-sm font-bold transition-all border-2 ${
-                          selectedDetails.includes(sub)
-                            ? "bg-slate-900 border-slate-900 text-white shadow-md scale-105"
+                        key={sub.id}
+                        onClick={() => toggleDetail(sub.id)}
+                        className={`px-6 py-4 rounded-[1.5rem] text-sm font-black transition-all border-[3px] flex items-center gap-2 ${
+                          selectedDetails.includes(sub.id)
+                            ? "bg-slate-900 border-slate-900 text-white shadow-xl scale-105"
                             : "bg-white border-slate-100 text-slate-400 hover:border-slate-200"
                         }`}
                       >
-                        <div className="flex items-center gap-2">
-                          {selectedDetails.includes(sub) && <Check className="w-4 h-4" />}
-                          {sub}
-                        </div>
+                        {selectedDetails.includes(sub.id) && <Check className="w-4 h-4" />}
+                        {sub.label}
                       </button>
                     ))}
                   </div>
@@ -114,19 +150,23 @@ const ExtendedCareNeeds = () => {
         ))}
       </div>
 
-      <div className="mt-12 bg-amber-50 p-6 rounded-[2rem] border-2 border-amber-100 flex items-start gap-4">
-        <div className="p-2 bg-white rounded-xl shadow-sm text-amber-500">
-          <Info className="w-5 h-5" />
+      {/* FEEDBACK-BAR (Zeigt wie viele Details gewählt wurden) */}
+      <div className="mt-12 p-8 rounded-[3rem] bg-slate-900 text-white flex items-center justify-between shadow-2xl">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center">
+            <Activity className="w-6 h-6 text-rose-300" />
+          </div>
+          <div>
+            <p className="font-black text-lg leading-none">{selectedDetails.length} Details</p>
+            <p className="text-xs font-bold text-slate-400 mt-1 uppercase tracking-widest">ausgewählt</p>
+          </div>
         </div>
-        <div>
-          <p className="text-sm font-black text-amber-800 uppercase tracking-wider mb-1">Hinweis</p>
-          <p className="text-sm text-amber-700 leading-relaxed font-medium">
-            Diese Details helfen uns, Sitter zu finden, die genau die Erfahrung mitbringen, die dein Kind benötigt.
-          </p>
-        </div>
+        <button className="bg-white text-slate-900 px-8 py-4 rounded-2xl font-black hover:bg-rose-100 transition-colors">
+          Profil speichern
+        </button>
       </div>
     </div>
   );
 };
 
-export default ExtendedCareNeeds;
+export default UltimateCareNeeds;
