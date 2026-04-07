@@ -1,73 +1,38 @@
 
 
-## Plan: Mobile-First App-Redesign
+## Plan: Sitter-Tabs anpassen + Eltern-Profil optisch wie Sitter-Profil gestalten
 
-### Ziel
-Alle Ansichten auf eine reine App-Erfahrung umstellen: Bottom-Tab-Navigation statt Desktop-Navbar, kein Footer, alle Layouts für 390px-Screens optimiert.
+### 1. AppShell — "Suche" aus Fachkraft-Tabs entfernen
 
-### Änderungen
+**Datei:** `src/components/AppShell.tsx`
 
-**1. Neue AppShell-Komponente erstellen**
-- Ersetzt `Navbar` + `Footer` durch eine einheitliche App-Shell
-- Oben: kompakte Top-Bar (Logo klein + ggf. Benachrichtigungs-Glocke)
-- Unten: Bottom-Tab-Bar (wie `ParentLayout`, aber rollenabhängig)
-- Eltern-Tabs: Home, Suche, Nachrichten, Profil
-- Fachkraft-Tabs: Dashboard, Termine, Nachrichten, Profil
-- Unangemeldet: Home, Suche, Anmelden
-- `safe-area-pb` für iPhone-Notch-Support
+Die Fachkraft-Tabs ändern von 4 auf 3 Tabs:
+- Dashboard, ~~Suche~~, Nachrichten, Profil → **Dashboard, Nachrichten, Profil**
 
-**2. Landing Page (Index.tsx) → App-Startseite**
-- Hero vereinfachen: kein 2-Spalten-Grid, stattdessen vertikales Mobile-Layout
-- Social-Proof-Stats als horizontale Scroll-Leiste
-- Feature-Karten als vertikale Liste statt Grid
-- Footer komplett entfernen
-- Wenn User eingeloggt → direkt zum Dashboard redirecten
+### 2. ElternProfile komplett neu gestalten (Sitter-Profil-Stil)
 
-**3. Alle Seiten auf AppShell umstellen**
-- `SitterSuche`, `SitterDetail`, `Nachrichten`, `ElternProfile`, `SitterProfile`, `Dashboard`, `Buchungen`, `Termine`, `BillingAssistant`, `AntragVerhinderungspflege`, `KindDetail`, `Onboarding`
-- Jeweils: `<Navbar />` entfernen, stattdessen `<AppShell>` wrappen
-- `pb-20` für Bottom-Tab-Platz
-- Kompakte Top-Bar mit Zurück-Button wo nötig
+**Datei:** `src/pages/ElternProfile.tsx`
 
-**4. ParentLayout vereinheitlichen**
-- ParentLayout wird durch die neue AppShell ersetzt (oder AppShell wird zu ParentLayout)
-- Alle Seiten nutzen dieselbe Shell
+Das aktuelle Eltern-Profil nutzt kleine `bg-card rounded-xl` Karten mit kleiner Schrift. Das Sitter-Profil hingegen hat:
+- Großer zentrierter Avatar mit Gradient-Ring (`w-32 h-32`, `ring-4 ring-white`, `shadow-xl`)
+- Große Überschrift darunter (`text-2xl font-black`)
+- Weiße Karten mit `rounded-[1.5rem]`, `shadow-sm`, Collapsible-Sektionen mit Icons in farbigen Kreisen
+- Pastellfarbene Icon-Badges (orange, emerald, rose, etc.)
 
-**5. Nachrichten-Seite**
-- Bereits Chat-artig, aber sicherstellen dass sie den vollen Screen nutzt (kein Navbar overhead)
-- Bottom-Tab ausblenden wenn Chat offen
-
-**6. Auth/Login-Seiten**
-- Kein Bottom-Tab, nur zentriertes Formular im App-Stil
-- Zurück-Pfeil oben links
-
-**7. Rechtliche Seiten (Impressum, Datenschutz, AGB)**
-- Einfache Scroll-Ansicht mit Zurück-Button oben
+Konkret umsetzen:
+- **Avatar-Bereich**: Zentriert, groß (w-32 h-32), mit gradient bg und ring, Upload-Overlay wie bisher
+- **Persönliche Daten**: Collapsible mit Icon-Badge (wie Sitter), `rounded-[1.5rem]` Karten, `p-4` padding
+- **Kinder-Sektionen**: Jedes Kind als eigene `rounded-[1.5rem]` Karte mit farbigem Icon-Badge im Header
+- **Quick-Links** (Buchungen, Abrechnung, Antrag): Als Karten mit Icons in farbigen Kreisen statt Emoji-Präfix
+- **Save-Button**: Beibehalten, aber mit Sitter-Stil (gradient oder prominent)
+- **Abmelden + Footer**: Beibehalten, aber visuell angepasst
 
 ### Dateien
 
 | Datei | Änderung |
 |-------|----------|
-| `src/components/AppShell.tsx` | **Neu** — Zentrale App-Shell mit Top-Bar + Bottom-Tabs |
-| `src/pages/Index.tsx` | Mobile-First Hero, vertikales Layout, kein Footer |
-| `src/pages/Dashboard.tsx` | AppShell statt Navbar |
-| `src/pages/SitterSuche.tsx` | AppShell statt Navbar |
-| `src/pages/SitterDetail.tsx` | AppShell mit Zurück-Button |
-| `src/pages/Nachrichten.tsx` | AppShell, Tab-Bar im Chat ausblenden |
-| `src/pages/ElternProfile.tsx` | AppShell statt ParentLayout |
-| `src/pages/SitterProfile.tsx` | AppShell statt Navbar |
-| `src/pages/Auth.tsx` | Minimal-Shell ohne Tabs |
-| `src/pages/Buchungen.tsx` | AppShell |
-| `src/pages/Termine.tsx` | AppShell |
-| `src/pages/KindDetail.tsx` | AppShell + Zurück |
-| `src/pages/Onboarding.tsx` | Minimal ohne Tabs |
-| `src/pages/BillingAssistant.tsx` | AppShell |
-| `src/pages/AntragVerhinderungspflege.tsx` | AppShell |
-| `src/pages/Impressum.tsx` | Minimal + Zurück |
-| `src/pages/Datenschutz.tsx` | Minimal + Zurück |
-| `src/pages/AGB.tsx` | Minimal + Zurück |
-| `src/components/ParentLayout.tsx` | Entfernen oder durch AppShell ersetzen |
-| `src/components/SitterDashboardView.tsx` | Navbar entfernen, AppShell nutzen |
+| `src/components/AppShell.tsx` | "Suche"-Tab aus Fachkraft-Navigation entfernen |
+| `src/pages/ElternProfile.tsx` | Komplettes visuelles Redesign im Sitter-Profil-Stil |
 
 ### Keine Datenbank-Änderungen nötig
 
