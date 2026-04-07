@@ -28,7 +28,6 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
     ? isFachkraft
       ? [
           { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-          { label: "Suche", href: "/suche", icon: Search },
           { label: "Nachrichten", href: "/nachrichten", icon: MessageSquare },
           { label: "Profil", href: "/sitter/profil", icon: User },
         ]
