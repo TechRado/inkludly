@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import Navbar from "@/components/Navbar";
+import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -526,28 +526,18 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
 
   if (authLoading || loading) {
     return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
+      <AppShell backTo="/eltern/profil" title="Abrechnung">
         <div className="flex items-center justify-center pt-32">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
         </div>
-      </div>
+      </AppShell>
     );
   }
 
   return (
     <>
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      <div className="pt-24 pb-16">
-        <div className="container mx-auto px-4 max-w-4xl">
-          <button
-            onClick={() => navigate("/eltern/profil")}
-            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Zurück zum Profil
-          </button>
+    <AppShell backTo="/eltern/profil" title="Abrechnung">
+      <div className="px-4 pt-4 pb-6 max-w-lg mx-auto">
 
           <div className="flex items-center gap-3 mb-8">
             <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
@@ -1005,11 +995,10 @@ ${profile?.full_name ?? "[Ihr Name]"}`;
                   </p>
                 </CardContent>
               </Card>
-            </div>
-          </motion.div>
           </div>
-        </div>
+        </motion.div>
       </div>
+    </AppShell>
 
       {/* 🎉 Success Modal */}
       <Dialog open={showSuccessModal} onOpenChange={setShowSuccessModal}>

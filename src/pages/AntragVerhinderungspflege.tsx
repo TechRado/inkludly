@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import Navbar from "@/components/Navbar";
+import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -124,14 +124,8 @@ const AntragVerhinderungspflege = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      <div className="pt-24 pb-16">
-        <div className="container mx-auto px-4 max-w-3xl">
-          <Link to="/eltern/profil" className="flex items-center gap-2 mb-6 text-muted-foreground hover:text-foreground transition-colors text-sm">
-            <ArrowLeft className="w-4 h-4" />
-            Zurück zum Profil
-          </Link>
+    <AppShell backTo="/eltern/profil" title="Antrag VP">
+      <div className="px-4 pt-4 pb-6 max-w-lg mx-auto">
 
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
@@ -320,8 +314,7 @@ const AntragVerhinderungspflege = () => {
             </Button>
           </div>
         </div>
-      </div>
-    </div>
+    </AppShell>
   );
 };
 

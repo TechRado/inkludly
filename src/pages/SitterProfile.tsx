@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import Navbar from "@/components/Navbar";
+import AppShell from "@/components/AppShell";
 import TrustScore from "@/components/TrustScore";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -286,10 +286,8 @@ const SitterProfile = () => {
     );
 
   return (
-    <div className="min-h-screen bg-slate-50/30 scroll-smooth">
-      <Navbar />
-
-      <div className="pt-24 pb-20 container mx-auto px-4 max-w-5xl">
+    <AppShell>
+      <div className="px-4 pt-4 pb-6 max-w-lg mx-auto">
         <div className="grid md:grid-cols-3 gap-8">
           <div className="md:col-span-2 space-y-8">
             {/* AVATAR & NAME */}
@@ -767,7 +765,7 @@ const SitterProfile = () => {
           </div>
         </div>
       </div>
-    </div>
+    </AppShell>
   );
 };
 

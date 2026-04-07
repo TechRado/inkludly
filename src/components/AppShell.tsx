@@ -1,0 +1,120 @@
+import { ReactNode } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Home, Search, MessageSquare, User, LayoutDashboard, ArrowLeft, Heart, Bell, Shield } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { cn } from "@/lib/utils";
+
+interface AppShellProps {
+  children: ReactNode;
+  /** Show back button instead of logo */
+  backTo?: string;
+  /** Custom page title in top bar */
+  title?: string;
+  /** Hide bottom tabs (e.g. for auth, onboarding) */
+  hideTabs?: boolean;
+}
+
+const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { user, roles } = useAuth();
+
+  const isEltern = roles.includes("eltern");
+  const isFachkraft = roles.includes("fachkraft");
+  const isAdmin = roles.includes("admin");
+
+  const tabs = user
+    ? isFachkraft
+      ? [
+          { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+          { label: "Suche", href: "/suche", icon: Search },
+          { label: "Nachrichten", href: "/nachrichten", icon: MessageSquare },
+          { label: "Profil", href: "/sitter/profil", icon: User },
+        ]
+      : [
+          { label: "Home", href: "/dashboard", icon: Home },
+          { label: "Suche", href: "/suche", icon: Search },
+          { label: "Nachrichten", href: "/nachrichten", icon: MessageSquare },
+          { label: "Profil", href: "/eltern/profil", icon: User },
+        ]
+    : [
+        { label: "Home", href: "/", icon: Home },
+        { label: "Suche", href: "/suche", icon: Search },
+        { label: "Anmelden", href: "/auth", icon: User },
+      ];
+
+  return (
+    <div className="min-h-screen bg-background flex flex-col">
+      {/* Top Bar */}
+      <header className="fixed top-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-lg border-b border-border h-14 flex items-center px-4 safe-area-pt">
+        {backTo ? (
+          <button
+            onClick={() => navigate(backTo)}
+            className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <ArrowLeft className="w-5 h-5" />
+            {title && <span className="text-sm font-medium">Zurück</span>}
+          </button>
+        ) : (
+          <Link to={user ? "/dashboard" : "/"} className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-rose-200 to-amber-200 flex items-center justify-center">
+              <Heart className="w-4 h-4 text-rose-600 fill-rose-100" strokeWidth={1.5} />
+            </div>
+            <span className="font-heading font-extrabold text-lg text-foreground leading-none tracking-tight">
+              inkludly<span className="text-rose-500">.</span>
+            </span>
+          </Link>
+        )}
+
+        {title && (
+          <h1 className="absolute left-1/2 -translate-x-1/2 font-heading font-bold text-foreground text-base truncate max-w-[200px]">
+            {title}
+          </h1>
+        )}
+
+        <div className="ml-auto flex items-center gap-2">
+          {isAdmin && (
+            <Link to="/admin" className="p-2 rounded-full hover:bg-muted transition-colors">
+              <Shield className="w-5 h-5 text-muted-foreground" />
+            </Link>
+          )}
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className={cn("flex-1 pt-14", !hideTabs && "pb-20")}>
+        {children}
+      </main>
+
+      {/* Bottom Tab Bar */}
+      {!hideTabs && (
+        <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-lg border-t border-border safe-area-pb">
+          <div className="flex items-center justify-around h-16 max-w-lg mx-auto">
+            {tabs.map((tab) => {
+              const active = location.pathname === tab.href || 
+                (tab.href === "/dashboard" && location.pathname === "/") ||
+                (tab.href !== "/" && location.pathname.startsWith(tab.href));
+              return (
+                <Link
+                  key={tab.href}
+                  to={tab.href}
+                  className={cn(
+                    "flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-lg transition-colors min-w-[60px]",
+                    active
+                      ? "text-primary"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <tab.icon className={cn("w-5 h-5", active && "stroke-[2.5]")} />
+                  <span className="text-[10px] font-medium">{tab.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      )}
+    </div>
+  );
+};
+
+export default AppShell;
