@@ -113,7 +113,13 @@ const ASSISTANCE_GROUPS: AssistanceGroup[] = [
   },
 ];
 
-const CHILD_AVATARS = [
+const COMM_OPTIONS: { value: CommunicationType; label: string }[] = [
+  { value: "nonverbal", label: "Nonverbal" },
+  { value: "verbal", label: "Verbal" },
+  { value: "talker", label: "Talker" },
+  { value: "gebaerden", label: "Gebärden" },
+];
+
   "🦊", "🐻", "🐰", "🐱", "🐶", "🦁", "🐸", "🐧",
   "🦄", "🐼", "🐨", "🐯", "🦋", "🐢", "🐙", "🦖",
 ];
