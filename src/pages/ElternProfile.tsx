@@ -231,7 +231,8 @@ const ElternProfile = () => {
   }
 
   return (
-    <div className="space-y-6 max-w-2xl mx-auto p-4 pb-20">
+    <AppShell title="Familienprofil">
+    <div className="space-y-6 max-w-2xl mx-auto p-4 pb-6">
       {/* HEADER */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-4">
@@ -411,31 +412,13 @@ const ElternProfile = () => {
                 </button>
 
                 <button
-                  onClick={() => navigate(`/kind/${child.id}`)}
-                  className="flex-1 text-left"
-                >
+414:                   onClick={() => navigate(`/kind/${child.id}`)}
+415:                   className="flex-1 text-left"
+416:                 >
                   <p className="font-black text-slate-700">{child.first_name}</p>
-                  <div className="flex flex-wrap gap-2 mt-1">
-                    {child.birth_year && (
-                      <span className="text-[10px] font-bold bg-blue-50 text-blue-600 px-2 py-0.5 rounded-lg">
-                        Jg. {child.birth_year}
-                      </span>
-                    )}
-                    {child.care_level != null && (
-                      <span className="text-[10px] font-bold bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded-lg">
-                        <Shield className="w-3 h-3 inline mr-0.5" />
-                        PG {child.care_level}
-                      </span>
-                    )}
-                    {child.insurance_number && (
-                      <span className="text-[10px] font-bold bg-violet-50 text-violet-600 px-2 py-0.5 rounded-lg">
-                        VNr: {child.insurance_number}
-                      </span>
-                    )}
-                  </div>
                 </button>
 
-                <ChevronDown className="w-4 h-4 text-slate-300 group-hover:text-slate-500 -rotate-90 shrink-0" />
+                <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-500 shrink-0" />
               </div>
 
               {/* Avatar Picker */}
@@ -593,6 +576,7 @@ const ElternProfile = () => {
         </div>
       </Section>
     </div>
+    </AppShell>
   );
 };
 
