@@ -528,7 +528,6 @@ const Admin = () => {
               </Card>
             </TabsContent>
           </Tabs>
-        </div>
       </div>
 
       {/* Review Dialog */}
@@ -637,7 +636,7 @@ const Admin = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </AppShell>
   );
 };
 
