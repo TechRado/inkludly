@@ -16,7 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import TrustScore from "@/components/TrustScore";
-import Navbar from "@/components/Navbar";
+import AppShell from "@/components/AppShell";
 
 interface SitterDashboardViewProps {
   fullName: string;
@@ -43,9 +43,8 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/30">
-      <Navbar />
-      <div className="container mx-auto px-4 pt-24 pb-20 max-w-3xl">
+    <AppShell>
+      <div className="px-4 pt-4 pb-6 max-w-lg mx-auto">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 15 }}
@@ -228,7 +227,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
           </Link>
         </div>
       </div>
-    </div>
+    </AppShell>
   );
 };
 
