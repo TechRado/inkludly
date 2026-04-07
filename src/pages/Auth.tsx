@@ -1,320 +1,202 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { Shield, ArrowLeft, Mail, Lock, User, Heart, Stethoscope } from "lucide-react";
-import { Link } from "react-router-dom";
-import type { Database } from "@/integrations/supabase/types";
-
-type AppRole = Database["public"]["Enums"]["app_role"];
+import { Heart, Mail, Lock, ArrowRight, Sparkles, ShieldCheck, Star, Loader2, User } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 
 const Auth = () => {
-  const [isLogin, setIsLogin] = useState(true);
-  const [showForgot, setShowForgot] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [fullName, setFullName] = useState("");
-  const [role, setRole] = useState<AppRole>("eltern");
-  const [disclaimerAccepted, setDisclaimerAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [forgotLoading, setForgotLoading] = useState(false);
-  const { toast } = useToast();
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [role, setRole] = useState<"parent" | "sitter">("parent");
+
+  const { user } = useAuth();
   const navigate = useNavigate();
+  const { toast } = useToast();
 
-  const handleForgotPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email) {
-      toast({ title: "Bitte gib deine E-Mail-Adresse ein.", variant: "destructive" });
-      return;
-    }
-    setForgotLoading(true);
-    try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/passwort-zuruecksetzen`,
-      });
-      if (error) throw error;
-      toast({
-        title: "E-Mail gesendet!",
-        description: "Prüfe dein Postfach für den Link zum Zurücksetzen.",
-      });
-      setShowForgot(false);
-    } catch (error: any) {
-      toast({ title: "Fehler", description: error.message, variant: "destructive" });
-    } finally {
-      setForgotLoading(false);
-    }
-  };
+  // Redirect wenn bereits eingeloggt
+  useEffect(() => {
+    if (user) navigate("/dashboard");
+  }, [user, navigate]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
     try {
-      if (isLogin) {
-        const { data: signInData, error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-
-        if (signInData.user) {
-          const { data: profileData } = await supabase
-            .from("profiles")
-            .select("is_blocked")
-            .eq("user_id", signInData.user.id)
-            .single();
-
-          if (profileData && (profileData as any).is_blocked) {
-            await supabase.auth.signOut();
-            toast({ title: "Konto gesperrt", description: "Dein Konto wurde von einem Administrator gesperrt.", variant: "destructive" });
-            setLoading(false);
-            return;
-          }
-
-          const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", signInData.user.id);
-          const userRoles = roles?.map(r => r.role) ?? [];
-          if (userRoles.includes("fachkraft")) {
-            navigate("/sitter/profil");
-          } else if (userRoles.includes("eltern")) {
-            const onboardingPending = localStorage.getItem("onboarding_pending");
-            const onboardingComplete = localStorage.getItem("onboarding_complete");
-            if (onboardingPending && !onboardingComplete) {
-              localStorage.removeItem("onboarding_pending");
-              navigate("/onboarding");
-            } else {
-              navigate("/dashboard");
-            }
-          } else {
-            navigate("/");
-          }
-        }
-      } else {
-        if (!disclaimerAccepted) {
-          toast({ title: "Bitte bestätige den Haftungsausschluss.", variant: "destructive" });
-          setLoading(false);
-          return;
-        }
-        const { data, error } = await supabase.auth.signUp({
+      if (isSignUp) {
+        const { error } = await supabase.auth.signUp({
           email,
           password,
           options: {
-            data: { full_name: fullName },
-            emailRedirectTo: window.location.origin,
+            data: { role: role }, // Speichert die Rolle in den Metadata
           },
         });
         if (error) throw error;
-
-        if (data.user) {
-          await supabase.from("user_roles").insert({ user_id: data.user.id, role });
-
-          if (role === "fachkraft") {
-            const { data: profileData } = await supabase
-              .from("profiles")
-              .select("id")
-              .eq("user_id", data.user.id)
-              .single();
-            if (profileData) {
-              await supabase.from("sitter_profiles").insert({ profile_id: profileData.id });
-            }
-          }
-        }
-
-        toast({
-          title: "Registrierung erfolgreich!",
-          description: "Bitte bestätige deine E-Mail-Adresse.",
-        });
-
-        if (role === "eltern") {
-          localStorage.setItem("onboarding_pending", "true");
-        }
+        toast({ title: "Check dein Postfach! 📧", description: "Wir haben dir einen Bestätigungslink geschickt." });
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        navigate("/dashboard");
       }
     } catch (error: any) {
-      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+      toast({
+        title: "Hoppla!",
+        description: error.message || "Da lief etwas schief.",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
   };
 
-  /* ── Branding header ── */
-  const BrandHeader = () => (
-    <div className="flex flex-col items-center mb-6">
-      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-400 to-primary flex items-center justify-center shadow-lg mb-3">
-        <Shield className="w-8 h-8 text-white" />
-      </div>
-      <span className="text-2xl font-black tracking-tight text-foreground">SpezialSitter</span>
-    </div>
-  );
-
-  /* ── Forgot password view ── */
-  if (showForgot) {
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-sky-50/60 to-white flex items-center justify-center px-4">
-        <div className="w-full max-w-md">
-          <button onClick={() => setShowForgot(false)} className="flex items-center gap-2 mb-8 text-muted-foreground hover:text-foreground transition-colors">
-            <ArrowLeft className="w-4 h-4" />
-            Zurück zum Login
-          </button>
-
-          <div className="bg-card rounded-[1.5rem] p-8 shadow-lg border-0">
-            <BrandHeader />
-
-            <div className="flex justify-center mb-4">
-              <div className="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center">
-                <Mail className="w-6 h-6 text-amber-600" />
-              </div>
-            </div>
-
-            <h1 className="font-heading text-2xl font-bold text-foreground text-center mb-1">Passwort vergessen?</h1>
-            <p className="text-sm text-muted-foreground text-center mb-6">
-              Gib deine E-Mail-Adresse ein und wir senden dir einen Link zum Zurücksetzen.
-            </p>
-
-            <form onSubmit={handleForgotPassword} className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="forgotEmail" className="flex items-center gap-1.5 text-muted-foreground">
-                  <Mail className="w-3.5 h-3.5" /> E-Mail
-                </Label>
-                <Input id="forgotEmail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="rounded-xl h-11" placeholder="name@beispiel.de" />
-              </div>
-              <Button type="submit" className="w-full rounded-xl h-12 text-base font-semibold bg-gradient-to-r from-sky-500 to-primary shadow-md hover:shadow-lg transition-shadow" disabled={forgotLoading}>
-                {forgotLoading ? "Laden..." : "Link senden"}
-              </Button>
-            </form>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  /* ── Main auth view ── */
   return (
-    <div className="min-h-screen bg-gradient-to-b from-sky-50/60 to-white flex items-center justify-center px-4 py-8">
-      <div className="w-full max-w-md">
-        <Link to="/" className="flex items-center gap-2 mb-8 text-muted-foreground hover:text-foreground transition-colors">
-          <ArrowLeft className="w-4 h-4" />
-          Zurück zur Startseite
-        </Link>
+    <div className="min-h-screen bg-slate-50/50 flex flex-col justify-center items-center p-4 relative overflow-hidden">
+      {/* Hintergrund-Deko (Pastell-Blobs) */}
+      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-rose-100/40 rounded-full blur-[120px] -z-10" />
+      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-sky-100/40 rounded-full blur-[120px] -z-10" />
 
-        <div className="bg-card rounded-[1.5rem] p-8 shadow-lg border-0">
-          <BrandHeader />
-
-          <h1 className="font-heading text-2xl font-bold text-foreground text-center mb-1">
-            {isLogin ? "Willkommen zurück!" : "Konto erstellen"}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="w-full max-w-[440px] bg-white rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.04)] border border-slate-100 p-8 md:p-10 relative"
+      >
+        {/* LOGO BEREICH */}
+        <div className="text-center mb-10">
+          <div className="w-16 h-16 bg-rose-500 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-rose-200 rotate-3">
+            <Heart className="w-8 h-8 text-white fill-current" />
+          </div>
+          <h1 className="text-3xl font-black text-slate-800 tracking-tight">
+            {isSignUp ? "Komm ins Team" : "Willkommen zurück"}
           </h1>
-          <p className="text-sm text-muted-foreground text-center mb-6">
-            {isLogin ? "Melde dich an, um fortzufahren." : "Unverbindlich und ohne Grundgebühr."}
-          </p>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* ── Name & role (signup only) ── */}
-            {!isLogin && (
-              <>
-                <div className="space-y-1.5">
-                  <Label htmlFor="fullName" className="flex items-center gap-1.5 text-muted-foreground">
-                    <User className="w-3.5 h-3.5" /> Vollständiger Name
-                  </Label>
-                  <Input id="fullName" value={fullName} onChange={(e) => setFullName(e.target.value)} required className="rounded-xl h-11" placeholder="Max Mustermann" />
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label className="text-muted-foreground">Ich bin...</Label>
-                  <div className="grid grid-cols-2 gap-3">
-                    {/* Eltern card */}
-                    <button
-                      type="button"
-                      onClick={() => setRole("eltern")}
-                      className={`flex flex-col items-center gap-2 p-4 rounded-[1.2rem] border-2 transition-all ${
-                        role === "eltern"
-                          ? "border-sky-400 bg-sky-50/70 ring-2 ring-sky-200"
-                          : "border-border bg-muted/30 hover:border-sky-200"
-                      }`}
-                    >
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${role === "eltern" ? "bg-sky-200" : "bg-sky-100"}`}>
-                        <Heart className="w-5 h-5 text-sky-600" />
-                      </div>
-                      <span className="text-sm font-semibold text-foreground">Elternteil</span>
-                      <span className="text-[11px] text-muted-foreground leading-tight text-center">Betreuung für mein Kind finden</span>
-                    </button>
-
-                    {/* Fachkraft card */}
-                    <button
-                      type="button"
-                      onClick={() => setRole("fachkraft")}
-                      className={`flex flex-col items-center gap-2 p-4 rounded-[1.2rem] border-2 transition-all ${
-                        role === "fachkraft"
-                          ? "border-rose-400 bg-rose-50/70 ring-2 ring-rose-200"
-                          : "border-border bg-muted/30 hover:border-rose-200"
-                      }`}
-                    >
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${role === "fachkraft" ? "bg-rose-200" : "bg-rose-100"}`}>
-                        <Stethoscope className="w-5 h-5 text-rose-600" />
-                      </div>
-                      <span className="text-sm font-semibold text-foreground">Fachkraft</span>
-                      <span className="text-[11px] text-muted-foreground leading-tight text-center">Als Betreuer:in Familien helfen</span>
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
-
-            {/* ── Email ── */}
-            <div className="space-y-1.5">
-              <Label htmlFor="email" className="flex items-center gap-1.5 text-muted-foreground">
-                <Mail className="w-3.5 h-3.5" /> E-Mail
-              </Label>
-              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="rounded-xl h-11" placeholder="name@beispiel.de" />
-            </div>
-
-            {/* ── Password ── */}
-            <div className="space-y-1.5">
-              <Label htmlFor="password" className="flex items-center gap-1.5 text-muted-foreground">
-                <Lock className="w-3.5 h-3.5" /> Passwort
-              </Label>
-              <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} className="rounded-xl h-11" placeholder="Mindestens 6 Zeichen" />
-            </div>
-
-            {/* ── Forgot password link ── */}
-            {isLogin && (
-              <div className="text-right">
-                <button type="button" onClick={() => setShowForgot(true)} className="text-xs text-primary hover:underline">
-                  Passwort vergessen?
-                </button>
-              </div>
-            )}
-
-            {/* ── Disclaimer ── */}
-            {!isLogin && (
-              <div className="flex items-start gap-3 p-4 bg-amber-50/60 rounded-[1.2rem] border border-amber-200/60">
-                <Checkbox
-                  id="disclaimer"
-                  checked={disclaimerAccepted}
-                  onCheckedChange={(v) => setDisclaimerAccepted(v === true)}
-                  className="mt-0.5"
-                />
-                <label htmlFor="disclaimer" className="text-xs text-muted-foreground leading-relaxed cursor-pointer">
-                  Ich bestätige, dass SpezialSitter ein reiner Vermittler ist und keine Haftung
-                  für die Betreuungsqualität oder die Richtigkeit hochgeladener Dokumente übernimmt.
-                  Dokumente sind beim persönlichen Kennenlernen im Original zu prüfen.
-                </label>
-              </div>
-            )}
-
-            {/* ── Submit ── */}
-            <Button type="submit" className="w-full rounded-xl h-12 text-base font-semibold bg-gradient-to-r from-sky-500 to-primary shadow-md hover:shadow-lg transition-shadow" disabled={loading}>
-              {loading ? "Laden..." : isLogin ? "Anmelden" : "Jetzt registrieren"}
-            </Button>
-          </form>
-
-          {/* ── Toggle login/register ── */}
-          <p className="text-sm text-center mt-6 text-muted-foreground">
-            {isLogin ? "Noch kein Konto? " : "Bereits registriert? "}
-            <button onClick={() => setIsLogin(!isLogin)} className="text-primary hover:underline font-semibold">
-              {isLogin ? "Jetzt registrieren" : "Anmelden"}
-            </button>
+          <p className="text-slate-500 font-medium mt-2">
+            {isSignUp ? "Werde Teil der inkludly Community." : "Schön, dass du wieder da bist!"}
           </p>
         </div>
-      </div>
+
+        {/* LOGIN / SIGNUP TOGGLE */}
+        <div className="flex bg-slate-50 p-1.5 rounded-2xl mb-8">
+          <button
+            onClick={() => setIsSignUp(false)}
+            className={`flex-1 py-3 rounded-xl text-sm font-bold transition-all ${!isSignUp ? "bg-white shadow-sm text-slate-800" : "text-slate-400 hover:text-slate-600"}`}
+          >
+            Login
+          </button>
+          <button
+            onClick={() => setIsSignUp(true)}
+            className={`flex-1 py-3 rounded-xl text-sm font-bold transition-all ${isSignUp ? "bg-white shadow-sm text-slate-800" : "text-slate-400 hover:text-slate-600"}`}
+          >
+            Registrieren
+          </button>
+        </div>
+
+        <form onSubmit={handleAuth} className="space-y-5">
+          {/* ROLLENAUSWAHL (Nur bei Registrierung) */}
+          <AnimatePresence>
+            {isSignUp && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                className="space-y-3 mb-6"
+              >
+                <Label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">Ich bin...</Label>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setRole("parent")}
+                    className={`p-4 rounded-2xl border-2 flex flex-col items-center gap-2 transition-all ${role === "parent" ? "border-rose-500 bg-rose-50/30" : "border-slate-50 bg-slate-50/50 opacity-60"}`}
+                  >
+                    <Star className={`w-5 h-5 ${role === "parent" ? "text-rose-500" : "text-slate-400"}`} />
+                    <span className="text-xs font-bold">Familie</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRole("sitter")}
+                    className={`p-4 rounded-2xl border-2 flex flex-col items-center gap-2 transition-all ${role === "sitter" ? "border-sky-500 bg-sky-50/30" : "border-slate-50 bg-slate-50/50 opacity-60"}`}
+                  >
+                    <User className={`w-5 h-5 ${role === "sitter" ? "text-sky-500" : "text-slate-400"}`} />
+                    <span className="text-xs font-bold">Sitter</span>
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* EMAIL & PASSWORT */}
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label className="text-slate-700 font-bold ml-1">E-Mail</Label>
+              <div className="relative">
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-300" />
+                <Input
+                  type="email"
+                  placeholder="name@beispiel.de"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  className="pl-12 py-6 rounded-2xl bg-slate-50/50 border-slate-100 focus:bg-white transition-all shadow-sm"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex justify-between items-center px-1">
+                <Label className="text-slate-700 font-bold">Passwort</Label>
+                {!isSignUp && (
+                  <button type="button" className="text-xs font-bold text-rose-500 hover:text-rose-600">
+                    Vergessen?
+                  </button>
+                )}
+              </div>
+              <div className="relative">
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-300" />
+                <Input
+                  type="password"
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  className="pl-12 py-6 rounded-2xl bg-slate-50/50 border-slate-100 focus:bg-white transition-all shadow-sm"
+                />
+              </div>
+            </div>
+          </div>
+
+          <Button
+            type="submit"
+            disabled={loading}
+            className="w-full py-7 rounded-[1.5rem] bg-slate-900 hover:bg-slate-800 text-white font-bold text-lg shadow-xl shadow-slate-200 active:scale-[0.98] transition-all mt-4"
+          >
+            {loading ? (
+              <Loader2 className="w-6 h-6 animate-spin" />
+            ) : (
+              <span className="flex items-center gap-2">
+                {isSignUp ? "Account erstellen" : "Einloggen"}
+                <ArrowRight className="w-5 h-5" />
+              </span>
+            )}
+          </Button>
+        </form>
+
+        <div className="mt-8 pt-8 border-t border-slate-50 text-center">
+          <p className="text-sm text-slate-400 font-medium flex items-center justify-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-emerald-500" />
+            Deine Daten sind bei uns sicher.
+          </p>
+        </div>
+      </motion.div>
+
+      {/* FOOTER INFO */}
+      <p className="mt-8 text-slate-400 text-sm font-bold uppercase tracking-widest flex items-center gap-2">
+        <Sparkles className="w-4 h-4 text-rose-300" /> Powered by inkludly Inklusion
+      </p>
     </div>
   );
 };
