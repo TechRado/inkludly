@@ -357,9 +357,11 @@ export type Database = {
           city: string | null
           created_at: string
           full_name: string
+          has_pets: boolean | null
           id: string
           insurance_number: string | null
           is_blocked: boolean
+          is_smoker: boolean | null
           postal_code: string | null
           updated_at: string
           user_id: string
@@ -372,9 +374,11 @@ export type Database = {
           city?: string | null
           created_at?: string
           full_name?: string
+          has_pets?: boolean | null
           id?: string
           insurance_number?: string | null
           is_blocked?: boolean
+          is_smoker?: boolean | null
           postal_code?: string | null
           updated_at?: string
           user_id: string
@@ -387,9 +391,11 @@ export type Database = {
           city?: string | null
           created_at?: string
           full_name?: string
+          has_pets?: boolean | null
           id?: string
           insurance_number?: string | null
           is_blocked?: boolean
+          is_smoker?: boolean | null
           postal_code?: string | null
           updated_at?: string
           user_id?: string
