@@ -528,7 +528,6 @@ const Admin = () => {
               </Card>
             </TabsContent>
           </Tabs>
-        </div>
       </div>
 
       {/* Review Dialog */}
