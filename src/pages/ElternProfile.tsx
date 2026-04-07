@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   User,
-  MapPin,
   Heart,
   Baby,
   Plus,
@@ -14,8 +13,9 @@ import {
   Cigarette,
   Camera,
   Save,
-  Shield,
+  ChevronRight,
 } from "lucide-react";
+import AppShell from "@/components/AppShell";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
