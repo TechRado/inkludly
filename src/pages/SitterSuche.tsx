@@ -3,12 +3,15 @@ import { supabase } from "@/integrations/supabase/client";
 import AppShell from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, Filter, SlidersHorizontal, X } from "lucide-react";
+import { Search, Filter, SlidersHorizontal, X, ArrowUpDown } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AnimatePresence } from "framer-motion";
 import { Skeleton } from "@/components/ui/skeleton";
 import SitterSearchFilters, { type SitterFilters, INITIAL_FILTERS } from "@/components/SitterSearchFilters";
 import SitterCard from "@/components/SitterCard";
+
+type SortOption = "match" | "price_asc" | "price_desc" | "trust";
 
 const SitterSearch = () => {
   const [sitters, setSitters] = useState<any[]>([]);
@@ -16,6 +19,7 @@ const SitterSearch = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [filters, setFilters] = useState<SitterFilters>(INITIAL_FILTERS);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [sortBy, setSortBy] = useState<SortOption>("match");
 
   useEffect(() => {
     fetchSitters();
@@ -97,16 +101,30 @@ const SitterSearch = () => {
       });
     }
 
-    // Score and sort
+    // Score
     const scored = results.map((s) => {
       const { score, matchedNeeds } = calculateMatchScore(s);
-      return { sitter: s, score, matchedNeeds };
+      const trustScore = 70 + (s.is_verified ? 20 : 0) + (s.experience_years ? Math.min(s.experience_years, 10) : 0);
+      return { sitter: s, score, matchedNeeds, trustScore };
     });
 
-    scored.sort((a, b) => b.score - a.score || (b.sitter.is_verified ? 1 : 0) - (a.sitter.is_verified ? 1 : 0));
+    // Sort
+    scored.sort((a, b) => {
+      switch (sortBy) {
+        case "price_asc":
+          return (a.sitter.hourly_rate ?? 999) - (b.sitter.hourly_rate ?? 999);
+        case "price_desc":
+          return (b.sitter.hourly_rate ?? 0) - (a.sitter.hourly_rate ?? 0);
+        case "trust":
+          return b.trustScore - a.trustScore;
+        case "match":
+        default:
+          return b.score - a.score || (b.sitter.is_verified ? 1 : 0) - (a.sitter.is_verified ? 1 : 0);
+      }
+    });
 
     return scored;
-  }, [sitters, searchTerm, filters]);
+  }, [sitters, searchTerm, filters, sortBy]);
 
   const activeFilterCount =
     (filters.radius !== "all" ? 1 : 0) +
@@ -178,15 +196,29 @@ const SitterSearch = () => {
           {/* Results */}
           <div className="lg:col-span-3 space-y-3">
             {/* Result count */}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between flex-wrap gap-2">
               <p className="text-xs text-muted-foreground">
                 {loading ? "Suche..." : `${filteredAndScoredSitters.length} Fachkräfte gefunden`}
               </p>
-              {activeFilterCount > 0 && (
-                <Button variant="ghost" size="sm" onClick={resetFilters} className="text-xs h-7 px-2 text-muted-foreground">
-                  <X className="w-3 h-3 mr-1" /> Filter löschen
-                </Button>
-              )}
+              <div className="flex items-center gap-2">
+                <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
+                  <SelectTrigger className="h-7 text-xs rounded-lg w-auto gap-1 border-border px-2">
+                    <ArrowUpDown className="w-3 h-3 text-muted-foreground" />
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="match">Match-Score</SelectItem>
+                    <SelectItem value="trust">Trust-Score</SelectItem>
+                    <SelectItem value="price_asc">Preis ↑</SelectItem>
+                    <SelectItem value="price_desc">Preis ↓</SelectItem>
+                  </SelectContent>
+                </Select>
+                {activeFilterCount > 0 && (
+                  <Button variant="ghost" size="sm" onClick={resetFilters} className="text-xs h-7 px-2 text-muted-foreground">
+                    <X className="w-3 h-3 mr-1" /> Filter löschen
+                  </Button>
+                )}
+              </div>
             </div>
 
             {/* Loading skeleton */}
