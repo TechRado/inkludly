@@ -765,7 +765,7 @@ const SitterProfile = () => {
           </div>
         </div>
       </div>
-    </div>
+    </AppShell>
   );
 };
 

@@ -315,7 +315,7 @@ const AntragVerhinderungspflege = () => {
           </div>
         </div>
       </div>
-    </div>
+    </AppShell>
   );
 };
 
