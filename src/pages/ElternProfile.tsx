@@ -32,14 +32,10 @@ import type { Database } from "@/integrations/supabase/types";
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type Child = Database["public"]["Tables"]["children"]["Row"];
 
-const DIAGNOSIS_LABELS: Record<string, string> = {
-  autismus: "Autismus",
-  adhs: "ADHS",
-  down_syndrom: "Down-Syndrom",
-  koerperliche_behinderung: "Körperliche Behinderung",
-  geistige_behinderung: "Geistige Behinderung",
-  sonstige: "Sonstige",
-};
+const CHILD_AVATARS = [
+  "🦊", "🐻", "🐰", "🐱", "🐶", "🦁", "🐸", "🐧",
+  "🦄", "🐼", "🐨", "🐯", "🦋", "🐢", "🐙", "🦖",
+];
 
 const ElternProfile = () => {
   const { user, signOut } = useAuth();
@@ -54,9 +50,8 @@ const ElternProfile = () => {
   // Edit states for profile
   const [editPostalCode, setEditPostalCode] = useState("");
   const [editCity, setEditCity] = useState("");
-  const [editHasPets, setEditHasPets] = useState(false);
-  const [editIsSmoker, setEditIsSmoker] = useState(false);
   const [editBio, setEditBio] = useState("");
+  const [bioChanged, setBioChanged] = useState(false);
 
   // Add child dialog
   const [showAddChild, setShowAddChild] = useState(false);
@@ -65,6 +60,10 @@ const ElternProfile = () => {
   const [newChildCareLevel, setNewChildCareLevel] = useState("");
   const [newChildInsuranceNumber, setNewChildInsuranceNumber] = useState("");
   const [newChildHealthInsurance, setNewChildHealthInsurance] = useState("");
+  const [newChildAvatar, setNewChildAvatar] = useState("🦊");
+
+  // Avatar picker for existing child
+  const [avatarPickerChildId, setAvatarPickerChildId] = useState<string | null>(null);
 
   // Billing
   const [completedTotal, setCompletedTotal] = useState(0);
@@ -92,9 +91,8 @@ const ElternProfile = () => {
       setProfile(p);
       setEditPostalCode(p.postal_code || "");
       setEditCity(p.city || "");
-      setEditHasPets((p as any).has_pets ?? false);
-      setEditIsSmoker((p as any).is_smoker ?? false);
       setEditBio(p.bio || "");
+      setBioChanged(false);
     }
     if (childrenRes.data) setChildren(childrenRes.data);
     if (bookingsRes.data) {
@@ -112,10 +110,8 @@ const ElternProfile = () => {
       .update({
         postal_code: editPostalCode,
         city: editCity,
-        has_pets: editHasPets,
-        is_smoker: editIsSmoker,
         bio: editBio,
-      } as any)
+      })
       .eq("user_id", user.id);
 
     if (error) {
@@ -123,7 +119,38 @@ const ElternProfile = () => {
     } else {
       toast.success("Profil gespeichert");
       setIsEditing(false);
+      setBioChanged(false);
       fetchData();
+    }
+  };
+
+  const handleToggle = async (field: "has_pets" | "is_smoker", currentValue: boolean) => {
+    if (!user || !profile) return;
+    const newValue = !currentValue;
+    const { error } = await supabase
+      .from("profiles")
+      .update({ [field]: newValue })
+      .eq("user_id", user.id);
+
+    if (error) {
+      toast.error("Fehler beim Speichern");
+    } else {
+      setProfile({ ...profile, [field]: newValue });
+    }
+  };
+
+  const handleSaveBio = async () => {
+    if (!user || !profile) return;
+    const { error } = await supabase
+      .from("profiles")
+      .update({ bio: editBio })
+      .eq("user_id", user.id);
+    if (error) {
+      toast.error("Fehler beim Speichern");
+    } else {
+      toast.success("Gespeichert");
+      setBioChanged(false);
+      setProfile({ ...profile, bio: editBio });
     }
   };
 
@@ -147,6 +174,21 @@ const ElternProfile = () => {
     fetchData();
   };
 
+  const handleChildAvatarSelect = async (childId: string, emoji: string) => {
+    const { error } = await supabase
+      .from("children")
+      .update({ avatar_url: emoji })
+      .eq("id", childId);
+    if (error) {
+      toast.error("Fehler beim Speichern");
+    } else {
+      setChildren((prev) =>
+        prev.map((c) => (c.id === childId ? { ...c, avatar_url: emoji } : c))
+      );
+      setAvatarPickerChildId(null);
+    }
+  };
+
   const handleAddChild = async () => {
     if (!user || !newChildName.trim()) return;
     const { error } = await supabase.from("children").insert({
@@ -156,6 +198,7 @@ const ElternProfile = () => {
       care_level: newChildCareLevel ? parseInt(newChildCareLevel) : null,
       insurance_number: newChildInsuranceNumber || null,
       health_insurance: newChildHealthInsurance || null,
+      avatar_url: newChildAvatar,
     });
     if (error) {
       toast.error("Fehler beim Hinzufügen");
@@ -167,6 +210,7 @@ const ElternProfile = () => {
       setNewChildCareLevel("");
       setNewChildInsuranceNumber("");
       setNewChildHealthInsurance("");
+      setNewChildAvatar("🦊");
       fetchData();
     }
   };
@@ -289,37 +333,47 @@ const ElternProfile = () => {
             </div>
           </div>
 
-          {/* Toggles */}
+          {/* Toggles - always clickable, auto-save */}
           <div className="flex gap-3">
             <ToggleChip
               icon={<PawPrint className="w-4 h-4" />}
               label="Haustiere"
-              active={editHasPets}
-              disabled={!isEditing}
-              onToggle={() => setEditHasPets(!editHasPets)}
+              active={profile?.has_pets ?? false}
+              onToggle={() => handleToggle("has_pets", profile?.has_pets ?? false)}
             />
             <ToggleChip
               icon={<Cigarette className="w-4 h-4" />}
               label="Raucher"
-              active={editIsSmoker}
-              disabled={!isEditing}
-              onToggle={() => setEditIsSmoker(!editIsSmoker)}
+              active={profile?.is_smoker ?? false}
+              onToggle={() => handleToggle("is_smoker", profile?.is_smoker ?? false)}
             />
           </div>
 
-          {/* Bio */}
+          {/* Bio - always editable */}
           <div>
             <label className="text-[10px] font-black uppercase text-slate-400 ml-2">
               Über uns
             </label>
             <textarea
-              disabled={!isEditing}
               value={editBio}
-              onChange={(e) => setEditBio(e.target.value)}
+              onChange={(e) => {
+                setEditBio(e.target.value);
+                setBioChanged(e.target.value !== (profile?.bio || ""));
+              }}
               rows={3}
-              className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none disabled:opacity-60 text-sm resize-none"
+              className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm resize-none"
               placeholder="Erzähle etwas über eure Familie…"
             />
+            {bioChanged && (
+              <button
+                onClick={handleSaveBio}
+                className="mt-1 px-4 py-2 rounded-xl text-xs font-black bg-emerald-500 text-white hover:bg-emerald-600 transition-all"
+              >
+                <span className="flex items-center gap-1">
+                  <Save className="w-3 h-3" /> Speichern
+                </span>
+              </button>
+            )}
           </div>
         </div>
       </Section>
@@ -340,13 +394,25 @@ const ElternProfile = () => {
             </p>
           )}
           {children.map((child) => (
-            <button
-              key={child.id}
-              onClick={() => navigate(`/kind/${child.id}`)}
-              className="w-full text-left p-4 bg-slate-50 rounded-2xl hover:bg-slate-100 transition-all group"
-            >
-              <div className="flex items-center justify-between">
-                <div>
+            <div key={child.id} className="w-full p-4 bg-slate-50 rounded-2xl group">
+              <div className="flex items-center gap-3">
+                {/* Child Avatar */}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setAvatarPickerChildId(
+                      avatarPickerChildId === child.id ? null : child.id
+                    );
+                  }}
+                  className="w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center text-2xl hover:scale-105 transition-transform shrink-0"
+                >
+                  {child.avatar_url || "🐻"}
+                </button>
+
+                <button
+                  onClick={() => navigate(`/kind/${child.id}`)}
+                  className="flex-1 text-left"
+                >
                   <p className="font-black text-slate-700">{child.first_name}</p>
                   <div className="flex flex-wrap gap-2 mt-1">
                     {child.birth_year && (
@@ -366,22 +432,39 @@ const ElternProfile = () => {
                       </span>
                     )}
                   </div>
-                  {child.diagnoses && child.diagnoses.length > 0 && (
-                    <div className="flex flex-wrap gap-1 mt-2">
-                      {child.diagnoses.map((d) => (
-                        <span
-                          key={d}
-                          className="text-[10px] font-bold bg-rose-50 text-rose-500 px-2 py-0.5 rounded-lg"
+                </button>
+
+                <ChevronDown className="w-4 h-4 text-slate-300 group-hover:text-slate-500 -rotate-90 shrink-0" />
+              </div>
+
+              {/* Avatar Picker */}
+              <AnimatePresence>
+                {avatarPickerChildId === child.id && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    className="overflow-hidden"
+                  >
+                    <div className="grid grid-cols-8 gap-2 mt-3 pt-3 border-t border-slate-100">
+                      {CHILD_AVATARS.map((emoji) => (
+                        <button
+                          key={emoji}
+                          onClick={() => handleChildAvatarSelect(child.id, emoji)}
+                          className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl hover:scale-110 transition-transform ${
+                            child.avatar_url === emoji
+                              ? "bg-slate-800 shadow-lg"
+                              : "bg-white hover:bg-slate-100"
+                          }`}
                         >
-                          {DIAGNOSIS_LABELS[d] || d}
-                        </span>
+                          {emoji}
+                        </button>
                       ))}
                     </div>
-                  )}
-                </div>
-                <ChevronDown className="w-4 h-4 text-slate-300 group-hover:text-slate-500 -rotate-90" />
-              </div>
-            </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           ))}
 
           <Dialog open={showAddChild} onOpenChange={setShowAddChild}>
@@ -398,6 +481,28 @@ const ElternProfile = () => {
                 </DialogTitle>
               </DialogHeader>
               <div className="space-y-3 pt-2">
+                {/* Avatar picker in dialog */}
+                <div>
+                  <label className="text-[10px] font-black uppercase text-slate-400 ml-2">
+                    Avatar
+                  </label>
+                  <div className="grid grid-cols-8 gap-2 mt-1">
+                    {CHILD_AVATARS.map((emoji) => (
+                      <button
+                        key={emoji}
+                        type="button"
+                        onClick={() => setNewChildAvatar(emoji)}
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl hover:scale-110 transition-transform ${
+                          newChildAvatar === emoji
+                            ? "bg-slate-800 shadow-lg"
+                            : "bg-slate-50 hover:bg-slate-100"
+                        }`}
+                      >
+                        {emoji}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <input
                   value={newChildName}
                   onChange={(e) => setNewChildName(e.target.value)}
@@ -553,24 +658,21 @@ function ToggleChip({
   icon,
   label,
   active,
-  disabled,
   onToggle,
 }: {
   icon: React.ReactNode;
   label: string;
   active: boolean;
-  disabled: boolean;
   onToggle: () => void;
 }) {
   return (
     <button
-      disabled={disabled}
       onClick={onToggle}
       className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-2xl text-sm font-bold transition-all border-2 ${
         active
           ? "bg-slate-900 border-slate-900 text-white"
           : "bg-white border-slate-100 text-slate-400"
-      } disabled:opacity-60`}
+      }`}
     >
       {icon}
       {label}: {active ? "Ja" : "Nein"}
