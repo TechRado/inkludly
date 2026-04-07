@@ -1,35 +1,51 @@
 
 
-## Plan: Auth-Seite im neuen inkludly-Design umgestalten
+## Plan: Eltern-Profil komplett neu aufbauen
 
-### Ziel
-Die Login/Registrieren/Passwort-vergessen-Ansicht (`src/pages/Auth.tsx`) visuell an den neuen Profil-Stil anpassen: `rounded-[1.5rem]`-Karten, Pastell-Akzente, weiche Schatten, großes Logo mit Gradient, farbige Icon-Badges.
+### Problem
+`ElternProfile.tsx` wurde versehentlich durch eine statische "Diagnosen & Details"-Komponente ersetzt. Alle Profildaten, Kinder-Informationen und der Logout-Button sind weg.
 
-### Datei
-`src/pages/Auth.tsx` — nur diese Datei wird geändert. Keine Logik-Änderungen, rein visuelles Redesign.
+### Loesung
+Die Datei `src/pages/ElternProfile.tsx` komplett neu schreiben — im neuen inkludly-Design (rounded-[1.5rem], Pastell-Akzente, weiche Schatten), aber mit voller Datenbankanbindung.
 
-### Änderungen im Detail
+### Sektionen der neuen Seite
 
-1. **Hintergrund**: Sanfter Gradient-Hintergrund (`bg-gradient-to-b from-sky-50/60 to-white`) statt flachem `bg-background`.
+1. **Avatar & Name Header**
+   - Profilbild aus `profiles.avatar_url` (Upload-Moeglichkeit via avatars-Bucket)
+   - Name, PLZ, Stadt aus `profiles`
+   - Editierbar (inline oder Modal)
 
-2. **Logo-Bereich**: Großes zentriertes Logo mit `w-16 h-16` Gradient-Circle und Shield-Icon, darunter "SpezialSitter" in `text-2xl font-black`. Subtitle in `text-muted-foreground`.
+2. **Allgemeine Infos (editierbar)**
+   - PLZ / Stadt
+   - Nichtraucher-Haushalt (Toggle)
+   - Haustiere (Toggle)
+   - Bio / Freitext
 
-3. **Haupt-Karte**: `rounded-[1.5rem] shadow-lg border-0 p-8` statt `rounded-2xl border card-elevated`.
+3. **Kinder-Bereich**
+   - Liste aller Kinder aus `children`-Tabelle (parent_id = user.id)
+   - Pro Kind: Name, Geburtsjahr, Pflegegrad, Diagnosen, Kommunikation, Krankenkasse, Versicherungsnummer
+   - Klick auf Kind fuehrt zu `/kind/{id}` (KindDetail)
+   - Button zum Kind hinzufuegen (Dialog/Modal mit Formular)
 
-4. **Rollen-Auswahl (Registrierung)**: Zwei große Karten nebeneinander statt kleine Buttons. Jede mit pastellfarbenem Icon-Circle (z.B. sky für Eltern, rose für Fachkraft), Label und kurzer Beschreibung. Aktive Karte mit farbigem Ring.
+4. **Diagnosen & Pflege-Beduerfnisse**
+   - Zusammenfassung der Diagnosen aller Kinder als Badges
+   - Care-Needs aus `child_care_needs`
 
-5. **Input-Felder**: `rounded-xl` mit leicht größerem Padding, Labels mit kleinen farbigen Icons davor (Mail, Lock, User).
+5. **Abmelden-Button**
+   - `signOut` aus useAuth, wie im SitterProfile
 
-6. **Disclaimer-Box (Registrierung)**: `rounded-[1.2rem]` mit `bg-amber-50/60 border-amber-200/60` statt `bg-accent/50`.
+### Daten-Queries
+- `profiles` (eigenes Profil, update)
+- `children` (alle Kinder des Elternteils)
+- `child_care_needs` (pro Kind)
 
-7. **Submit-Button**: `rounded-xl h-12 text-base font-semibold` mit Gradient-Hintergrund, `shadow-md`.
+### Design-Stil
+- Gleicher Stil wie SitterProfile: `Collapsible`-Sektionen, `rounded-[1.5rem]`, pastellfarbene Icon-Badges, `font-bold`/`font-black` Typografie
+- Mobile-first (390px Viewport)
 
-8. **Passwort-vergessen-Ansicht**: Gleicher Karten-Stil, zentriertes Icon in pastellem Kreis oben.
+### Dateien
+- `src/pages/ElternProfile.tsx` — kompletter Neuaufbau (einzige Datei)
 
-9. **Toggle Login/Register**: Als dezenter Link unterhalb der Karte, etwas größere Schrift.
-
-### Keine Änderungen an
-- Authentifizierungs-Logik (Login, Signup, Forgot Password)
-- Routing / Navigation
-- Datenbank
+### Keine DB-Aenderungen noetig
+Alle Tabellen und Spalten existieren bereits.
 
