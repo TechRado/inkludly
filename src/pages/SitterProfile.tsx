@@ -28,6 +28,7 @@ import {
   FileBadge,
   Award,
   CalendarCheck,
+  LogOut,
   ClipboardList,
   Heart,
   Info,
