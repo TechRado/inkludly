@@ -120,6 +120,7 @@ const COMM_OPTIONS: { value: CommunicationType; label: string }[] = [
   { value: "gebaerden", label: "Gebärden" },
 ];
 
+const CHILD_AVATARS = [
   "🦊", "🐻", "🐰", "🐱", "🐶", "🦁", "🐸", "🐧",
   "🦄", "🐼", "🐨", "🐯", "🦋", "🐢", "🐙", "🦖",
 ];
@@ -264,7 +265,11 @@ const KindDetail = () => {
     });
   };
 
-  const toggleSubChip = (chip: string) => {
+  const toggleComm = (c: CommunicationType) => {
+    if (!isEditing) return;
+    setEditComm((prev) => prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]);
+  };
+
     if (!isEditing) return;
     setEditDiagnosisSubChips((prev) =>
       prev.includes(chip) ? prev.filter((x) => x !== chip) : [...prev, chip]
