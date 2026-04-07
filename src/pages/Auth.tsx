@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Mail, Lock, ArrowRight, Sparkles, Loader2, Sun, Heart, Smile, Baby, Hand, CloudSun } from "lucide-react";
+import { Mail, Lock, ArrowRight, Sparkles, Loader2, Sun, Heart, Smile, Baby, Hand } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const Auth = () => {
@@ -62,14 +62,14 @@ const Auth = () => {
         className="absolute bottom-[-10%] right-[-10%] w-[35rem] h-[35rem] bg-emerald-50 rounded-full blur-[130px] opacity-50"
       />
 
-      {/* --- NEU: DER BUNTE REGENBOGEN-RAHMEN (Wrapper) --- */}
+      {/* DER BUNTE REGENBOGEN-RAHMEN */}
       <div className="w-full max-w-[486px] p-[3px] rounded-[3.6rem] bg-gradient-to-r from-amber-200 via-rose-200 to-sky-200 shadow-[0_40px_120px_rgba(139,115,85,0.08)] z-10">
         <motion.div
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
           className="w-full bg-white rounded-[3.5rem] p-8 md:p-12 relative"
         >
-          {/* LOGO BEREICH: DIE STRAHLENDE SONNE */}
+          {/* LOGO BEREICH */}
           <div className="text-center mb-10">
             <div className="relative inline-block">
               <motion.div
@@ -90,7 +90,7 @@ const Auth = () => {
             </p>
           </div>
 
-          {/* SWITCHER (Modern & Clean) */}
+          {/* SWITCHER */}
           <div className="flex bg-slate-50 p-1.5 rounded-[2.2rem] mb-10 border border-slate-100">
             <button
               onClick={() => setIsSignUp(false)}
@@ -150,7 +150,7 @@ const Auth = () => {
                 </div>
                 <Input
                   type="email"
-                  placeholder="Deine E-Mail Adresse"
+                  placeholder="Deine E-Mail"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="pl-16 py-7 rounded-[2rem] bg-slate-50 border-transparent focus:bg-white focus:border-sky-100 focus:ring-4 focus:ring-sky-50 text-slate-700 font-bold text-lg transition-all"
@@ -162,7 +162,7 @@ const Auth = () => {
                 </div>
                 <Input
                   type="password"
-                  placeholder="Dein Passwort"
+                  placeholder="Passwort"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="pl-16 py-7 rounded-[2rem] bg-slate-50 border-transparent focus:bg-white focus:border-violet-100 focus:ring-4 focus:ring-violet-50 text-slate-700 font-bold text-lg transition-all"
@@ -170,10 +170,10 @@ const Auth = () => {
               </div>
             </div>
 
-            {/* --- NEU: TEXT GEÄNDERT auf "Los geht's" --- */}
+            {/* --- DER NEUE BUNTE BUTTON --- */}
             <Button
               disabled={loading}
-              className="w-full py-9 rounded-[2.5rem] bg-slate-900 hover:bg-slate-800 text-white font-black text-xl transition-all shadow-2xl shadow-slate-200 relative overflow-hidden group active:scale-95"
+              className="w-full py-9 rounded-[2.5rem] bg-gradient-to-r from-amber-400 via-rose-400 to-sky-400 hover:opacity-90 text-white font-black text-xl transition-all shadow-xl shadow-rose-100 relative overflow-hidden group active:scale-95 border-none"
             >
               {loading ? (
                 <Loader2 className="w-8 h-8 animate-spin" />
