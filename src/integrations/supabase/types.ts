@@ -219,6 +219,7 @@ export type Database = {
       }
       children: {
         Row: {
+          avatar_url: string | null
           birth_year: number | null
           care_level: number | null
           communication_methods: Database["public"]["Enums"]["communication_type"][]
@@ -236,6 +237,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          avatar_url?: string | null
           birth_year?: number | null
           care_level?: number | null
           communication_methods?: Database["public"]["Enums"]["communication_type"][]
@@ -253,6 +255,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          avatar_url?: string | null
           birth_year?: number | null
           care_level?: number | null
           communication_methods?: Database["public"]["Enums"]["communication_type"][]
