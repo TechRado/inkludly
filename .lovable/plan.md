@@ -1,45 +1,43 @@
 
 
-## Plan: Eltern-Profil komplett umbauen
+## Plan: Eltern-Profil Fixes & Kind-Avatar
 
-### Ziel
-`ElternProfile.tsx` neu schreiben mit Datenbankanbindung, korrekten Sektionen und dem bestehenden Design-Stil (rounded-[2.5rem], Pastell-Akzente, AnimatePresence).
+### Probleme
+1. **Haustiere/Raucher-Toggles** und **Bio-Feld** sind nur im Bearbeitungsmodus klickbar — Nutzer muss erst "Bearbeiten" drücken. Fix: Toggles und Bio immer editierbar machen (ohne extra Bearbeiten-Button), oder den Bearbeitungs-Flow offensichtlicher gestalten. Empfehlung: Toggles immer klickbar, sofort speichern (auto-save bei Toggle-Klick). PLZ/Stadt/Bio behalten den Bearbeiten-Button.
+2. **Kind-Avatar fehlt** — `children`-Tabelle hat kein `avatar_url`-Feld. Braucht DB-Migration + Upload-Logik.
+3. **Diagnosen-Badges unter Kind entfernen** — die Zeilen 369-380 mit den Diagnose-Badges unter jedem Kind-Eintrag raus.
 
-### Änderungen (nur `src/pages/ElternProfile.tsx`)
-
-**1. Header**: "Familienprofil" statt "Profil & Care". Avatar + Name aus `profiles`-Tabelle. Logout-Button.
-
-**2. Sektion "Familie"** (neue Collapsible-Sektion)
-- PLZ (editierbar, aus `profiles.postal_code`)
-- Haustiere Ja/Nein (Toggle, gespeichert ggf. in `profiles.bio` oder als neues Feld — prüfen ob `profiles` ein Feld hat, sonst im Bio-Freitext)
-- Raucher Ja/Nein (gleiche Logik)
-- Da `profiles` keine `has_pets`/`is_smoker` Felder hat, speichern wir diese als JSON in `profiles.bio` oder besser: wir fügen zwei Spalten `is_smoker boolean` und `has_pets boolean` zur `profiles`-Tabelle per Migration hinzu.
-
-**3. Sektion "Kinder"** (statt "Stammdaten Kind")
-- Label nur "Kind" (nicht "Stammdaten Kind")
-- Liste aller Kinder aus `children`-Tabelle
-- Pro Kind: Name, Geburtsjahr, Pflegegrad, Versicherungsnummer
-- "Kind hinzufügen"-Button mit Dialog (Name, Geburtsjahr, Pflegegrad, Versicherungsnummer, Krankenkasse)
-- Klick auf Kind → `/kind/{id}`
-
-**4. Diagnosen & Details** bleiben als Collapsible-Sektionen, aber werden mit echten `children.diagnoses` verknüpft (pro Kind).
-
-**5. Abrechnungstool**
-- Nur Verhinderungspflege anzeigen (Entlastung-Karte entfernen)
-- Budget-Anzeige: 1.612 € Jahresbudget, davon verbraucht = Summe aller `completed` Bookings
-- Verbrauch wird aus `bookings` berechnet (Status `completed`, `parent_id = user.id`)
-
-### DB-Migration nötig
-Zwei neue Spalten auf `profiles`:
+### DB-Migration
 ```sql
-ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS has_pets boolean DEFAULT false;
-ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS is_smoker boolean DEFAULT false;
+ALTER TABLE public.children ADD COLUMN IF NOT EXISTS avatar_url text;
 ```
 
-### Dateien
-- `src/pages/ElternProfile.tsx` — kompletter Neuaufbau
-- DB-Migration für `has_pets` und `is_smoker` auf `profiles`
+### Aenderungen in `src/pages/ElternProfile.tsx`
 
-### Design
-Gleicher Stil beibehalten: `rounded-[2.5rem]`, `border-[3px]`, `font-black`, Pastell-Icons, `AnimatePresence` für Collapsibles.
+**1. Toggles (Haustiere/Raucher) immer klickbar**
+- `disabled` entfernen bei ToggleChip
+- Bei Klick sofort `supabase.from("profiles").update(...)` ausfuehren (auto-save)
+- Kein Bearbeiten-Modus noetig fuer Toggles
+
+**2. Bio-Feld editierbar**
+- Bio-Textarea ebenfalls immer editierbar (oder zumindest den Bearbeiten-Button auffaelliger machen)
+- Alternativ: Bio bekommt eigenen kleinen Speichern-Button der nur erscheint wenn Text geaendert wurde
+
+**3. Kind-Avatar**
+- Pro Kind ein kleines Avatar-Bild (rund, links neben dem Namen)
+- Upload via Klick auf Avatar-Platzhalter (aehnlich wie Profil-Avatar)
+- Speichert in `avatars`-Bucket unter `children/{childId}/...`
+- Avatar-URL in `children.avatar_url`
+
+**4. Diagnosen unter Kind entfernen**
+- Die Diagnose-Badges (Zeilen 369-380) unter jedem Kind-Eintrag entfernen
+- Nur Name, Geburtsjahr, Pflegegrad, Versicherungsnummer bleiben
+
+**5. Type-Casts entfernen**
+- `(p as any).has_pets` durch `p.has_pets` ersetzen (Types sind aktualisiert)
+- `as any` beim Update entfernen
+
+### Dateien
+- DB-Migration: neue Spalte `avatar_url` auf `children`
+- `src/pages/ElternProfile.tsx`: alle oben genannten Aenderungen
 
