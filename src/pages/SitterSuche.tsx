@@ -101,16 +101,30 @@ const SitterSearch = () => {
       });
     }
 
-    // Score and sort
+    // Score
     const scored = results.map((s) => {
       const { score, matchedNeeds } = calculateMatchScore(s);
-      return { sitter: s, score, matchedNeeds };
+      const trustScore = 70 + (s.is_verified ? 20 : 0) + (s.experience_years ? Math.min(s.experience_years, 10) : 0);
+      return { sitter: s, score, matchedNeeds, trustScore };
     });
 
-    scored.sort((a, b) => b.score - a.score || (b.sitter.is_verified ? 1 : 0) - (a.sitter.is_verified ? 1 : 0));
+    // Sort
+    scored.sort((a, b) => {
+      switch (sortBy) {
+        case "price_asc":
+          return (a.sitter.hourly_rate ?? 999) - (b.sitter.hourly_rate ?? 999);
+        case "price_desc":
+          return (b.sitter.hourly_rate ?? 0) - (a.sitter.hourly_rate ?? 0);
+        case "trust":
+          return b.trustScore - a.trustScore;
+        case "match":
+        default:
+          return b.score - a.score || (b.sitter.is_verified ? 1 : 0) - (a.sitter.is_verified ? 1 : 0);
+      }
+    });
 
     return scored;
-  }, [sitters, searchTerm, filters]);
+  }, [sitters, searchTerm, filters, sortBy]);
 
   const activeFilterCount =
     (filters.radius !== "all" ? 1 : 0) +
