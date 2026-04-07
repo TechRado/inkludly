@@ -1,282 +1,581 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import {
+  User,
+  MapPin,
   Heart,
-  Sparkles,
-  Brain,
-  Accessibility,
-  Info,
+  Baby,
+  Plus,
   ChevronDown,
   ChevronUp,
-  Check,
+  LogOut,
   Wallet,
-  Calculator,
-  User,
-  Edit3,
+  PawPrint,
+  Cigarette,
+  Camera,
   Save,
-  Plus,
+  Shield,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import type { Database } from "@/integrations/supabase/types";
+
+type Profile = Database["public"]["Tables"]["profiles"]["Row"];
+type Child = Database["public"]["Tables"]["children"]["Row"];
+
+const DIAGNOSIS_LABELS: Record<string, string> = {
+  autismus: "Autismus",
+  adhs: "ADHS",
+  down_syndrom: "Down-Syndrom",
+  koerperliche_behinderung: "Körperliche Behinderung",
+  geistige_behinderung: "Geistige Behinderung",
+  sonstige: "Sonstige",
+};
 
 const ElternProfile = () => {
-  // States für die Sektionen
-  const [expandedSection, setExpandedSection] = useState<string | null>("child");
-  const [isEditing, setIsEditing] = useState(false);
+  const { user, signOut } = useAuth();
+  const navigate = useNavigate();
 
-  // States für Diagnosen (Dein Original-Code)
-  const [selectedDetails, setSelectedDetails] = useState<string[]>([]);
-  const toggleDetail = (id: string) => {
-    if (selectedDetails.includes(id)) setSelectedDetails(selectedDetails.filter((i) => i !== id));
-    else setSelectedDetails([...selectedDetails, id]);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [children, setChildren] = useState<Child[]>([]);
+  const [expandedSection, setExpandedSection] = useState<string | null>("familie");
+  const [isEditing, setIsEditing] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  // Edit states for profile
+  const [editPostalCode, setEditPostalCode] = useState("");
+  const [editCity, setEditCity] = useState("");
+  const [editHasPets, setEditHasPets] = useState(false);
+  const [editIsSmoker, setEditIsSmoker] = useState(false);
+  const [editBio, setEditBio] = useState("");
+
+  // Add child dialog
+  const [showAddChild, setShowAddChild] = useState(false);
+  const [newChildName, setNewChildName] = useState("");
+  const [newChildBirthYear, setNewChildBirthYear] = useState("");
+  const [newChildCareLevel, setNewChildCareLevel] = useState("");
+  const [newChildInsuranceNumber, setNewChildInsuranceNumber] = useState("");
+  const [newChildHealthInsurance, setNewChildHealthInsurance] = useState("");
+
+  // Billing
+  const [completedTotal, setCompletedTotal] = useState(0);
+
+  useEffect(() => {
+    if (user) fetchData();
+  }, [user]);
+
+  const fetchData = async () => {
+    if (!user) return;
+    setLoading(true);
+
+    const [profileRes, childrenRes, bookingsRes] = await Promise.all([
+      supabase.from("profiles").select("*").eq("user_id", user.id).single(),
+      supabase.from("children").select("*").eq("parent_id", user.id).order("created_at"),
+      supabase
+        .from("bookings")
+        .select("total_price")
+        .eq("parent_id", user.id)
+        .eq("status", "completed"),
+    ]);
+
+    if (profileRes.data) {
+      const p = profileRes.data;
+      setProfile(p);
+      setEditPostalCode(p.postal_code || "");
+      setEditCity(p.city || "");
+      setEditHasPets((p as any).has_pets ?? false);
+      setEditIsSmoker((p as any).is_smoker ?? false);
+      setEditBio(p.bio || "");
+    }
+    if (childrenRes.data) setChildren(childrenRes.data);
+    if (bookingsRes.data) {
+      setCompletedTotal(
+        bookingsRes.data.reduce((sum, b) => sum + (b.total_price || 0), 0)
+      );
+    }
+    setLoading(false);
   };
 
-  // State für Abrechnungstool
-  const [hours, setHours] = useState("");
-  const [rate, setRate] = useState("25");
+  const handleSaveProfile = async () => {
+    if (!user || !profile) return;
+    const { error } = await supabase
+      .from("profiles")
+      .update({
+        postal_code: editPostalCode,
+        city: editCity,
+        has_pets: editHasPets,
+        is_smoker: editIsSmoker,
+        bio: editBio,
+      } as any)
+      .eq("user_id", user.id);
 
-  const categories = [
-    {
-      id: "autismus",
-      label: "Autismus-Spektrum",
-      icon: <Heart />,
-      color: "bg-rose-50 text-rose-500",
-      subItems: ["Frühkindlicher Autismus", "Asperger-Syndrom", "Atypischer Autismus", "High-Functioning"],
-    },
-    {
-      id: "adhs",
-      label: "ADHS / ADS",
-      icon: <Sparkles />,
-      color: "bg-amber-50 text-amber-500",
-      subItems: ["Vorwiegend Unaufmerksam (ADS)", "Hyperaktiv-Impulsiv", "Mischtyp"],
-    },
-    {
-      id: "physical",
-      label: "Körperliche Behinderung",
-      icon: <Accessibility />,
-      color: "bg-emerald-50 text-emerald-500",
-      subItems: ["Rollstuhlnutzer", "Spastik / Tetraparese", "Muskelerkrankung", "Gehbehinderung", "Prothesen-Träger"],
-    },
-    {
-      id: "mental",
-      label: "Geistige Behinderung",
-      icon: <Brain />,
-      color: "bg-violet-50 text-violet-500",
-      subItems: ["Lernbehinderung", "Entwicklungsverzögerung", "Trisomie 21", "Schwerst-Mehrfachbehinderung"],
-    },
-  ];
+    if (error) {
+      toast.error("Fehler beim Speichern");
+    } else {
+      toast.success("Profil gespeichert");
+      setIsEditing(false);
+      fetchData();
+    }
+  };
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    const path = `${user.id}/${Date.now()}-${file.name}`;
+    const { error: uploadError } = await supabase.storage
+      .from("avatars")
+      .upload(path, file, { upsert: true });
+    if (uploadError) {
+      toast.error("Upload fehlgeschlagen");
+      return;
+    }
+    const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(path);
+    await supabase
+      .from("profiles")
+      .update({ avatar_url: urlData.publicUrl })
+      .eq("user_id", user.id);
+    toast.success("Profilbild aktualisiert");
+    fetchData();
+  };
+
+  const handleAddChild = async () => {
+    if (!user || !newChildName.trim()) return;
+    const { error } = await supabase.from("children").insert({
+      parent_id: user.id,
+      first_name: newChildName.trim(),
+      birth_year: newChildBirthYear ? parseInt(newChildBirthYear) : null,
+      care_level: newChildCareLevel ? parseInt(newChildCareLevel) : null,
+      insurance_number: newChildInsuranceNumber || null,
+      health_insurance: newChildHealthInsurance || null,
+    });
+    if (error) {
+      toast.error("Fehler beim Hinzufügen");
+    } else {
+      toast.success("Kind hinzugefügt");
+      setShowAddChild(false);
+      setNewChildName("");
+      setNewChildBirthYear("");
+      setNewChildCareLevel("");
+      setNewChildInsuranceNumber("");
+      setNewChildHealthInsurance("");
+      fetchData();
+    }
+  };
+
+  const toggleSection = (id: string) =>
+    setExpandedSection(expandedSection === id ? null : id);
+
+  const budgetTotal = 1612;
+  const budgetRemaining = Math.max(0, budgetTotal - completedTotal);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-slate-800" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 max-w-2xl mx-auto p-4 pb-20">
-      {/* --- HEADER --- */}
-      <div className="flex items-center justify-between mb-10">
-        <div className="flex items-center gap-3">
-          <div className="p-3 bg-slate-900 rounded-2xl text-white shadow-lg">
-            <User className="w-6 h-6" />
+      {/* HEADER */}
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-4">
+          <div className="relative group">
+            {profile?.avatar_url ? (
+              <img
+                src={profile.avatar_url}
+                alt="Avatar"
+                className="w-16 h-16 rounded-2xl object-cover shadow-lg"
+              />
+            ) : (
+              <div className="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center shadow-lg">
+                <User className="w-7 h-7 text-slate-400" />
+              </div>
+            )}
+            <label className="absolute inset-0 flex items-center justify-center bg-black/30 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+              <Camera className="w-5 h-5 text-white" />
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleAvatarUpload}
+              />
+            </label>
           </div>
-          <h2 className="text-3xl font-black text-slate-800 tracking-tight">Profil & Care</h2>
+          <div>
+            <h2 className="text-2xl font-black text-slate-800 tracking-tight">
+              Familienprofil
+            </h2>
+            <p className="text-sm text-slate-400 font-medium">
+              {profile?.full_name || "Name nicht gesetzt"}
+            </p>
+          </div>
         </div>
         <button
-          onClick={() => setIsEditing(!isEditing)}
-          className={`px-5 py-3 rounded-2xl font-black text-sm transition-all border-2 ${
-            isEditing
-              ? "bg-emerald-500 border-emerald-500 text-white"
-              : "bg-white border-slate-100 text-slate-600 shadow-sm"
-          }`}
+          onClick={() => signOut()}
+          className="p-3 rounded-2xl bg-slate-50 text-slate-400 hover:bg-red-50 hover:text-red-500 transition-all"
         >
-          {isEditing ? "Änderungen speichern" : "Kind bearbeiten"}
+          <LogOut className="w-5 h-5" />
         </button>
       </div>
 
-      {/* --- SEKTION 1: KIND DATEN (NEU) --- */}
-      <div className="group">
-        <button
-          onClick={() => setExpandedSection(expandedSection === "child" ? null : "child")}
-          className={`w-full flex items-center justify-between p-6 rounded-[2.5rem] border-[3px] transition-all ${
-            expandedSection === "child" ? "border-slate-800 bg-white shadow-xl" : "border-slate-50 bg-slate-50/50"
-          }`}
-        >
-          <div className="flex items-center gap-5">
-            <div className="w-14 h-14 rounded-2xl flex items-center justify-center shadow-sm bg-white text-blue-500">
-              <User />
-            </div>
-            <span className="font-black text-slate-700 text-lg">Stammdaten Kind</span>
-          </div>
-          {expandedSection === "child" ? <ChevronUp /> : <ChevronDown />}
-        </button>
-        <AnimatePresence>
-          {expandedSection === "child" && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              className="overflow-hidden"
+      {/* SEKTION: FAMILIE */}
+      <Section
+        id="familie"
+        label="Familie"
+        icon={<Heart className="w-5 h-5" />}
+        iconColor="text-rose-500"
+        expanded={expandedSection === "familie"}
+        onToggle={() => toggleSection("familie")}
+      >
+        <div className="p-6 space-y-4">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-black uppercase text-slate-400 tracking-widest">
+              Allgemeine Infos
+            </span>
+            <button
+              onClick={() => (isEditing ? handleSaveProfile() : setIsEditing(true))}
+              className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${
+                isEditing
+                  ? "bg-emerald-500 text-white"
+                  : "bg-slate-100 text-slate-500"
+              }`}
             >
-              <div className="p-8 space-y-4">
-                <input
-                  disabled={!isEditing}
-                  className="w-full p-4 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-2xl font-bold outline-none disabled:opacity-50"
-                  placeholder="Name des Kindes"
-                  defaultValue="Noah"
-                />
-                <input
-                  disabled={!isEditing}
-                  type="date"
-                  className="w-full p-4 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-2xl font-bold outline-none disabled:opacity-50"
-                />
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
+              {isEditing ? (
+                <span className="flex items-center gap-1">
+                  <Save className="w-3 h-3" /> Speichern
+                </span>
+              ) : (
+                "Bearbeiten"
+              )}
+            </button>
+          </div>
 
-      {/* --- SEKTION 2: DIAGNOSEN (DEIN ORIGINAL DESIGN) --- */}
-      <div className="pt-4">
-        <p className="text-xs font-black uppercase text-slate-400 ml-6 mb-4 tracking-widest">Diagnosen & Details</p>
-        <div className="space-y-4">
-          {categories.map((cat) => (
-            <div key={cat.id} className="group">
-              <button
-                onClick={() => setExpandedSection(expandedSection === cat.id ? null : cat.id)}
-                className={`w-full flex items-center justify-between p-6 rounded-[2.5rem] border-[3px] transition-all ${
-                  expandedSection === cat.id
-                    ? "border-slate-800 bg-white shadow-xl shadow-slate-100"
-                    : "border-slate-50 bg-slate-50/50"
-                }`}
-              >
-                <div className="flex items-center gap-5">
-                  <div
-                    className={`w-14 h-14 rounded-2xl flex items-center justify-center shadow-sm ${cat.color} bg-white`}
-                  >
-                    {cat.icon}
+          {/* PLZ & Stadt */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-[10px] font-black uppercase text-slate-400 ml-2">
+                PLZ
+              </label>
+              <input
+                disabled={!isEditing}
+                value={editPostalCode}
+                onChange={(e) => setEditPostalCode(e.target.value)}
+                className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none disabled:opacity-60 text-sm"
+                placeholder="z.B. 10115"
+              />
+            </div>
+            <div>
+              <label className="text-[10px] font-black uppercase text-slate-400 ml-2">
+                Stadt
+              </label>
+              <input
+                disabled={!isEditing}
+                value={editCity}
+                onChange={(e) => setEditCity(e.target.value)}
+                className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none disabled:opacity-60 text-sm"
+                placeholder="z.B. Berlin"
+              />
+            </div>
+          </div>
+
+          {/* Toggles */}
+          <div className="flex gap-3">
+            <ToggleChip
+              icon={<PawPrint className="w-4 h-4" />}
+              label="Haustiere"
+              active={editHasPets}
+              disabled={!isEditing}
+              onToggle={() => setEditHasPets(!editHasPets)}
+            />
+            <ToggleChip
+              icon={<Cigarette className="w-4 h-4" />}
+              label="Raucher"
+              active={editIsSmoker}
+              disabled={!isEditing}
+              onToggle={() => setEditIsSmoker(!editIsSmoker)}
+            />
+          </div>
+
+          {/* Bio */}
+          <div>
+            <label className="text-[10px] font-black uppercase text-slate-400 ml-2">
+              Über uns
+            </label>
+            <textarea
+              disabled={!isEditing}
+              value={editBio}
+              onChange={(e) => setEditBio(e.target.value)}
+              rows={3}
+              className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none disabled:opacity-60 text-sm resize-none"
+              placeholder="Erzähle etwas über eure Familie…"
+            />
+          </div>
+        </div>
+      </Section>
+
+      {/* SEKTION: KINDER */}
+      <Section
+        id="kinder"
+        label="Kind"
+        icon={<Baby className="w-5 h-5" />}
+        iconColor="text-blue-500"
+        expanded={expandedSection === "kinder"}
+        onToggle={() => toggleSection("kinder")}
+      >
+        <div className="p-6 space-y-4">
+          {children.length === 0 && (
+            <p className="text-sm text-slate-400 font-medium text-center py-4">
+              Noch kein Kind hinterlegt.
+            </p>
+          )}
+          {children.map((child) => (
+            <button
+              key={child.id}
+              onClick={() => navigate(`/kind/${child.id}`)}
+              className="w-full text-left p-4 bg-slate-50 rounded-2xl hover:bg-slate-100 transition-all group"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-black text-slate-700">{child.first_name}</p>
+                  <div className="flex flex-wrap gap-2 mt-1">
+                    {child.birth_year && (
+                      <span className="text-[10px] font-bold bg-blue-50 text-blue-600 px-2 py-0.5 rounded-lg">
+                        Jg. {child.birth_year}
+                      </span>
+                    )}
+                    {child.care_level != null && (
+                      <span className="text-[10px] font-bold bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded-lg">
+                        <Shield className="w-3 h-3 inline mr-0.5" />
+                        PG {child.care_level}
+                      </span>
+                    )}
+                    {child.insurance_number && (
+                      <span className="text-[10px] font-bold bg-violet-50 text-violet-600 px-2 py-0.5 rounded-lg">
+                        VNr: {child.insurance_number}
+                      </span>
+                    )}
                   </div>
-                  <span className="font-black text-slate-700 text-lg">{cat.label}</span>
-                </div>
-                {expandedSection === cat.id ? (
-                  <ChevronUp className="text-slate-400" />
-                ) : (
-                  <ChevronDown className="text-slate-400" />
-                )}
-              </button>
-              <AnimatePresence>
-                {expandedSection === cat.id && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    className="overflow-hidden"
-                  >
-                    <div className="p-6 pt-2 flex flex-wrap gap-3">
-                      {cat.subItems.map((sub) => (
-                        <button
-                          key={sub}
-                          onClick={() => toggleDetail(sub)}
-                          className={`px-5 py-3 rounded-2xl text-sm font-bold transition-all border-2 ${
-                            selectedDetails.includes(sub)
-                              ? "bg-slate-900 border-slate-900 text-white shadow-md scale-105"
-                              : "bg-white border-slate-100 text-slate-400 hover:border-slate-200"
-                          }`}
+                  {child.diagnoses && child.diagnoses.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mt-2">
+                      {child.diagnoses.map((d) => (
+                        <span
+                          key={d}
+                          className="text-[10px] font-bold bg-rose-50 text-rose-500 px-2 py-0.5 rounded-lg"
                         >
-                          <div className="flex items-center gap-2">
-                            {selectedDetails.includes(sub) && <Check className="w-4 h-4" />}
-                            {sub}
-                          </div>
-                        </button>
+                          {DIAGNOSIS_LABELS[d] || d}
+                        </span>
                       ))}
                     </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* --- SEKTION 3: ABRECHNUNGSTOOL (RESTORED) --- */}
-      <div className="pt-4">
-        <p className="text-xs font-black uppercase text-slate-400 ml-6 mb-4 tracking-widest">Finanzen & Budget</p>
-        <div className="group">
-          <button
-            onClick={() => setExpandedSection(expandedSection === "billing" ? null : "billing")}
-            className={`w-full flex items-center justify-between p-6 rounded-[2.5rem] border-[3px] transition-all ${
-              expandedSection === "billing" ? "border-slate-800 bg-white shadow-xl" : "border-slate-50 bg-slate-50/50"
-            }`}
-          >
-            <div className="flex items-center gap-5">
-              <div className="w-14 h-14 rounded-2xl flex items-center justify-center shadow-sm bg-white text-emerald-500">
-                <Wallet />
-              </div>
-              <span className="font-black text-slate-700 text-lg">Abrechnungstool</span>
-            </div>
-            {expandedSection === "billing" ? <ChevronUp /> : <ChevronDown />}
-          </button>
-
-          <AnimatePresence>
-            {expandedSection === "billing" && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                className="overflow-hidden"
-              >
-                <div className="p-8 space-y-6">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="p-5 bg-emerald-50 rounded-[2rem] border-2 border-emerald-100">
-                      <p className="text-[10px] font-black uppercase text-emerald-600 mb-1">Verhinderungspflege</p>
-                      <p className="text-xl font-black text-emerald-700">1.612,00 €</p>
-                    </div>
-                    <div className="p-5 bg-violet-50 rounded-[2rem] border-2 border-violet-100">
-                      <p className="text-[10px] font-black uppercase text-violet-600 mb-1">Entlastung</p>
-                      <p className="text-xl font-black text-violet-700">125,00 €</p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-4 bg-slate-50 p-6 rounded-[2rem]">
-                    <div className="flex gap-4">
-                      <div className="flex-1">
-                        <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Stunden</label>
-                        <input
-                          type="number"
-                          value={hours}
-                          onChange={(e) => setHours(e.target.value)}
-                          className="w-full p-4 bg-white rounded-xl font-bold border-2 border-slate-100 focus:border-slate-800 outline-none"
-                          placeholder="0"
-                        />
-                      </div>
-                      <div className="flex-1">
-                        <label className="text-[10px] font-black uppercase text-slate-400 ml-2">€ / Std</label>
-                        <input
-                          type="number"
-                          value={rate}
-                          onChange={(e) => setRate(e.target.value)}
-                          className="w-full p-4 bg-white rounded-xl font-bold border-2 border-slate-100 focus:border-slate-800 outline-none"
-                          placeholder="25"
-                        />
-                      </div>
-                    </div>
-                    <div className="flex justify-between items-center pt-2">
-                      <span className="font-black text-slate-400 uppercase text-xs">Gesamtbetrag:</span>
-                      <span className="text-2xl font-black text-slate-800">{Number(hours) * Number(rate)} €</span>
-                    </div>
-                    <button className="w-full bg-slate-900 text-white py-4 rounded-2xl font-black hover:scale-[1.02] transition-transform">
-                      In Liste speichern
-                    </button>
-                  </div>
+                  )}
                 </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      </div>
+                <ChevronDown className="w-4 h-4 text-slate-300 group-hover:text-slate-500 -rotate-90" />
+              </div>
+            </button>
+          ))}
 
-      <div className="mt-12 bg-amber-50 p-6 rounded-[2.5rem] border-[3px] border-amber-100 flex items-start gap-4">
-        <div className="p-2 bg-white rounded-xl shadow-sm text-amber-500">
-          <Info className="w-5 h-5" />
+          <Dialog open={showAddChild} onOpenChange={setShowAddChild}>
+            <DialogTrigger asChild>
+              <button className="w-full flex items-center justify-center gap-2 p-4 border-2 border-dashed border-slate-200 rounded-2xl text-slate-400 font-bold text-sm hover:border-slate-400 hover:text-slate-600 transition-all">
+                <Plus className="w-4 h-4" />
+                Kind hinzufügen
+              </button>
+            </DialogTrigger>
+            <DialogContent className="rounded-[1.5rem]">
+              <DialogHeader>
+                <DialogTitle className="font-black text-slate-800">
+                  Neues Kind hinzufügen
+                </DialogTitle>
+              </DialogHeader>
+              <div className="space-y-3 pt-2">
+                <input
+                  value={newChildName}
+                  onChange={(e) => setNewChildName(e.target.value)}
+                  className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm"
+                  placeholder="Vorname *"
+                />
+                <div className="grid grid-cols-2 gap-3">
+                  <input
+                    type="number"
+                    value={newChildBirthYear}
+                    onChange={(e) => setNewChildBirthYear(e.target.value)}
+                    className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm"
+                    placeholder="Geburtsjahr"
+                  />
+                  <select
+                    value={newChildCareLevel}
+                    onChange={(e) => setNewChildCareLevel(e.target.value)}
+                    className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm"
+                  >
+                    <option value="">Pflegegrad</option>
+                    {[1, 2, 3, 4, 5].map((l) => (
+                      <option key={l} value={l}>
+                        Pflegegrad {l}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <input
+                  value={newChildHealthInsurance}
+                  onChange={(e) => setNewChildHealthInsurance(e.target.value)}
+                  className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm"
+                  placeholder="Krankenkasse"
+                />
+                <input
+                  value={newChildInsuranceNumber}
+                  onChange={(e) => setNewChildInsuranceNumber(e.target.value)}
+                  className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm"
+                  placeholder="Versicherungsnummer"
+                />
+                <button
+                  onClick={handleAddChild}
+                  disabled={!newChildName.trim()}
+                  className="w-full bg-slate-900 text-white py-3 rounded-2xl font-black hover:scale-[1.02] transition-transform disabled:opacity-40"
+                >
+                  Kind speichern
+                </button>
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
-        <p className="text-sm text-amber-700 leading-relaxed font-medium">
-          Diese Daten helfen uns, den perfekten Sitter für dein Kind zu finden.
-        </p>
-      </div>
+      </Section>
+
+      {/* SEKTION: ABRECHNUNGSTOOL */}
+      <Section
+        id="billing"
+        label="Abrechnungstool"
+        icon={<Wallet className="w-5 h-5" />}
+        iconColor="text-emerald-500"
+        expanded={expandedSection === "billing"}
+        onToggle={() => toggleSection("billing")}
+      >
+        <div className="p-6 space-y-4">
+          <div className="p-5 bg-emerald-50 rounded-[2rem] border-2 border-emerald-100">
+            <p className="text-[10px] font-black uppercase text-emerald-600 mb-1">
+              Verhinderungspflege – Jahresbudget
+            </p>
+            <div className="flex items-end justify-between">
+              <p className="text-2xl font-black text-emerald-700">
+                {budgetRemaining.toFixed(2).replace(".", ",")} €
+              </p>
+              <p className="text-xs font-bold text-emerald-500">
+                von {budgetTotal.toFixed(2).replace(".", ",")} €
+              </p>
+            </div>
+            <div className="mt-3 h-2 bg-emerald-100 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-emerald-500 rounded-full transition-all"
+                style={{
+                  width: `${Math.min(100, (completedTotal / budgetTotal) * 100)}%`,
+                }}
+              />
+            </div>
+            <p className="text-[10px] font-bold text-emerald-500 mt-1">
+              {completedTotal.toFixed(2).replace(".", ",")} € verbraucht (abgeschlossene Termine)
+            </p>
+          </div>
+        </div>
+      </Section>
     </div>
   );
 };
+
+/* ─── Shared sub-components ────────────────────────── */
+
+function Section({
+  id,
+  label,
+  icon,
+  iconColor,
+  expanded,
+  onToggle,
+  children,
+}: {
+  id: string;
+  label: string;
+  icon: React.ReactNode;
+  iconColor: string;
+  expanded: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <button
+        onClick={onToggle}
+        className={`w-full flex items-center justify-between p-5 rounded-[2.5rem] border-[3px] transition-all ${
+          expanded
+            ? "border-slate-800 bg-white shadow-xl"
+            : "border-slate-50 bg-slate-50/50"
+        }`}
+      >
+        <div className="flex items-center gap-4">
+          <div
+            className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-white shadow-sm ${iconColor}`}
+          >
+            {icon}
+          </div>
+          <span className="font-black text-slate-700 text-lg">{label}</span>
+        </div>
+        {expanded ? (
+          <ChevronUp className="text-slate-400" />
+        ) : (
+          <ChevronDown className="text-slate-400" />
+        )}
+      </button>
+      <AnimatePresence>
+        {expanded && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            className="overflow-hidden"
+          >
+            {children}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function ToggleChip({
+  icon,
+  label,
+  active,
+  disabled,
+  onToggle,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  active: boolean;
+  disabled: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      disabled={disabled}
+      onClick={onToggle}
+      className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-2xl text-sm font-bold transition-all border-2 ${
+        active
+          ? "bg-slate-900 border-slate-900 text-white"
+          : "bg-white border-slate-100 text-slate-400"
+      } disabled:opacity-60`}
+    >
+      {icon}
+      {label}: {active ? "Ja" : "Nein"}
+    </button>
+  );
+}
 
 export default ElternProfile;
