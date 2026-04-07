@@ -127,9 +127,10 @@ const ElternProfile = () => {
   const handleToggle = async (field: "has_pets" | "is_smoker", currentValue: boolean) => {
     if (!user || !profile) return;
     const newValue = !currentValue;
+    const updateData = field === "has_pets" ? { has_pets: newValue } : { is_smoker: newValue };
     const { error } = await supabase
       .from("profiles")
-      .update({ [field]: newValue })
+      .update(updateData)
       .eq("user_id", user.id);
 
     if (error) {
