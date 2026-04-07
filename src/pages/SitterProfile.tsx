@@ -105,7 +105,7 @@ const SPECIALIZATIONS: { value: SpecType; label: string }[] = [
 ];
 
 const SitterProfile = () => {
-  const { user, profile, roles, loading: authLoading } = useAuth();
+  const { user, profile, roles, loading: authLoading, signOut } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -767,6 +767,9 @@ const SitterProfile = () => {
             </div>
           </div>
         </div>
+        <Button variant="ghost" onClick={signOut} className="w-full rounded-2xl text-muted-foreground hover:text-destructive mt-6 mb-4">
+          <LogOut className="w-4 h-4 mr-2" /> Abmelden
+        </Button>
       </div>
     </AppShell>
   );
