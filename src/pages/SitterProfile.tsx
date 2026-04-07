@@ -287,12 +287,12 @@ const SitterProfile = () => {
 
   return (
     <AppShell>
-      <div className="px-4 pt-4 pb-6 max-w-lg mx-auto">
-        <div className="grid md:grid-cols-3 gap-8">
-          <div className="md:col-span-2 space-y-8">
+      <div className="px-4 lg:px-6 pt-4 pb-6 max-w-5xl mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
+          <div className="lg:col-span-2 space-y-6">
             {/* AVATAR & NAME */}
             <div className="flex flex-col items-center py-4 text-center">
-              <div className="relative w-48 h-48">
+              <div className="relative w-32 h-32 lg:w-48 lg:h-48">
                 <div className="w-full h-full rounded-full overflow-hidden shadow-xl ring-4 ring-white bg-gradient-to-br from-rose-100 to-amber-100 flex items-center justify-center">
                   {avatarUrl ? (
                     <img src={avatarUrl} className="w-full h-full object-cover" />
@@ -301,7 +301,7 @@ const SitterProfile = () => {
                   )}
                 </div>
               </div>
-              <h2 className="text-3xl font-black text-slate-800 mt-6 tracking-tight">{fullName || "Dein Name"}</h2>
+              <h2 className="text-2xl lg:text-3xl font-black text-slate-800 mt-4 lg:mt-6 tracking-tight">{fullName || "Dein Name"}</h2>
             </div>
 
             {/* TERMINANFRAGEN */}
@@ -309,7 +309,7 @@ const SitterProfile = () => {
               defaultOpen
               className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden"
             >
-              <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 transition-colors group">
+              <CollapsibleTrigger className="flex items-center justify-between w-full p-4 lg:p-6 hover:bg-slate-50 transition-colors group">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center text-orange-500">
                     <CalendarCheck className="w-5 h-5" />
@@ -318,7 +318,7 @@ const SitterProfile = () => {
                 </div>
                 <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
               </CollapsibleTrigger>
-              <CollapsibleContent className="px-6 pb-6">
+              <CollapsibleContent className="px-4 lg:px-6 pb-4 lg:pb-6">
                 <BookingManager sitterProfileId={sitterProfile?.id} />
               </CollapsibleContent>
             </Collapsible>
@@ -326,9 +326,9 @@ const SitterProfile = () => {
             {/* VERFÜGBARKEIT */}
             <Collapsible
               defaultOpen
-              className="bg-white rounded-[2rem] border border-slate-100 shadow-sm overflow-hidden"
+              className="bg-white rounded-[1.5rem] lg:rounded-[2rem] border border-slate-100 shadow-sm overflow-hidden"
             >
-              <CollapsibleTrigger className="flex items-center justify-between w-full p-6 bg-slate-50/50 hover:bg-slate-100 transition-colors group">
+              <CollapsibleTrigger className="flex items-center justify-between w-full p-4 lg:p-6 bg-slate-50/50 hover:bg-slate-100 transition-colors group">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-sm">
                     <CalendarDays className="w-5 h-5" />
@@ -343,8 +343,9 @@ const SitterProfile = () => {
                 <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
               </CollapsibleTrigger>
               <CollapsibleContent>
-                <div className="p-6 overflow-x-auto">
-                  <div className="min-w-[550px]">
+                <div className="-mx-4 lg:mx-0 overflow-x-auto">
+                  <div className="px-4 lg:p-6 py-4">
+                    <div className="min-w-[500px]">
                     <div className="grid grid-cols-8 mb-4">
                       <div className="h-8"></div>
                       {DAYS.map((d) => (
@@ -381,6 +382,7 @@ const SitterProfile = () => {
                         })}
                       </div>
                     ))}
+                    </div>
                   </div>
                 </div>
               </CollapsibleContent>
@@ -391,7 +393,7 @@ const SitterProfile = () => {
               defaultOpen
               className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden"
             >
-              <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 group">
+              <CollapsibleTrigger className="flex items-center justify-between w-full p-4 lg:p-6 hover:bg-slate-50 group">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-rose-50 flex items-center justify-center text-rose-500">
                     <Sparkles className="w-5 h-5" />
@@ -400,7 +402,7 @@ const SitterProfile = () => {
                 </div>
                 <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
               </CollapsibleTrigger>
-              <CollapsibleContent className="px-6 pb-6">
+              <CollapsibleContent className="px-4 lg:px-6 pb-4 lg:pb-6">
                 <div className="grid gap-3">
                   {SETTING_OPTIONS.map((opt) => (
                     <label
@@ -433,7 +435,7 @@ const SitterProfile = () => {
               defaultOpen
               className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden"
             >
-              <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 transition-colors group">
+              <CollapsibleTrigger className="flex items-center justify-between w-full p-4 lg:p-6 hover:bg-slate-50 transition-colors group">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-sky-50 flex items-center justify-center text-sky-500">
                     <FileText className="w-5 h-5" />
@@ -442,7 +444,7 @@ const SitterProfile = () => {
                 </div>
                 <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
               </CollapsibleTrigger>
-              <CollapsibleContent className="px-6 pb-6 space-y-6">
+              <CollapsibleContent className="px-4 lg:px-6 pb-4 lg:pb-6 space-y-6">
                 <div className="grid sm:grid-cols-2 gap-5">
                   <div className="space-y-2">
                     <Label>Name</Label>
@@ -596,12 +598,12 @@ const SitterProfile = () => {
             </Collapsible>
 
             {/* SKILLS & ERFAHRUNGEN */}
-            <div className="grid md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <Collapsible
                 defaultOpen
                 className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden"
               >
-                <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 group">
+                <CollapsibleTrigger className="flex items-center justify-between w-full p-4 lg:p-6 hover:bg-slate-50 group">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-violet-50 flex items-center justify-center text-violet-500">
                       <Award className="w-5 h-5" />
@@ -610,7 +612,7 @@ const SitterProfile = () => {
                   </div>
                   <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
                 </CollapsibleTrigger>
-                <CollapsibleContent className="px-6 pb-6 space-y-3">
+                <CollapsibleContent className="px-4 lg:px-6 pb-4 lg:pb-6 space-y-3">
                   {SPECIALIZATIONS.map((spec) => (
                     <label
                       key={spec.value}
@@ -634,7 +636,7 @@ const SitterProfile = () => {
                 defaultOpen
                 className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden"
               >
-                <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 group">
+                <CollapsibleTrigger className="flex items-center justify-between w-full p-4 lg:p-6 hover:bg-slate-50 group">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center text-amber-500">
                       <Heart className="w-5 h-5" />
@@ -643,7 +645,7 @@ const SitterProfile = () => {
                   </div>
                   <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
                 </CollapsibleTrigger>
-                <CollapsibleContent className="px-6 pb-6">
+                <CollapsibleContent className="px-4 lg:px-6 pb-4 lg:pb-6">
                   <CareNeedsSelector selected={careCompetencies} onChange={setCareCompetencies} />
                 </CollapsibleContent>
               </Collapsible>
@@ -651,7 +653,7 @@ const SitterProfile = () => {
 
             {/* DOKUMENTE */}
             <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden">
-              <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 group">
+                <CollapsibleTrigger className="flex items-center justify-between w-full p-4 lg:p-6 hover:bg-slate-50 group">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-500">
                     <FileBadge className="w-5 h-5" />
@@ -660,7 +662,7 @@ const SitterProfile = () => {
                 </div>
                 <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
               </CollapsibleTrigger>
-              <CollapsibleContent className="px-6 pb-6">
+              <CollapsibleContent className="px-4 lg:px-6 pb-4 lg:pb-6">
                 {documents.map((doc) => (
                   <div
                     key={doc.id}
@@ -693,7 +695,7 @@ const SitterProfile = () => {
 
             {/* ARCHIV */}
             <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden">
-              <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-slate-50 group">
+              <CollapsibleTrigger className="flex items-center justify-between w-full p-4 lg:p-6 hover:bg-slate-50 group">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
                     <ClipboardList className="w-5 h-5" />
@@ -702,7 +704,7 @@ const SitterProfile = () => {
                 </div>
                 <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
               </CollapsibleTrigger>
-              <CollapsibleContent className="px-6 pb-6">
+              <CollapsibleContent className="px-4 lg:px-6 pb-4 lg:pb-6">
                 <CompletedBookingsList role="sitter" id={sitterProfile?.id || ""} />
               </CollapsibleContent>
             </Collapsible>
@@ -710,16 +712,16 @@ const SitterProfile = () => {
             <Button
               onClick={handleSaveAll}
               disabled={saving}
-              className="w-full py-8 text-lg rounded-[1.5rem] bg-slate-900 hover:bg-slate-800 text-white font-bold shadow-md active:scale-[0.98] transition-all"
+              className="w-full py-6 lg:py-8 text-base lg:text-lg rounded-[1.5rem] bg-slate-900 hover:bg-slate-800 text-white font-bold shadow-md active:scale-[0.98] transition-all"
             >
               {saving ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : "Profil & Kalender speichern"}
             </Button>
           </div>
 
           {/* SIDEBAR */}
-          <div className="space-y-6">
-            <div className="bg-white rounded-[2rem] p-8 border border-slate-100 shadow-[0_10px_30px_rgb(0,0,0,0.04)] text-center sticky top-24">
-              <h3 className="font-heading font-extrabold text-slate-800 text-lg mb-6 text-left">Dein Trust-Score</h3>
+          <div className="lg:col-span-1 space-y-6">
+            <div className="bg-white rounded-[1.5rem] lg:rounded-[2rem] p-5 lg:p-8 border border-slate-100 shadow-[0_10px_30px_rgb(0,0,0,0.04)] text-center lg:sticky lg:top-24">
+              <h3 className="font-heading font-extrabold text-slate-800 text-lg mb-4 lg:mb-6 text-left">Dein Trust-Score</h3>
               <Dialog>
                 <DialogTrigger asChild>
                   <button className="group flex flex-col items-center cursor-pointer outline-none w-full active:scale-95 transition-transform">
@@ -731,7 +733,7 @@ const SitterProfile = () => {
                     </div>
                   </button>
                 </DialogTrigger>
-                <DialogContent className="rounded-[2.5rem] max-w-md bg-white p-8">
+                <DialogContent className="rounded-[2rem] max-w-md bg-white p-5 lg:p-8">
                   <DialogHeader className="mb-6">
                     <DialogTitle className="text-2xl font-black text-slate-800">Checkliste für 100%</DialogTitle>
                   </DialogHeader>
