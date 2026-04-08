@@ -1,56 +1,50 @@
 
 
-## Plan: Favoriten-System für Eltern
+## Plan: Abrechnungstool im inkludly-Design mit PDF-Automatisierung
 
-### Übersicht
-Eltern können Fachkräfte in der Suche und auf deren Profilseite als Favoriten markieren (Herz-Icon). Diese Favoriten erscheinen als eigene Sektion im Eltern-Profil.
+### Zusammenfassung
+Die bestehende BillingAssistant-Seite (`/abrechnung`) wird komplett im inkludly-Design (wie ElternProfile) neu aufgebaut. Die Kernfunktionen bleiben erhalten, werden aber visuell und funktional erweitert.
 
-### DB-Migration
-Neue Tabelle `favorites`:
-```sql
-CREATE TABLE public.favorites (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  parent_id uuid NOT NULL,
-  sitter_profile_id uuid NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (parent_id, sitter_profile_id)
-);
+### Was bereits existiert
+- `BillingAssistant.tsx` mit Budget-Tracking, Booking-Tabelle, PDF-Export (jsPDF + autoTable), E-Mail-Text, Erfolgs-Modal, Abrechnungshistorie
+- Route `/abrechnung` ist konfiguriert
+- `generateVerhinderungspflegeAntrag.ts` (separater PDF-Generator, aktuell nur von AntragVerhinderungspflege genutzt)
+- Billing-Sektion im ElternProfile zeigt nur Budget-Balken
 
-ALTER TABLE public.favorites ENABLE ROW LEVEL SECURITY;
+### Aenderungen
 
-CREATE POLICY "Parents can view own favorites" ON public.favorites
-  FOR SELECT TO authenticated USING (auth.uid() = parent_id);
+**1. `src/pages/BillingAssistant.tsx` — Komplettes Redesign**
 
-CREATE POLICY "Parents can insert own favorites" ON public.favorites
-  FOR INSERT TO authenticated WITH CHECK (auth.uid() = parent_id);
+Design-Umstellung auf inkludly-Sprache:
+- Alle `Card`-Komponenten ersetzen durch custom Sections mit `rounded-[2.5rem] border-[3px] border-slate-800/50`
+- Inputs: `bg-slate-50 border-2 rounded-xl font-bold`
+- Headlines: `font-black text-slate-800`
+- Buttons: `rounded-2xl font-black`
+- Alle Uebergaenge mit `framer-motion` / `AnimatePresence`
 
-CREATE POLICY "Parents can delete own favorites" ON public.favorites
-  FOR DELETE TO authenticated USING (auth.uid() = parent_id);
-```
+Funktionale Erweiterungen:
+- **Booking-Status-Anzeige**: Jeder Einsatz zeigt Status-Badge (ausstehend = amber, bestaetigt = emerald). Eltern koennen per Klick bestaetigen
+- **PDF-Text**: Ersetze den aktuellen Leistungsnachweis-Text durch den exakten Textbaustein aus der Anforderung (Antrag auf Erstattung gemaess § 39 SGB XI mit allen Platzhaltern)
+- **Bestaetigungs-Modal**: Vor PDF-Versand zeige Zusammenfassungs-Modal im App-Design mit allen Daten
+- **Erfolgs-Animation**: Bestehendes Confetti + Modal beibehalten, Text anpassen auf "Antrag wurde erfolgreich uebermittelt"
+- **Validierung**: Pruefe ob Versichertennummer und Kindname vorhanden, zeige dezenten Hinweis wenn nicht
+
+**2. `src/pages/ElternProfile.tsx` — Billing-Sektion erweitern**
+
+- Unter dem Budget-Balken einen CTA-Button "Abrechnung erstellen" hinzufuegen, der zu `/abrechnung` navigiert
+- Zeige Anzahl abrechenbarer Termine als Teaser-Text
+- Zeige letzte Abrechnung (Datum) falls vorhanden
+
+### Technische Details
+
+- PDF-Generierung: Bestehende `jsPDF`-Logik wird aktualisiert mit dem neuen Textbaustein. Alle Platzhalter (`parentName`, `childName`, `childBirthday`, `insuranceNumber`, `sitterName`, `date`, `duration`, `hourlyRate`, `totalAmount`) werden aus den bestehenden Datenquellen befuellt
+- Kein neues DB-Schema noetig — `bookings`, `children`, `billing_history` haben bereits alle benoetigten Felder
+- `children.birth_year` wird fuer `childBirthday` genutzt (nur Jahrgang vorhanden, kein exaktes Datum)
+- E-Mail-Versand: Bestehende `mailto:`-Logik mit dem neuen Antragstext
 
 ### Dateien
+- `src/pages/BillingAssistant.tsx` — Komplettes Redesign + neuer PDF-Text + Bestaetigungs-Modal + Validierung
+- `src/pages/ElternProfile.tsx` — Billing-Sektion mit Navigation-Button erweitern
 
-**1. `src/components/SitterCard.tsx`**
-- Herz-Icon (oben links oder neben Match-Badge) hinzufügen
-- Klick togglet Favorit (insert/delete in `favorites`-Tabelle)
-- Gefüllt wenn favorisiert, Outline wenn nicht
-- Nur sichtbar wenn User eingeloggt ist
-
-**2. `src/pages/SitterDetail.tsx`**
-- Herz-Button neben dem Namen oder als zweiter CTA-Button
-- Gleiche Toggle-Logik wie SitterCard
-
-**3. `src/pages/ElternProfile.tsx`**
-- Neue Sektion "Favoriten" (Herz-Icon, rose-Farbe) zwischen "Kind" und "Abrechnungstool"
-- Lädt favorisierte Sitter mit Profildaten (Name, Stadt, Avatar, Stundensatz)
-- Jeder Favorit als klickbare Karte → navigiert zu `/fachkraft/{id}`
-- Entfernen-Button (X oder Herz-Toggle) pro Favorit
-- Leerer Zustand: "Noch keine Favoriten. Stöbere in der Suche!"
-
-### Design
-- Herz-Icon: `Heart` aus lucide, gefüllt = `fill-rose-500 text-rose-500`, leer = `text-slate-300`
-- Favoriten-Sektion im Profil: gleicher `Section`-Stil wie Familie/Kind/Billing
-- Icon-Farbe: `text-rose-500`, Icon-Hintergrund: `bg-white shadow-sm`
-
-### Keine weiteren DB-Änderungen nötig
+### Keine DB-Aenderungen noetig
 
