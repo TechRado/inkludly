@@ -137,6 +137,8 @@ const BillingAssistant = () => {
   const [showBounce, setShowBounce] = useState(false);
   const [expandedSection, setExpandedSection] = useState<string | null>("einsaetze");
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [generatedPdfBlob, setGeneratedPdfBlob] = useState<Blob | null>(null);
+  const [generatedPdfFilename, setGeneratedPdfFilename] = useState("");
 
   const selectedChild = useMemo(
     () => children.find((c) => c.id === selectedChildId) ?? null,
@@ -449,7 +451,10 @@ ${parentName}
     doc.setTextColor(150);
     doc.text("Erstellt mit SpezialSitter · www.spezialsitter.de", ml, 285);
 
-    doc.save(`Antrag_Verhinderungspflege_${childName.replace(/\s/g, "_")}_${periodText.replace(/\s/g, "_") || "aktuell"}.pdf`);
+    const filename = `Antrag_Verhinderungspflege_${childName.replace(/\s/g, "_")}_${periodText.replace(/\s/g, "_") || "aktuell"}.pdf`;
+    const pdfBlob = doc.output("blob");
+    setGeneratedPdfBlob(pdfBlob);
+    setGeneratedPdfFilename(filename);
 
     // Save billing history
     if (selectedChildId && user) {
@@ -780,15 +785,55 @@ ${parentName}
                     {copied ? "Kopiert!" : "Kopieren"}
                   </button>
                   <button
-                    onClick={() => {
+                    onClick={async () => {
+                      const childName = selectedChild?.first_name || "Kind";
+                      const insNr = selectedChild?.insurance_number || "";
+                      const subject = `Antrag auf Verhinderungspflege - ${childName}${insNr ? ` - ${insNr}` : ""}`;
+                      const body = `Sehr geehrte Damen und Herren, anbei erhalten Sie meinen Antrag auf Erstattung der Verhinderungspflege für mein Kind ${childName}. Das Dokument befindet sich im Anhang.`;
+
+                      if (generatedPdfBlob) {
+                        const pdfFile = new File([generatedPdfBlob], generatedPdfFilename || "Antrag_Verhinderungspflege.pdf", { type: "application/pdf" });
+
+                        if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+                          try {
+                            await navigator.share({
+                              files: [pdfFile],
+                              title: subject,
+                              text: body,
+                            });
+                            setSuccessAmount(selectedTotal);
+                            setShowSuccessModal(true);
+                            fireConfetti();
+                            return;
+                          } catch (err: any) {
+                            if (err.name === "AbortError") return;
+                          }
+                        }
+                      }
+
+                      // Desktop fallback: download PDF + open mailto
+                      if (generatedPdfBlob) {
+                        const url = URL.createObjectURL(generatedPdfBlob);
+                        const a = document.createElement("a");
+                        a.href = url;
+                        a.download = generatedPdfFilename || "Antrag_Verhinderungspflege.pdf";
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+                      }
+
                       const to = encodeURIComponent(kassenEmail.trim());
-                      const subject = encodeURIComponent(
-                        `Antrag auf Erstattung der Verhinderungspflege – ${selectedChild?.first_name || "Kind"}`
-                      );
-                      const body = encodeURIComponent(emailText);
-                      window.open(`mailto:${to}?subject=${subject}&body=${body}`, "_self");
+                      const subjectEnc = encodeURIComponent(subject);
+                      const bodyEnc = encodeURIComponent(body);
+                      window.location.href = `mailto:${to}?subject=${subjectEnc}&body=${bodyEnc}`;
+
+                      setSuccessAmount(selectedTotal);
+                      setShowSuccessModal(true);
+                      fireConfetti();
                     }}
-                    className="flex-1 flex items-center justify-center gap-2 p-3 bg-blue-500 rounded-2xl text-sm font-black text-white hover:bg-blue-600 transition-all"
+                    disabled={!generatedPdfBlob}
+                    className="flex-1 flex items-center justify-center gap-2 p-3 bg-blue-500 rounded-2xl text-sm font-black text-white hover:bg-blue-600 transition-all disabled:opacity-40"
                   >
                     <Send className="w-4 h-4" />
                     Senden
@@ -910,7 +955,7 @@ ${parentName}
               <span className="font-bold text-slate-700">{selectedChild?.first_name || "dein Kind"}</span>{" "}
               über{" "}
               <span className="font-bold text-emerald-600">{successAmount.toFixed(2)} €</span>{" "}
-              wurde als PDF heruntergeladen.
+              wurde erfolgreich übermittelt.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 pt-2">
