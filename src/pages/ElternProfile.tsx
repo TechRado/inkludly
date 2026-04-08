@@ -16,6 +16,7 @@ import {
   Camera,
   Save,
   ChevronRight,
+  Receipt,
 } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import { motion, AnimatePresence } from "framer-motion";
@@ -376,6 +377,14 @@ const ElternProfile = () => {
               </div>
               <p className="text-[10px] font-bold text-emerald-500 mt-1">{completedTotal.toFixed(2).replace(".", ",")} € verbraucht (abgeschlossene Termine)</p>
             </div>
+
+            <button
+              onClick={() => navigate("/abrechnung")}
+              className="w-full flex items-center justify-center gap-2 py-4 bg-emerald-500 text-white rounded-2xl font-black text-base hover:bg-emerald-600 transition-all hover:scale-[1.02]"
+            >
+              <Receipt className="w-5 h-5" />
+              Abrechnung erstellen →
+            </button>
           </div>
         </Section>
       </div>
