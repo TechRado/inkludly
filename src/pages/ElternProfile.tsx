@@ -16,6 +16,7 @@ import {
   Camera,
   Save,
   ChevronRight,
+  Receipt,
 } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import { motion, AnimatePresence } from "framer-motion";
