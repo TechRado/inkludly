@@ -43,6 +43,9 @@ const CHILD_AVATARS = [
 const ElternProfile = () => {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
+  const { toggleFavorite } = useFavorites();
+
+  const [favoriteSitters, setFavoriteSitters] = useState<any[]>([]);
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [children, setChildren] = useState<Child[]>([]);
