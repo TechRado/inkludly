@@ -76,10 +76,11 @@ const ElternProfile = () => {
   const fetchData = async () => {
     if (!user) return;
     setLoading(true);
-    const [profileRes, childrenRes, bookingsRes] = await Promise.all([
+    const [profileRes, childrenRes, bookingsRes, favRes] = await Promise.all([
       supabase.from("profiles").select("*").eq("user_id", user.id).single(),
       supabase.from("children").select("*").eq("parent_id", user.id).order("created_at"),
       supabase.from("bookings").select("total_price").eq("parent_id", user.id).eq("status", "completed"),
+      supabase.from("favorites").select("sitter_profile_id, sitter_profiles:sitter_profile_id (id, hourly_rate, is_verified, profiles:profile_id (full_name, avatar_url, city))").eq("parent_id", user.id),
     ]);
     if (profileRes.data) {
       const p = profileRes.data;
@@ -92,6 +93,9 @@ const ElternProfile = () => {
     if (childrenRes.data) setChildren(childrenRes.data);
     if (bookingsRes.data) {
       setCompletedTotal(bookingsRes.data.reduce((sum, b) => sum + (b.total_price || 0), 0));
+    }
+    if (favRes.data) {
+      setFavoriteSitters(favRes.data.map((f: any) => f.sitter_profiles).filter(Boolean));
     }
     setLoading(false);
   };
