@@ -251,6 +251,8 @@ const SitterSearch = () => {
                     sitter={sitter}
                     matchScore={score}
                     matchedNeeds={matchedNeeds}
+                    isFavorite={isFavorite(sitter.id)}
+                    onToggleFavorite={toggleFavorite}
                   />
                 ))}
               </AnimatePresence>
