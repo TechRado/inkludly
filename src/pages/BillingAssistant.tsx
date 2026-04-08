@@ -442,9 +442,31 @@ ${parentName}
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(10);
-    const schluss = `Die Pflege fand im häuslichen Umfeld statt. Ich bestätige die Richtigkeit der Angaben. Bitte überweisen Sie den Betrag auf mein hinterlegtes Konto.\n\nMit freundlichen Grüßen,\n${parentName}\n(Digital eingereicht via App)`;
+    const schluss = `Die Pflege fand im häuslichen Umfeld statt. Ich bestätige die Richtigkeit der Angaben. Bitte überweisen Sie den Betrag auf mein hinterlegtes Konto.`;
     const schlussLines = doc.splitTextToSize(schluss, cw);
     doc.text(schlussLines, ml, cy);
+    cy += schlussLines.length * 4.5 + 20;
+
+    // Signature lines
+    const sitterNamesForSig = [...new Set(selectedBookings.map((b) => b.sitter_name))].join(", ") || "";
+    doc.setDrawColor(0);
+    doc.setLineWidth(0.3);
+    doc.line(ml, cy, ml + 70, cy);
+    doc.line(ml + 90, cy, ml + 90 + 70, cy);
+    cy += 5;
+    doc.setFontSize(8);
+    doc.setTextColor(100);
+    doc.text("Unterschrift Erziehungsberechtigte/r", ml, cy);
+    doc.text("Unterschrift Betreuungsperson", ml + 90, cy);
+    cy += 5;
+    doc.setFontSize(9);
+    doc.setTextColor(0);
+    doc.text(parentName, ml, cy);
+    doc.text(sitterNamesForSig, ml + 90, cy);
+    cy += 10;
+    doc.setFontSize(8);
+    doc.setTextColor(100);
+    doc.text(`Ort, Datum: ___________________________`, ml, cy);
 
     // Footer
     doc.setFontSize(7);
@@ -776,6 +798,26 @@ ${parentName}
                   {emailText}
                 </div>
 
+                {/* Download button */}
+                <button
+                  onClick={() => {
+                    if (!generatedPdfBlob) return;
+                    const url = URL.createObjectURL(generatedPdfBlob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = generatedPdfFilename || "Antrag_Verhinderungspflege.pdf";
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                  }}
+                  disabled={!generatedPdfBlob}
+                  className="w-full flex items-center justify-center gap-2 p-3 bg-slate-700 rounded-2xl text-sm font-black text-white hover:bg-slate-800 transition-all disabled:opacity-40"
+                >
+                  <Download className="w-4 h-4" />
+                  PDF herunterladen
+                </button>
+
                 <div className="flex gap-2">
                   <button
                     onClick={copyEmail}
@@ -839,6 +881,13 @@ ${parentName}
                     Senden
                   </button>
                 </div>
+
+                {/* Hint for desktop users */}
+                {generatedPdfBlob && (
+                  <p className="text-[10px] text-slate-400 font-medium text-center mt-1">
+                    💡 Tipp: Das PDF wird beim Senden automatisch heruntergeladen. Bitte füge es manuell als Anhang in der E-Mail hinzu.
+                  </p>
+                )}
               </div>
             </Section>
           )}
