@@ -15,6 +15,7 @@ import SitterCard from "@/components/SitterCard";
 type SortOption = "match" | "price_asc" | "price_desc" | "trust";
 
 const SitterSearch = () => {
+  const { isFavorite, toggleFavorite } = useFavorites();
   const [sitters, setSitters] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
