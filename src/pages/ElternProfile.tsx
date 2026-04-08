@@ -21,6 +21,7 @@ import AppShell from "@/components/AppShell";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { useFavorites } from "@/hooks/useFavorites";
 import { toast } from "sonner";
 import {
   Dialog,
