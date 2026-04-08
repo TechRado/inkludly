@@ -5,6 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import AppShell from "@/components/AppShell";
 import { useToast } from "@/hooks/use-toast";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Dialog,
   DialogContent,
@@ -30,14 +32,16 @@ import {
   Clock,
   Send,
   ShieldCheck,
+  CalendarDays,
+  Filter,
 } from "lucide-react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import confetti from "canvas-confetti";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+const DAYS_FULL = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
 const BUDGET_MAX = 1612;
-const BUDGET_WARN = 1400;
 
 const KRANKENKASSEN = [
   "Techniker Krankenkasse (TK)",
@@ -55,6 +59,8 @@ const KRANKENKASSEN = [
   "Allianz (Privat)",
   "Sonstige / Private Krankenkasse",
 ];
+
+type TimeFilterType = "this_month" | "last_month" | "this_year" | "custom";
 
 interface ChildData {
   id: string;
@@ -79,7 +85,6 @@ interface CompletedBooking {
   sitter_profile_id: string;
   sitter_name: string;
   sitter_hourly_rate: number | null;
-  confirmed: boolean;
 }
 
 interface BillingRecord {
@@ -117,6 +122,22 @@ function Section({ label, icon, iconColor, expanded, onToggle, children: ch }: {
   );
 }
 
+/* ─── Filter Chip ─── */
+function Chip({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`px-4 py-2 rounded-full text-xs font-black transition-all whitespace-nowrap ${
+        active
+          ? "bg-slate-800 text-white shadow-sm"
+          : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+      }`}
+    >
+      {label}
+    </button>
+  );
+}
+
 const BillingAssistant = () => {
   const { user, profile, roles, loading: authLoading } = useAuth();
   const navigate = useNavigate();
@@ -139,6 +160,12 @@ const BillingAssistant = () => {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [generatedPdfBlob, setGeneratedPdfBlob] = useState<Blob | null>(null);
   const [generatedPdfFilename, setGeneratedPdfFilename] = useState("");
+
+  // Filter state
+  const [timeFilter, setTimeFilter] = useState<TimeFilterType>("this_month");
+  const [customDateFrom, setCustomDateFrom] = useState<Date | undefined>(undefined);
+  const [customDateTo, setCustomDateTo] = useState<Date | undefined>(undefined);
+  const [sitterFilter, setSitterFilter] = useState<string | null>(null);
 
   const selectedChild = useMemo(
     () => children.find((c) => c.id === selectedChildId) ?? null,
@@ -216,7 +243,6 @@ const BillingAssistant = () => {
           sitter_profile_id: b.sitter_profile_id,
           sitter_name: b.sitter_profiles?.profiles?.full_name ?? "Unbekannt",
           sitter_hourly_rate: b.sitter_profiles?.hourly_rate ?? null,
-          confirmed: false,
         }))
       );
     }
@@ -252,6 +278,42 @@ const BillingAssistant = () => {
 
   const currentYear = new Date().getFullYear();
 
+  // Unique sitter names for filter
+  const uniqueSitterNames = useMemo(
+    () => [...new Set(bookings.map((b) => b.sitter_name))].sort(),
+    [bookings]
+  );
+
+  // Filtered bookings based on time & sitter filters
+  const filteredBookings = useMemo(() => {
+    const now = new Date();
+    return bookings.filter((b) => {
+      const d = new Date(b.created_at);
+
+      // Time filter
+      if (timeFilter === "this_month") {
+        if (d.getMonth() !== now.getMonth() || d.getFullYear() !== now.getFullYear()) return false;
+      } else if (timeFilter === "last_month") {
+        const lm = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        if (d.getMonth() !== lm.getMonth() || d.getFullYear() !== lm.getFullYear()) return false;
+      } else if (timeFilter === "this_year") {
+        if (d.getFullYear() !== now.getFullYear()) return false;
+      } else if (timeFilter === "custom") {
+        if (customDateFrom && d < customDateFrom) return false;
+        if (customDateTo) {
+          const endOfDay = new Date(customDateTo);
+          endOfDay.setHours(23, 59, 59, 999);
+          if (d > endOfDay) return false;
+        }
+      }
+
+      // Sitter filter
+      if (sitterFilter && b.sitter_name !== sitterFilter) return false;
+
+      return true;
+    });
+  }, [bookings, timeFilter, customDateFrom, customDateTo, sitterFilter]);
+
   const allYearTotal = useMemo(
     () => bookings
       .filter((b) => new Date(b.created_at).getFullYear() === currentYear)
@@ -259,14 +321,9 @@ const BillingAssistant = () => {
     [bookings, currentYear]
   );
 
-  const confirmedBookings = useMemo(
-    () => bookings.filter((b) => b.confirmed),
-    [bookings]
-  );
-
   const selectedBookings = useMemo(
-    () => bookings.filter((b) => selectedBookingIds.has(b.id)),
-    [bookings, selectedBookingIds]
+    () => filteredBookings.filter((b) => selectedBookingIds.has(b.id)),
+    [filteredBookings, selectedBookingIds]
   );
 
   const selectedTotal = useMemo(
@@ -277,23 +334,23 @@ const BillingAssistant = () => {
   const budgetUsed = allYearTotal;
   const budgetPercent = Math.min((budgetUsed / BUDGET_MAX) * 100, 100);
 
-  const confirmBooking = (id: string) => {
-    setBookings((prev) =>
-      prev.map((b) => (b.id === id ? { ...b, confirmed: true } : b))
-    );
-    setSelectedBookingIds((prev) => new Set([...prev, id]));
-    toast({ title: "Bestätigt ✓", description: "Einsatz wurde als bestätigt markiert." });
-  };
-
   const toggleBooking = (id: string) => {
-    const booking = bookings.find((b) => b.id === id);
-    if (!booking?.confirmed) return;
     setSelectedBookingIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id); else next.add(id);
       return next;
     });
   };
+
+  const selectAll = () => {
+    setSelectedBookingIds(new Set(filteredBookings.map((b) => b.id)));
+  };
+
+  const deselectAll = () => {
+    setSelectedBookingIds(new Set());
+  };
+
+  const allSelected = filteredBookings.length > 0 && filteredBookings.every((b) => selectedBookingIds.has(b.id));
 
   const effectiveKasse = selectedKasse || selectedChild?.health_insurance || "[Krankenkasse]";
 
@@ -378,102 +435,126 @@ ${parentName}
     setShowConfirmModal(true);
   };
 
+  /* ─── PDF: Leistungsnachweis ─── */
   const generatePDF = async () => {
     setShowConfirmModal(false);
 
     const parentName = profile?.full_name ?? "";
     const childName = selectedChild?.first_name || "";
-    const childBirthday = selectedChild?.birth_year ? `Geburtsjahr ${selectedChild.birth_year}` : "";
     const insuranceNumber = selectedChild?.insurance_number || "";
+    const careLevel = selectedChild?.care_level ? `Pflegegrad ${selectedChild.care_level}` : "–";
 
     const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
     const pageW = doc.internal.pageSize.getWidth();
     const ml = 20;
     const cw = pageW - ml * 2;
 
-    // Header
-    doc.setFontSize(12);
+    // Title
+    doc.setFontSize(13);
     doc.setFont("helvetica", "bold");
-    doc.text("Antrag auf Erstattung der Aufwendungen für", ml, 20);
-    doc.text("Verhinderungspflege gemäß § 39 SGB XI", ml, 27);
+    const titleLines = doc.splitTextToSize(
+      "Leistungsnachweis über erbrachte stundenweise Ersatzpflege gemäß § 39 SGB XI",
+      cw
+    );
+    doc.text(titleLines, ml, 22);
 
-    let y = 38;
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "normal");
+    let y = 22 + titleLines.length * 6 + 6;
 
-    const betreffText = `Sehr geehrte Damen und Herren,\n\nhiermit beantrage ich, ${parentName}, für mein versichertes Kind:\n\nName: ${childName}\nGeburtsdatum: ${childBirthday}\nVersichertennummer: ${insuranceNumber}\n\ndie Erstattung der Kosten für die erbrachte Verhinderungspflege.`;
-    const lines = doc.splitTextToSize(betreffText, cw);
-    doc.text(lines, ml, y);
-    y += lines.length * 4.5 + 4;
+    // Stammdaten block
+    const stammdaten = [
+      ["Sorgeberechtigte/r:", parentName],
+      ["Name des Kindes:", childName],
+      ["Versichertennummer:", insuranceNumber],
+      ["Pflegegrad:", careLevel],
+      ["Verhältnis zum Sitter:", "Nicht verwandt / nicht verschwägert"],
+      ["Zeitraum:", periodText || "–"],
+    ];
 
-    const sitterNames = [...new Set(selectedBookings.map((b) => b.sitter_name))].join(", ");
-    const ersatzText = `Die Ersatzpflege wurde durch die nicht mit dem Pflegebedürftigen bis zum zweiten Grade verwandte oder verschwägerte Person ${sitterNames} durchgeführt.`;
-    const ersatzLines = doc.splitTextToSize(ersatzText, cw);
-    doc.text(ersatzLines, ml, y);
-    y += ersatzLines.length * 4.5 + 6;
+    autoTable(doc, {
+      startY: y,
+      body: stammdaten,
+      theme: "plain",
+      styles: { fontSize: 9, cellPadding: { top: 1.5, bottom: 1.5, left: 2, right: 2 } },
+      columnStyles: {
+        0: { fontStyle: "bold", cellWidth: 50 },
+        1: { cellWidth: cw - 50 },
+      },
+      margin: { left: ml, right: ml },
+    });
 
-    // Details table
-    doc.setFont("helvetica", "bold");
-    doc.text("Details zu den Einsätzen:", ml, y);
+    y = (doc as any).lastAutoTable?.finalY ?? y + 40;
     y += 6;
 
+    // Leistungstabelle
     const tableData = selectedBookings.map((b) => [
       formatDate(b.created_at),
+      DAYS_FULL[b.day_of_week] ?? DAYS[b.day_of_week],
       `${formatTime(b.start_time)} – ${formatTime(b.end_time)}`,
-      `${calcHours(b.start_time, b.end_time).toFixed(1)} Std.`,
+      `${calcHours(b.start_time, b.end_time).toFixed(1)}`,
       b.sitter_name,
-      `${getEffectiveRate(b).toFixed(2)} €/Std.`,
+      `${getEffectiveRate(b).toFixed(2)} €`,
       `${getSitterEarnings(b).toFixed(2)} €`,
     ]);
 
     autoTable(doc, {
       startY: y,
-      head: [["Datum", "Zeitraum", "Stunden", "Fachkraft", "Stundensatz", "Betrag"]],
+      head: [["Datum", "Tag", "Zeitraum", "Std.", "Fachkraft", "Satz/Std.", "Summe"]],
       body: tableData,
-      foot: [["", "", "", "", "Gesamt:", `${selectedTotal.toFixed(2)} €`]],
+      foot: [["", "", "", "", "", "Gesamt:", `${selectedTotal.toFixed(2)} €`]],
       styles: { fontSize: 8, cellPadding: 2 },
       headStyles: { fillColor: [74, 127, 181], textColor: 255 },
       footStyles: { fillColor: [240, 240, 240], fontStyle: "bold" },
       theme: "grid",
+      margin: { left: ml, right: ml },
     });
 
-    const finalY = (doc as any).lastAutoTable?.finalY ?? y + 60;
-    let cy = finalY + 10;
-
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(10);
-    const schluss = `Die Pflege fand im häuslichen Umfeld statt. Ich bestätige die Richtigkeit der Angaben. Bitte überweisen Sie den Betrag auf mein hinterlegtes Konto.`;
-    const schlussLines = doc.splitTextToSize(schluss, cw);
-    doc.text(schlussLines, ml, cy);
-    cy += schlussLines.length * 4.5 + 20;
-
-    // Signature lines
-    const sitterNamesForSig = [...new Set(selectedBookings.map((b) => b.sitter_name))].join(", ") || "";
-    doc.setDrawColor(0);
-    doc.setLineWidth(0.3);
-    doc.line(ml, cy, ml + 70, cy);
-    doc.line(ml + 90, cy, ml + 90 + 70, cy);
-    cy += 5;
-    doc.setFontSize(8);
-    doc.setTextColor(100);
-    doc.text("Unterschrift Erziehungsberechtigte/r", ml, cy);
-    doc.text("Unterschrift Betreuungsperson", ml + 90, cy);
-    cy += 5;
-    doc.setFontSize(9);
-    doc.setTextColor(0);
-    doc.text(parentName, ml, cy);
-    doc.text(sitterNamesForSig, ml + 90, cy);
+    let cy = (doc as any).lastAutoTable?.finalY ?? y + 60;
     cy += 10;
+
+    // Rechtliche Texte
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    const legalText1 = "Die Ersatzpflege wurde stundenweise (unter 8 Std./Tag) erbracht. Es besteht kein Beschäftigungsverhältnis zwischen Sitter und Plattform.";
+    const legalText2 = "Die aufgeführten Leistungen wurden tatsächlich erbracht und die Angaben sind vollständig und richtig.";
+
+    const l1 = doc.splitTextToSize(legalText1, cw);
+    doc.text(l1, ml, cy);
+    cy += l1.length * 4 + 4;
+
+    const l2 = doc.splitTextToSize(legalText2, cw);
+    doc.text(l2, ml, cy);
+    cy += l2.length * 4 + 20;
+
+    // Check for page overflow before signatures
+    if (cy > 250) {
+      doc.addPage();
+      cy = 25;
+    }
+
+    // Unterschriften-Felder (zwei Boxen nebeneinander)
+    const boxW = (cw - 10) / 2;
+    const boxH = 30;
+
+    // Left box
+    doc.setDrawColor(180);
+    doc.setLineWidth(0.3);
+    doc.rect(ml, cy, boxW, boxH);
     doc.setFontSize(8);
     doc.setTextColor(100);
-    doc.text(`Ort, Datum: ___________________________`, ml, cy);
+    doc.text("Datum, Unterschrift Sitter", ml + 3, cy + boxH - 4);
+
+    // Right box
+    doc.rect(ml + boxW + 10, cy, boxW, boxH);
+    doc.text("Datum, Unterschrift Sorgeberechtigte", ml + boxW + 13, cy + boxH - 4);
+
+    cy += boxH + 10;
 
     // Footer
     doc.setFontSize(7);
     doc.setTextColor(150);
     doc.text("Erstellt mit SpezialSitter · www.spezialsitter.de", ml, 285);
 
-    const filename = `Antrag_Verhinderungspflege_${childName.replace(/\s/g, "_")}_${periodText.replace(/\s/g, "_") || "aktuell"}.pdf`;
+    const filename = `Leistungsnachweis_${childName.replace(/\s/g, "_")}_${periodText.replace(/\s/g, "_") || "aktuell"}.pdf`;
     const pdfBlob = doc.output("blob");
     setGeneratedPdfBlob(pdfBlob);
     setGeneratedPdfFilename(filename);
@@ -549,7 +630,7 @@ ${parentName}
             </div>
             <div>
               <h1 className="text-2xl font-black text-slate-800 tracking-tight">Abrechnungs-Assistent</h1>
-              <p className="text-sm text-slate-400 font-medium">Antrag auf Verhinderungspflege § 39 SGB XI</p>
+              <p className="text-sm text-slate-400 font-medium">Leistungsnachweis § 39 SGB XI</p>
             </div>
           </div>
 
@@ -678,63 +759,133 @@ ${parentName}
 
           {/* SECTION: EINSÄTZE */}
           <Section
-            label={`Einsätze (${bookings.length})`}
+            label={`Einsätze (${filteredBookings.length})`}
             icon={<CalendarCheck className="w-5 h-5" />}
             iconColor="text-emerald-500"
             expanded={expandedSection === "einsaetze"}
             onToggle={() => toggleSection("einsaetze")}
           >
-            <div className="p-6 space-y-3">
-              {bookings.length === 0 ? (
-                <p className="text-sm text-slate-400 font-medium text-center py-6">Noch keine abgeschlossenen Einsätze vorhanden.</p>
-              ) : (
-                bookings.map((b) => (
-                  <motion.div
-                    key={b.id}
-                    layout
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className={`p-4 rounded-2xl border-2 transition-all ${
-                      b.confirmed
-                        ? selectedBookingIds.has(b.id)
-                          ? "border-emerald-400 bg-emerald-50"
-                          : "border-emerald-200 bg-white"
-                        : "border-amber-200 bg-amber-50/50"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          {b.confirmed ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-black uppercase">
-                              <CheckCircle2 className="w-3 h-3" /> Bestätigt
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-black uppercase">
-                              <Clock className="w-3 h-3" /> Ausstehend
-                            </span>
-                          )}
-                        </div>
-                        <p className="font-black text-slate-700 text-sm">{b.sitter_name}</p>
-                        <p className="text-xs text-slate-400 font-medium">
-                          {formatDate(b.created_at)} · {DAYS[b.day_of_week]} · {formatTime(b.start_time)} – {formatTime(b.end_time)}
-                        </p>
-                        <p className="text-xs font-bold text-slate-500 mt-0.5">
-                          {calcHours(b.start_time, b.end_time).toFixed(1)} Std. × {getEffectiveRate(b).toFixed(2)} € = <span className="text-emerald-600">{getSitterEarnings(b).toFixed(2)} €</span>
-                        </p>
-                      </div>
+            <div className="p-6 space-y-4">
 
-                      <div className="ml-3 shrink-0">
-                        {!b.confirmed ? (
-                          <button
-                            onClick={() => confirmBooking(b.id)}
-                            className="px-4 py-2 bg-emerald-500 text-white rounded-xl text-xs font-black hover:bg-emerald-600 transition-all hover:scale-105"
-                          >
-                            Bestätigen
-                          </button>
-                        ) : (
-                          <button
-                            onClick={() => toggleBooking(b.id)}
+              {/* FILTER BAR */}
+              <div className="space-y-3">
+                {/* Time filter chips */}
+                <div>
+                  <div className="flex items-center gap-2 mb-2">
+                    <CalendarDays className="w-4 h-4 text-slate-400" />
+                    <span className="text-[10px] font-black uppercase text-slate-400">Zeitraum</span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Chip label="Diesen Monat" active={timeFilter === "this_month"} onClick={() => setTimeFilter("this_month")} />
+                    <Chip label="Letzter Monat" active={timeFilter === "last_month"} onClick={() => setTimeFilter("last_month")} />
+                    <Chip label="Dieses Jahr" active={timeFilter === "this_year"} onClick={() => setTimeFilter("this_year")} />
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <button
+                          className={`px-4 py-2 rounded-full text-xs font-black transition-all whitespace-nowrap ${
+                            timeFilter === "custom"
+                              ? "bg-slate-800 text-white shadow-sm"
+                              : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+                          }`}
+                          onClick={() => setTimeFilter("custom")}
+                        >
+                          Individuell
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-3" align="start">
+                        <div className="space-y-3">
+                          <div>
+                            <p className="text-[10px] font-black uppercase text-slate-400 mb-1">Von</p>
+                            <Calendar
+                              mode="single"
+                              selected={customDateFrom}
+                              onSelect={(d) => { setCustomDateFrom(d); setTimeFilter("custom"); }}
+                              className="p-0 pointer-events-auto"
+                            />
+                          </div>
+                          <div>
+                            <p className="text-[10px] font-black uppercase text-slate-400 mb-1">Bis</p>
+                            <Calendar
+                              mode="single"
+                              selected={customDateTo}
+                              onSelect={(d) => { setCustomDateTo(d); setTimeFilter("custom"); }}
+                              className="p-0 pointer-events-auto"
+                            />
+                          </div>
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+                </div>
+
+                {/* Sitter filter chips */}
+                {uniqueSitterNames.length > 1 && (
+                  <div>
+                    <div className="flex items-center gap-2 mb-2">
+                      <Filter className="w-4 h-4 text-slate-400" />
+                      <span className="text-[10px] font-black uppercase text-slate-400">Fachkraft</span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Chip label="Alle" active={sitterFilter === null} onClick={() => setSitterFilter(null)} />
+                      {uniqueSitterNames.map((name) => (
+                        <Chip key={name} label={name} active={sitterFilter === name} onClick={() => setSitterFilter(name)} />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Hint text */}
+              <div className="p-3 bg-blue-50 rounded-xl">
+                <p className="text-xs text-blue-600 font-medium">
+                  💡 Wähle die Einsätze aus, die du bei der Krankenkasse einreichen möchtest. Privat bezahlte Einsätze kannst du weglassen.
+                </p>
+              </div>
+
+              {/* Select all / deselect all */}
+              {filteredBookings.length > 0 && (
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-bold text-slate-400">{filteredBookings.length} Einsätze</p>
+                  <button
+                    onClick={allSelected ? deselectAll : selectAll}
+                    className="text-xs font-black text-slate-600 hover:text-slate-800 transition-colors"
+                  >
+                    {allSelected ? "Alle abwählen" : "Alle auswählen"}
+                  </button>
+                </div>
+              )}
+
+              {/* Booking list */}
+              {filteredBookings.length === 0 ? (
+                <p className="text-sm text-slate-400 font-medium text-center py-6">Keine Einsätze im gewählten Zeitraum.</p>
+              ) : (
+                <div className="space-y-3">
+                  {filteredBookings.map((b) => (
+                    <motion.div
+                      key={b.id}
+                      layout
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className={`p-4 rounded-2xl border-2 transition-all cursor-pointer ${
+                        selectedBookingIds.has(b.id)
+                          ? "border-emerald-400 bg-emerald-50"
+                          : "border-slate-100 bg-white hover:border-slate-200"
+                      }`}
+                      onClick={() => toggleBooking(b.id)}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1">
+                          <p className="font-black text-slate-700 text-sm">{b.sitter_name}</p>
+                          <p className="text-xs text-slate-400 font-medium">
+                            {formatDate(b.created_at)} · {DAYS[b.day_of_week]} · {formatTime(b.start_time)} – {formatTime(b.end_time)}
+                          </p>
+                          <p className="text-xs font-bold text-slate-500 mt-0.5">
+                            {calcHours(b.start_time, b.end_time).toFixed(1)} Std. × {getEffectiveRate(b).toFixed(2)} € = <span className="text-emerald-600">{getSitterEarnings(b).toFixed(2)} €</span>
+                          </p>
+                        </div>
+
+                        <div className="ml-3 shrink-0">
+                          <div
                             className={`w-8 h-8 rounded-xl flex items-center justify-center border-2 transition-all ${
                               selectedBookingIds.has(b.id)
                                 ? "bg-emerald-500 border-emerald-500 text-white"
@@ -742,14 +893,15 @@ ${parentName}
                             }`}
                           >
                             <Check className="w-4 h-4" />
-                          </button>
-                        )}
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </motion.div>
-                ))
+                    </motion.div>
+                  ))}
+                </div>
               )}
 
+              {/* Summary bar */}
               {selectedBookingIds.size > 0 && (
                 <motion.div
                   initial={{ opacity: 0 }}
@@ -757,7 +909,7 @@ ${parentName}
                   className="p-4 bg-slate-800 rounded-2xl flex items-center justify-between"
                 >
                   <div>
-                    <p className="text-xs font-bold text-slate-400">{selectedBookingIds.size} Einsätze ausgewählt</p>
+                    <p className="text-xs font-bold text-slate-400">{selectedBookings.length} Einsätze ausgewählt</p>
                     <p className="text-lg font-black text-white">{selectedTotal.toFixed(2)} €</p>
                   </div>
                   <button
@@ -805,17 +957,17 @@ ${parentName}
                     const url = URL.createObjectURL(generatedPdfBlob);
                     const a = document.createElement("a");
                     a.href = url;
-                    a.download = generatedPdfFilename || "Antrag_Verhinderungspflege.pdf";
+                    a.download = generatedPdfFilename || "Leistungsnachweis.pdf";
                     document.body.appendChild(a);
                     a.click();
                     document.body.removeChild(a);
                     URL.revokeObjectURL(url);
                   }}
                   disabled={!generatedPdfBlob}
-                  className="w-full flex items-center justify-center gap-2 p-3 bg-slate-700 rounded-2xl text-sm font-black text-white hover:bg-slate-800 transition-all disabled:opacity-40"
+                  className="w-full flex items-center justify-center gap-2 p-3 bg-emerald-600 rounded-2xl text-sm font-black text-white hover:bg-emerald-700 transition-all disabled:opacity-40"
                 >
                   <Download className="w-4 h-4" />
-                  PDF herunterladen
+                  Leistungsnachweis herunterladen
                 </button>
 
                 <div className="flex gap-2">
@@ -830,11 +982,11 @@ ${parentName}
                     onClick={async () => {
                       const childName = selectedChild?.first_name || "Kind";
                       const insNr = selectedChild?.insurance_number || "";
-                      const subject = `Antrag auf Verhinderungspflege - ${childName}${insNr ? ` - ${insNr}` : ""}`;
-                      const body = `Sehr geehrte Damen und Herren, anbei erhalten Sie meinen Antrag auf Erstattung der Verhinderungspflege für mein Kind ${childName}. Das Dokument befindet sich im Anhang.`;
+                      const subject = `Leistungsnachweis Verhinderungspflege - ${childName}${insNr ? ` - ${insNr}` : ""}`;
+                      const body = `Sehr geehrte Damen und Herren, anbei erhalten Sie den Leistungsnachweis über erbrachte stundenweise Ersatzpflege für mein Kind ${childName}. Das Dokument befindet sich im Anhang.`;
 
                       if (generatedPdfBlob) {
-                        const pdfFile = new File([generatedPdfBlob], generatedPdfFilename || "Antrag_Verhinderungspflege.pdf", { type: "application/pdf" });
+                        const pdfFile = new File([generatedPdfBlob], generatedPdfFilename || "Leistungsnachweis.pdf", { type: "application/pdf" });
 
                         if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
                           try {
@@ -853,12 +1005,12 @@ ${parentName}
                         }
                       }
 
-                      // Desktop fallback: download PDF + open mailto
+                      // Desktop fallback
                       if (generatedPdfBlob) {
                         const url = URL.createObjectURL(generatedPdfBlob);
                         const a = document.createElement("a");
                         a.href = url;
-                        a.download = generatedPdfFilename || "Antrag_Verhinderungspflege.pdf";
+                        a.download = generatedPdfFilename || "Leistungsnachweis.pdf";
                         document.body.appendChild(a);
                         a.click();
                         document.body.removeChild(a);
@@ -882,7 +1034,6 @@ ${parentName}
                   </button>
                 </div>
 
-                {/* Hint for desktop users */}
                 {generatedPdfBlob && (
                   <p className="text-[10px] text-slate-400 font-medium text-center mt-1">
                     💡 Tipp: Das PDF wird beim Senden automatisch heruntergeladen. Bitte füge es manuell als Anhang in der E-Mail hinzu.
@@ -945,7 +1096,7 @@ ${parentName}
       <Dialog open={showConfirmModal} onOpenChange={setShowConfirmModal}>
         <DialogContent className="rounded-[1.5rem] max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-black text-slate-800 text-xl">Antrag prüfen</DialogTitle>
+            <DialogTitle className="font-black text-slate-800 text-xl">Leistungsnachweis prüfen</DialogTitle>
             <DialogDescription className="text-sm text-slate-400">
               Bitte überprüfe die Daten vor der PDF-Erstellung.
             </DialogDescription>
@@ -956,7 +1107,7 @@ ${parentName}
             className="space-y-3 pt-2"
           >
             <div className="p-4 bg-slate-50 rounded-2xl space-y-2">
-              <InfoRow label="Antragsteller" value={profile?.full_name ?? "–"} />
+              <InfoRow label="Sorgeberechtigte/r" value={profile?.full_name ?? "–"} />
               <InfoRow label="Kind" value={selectedChild?.first_name ?? "–"} />
               <InfoRow label="Versichertennr." value={selectedChild?.insurance_number ?? "–"} />
               <InfoRow label="Krankenkasse" value={effectiveKasse} />
@@ -969,10 +1120,10 @@ ${parentName}
 
             <button
               onClick={generatePDF}
-              className="w-full flex items-center justify-center gap-2 py-4 bg-emerald-500 text-white rounded-2xl font-black text-base hover:bg-emerald-600 transition-all hover:scale-[1.02]"
+              className="w-full flex items-center justify-center gap-2 py-4 bg-emerald-600 text-white rounded-2xl font-black text-base hover:bg-emerald-700 transition-all hover:scale-[1.02]"
             >
               <ShieldCheck className="w-5 h-5" />
-              Antrag als PDF erstellen
+              Leistungsnachweis als PDF erstellen
             </button>
           </motion.div>
         </DialogContent>
@@ -997,19 +1148,19 @@ ${parentName}
               </motion.div>
             </motion.div>
             <DialogTitle className="text-xl font-black text-slate-800">
-              Antrag wurde erfolgreich erstellt! 🚀
+              Leistungsnachweis erstellt! 🚀
             </DialogTitle>
             <DialogDescription className="text-sm text-slate-500 pt-2">
-              Der Antrag auf Verhinderungspflege für{" "}
+              Der Leistungsnachweis für{" "}
               <span className="font-bold text-slate-700">{selectedChild?.first_name || "dein Kind"}</span>{" "}
               über{" "}
               <span className="font-bold text-emerald-600">{successAmount.toFixed(2)} €</span>{" "}
-              wurde erfolgreich übermittelt.
+              wurde erfolgreich erstellt.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 pt-2">
             <p className="text-xs text-slate-400 font-medium">
-              Sende den Antrag jetzt an deine Krankenkasse – per E-Mail oder Post.
+              Sende den Leistungsnachweis jetzt an deine Krankenkasse – per E-Mail oder Post.
             </p>
             <button
               onClick={() => { setShowSuccessModal(false); navigate("/eltern/profil"); }}
@@ -1021,7 +1172,7 @@ ${parentName}
               onClick={() => setShowSuccessModal(false)}
               className="w-full py-3 bg-slate-100 text-slate-600 rounded-2xl font-black hover:bg-slate-200 transition-all"
             >
-              Weitere Anträge erstellen
+              Weitere Nachweise erstellen
             </button>
           </div>
         </DialogContent>
