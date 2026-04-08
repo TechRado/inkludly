@@ -4,6 +4,8 @@ import {
   User,
   Heart,
   Baby,
+  Search,
+  X,
   Plus,
   ChevronDown,
   ChevronUp,
