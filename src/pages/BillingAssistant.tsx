@@ -888,7 +888,6 @@ ${parentName}
                     💡 Tipp: Das PDF wird beim Senden automatisch heruntergeladen. Bitte füge es manuell als Anhang in der E-Mail hinzu.
                   </p>
                 )}
-                </div>
               </div>
             </Section>
           )}
