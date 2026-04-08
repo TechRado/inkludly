@@ -298,6 +298,35 @@ export type Database = {
         }
         Relationships: []
       }
+      favorites: {
+        Row: {
+          created_at: string
+          id: string
+          parent_id: string
+          sitter_profile_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          parent_id: string
+          sitter_profile_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          parent_id?: string
+          sitter_profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "favorites_sitter_profile_id_fkey"
+            columns: ["sitter_profile_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messages: {
         Row: {
           content: string

@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useFavorites } from "@/hooks/useFavorites";
 import AppShell from "@/components/AppShell";
-import { MapPin, Languages, PawPrint, CigaretteOff, ShieldCheck, Clock, Calendar, Star, Briefcase, MessageCircle, Loader2 } from "lucide-react";
+import { MapPin, Languages, PawPrint, CigaretteOff, ShieldCheck, Clock, Calendar, Star, Briefcase, MessageCircle, Loader2, Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import TrustScore from "@/components/TrustScore";
@@ -15,6 +16,7 @@ const SitterDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { isFavorite, toggleFavorite } = useFavorites();
 
   const [sitter, setSitter] = useState<any>(null);
   const [reviews, setReviews] = useState<any[]>([]);
@@ -101,6 +103,8 @@ const SitterDetail = () => {
     );
   }
 
+  const favActive = id ? isFavorite(id) : false;
+
   return (
     <AppShell backTo="/suche">
       <div className="px-4 pt-4 pb-6 space-y-5">
@@ -113,6 +117,15 @@ const SitterDetail = () => {
             <div className="flex items-center gap-1.5">
               <h1 className="text-xl font-extrabold text-foreground">{sitter.profiles?.full_name}</h1>
               {sitter.is_verified && <ShieldCheck className="w-5 h-5 text-primary" />}
+              {/* Favorite heart */}
+              {user && id && (
+                <button
+                  onClick={() => toggleFavorite(id)}
+                  className="ml-auto w-10 h-10 rounded-2xl bg-white shadow-sm flex items-center justify-center hover:scale-110 transition-transform"
+                >
+                  <Heart className={`w-5 h-5 transition-colors ${favActive ? "fill-rose-500 text-rose-500" : "text-slate-300"}`} />
+                </button>
+              )}
             </div>
             <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
               <MapPin className="w-3.5 h-3.5" /> {sitter.profiles?.city || "Ort unbekannt"}

@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useFavorites } from "@/hooks/useFavorites";
 import AppShell from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import SitterCard from "@/components/SitterCard";
 type SortOption = "match" | "price_asc" | "price_desc" | "trust";
 
 const SitterSearch = () => {
+  const { isFavorite, toggleFavorite } = useFavorites();
   const [sitters, setSitters] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
@@ -249,6 +251,8 @@ const SitterSearch = () => {
                     sitter={sitter}
                     matchScore={score}
                     matchedNeeds={matchedNeeds}
+                    isFavorite={isFavorite(sitter.id)}
+                    onToggleFavorite={toggleFavorite}
                   />
                 ))}
               </AnimatePresence>
