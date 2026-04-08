@@ -1,13 +1,16 @@
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { BadgeCheck, MapPin, Shield, CheckCircle2 } from "lucide-react";
+import { BadgeCheck, MapPin, Shield, CheckCircle2, Heart } from "lucide-react";
 import { motion } from "framer-motion";
 
 interface SitterCardProps {
   sitter: any;
   matchScore: number;
   matchedNeeds: string[];
+  isFavorite?: boolean;
+  onToggleFavorite?: (sitterProfileId: string) => void;
+  showFavorite?: boolean;
 }
 
 const CARE_NEED_LABELS: Record<string, string> = {
@@ -39,7 +42,7 @@ function getMatchColor(score: number) {
   return "bg-muted text-muted-foreground";
 }
 
-export default function SitterCard({ sitter, matchScore, matchedNeeds }: SitterCardProps) {
+export default function SitterCard({ sitter, matchScore, matchedNeeds, isFavorite = false, onToggleFavorite, showFavorite = true }: SitterCardProps) {
   const navigate = useNavigate();
   const trustScore = 70 + (sitter.is_verified ? 20 : 0) + (sitter.experience_years ? Math.min(sitter.experience_years, 10) : 0);
   const competencies: string[] = sitter.sitter_care_competencies?.map((c: any) => c.care_need_type) || [];
@@ -52,6 +55,18 @@ export default function SitterCard({ sitter, matchScore, matchedNeeds }: SitterC
       exit={{ opacity: 0, y: -8 }}
       className="bg-card rounded-[1.5rem] p-4 border border-border shadow-sm hover:shadow-md transition-shadow relative"
     >
+      {/* Favorite heart */}
+      {showFavorite && onToggleFavorite && (
+        <button
+          onClick={(e) => { e.stopPropagation(); onToggleFavorite(sitter.id); }}
+          className="absolute top-3 left-3 w-8 h-8 rounded-full bg-white/90 shadow-sm flex items-center justify-center hover:scale-110 transition-transform z-10"
+        >
+          <Heart
+            className={`w-4 h-4 transition-colors ${isFavorite ? "fill-rose-500 text-rose-500" : "text-slate-300"}`}
+          />
+        </button>
+      )}
+
       {/* Match badge */}
       {matchScore > 0 && (
         <div className={`absolute top-3 right-3 px-2.5 py-1 rounded-xl text-[11px] font-bold ${getMatchColor(matchScore)}`}>
