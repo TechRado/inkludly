@@ -48,6 +48,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { Database } from "@/integrations/supabase/types";
 import BookingManager from "@/components/BookingManager";
+import SignaturePad from "@/components/SignaturePad";
+import { Pen } from "lucide-react";
 import CompletedBookingsList from "@/components/CompletedBookingsList";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -691,6 +693,51 @@ const SitterProfile = () => {
                   <span className="text-[15px] font-semibold text-slate-600">Urkunde hochladen (PDF, JPG)</span>
                   <input type="file" className="hidden" onChange={handleFileUpload} />
                 </label>
+              </CollapsibleContent>
+            </Collapsible>
+
+            {/* UNTERSCHRIFT */}
+            <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden">
+              <CollapsibleTrigger className="flex items-center justify-between w-full p-4 lg:p-6 hover:bg-slate-50 group">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-500">
+                    <Pen className="w-5 h-5" />
+                  </div>
+                  <h2 className="font-bold text-slate-800 text-lg">Digitale Unterschrift</h2>
+                </div>
+                <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
+              </CollapsibleTrigger>
+              <CollapsibleContent className="px-4 lg:px-6 pb-4 lg:pb-6">
+                {profile?.signature_data ? (
+                  <div className="space-y-3">
+                    <p className="text-sm font-bold text-slate-600">Deine gespeicherte Unterschrift:</p>
+                    <div className="bg-white border-2 border-slate-100 rounded-xl p-4 inline-block">
+                      <img src={profile.signature_data} alt="Unterschrift" className="max-h-[80px]" />
+                    </div>
+                    <button
+                      onClick={async () => {
+                        if (!user) return;
+                        const { error } = await supabase.from("profiles").update({ signature_data: null } as any).eq("user_id", user.id);
+                        if (!error) toast({ title: "Unterschrift gelöscht" });
+                      }}
+                      className="block text-sm font-bold text-indigo-500 hover:text-indigo-600"
+                    >
+                      Unterschrift ändern
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <p className="text-sm text-slate-500">Zeichne deine Unterschrift. Sie wird beim Abschluss von Einsätzen automatisch verwendet.</p>
+                    <SignaturePad
+                      onSave={async (base64) => {
+                        if (!user) return;
+                        const { error } = await supabase.from("profiles").update({ signature_data: base64 } as any).eq("user_id", user.id);
+                        if (error) toast({ title: "Fehler", variant: "destructive" });
+                        else toast({ title: "Unterschrift gespeichert ✍️" });
+                      }}
+                    />
+                  </div>
+                )}
               </CollapsibleContent>
             </Collapsible>
 

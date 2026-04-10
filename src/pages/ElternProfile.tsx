@@ -32,6 +32,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import type { Database } from "@/integrations/supabase/types";
+import SignaturePad from "@/components/SignaturePad";
+import { Pen } from "lucide-react";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type Child = Database["public"]["Tables"]["children"]["Row"];
@@ -359,6 +361,38 @@ const ElternProfile = () => {
                   </button>
                 </div>
               ))
+            )}
+          </div>
+        </Section>
+
+        {/* SEKTION: UNTERSCHRIFT */}
+        <Section id="signature" label="Digitale Unterschrift" icon={<Pen className="w-5 h-5" />} iconColor="text-indigo-500" expanded={expandedSection === "signature"} onToggle={() => toggleSection("signature")}>
+          <div className="p-6 space-y-4">
+            {profile?.signature_data ? (
+              <div className="space-y-3">
+                <p className="text-sm font-bold text-slate-600">Deine gespeicherte Unterschrift:</p>
+                <div className="bg-white border-2 border-slate-100 rounded-xl p-4 inline-block">
+                  <img src={profile.signature_data} alt="Unterschrift" className="max-h-[80px]" />
+                </div>
+                <button
+                  onClick={() => setProfile(profile ? { ...profile, signature_data: null } : null)}
+                  className="block text-sm font-bold text-indigo-500 hover:text-indigo-600"
+                >
+                  Unterschrift ändern
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <p className="text-sm text-slate-500">Zeichne deine Unterschrift. Sie wird automatisch in den Leistungsnachweis eingefügt.</p>
+                <SignaturePad
+                  onSave={async (base64) => {
+                    if (!user) return;
+                    const { error } = await supabase.from("profiles").update({ signature_data: base64 } as any).eq("user_id", user.id);
+                    if (error) toast.error("Fehler beim Speichern");
+                    else { toast.success("Unterschrift gespeichert ✍️"); setProfile(profile ? { ...profile, signature_data: base64 } as any : null); }
+                  }}
+                />
+              </div>
             )}
           </div>
         </Section>
