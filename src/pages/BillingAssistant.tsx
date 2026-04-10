@@ -29,10 +29,12 @@ import {
   CalendarDays,
   Euro,
   TrendingUp,
+  Archive,
 } from "lucide-react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import confetti from "canvas-confetti";
+import { toast as sonnerToast } from "sonner";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const DAYS_FULL = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
@@ -80,6 +82,7 @@ interface CompletedBooking {
   sitter_profile_id: string;
   sitter_name: string;
   sitter_hourly_rate: number | null;
+  status: string;
 }
 
 interface BillingRecord {
@@ -241,7 +244,6 @@ function SitterView() {
       .single();
 
     if (!sp) {
-      // Try via profile lookup
       const { data: prof } = await supabase
         .from("profiles")
         .select("id")
@@ -289,7 +291,7 @@ function SitterView() {
         hourly_rate_at_booking, sitter_earnings, total_price, created_at, status, parent_id
       `)
       .eq("sitter_profile_id", sitterProfileId)
-      .in("status", ["completed", "confirmed", "pending"])
+      .in("status", ["completed", "confirmed", "pending", "submitted"])
       .order("created_at", { ascending: false });
 
     if (!bk || bk.length === 0) {
@@ -306,21 +308,32 @@ function SitterView() {
 
     const nameMap = new Map((parentProfiles ?? []).map((p: any) => [p.user_id, p.full_name]));
 
-    setBookings(
-      bk.map((b: any) => ({
-        id: b.id,
-        day_of_week: b.day_of_week,
-        start_time: b.start_time,
-        end_time: b.end_time,
-        hourly_rate_at_booking: b.hourly_rate_at_booking,
-        sitter_earnings: b.sitter_earnings,
-        total_price: b.total_price,
-        created_at: b.created_at,
-        status: b.status,
-        parent_name: nameMap.get(b.parent_id) ?? "Familie",
-        includeInExport: b.status === "completed",
-      })),
-    );
+    const mapped = bk.map((b: any) => ({
+      id: b.id,
+      day_of_week: b.day_of_week,
+      start_time: b.start_time,
+      end_time: b.end_time,
+      hourly_rate_at_booking: b.hourly_rate_at_booking,
+      sitter_earnings: b.sitter_earnings,
+      total_price: b.total_price,
+      created_at: b.created_at,
+      status: b.status,
+      parent_name: nameMap.get(b.parent_id) ?? "Familie",
+      includeInExport: b.status === "completed",
+    }));
+
+    setBookings(mapped);
+
+    // Push simulation: check for newly submitted bookings
+    const submittedBookings = mapped.filter((b: any) => b.status === "submitted");
+    if (submittedBookings.length > 0) {
+      const latest = submittedBookings[0];
+      const latestDate = formatDate(latest.created_at);
+      sonnerToast.info(`Einsatz vom ${latestDate} wurde soeben offiziell eingereicht.`, {
+        description: `Familie ${latest.parent_name} hat den Einsatz bei der Krankenkasse eingereicht.`,
+        duration: 6000,
+      });
+    }
   };
 
   const toggleInclude = (id: string) => {
@@ -329,11 +342,13 @@ function SitterView() {
     );
   };
 
-  const completedBookings = useMemo(() => bookings.filter((b) => b.status === "completed"), [bookings]);
+  // Active = completed only (not submitted)
+  const activeBookings = useMemo(() => bookings.filter((b) => b.status === "completed"), [bookings]);
   const pendingBookings = useMemo(
     () => bookings.filter((b) => b.status === "confirmed" || b.status === "pending"),
     [bookings],
   );
+  const submittedBookings = useMemo(() => bookings.filter((b) => b.status === "submitted"), [bookings]);
   const exportBookings = useMemo(() => bookings.filter((b) => b.includeInExport && b.status === "completed"), [bookings]);
 
   const getEarnings = (b: SitterEarningBooking) => {
@@ -341,7 +356,7 @@ function SitterView() {
     return calcHours(b.start_time, b.end_time) * (b.hourly_rate_at_booking ?? sitterProfile?.hourly_rate ?? 0);
   };
 
-  const confirmedTotal = useMemo(() => completedBookings.reduce((s, b) => s + getEarnings(b), 0), [completedBookings]);
+  const confirmedTotal = useMemo(() => activeBookings.reduce((s, b) => s + getEarnings(b), 0), [activeBookings]);
   const pendingTotal = useMemo(() => pendingBookings.reduce((s, b) => s + getEarnings(b), 0), [pendingBookings]);
   const exportTotal = useMemo(() => exportBookings.reduce((s, b) => s + getEarnings(b), 0), [exportBookings]);
 
@@ -373,7 +388,6 @@ function SitterView() {
 
     let y = 38;
 
-    // Stammdaten
     const stammdaten = [
       ["Name:", profile.full_name ?? "–"],
       ["Adresse:", sitterProfile.address || "–"],
@@ -403,7 +417,6 @@ function SitterView() {
     y = (doc as any).lastAutoTable?.finalY ?? y + 30;
     y += 8;
 
-    // Table
     const tableData = exportBookings.map((b) => [
       formatDate(b.created_at),
       b.parent_name,
@@ -428,7 +441,6 @@ function SitterView() {
     let cy = (doc as any).lastAutoTable?.finalY ?? y + 60;
     cy += 12;
 
-    // Tax hint
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     const taxHint =
@@ -436,7 +448,6 @@ function SitterView() {
     const lines = doc.splitTextToSize(taxHint, cw);
     doc.text(lines, ml, cy);
 
-    // Footer
     doc.setFontSize(7);
     doc.setTextColor(150);
     doc.text("Erstellt mit SpezialSitter · www.spezialsitter.de", ml, 285);
@@ -514,7 +525,7 @@ function SitterView() {
               <div className="p-5 bg-emerald-50 rounded-[2rem] border-2 border-emerald-100">
                 <p className="text-[10px] font-black uppercase text-emerald-600 mb-1">Bestätigte Einnahmen</p>
                 <p className="text-2xl font-black text-emerald-700">{confirmedTotal.toFixed(2).replace(".", ",")} €</p>
-                <p className="text-[10px] font-bold text-emerald-500 mt-1">{completedBookings.length} Einsätze</p>
+                <p className="text-[10px] font-bold text-emerald-500 mt-1">{activeBookings.length} Einsätze</p>
               </div>
               <div className="p-5 bg-amber-50 rounded-[2rem] border-2 border-amber-100">
                 <p className="text-[10px] font-black uppercase text-amber-600 mb-1">Ausstehend</p>
@@ -525,21 +536,21 @@ function SitterView() {
           </div>
         </Section>
 
-        {/* EINSÄTZE */}
+        {/* ACTIVE EINSÄTZE (completed only, not submitted) */}
         <Section
-          label={`Einsätze (${completedBookings.length})`}
+          label={`Aktive Einsätze (${activeBookings.length})`}
           icon={<CalendarCheck className="w-5 h-5" />}
           iconColor="text-blue-500"
           expanded={expandedSection === "einsaetze"}
           onToggle={() => toggleSection("einsaetze")}
         >
           <div className="p-6 space-y-3">
-            {completedBookings.length === 0 ? (
+            {activeBookings.length === 0 ? (
               <p className="text-sm text-slate-400 font-medium text-center py-8">
-                Noch keine abgeschlossenen Einsätze vorhanden.
+                Keine aktiven Einsätze vorhanden.
               </p>
             ) : (
-              completedBookings.map((b) => (
+              activeBookings.map((b) => (
                 <motion.div
                   key={b.id}
                   initial={{ opacity: 0, y: 8 }}
@@ -598,6 +609,47 @@ function SitterView() {
           </div>
         </Section>
 
+        {/* SITTER HISTORY — submitted by parents */}
+        <Section
+          label={`Eingereicht (${submittedBookings.length})`}
+          icon={<History className="w-5 h-5" />}
+          iconColor="text-slate-500"
+          expanded={expandedSection === "history"}
+          onToggle={() => toggleSection("history")}
+        >
+          <div className="p-6 space-y-3">
+            {submittedBookings.length === 0 ? (
+              <p className="text-sm text-slate-400 font-medium text-center py-8">
+                Noch keine eingereichten Einsätze vorhanden.
+              </p>
+            ) : (
+              submittedBookings.map((b) => (
+                <div
+                  key={b.id}
+                  className="p-4 bg-slate-100/60 rounded-2xl opacity-70"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="text-sm font-bold text-slate-500">{b.parent_name}</p>
+                        <span className="text-[10px] font-bold text-blue-500 bg-blue-50 px-2 py-0.5 rounded-full flex items-center gap-1">
+                          <FileText className="w-3 h-3" /> Eingereicht
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-400 font-bold mt-0.5">
+                        {formatDate(b.created_at)} · {DAYS[b.day_of_week]} · {formatTime(b.start_time)}–{formatTime(b.end_time)}
+                      </p>
+                      <p className="text-xs font-bold text-slate-400 mt-0.5">
+                        {calcHours(b.start_time, b.end_time).toFixed(1)} Std. = {getEarnings(b).toFixed(2)} €
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </Section>
+
         {/* HINWEISE */}
         <div className="p-5 bg-slate-50 rounded-[2rem] border-2 border-slate-100">
           <p className="text-[10px] font-black uppercase text-slate-400 mb-2">Steuer-Hinweis</p>
@@ -614,7 +666,7 @@ function SitterView() {
 }
 
 /* ═══════════════════════════════════════════════════════════
-   PARENT VIEW (existing, extracted as component)
+   PARENT VIEW
    ═══════════════════════════════════════════════════════════ */
 
 function ParentView() {
@@ -689,13 +741,14 @@ function ParentView() {
       setSelectedChildId(kids[0].id);
     }
 
+    // Fetch completed AND submitted bookings
     const { data: bk } = await supabase
       .from("bookings")
       .select(
         `
         id, day_of_week, start_time, end_time,
         hourly_rate_at_booking, total_price, sitter_earnings, platform_fee, created_at,
-        sitter_profile_id,
+        sitter_profile_id, status,
         sitter_profiles!bookings_sitter_profile_id_fkey (
           hourly_rate,
           profiles!sitter_profiles_profile_id_fkey ( full_name )
@@ -703,7 +756,7 @@ function ParentView() {
       `,
       )
       .eq("parent_id", user.id)
-      .eq("status", "completed")
+      .in("status", ["completed", "submitted"])
       .order("created_at", { ascending: false });
 
     if (bk) {
@@ -721,6 +774,7 @@ function ParentView() {
           sitter_profile_id: b.sitter_profile_id,
           sitter_name: b.sitter_profiles?.profiles?.full_name ?? "Unbekannt",
           sitter_hourly_rate: b.sitter_profiles?.hourly_rate ?? null,
+          status: b.status,
         })),
       );
     }
@@ -744,11 +798,16 @@ function ParentView() {
 
   const currentYear = new Date().getFullYear();
 
-  const uniqueSitterNames = useMemo(() => [...new Set(bookings.map((b) => b.sitter_name))].sort(), [bookings]);
+  // Active bookings = completed only (not submitted)
+  const activeBookings = useMemo(() => bookings.filter((b) => b.status === "completed"), [bookings]);
+  // Submitted/archived bookings
+  const archivedBookings = useMemo(() => bookings.filter((b) => b.status === "submitted"), [bookings]);
+
+  const uniqueSitterNames = useMemo(() => [...new Set(activeBookings.map((b) => b.sitter_name))].sort(), [activeBookings]);
 
   const filteredBookings = useMemo(() => {
     const now = new Date();
-    return bookings.filter((b) => {
+    return activeBookings.filter((b) => {
       const d = new Date(b.created_at);
       if (timeFilter === "this_month") {
         if (d.getMonth() !== now.getMonth() || d.getFullYear() !== now.getFullYear()) return false;
@@ -768,7 +827,7 @@ function ParentView() {
       if (sitterFilter && b.sitter_name !== sitterFilter) return false;
       return true;
     });
-  }, [bookings, timeFilter, customDateFrom, customDateTo, sitterFilter]);
+  }, [activeBookings, timeFilter, customDateFrom, customDateTo, sitterFilter]);
 
   const allYearTotal = useMemo(
     () =>
@@ -897,6 +956,29 @@ ${parentName}
     setShowConfirmModal(true);
   };
 
+  const markBookingsAsSubmitted = async (bookingIds: string[]) => {
+    // Update each booking status to 'submitted'
+    const { error } = await supabase
+      .from("bookings")
+      .update({ status: "submitted" } as any)
+      .in("id", bookingIds);
+
+    if (error) {
+      console.error("Failed to mark bookings as submitted:", error);
+      return false;
+    }
+
+    // Update local state
+    setBookings((prev) =>
+      prev.map((b) =>
+        bookingIds.includes(b.id) ? { ...b, status: "submitted" } : b,
+      ),
+    );
+    // Clear selection
+    setSelectedBookingIds(new Set());
+    return true;
+  };
+
   const generatePDF = async () => {
     setShowConfirmModal(false);
 
@@ -1012,6 +1094,10 @@ ${parentName}
     const pdfBlob = doc.output("blob");
     setGeneratedPdfBlob(pdfBlob);
     setGeneratedPdfFilename(filename);
+
+    // Mark selected bookings as submitted
+    const bookingIdsToSubmit = selectedBookings.map((b) => b.id);
+    await markBookingsAsSubmitted(bookingIdsToSubmit);
 
     if (selectedChildId && user) {
       const now = new Date().toISOString();
@@ -1274,9 +1360,9 @@ ${parentName}
             </div>
           </Section>
 
-          {/* SECTION: EINSÄTZE */}
+          {/* SECTION: AKTIVE EINSÄTZE (completed only) */}
           <Section
-            label={`Einsätze (${filteredBookings.length})`}
+            label={`Aktive Einsätze (${filteredBookings.length})`}
             icon={<CalendarCheck className="w-5 h-5" />}
             iconColor="text-emerald-500"
             expanded={expandedSection === "einsaetze"}
@@ -1389,7 +1475,7 @@ ${parentName}
 
               {filteredBookings.length === 0 ? (
                 <p className="text-sm text-slate-400 font-medium text-center py-8">
-                  Keine abgeschlossenen Einsätze im gewählten Zeitraum.
+                  Keine aktiven Einsätze im gewählten Zeitraum.
                 </p>
               ) : (
                 <div className="space-y-2">
@@ -1530,7 +1616,6 @@ ${parentName}
                           body,
                         );
                         if (shared) {
-                          // Also open mailto
                           const to = encodeURIComponent(kassenEmail.trim());
                           const subjectEnc = encodeURIComponent(subject);
                           const bodyEnc = encodeURIComponent(body);
@@ -1561,6 +1646,46 @@ ${parentName}
                     der E-Mail hinzu.
                   </p>
                 )}
+              </div>
+            </Section>
+          )}
+
+          {/* SECTION: ARCHIV — submitted bookings */}
+          {archivedBookings.length > 0 && (
+            <Section
+              label={`Archiv / Vergangene Anträge (${archivedBookings.length})`}
+              icon={<Archive className="w-5 h-5" />}
+              iconColor="text-slate-400"
+              expanded={expandedSection === "archiv"}
+              onToggle={() => toggleSection("archiv")}
+            >
+              <div className="p-6 space-y-3">
+                <p className="text-[10px] font-black uppercase text-slate-400 mb-2">
+                  Diese Einsätze wurden bereits eingereicht und können nicht erneut exportiert werden.
+                </p>
+                {archivedBookings.map((b) => (
+                  <div
+                    key={b.id}
+                    className="p-4 bg-slate-100/60 rounded-2xl opacity-60"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-bold text-slate-500">{b.sitter_name}</p>
+                          <span className="text-[10px] font-bold text-blue-500 bg-blue-50 px-2 py-0.5 rounded-full flex items-center gap-1">
+                            <FileText className="w-3 h-3" /> Eingereicht
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-400 font-bold mt-0.5">
+                          {formatDate(b.created_at)} · {DAYS[b.day_of_week]} · {formatTime(b.start_time)}–{formatTime(b.end_time)}
+                        </p>
+                        <p className="text-xs font-bold text-slate-400 mt-0.5">
+                          {calcHours(b.start_time, b.end_time).toFixed(1)} Std. = {getSitterEarnings(b).toFixed(2)} €
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
             </Section>
           )}
@@ -1643,7 +1768,7 @@ ${parentName}
               <li>• Jährliches Budget für Verhinderungspflege: 1.612 €</li>
               <li>• Nicht verbrauchte Kurzzeitpflege-Mittel (max. 806 €) können zusätzlich genutzt werden</li>
               <li>• Im PDF erscheint nur der Sitter-Lohn (erstattungsfähiger Betrag)</li>
-              <li>• Stammdaten werden im Eltern-Profil gepflegt</li>
+              <li>• Eingereichte Einsätze werden automatisch archiviert</li>
             </ul>
           </div>
         </div>
@@ -1655,7 +1780,7 @@ ${parentName}
           <DialogHeader>
             <DialogTitle className="font-black text-slate-800 text-xl">Leistungsnachweis prüfen</DialogTitle>
             <DialogDescription className="text-sm text-slate-400">
-              Bitte überprüfe die Daten vor der PDF-Erstellung.
+              Bitte überprüfe die Daten vor der PDF-Erstellung. Die ausgewählten Einsätze werden als „eingereicht" markiert.
             </DialogDescription>
           </DialogHeader>
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-3 pt-2">
@@ -1701,7 +1826,7 @@ ${parentName}
               Der Leistungsnachweis für{" "}
               <span className="font-bold text-slate-700">{selectedChild?.first_name || "dein Kind"}</span> über{" "}
               <span className="font-bold text-emerald-600">{successAmount.toFixed(2)} €</span> wurde erfolgreich
-              erstellt.
+              erstellt. Die Einsätze wurden als eingereicht markiert.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 pt-2">
