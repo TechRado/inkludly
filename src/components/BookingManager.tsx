@@ -318,7 +318,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
                 <div className="flex items-center gap-3 w-full sm:w-auto">
                   <Button
                     size="sm"
-                    onClick={() => handleComplete(b)}
+                    onClick={() => openCompleteDialog(b)}
                     className="flex-1 sm:flex-none bg-emerald-50 hover:bg-emerald-500 text-emerald-600 hover:text-white border-emerald-100 font-bold rounded-xl transition-all"
                   >
                     Einsatz abschließen
@@ -337,6 +337,70 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
           </div>
         </div>
       )}
+
+      {/* Signature Confirmation Dialog */}
+      <Dialog open={!!completeDialogBooking} onOpenChange={(open) => { if (!open) setCompleteDialogBooking(null); }}>
+        <DialogContent className="rounded-2xl max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-black">Einsatz abschließen</DialogTitle>
+            <DialogDescription>Bestätige mit deiner Unterschrift, dass der Einsatz stattgefunden hat.</DialogDescription>
+          </DialogHeader>
+
+          {completeDialogBooking && (
+            <div className="space-y-4">
+              <div className="p-3 bg-slate-50 rounded-xl text-sm">
+                <p className="font-bold text-slate-700">{completeDialogBooking.parent_name}</p>
+                <p className="text-slate-500">
+                  {DAYS[completeDialogBooking.day_of_week]}, {fmt(completeDialogBooking.start_time)} – {fmt(completeDialogBooking.end_time)}
+                </p>
+              </div>
+
+              {loadingSignature ? (
+                <div className="flex justify-center py-4"><Loader2 className="w-6 h-6 animate-spin text-slate-400" /></div>
+              ) : sitterSignature ? (
+                <div className="space-y-2">
+                  <p className="text-sm font-bold text-slate-600">Deine Unterschrift:</p>
+                  <div className="bg-white border-2 border-slate-100 rounded-xl p-3 inline-block">
+                    <img src={sitterSignature} alt="Unterschrift" className="max-h-[60px]" />
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <p className="text-sm text-slate-500">Noch keine Unterschrift hinterlegt. Zeichne jetzt:</p>
+                  <SignaturePad
+                    onSave={async (base64) => {
+                      if (!user) return;
+                      await supabase.from("profiles").update({ signature_data: base64 } as any).eq("user_id", user.id);
+                      setSitterSignature(base64);
+                      toast({ title: "Unterschrift gespeichert ✍️" });
+                    }}
+                  />
+                </div>
+              )}
+
+              <label className="flex items-start gap-3 cursor-pointer">
+                <Checkbox
+                  checked={signatureConfirmed}
+                  onCheckedChange={(v) => setSignatureConfirmed(!!v)}
+                  className="mt-0.5"
+                />
+                <span className="text-sm text-slate-600">
+                  Ich bestätige, dass dieser Einsatz wie angegeben stattgefunden hat.
+                </span>
+              </label>
+
+              <Button
+                onClick={handleComplete}
+                disabled={!signatureConfirmed || !sitterSignature || updating}
+                className="w-full rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold"
+              >
+                {updating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+                Einsatz bestätigen & abschließen
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
