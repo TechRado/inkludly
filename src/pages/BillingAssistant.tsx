@@ -1192,11 +1192,45 @@ ${parentName}
                               : formatDate(record.created_at)}
                           </p>
                         </div>
-                        <div className="text-right">
-                          <p className="text-sm font-black text-emerald-600">
-                            {Number(record.total_amount).toFixed(2)} €
-                          </p>
-                          <p className="text-[10px] text-slate-400 font-bold">{record.booking_count} Einsätze</p>
+                        <div className="flex items-center gap-3">
+                          <div className="text-right">
+                            <p className="text-sm font-black text-emerald-600">
+                              {Number(record.total_amount).toFixed(2)} €
+                            </p>
+                            <p className="text-[10px] text-slate-400 font-bold">{record.booking_count} Einsätze</p>
+                          </div>
+                          {record.pdf_file_path ? (
+                            <button
+                              onClick={async () => {
+                                const { data, error } = await supabase.storage
+                                  .from("billing-pdfs")
+                                  .download(record.pdf_file_path!);
+                                if (error || !data) {
+                                  toast({ title: "Fehler", description: "PDF konnte nicht geladen werden.", variant: "destructive" });
+                                  return;
+                                }
+                                const url = URL.createObjectURL(data);
+                                const a = document.createElement("a");
+                                a.href = url;
+                                a.download = `Leistungsnachweis_${child?.first_name ?? "Kind"}.pdf`;
+                                document.body.appendChild(a);
+                                a.click();
+                                document.body.removeChild(a);
+                                URL.revokeObjectURL(url);
+                              }}
+                              className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center hover:bg-blue-100 transition-colors"
+                              title="PDF herunterladen"
+                            >
+                              <Download className="w-4 h-4 text-blue-500" />
+                            </button>
+                          ) : (
+                            <div
+                              className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center opacity-40 cursor-not-allowed"
+                              title="PDF nicht verfügbar"
+                            >
+                              <Download className="w-4 h-4 text-slate-400" />
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>
