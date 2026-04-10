@@ -594,6 +594,16 @@ ${parentName}
       }
     }
 
+    // Auto-download PDF
+    const url = URL.createObjectURL(pdfBlob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
     setSuccessAmount(selectedTotal);
     setShowSuccessModal(true);
     setShowBounce(true);
@@ -1160,8 +1170,25 @@ ${parentName}
           </DialogHeader>
           <div className="space-y-3 pt-2">
             <p className="text-xs text-slate-400 font-medium">
-              Sende den Leistungsnachweis jetzt an deine Krankenkasse – per E-Mail oder Post.
+              Das PDF wurde automatisch heruntergeladen. Falls nicht, nutze den Button unten.
             </p>
+            {generatedPdfBlob && (
+              <button
+                onClick={() => {
+                  const url = URL.createObjectURL(generatedPdfBlob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = generatedPdfFilename;
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                  URL.revokeObjectURL(url);
+                }}
+                className="w-full py-3 bg-emerald-600 text-white rounded-2xl font-black hover:bg-emerald-700 transition-all flex items-center justify-center gap-2"
+              >
+                <Download className="w-4 h-4" /> Leistungsnachweis herunterladen
+              </button>
+            )}
             <button
               onClick={() => { setShowSuccessModal(false); navigate("/eltern/profil"); }}
               className="w-full py-3 bg-slate-800 text-white rounded-2xl font-black hover:bg-slate-900 transition-all"
