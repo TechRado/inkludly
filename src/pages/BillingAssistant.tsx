@@ -1106,7 +1106,7 @@ ${parentName}
                       const childName = selectedChild?.first_name || "Kind";
                       const insNr = selectedChild?.insurance_number || "";
                       const subject = `Leistungsnachweis Verhinderungspflege - ${childName}${insNr ? ` - ${insNr}` : ""}`;
-                      const body = `Sehr geehrte Damen und Herren, anbei erhalten Sie den Leistungsnachweis über erbrachte stundenweise Ersatzpflege für mein Kind ${childName}. Das Dokument befindet sich im Anhang.`;
+                      const body = emailText;
 
                       if (generatedPdfBlob) {
                         const pdfFile = new File([generatedPdfBlob], generatedPdfFilename || "Leistungsnachweis.pdf", {
