@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/switch";
 import {
   Loader2,
   FileText,
@@ -22,12 +23,12 @@ import {
   History,
   ChevronDown,
   ChevronUp,
-  CheckCircle2,
   Clock,
   Send,
   ShieldCheck,
   CalendarDays,
-  Filter,
+  Euro,
+  TrendingUp,
 } from "lucide-react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -93,6 +94,29 @@ interface BillingRecord {
   pdf_file_path: string | null;
 }
 
+/* ─── Sitter types ─── */
+interface SitterEarningBooking {
+  id: string;
+  day_of_week: number;
+  start_time: string;
+  end_time: string;
+  hourly_rate_at_booking: number | null;
+  sitter_earnings: number | null;
+  total_price: number | null;
+  created_at: string;
+  status: string;
+  parent_name: string;
+  includeInExport: boolean;
+}
+
+interface SitterProfileData {
+  id: string;
+  address: string;
+  tax_id: string;
+  hourly_rate: number | null;
+  profile_id: string;
+}
+
 /* ─── Collapsible Section (inkludly design) ─── */
 function Section({
   label,
@@ -153,7 +177,447 @@ function Chip({ label, active, onClick }: { label: string; active: boolean; onCl
   );
 }
 
-const BillingAssistant = () => {
+/* ─── Helpers ─── */
+const calcHours = (start: string, end: string) => {
+  const [sh, sm] = start.split(":").map(Number);
+  const [eh, em] = end.split(":").map(Number);
+  return Math.max(0, (eh * 60 + em - (sh * 60 + sm)) / 60);
+};
+
+const formatDate = (dateStr: string) =>
+  new Date(dateStr).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+
+const formatTime = (t: string) => t.slice(0, 5);
+
+const sharePdf = async (blob: Blob, filename: string, title: string, text: string) => {
+  const pdfFile = new File([blob], filename, { type: "application/pdf" });
+  if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+    try {
+      await navigator.share({ files: [pdfFile], title, text });
+      return true;
+    } catch (err: any) {
+      if (err.name === "AbortError") return false;
+    }
+  }
+  // Fallback: download
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  return true;
+};
+
+/* ═══════════════════════════════════════════════════════════
+   SITTER VIEW
+   ═══════════════════════════════════════════════════════════ */
+
+function SitterView() {
+  const { user, profile, roles } = useAuth();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+
+  const [loading, setLoading] = useState(true);
+  const [sitterProfile, setSitterProfile] = useState<SitterProfileData | null>(null);
+  const [bookings, setBookings] = useState<SitterEarningBooking[]>([]);
+  const [expandedSection, setExpandedSection] = useState<string | null>("dashboard");
+
+  useEffect(() => {
+    fetchSitterData();
+  }, [user]);
+
+  const fetchSitterData = async () => {
+    if (!user) return;
+    setLoading(true);
+
+    // Get sitter profile
+    const { data: sp } = await supabase
+      .from("sitter_profiles")
+      .select("id, address, tax_id, hourly_rate, profile_id, profiles!sitter_profiles_profile_id_fkey(user_id)")
+      .eq("profiles.user_id", user.id)
+      .single();
+
+    if (!sp) {
+      // Try via profile lookup
+      const { data: prof } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("user_id", user.id)
+        .single();
+
+      if (prof) {
+        const { data: sp2 } = await supabase
+          .from("sitter_profiles")
+          .select("id, address, tax_id, hourly_rate, profile_id")
+          .eq("profile_id", prof.id)
+          .single();
+
+        if (sp2) {
+          setSitterProfile({
+            id: sp2.id,
+            address: (sp2 as any).address ?? "",
+            tax_id: (sp2 as any).tax_id ?? "",
+            hourly_rate: sp2.hourly_rate,
+            profile_id: sp2.profile_id,
+          });
+
+          await fetchBookings(sp2.id);
+        }
+      }
+    } else {
+      setSitterProfile({
+        id: sp.id,
+        address: (sp as any).address ?? "",
+        tax_id: (sp as any).tax_id ?? "",
+        hourly_rate: sp.hourly_rate,
+        profile_id: sp.profile_id,
+      });
+      await fetchBookings(sp.id);
+    }
+
+    setLoading(false);
+  };
+
+  const fetchBookings = async (sitterProfileId: string) => {
+    const { data: bk } = await supabase
+      .from("bookings")
+      .select(`
+        id, day_of_week, start_time, end_time,
+        hourly_rate_at_booking, sitter_earnings, total_price, created_at, status, parent_id
+      `)
+      .eq("sitter_profile_id", sitterProfileId)
+      .in("status", ["completed", "confirmed", "pending"])
+      .order("created_at", { ascending: false });
+
+    if (!bk || bk.length === 0) {
+      setBookings([]);
+      return;
+    }
+
+    // Get parent names
+    const parentIds = [...new Set(bk.map((b: any) => b.parent_id))];
+    const { data: parentProfiles } = await supabase
+      .from("profiles")
+      .select("user_id, full_name")
+      .in("user_id", parentIds);
+
+    const nameMap = new Map((parentProfiles ?? []).map((p: any) => [p.user_id, p.full_name]));
+
+    setBookings(
+      bk.map((b: any) => ({
+        id: b.id,
+        day_of_week: b.day_of_week,
+        start_time: b.start_time,
+        end_time: b.end_time,
+        hourly_rate_at_booking: b.hourly_rate_at_booking,
+        sitter_earnings: b.sitter_earnings,
+        total_price: b.total_price,
+        created_at: b.created_at,
+        status: b.status,
+        parent_name: nameMap.get(b.parent_id) ?? "Familie",
+        includeInExport: b.status === "completed",
+      })),
+    );
+  };
+
+  const toggleInclude = (id: string) => {
+    setBookings((prev) =>
+      prev.map((b) => (b.id === id ? { ...b, includeInExport: !b.includeInExport } : b)),
+    );
+  };
+
+  const completedBookings = useMemo(() => bookings.filter((b) => b.status === "completed"), [bookings]);
+  const pendingBookings = useMemo(
+    () => bookings.filter((b) => b.status === "confirmed" || b.status === "pending"),
+    [bookings],
+  );
+  const exportBookings = useMemo(() => bookings.filter((b) => b.includeInExport && b.status === "completed"), [bookings]);
+
+  const getEarnings = (b: SitterEarningBooking) => {
+    if (b.sitter_earnings != null) return b.sitter_earnings;
+    return calcHours(b.start_time, b.end_time) * (b.hourly_rate_at_booking ?? sitterProfile?.hourly_rate ?? 0);
+  };
+
+  const confirmedTotal = useMemo(() => completedBookings.reduce((s, b) => s + getEarnings(b), 0), [completedBookings]);
+  const pendingTotal = useMemo(() => pendingBookings.reduce((s, b) => s + getEarnings(b), 0), [pendingBookings]);
+  const exportTotal = useMemo(() => exportBookings.reduce((s, b) => s + getEarnings(b), 0), [exportBookings]);
+
+  const missingFields = useMemo(() => {
+    const issues: string[] = [];
+    if (!sitterProfile?.address) issues.push("Adresse");
+    if (!sitterProfile?.tax_id) issues.push("Steuer-ID");
+    return issues;
+  }, [sitterProfile]);
+
+  const canExport = missingFields.length === 0 && exportBookings.length > 0;
+
+  const generateSitterPDF = async () => {
+    if (!canExport || !sitterProfile || !profile) return;
+
+    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    const pageW = doc.internal.pageSize.getWidth();
+    const ml = 20;
+    const cw = pageW - ml * 2;
+
+    // Title
+    doc.setFontSize(14);
+    doc.setFont("helvetica", "bold");
+    doc.text("Einnahmenbeleg", ml, 22);
+
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.text(profile.full_name ?? "", ml, 30);
+
+    let y = 38;
+
+    // Stammdaten
+    const stammdaten = [
+      ["Name:", profile.full_name ?? "–"],
+      ["Adresse:", sitterProfile.address || "–"],
+      ["Steuer-ID:", sitterProfile.tax_id || "–"],
+      ["Zeitraum:", exportBookings.length > 0
+        ? (() => {
+            const dates = exportBookings.map((b) => new Date(b.created_at));
+            const min = new Date(Math.min(...dates.map((d) => d.getTime())));
+            const max = new Date(Math.max(...dates.map((d) => d.getTime())));
+            return `${min.toLocaleDateString("de-DE")} – ${max.toLocaleDateString("de-DE")}`;
+          })()
+        : "–"],
+    ];
+
+    autoTable(doc, {
+      startY: y,
+      body: stammdaten,
+      theme: "plain",
+      styles: { fontSize: 9, cellPadding: { top: 1.5, bottom: 1.5, left: 2, right: 2 } },
+      columnStyles: {
+        0: { fontStyle: "bold", cellWidth: 35 },
+        1: { cellWidth: cw - 35 },
+      },
+      margin: { left: ml, right: ml },
+    });
+
+    y = (doc as any).lastAutoTable?.finalY ?? y + 30;
+    y += 8;
+
+    // Table
+    const tableData = exportBookings.map((b) => [
+      formatDate(b.created_at),
+      b.parent_name,
+      `${formatTime(b.start_time)} – ${formatTime(b.end_time)}`,
+      `${calcHours(b.start_time, b.end_time).toFixed(1)}`,
+      `${(b.hourly_rate_at_booking ?? sitterProfile.hourly_rate ?? 0).toFixed(2)} €`,
+      `${getEarnings(b).toFixed(2)} €`,
+    ]);
+
+    autoTable(doc, {
+      startY: y,
+      head: [["Datum", "Familie", "Zeitraum", "Std.", "Satz/Std.", "Summe"]],
+      body: tableData,
+      foot: [["", "", "", "", "Gesamt:", `${exportTotal.toFixed(2)} €`]],
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [74, 127, 181], textColor: 255 },
+      footStyles: { fillColor: [240, 240, 240], fontStyle: "bold" },
+      theme: "grid",
+      margin: { left: ml, right: ml },
+    });
+
+    let cy = (doc as any).lastAutoTable?.finalY ?? y + 60;
+    cy += 12;
+
+    // Tax hint
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    const taxHint =
+      "Hinweis: Einnahmen aus Betreuungstätigkeit können unter die Übungsleiterpauschale (§ 3 Nr. 26 EStG) fallen. Bis zu 3.000 € pro Jahr sind steuerfrei, sofern die Voraussetzungen erfüllt sind. Bitte prüfen Sie dies mit Ihrem Steuerberater.";
+    const lines = doc.splitTextToSize(taxHint, cw);
+    doc.text(lines, ml, cy);
+
+    // Footer
+    doc.setFontSize(7);
+    doc.setTextColor(150);
+    doc.text("Erstellt mit SpezialSitter · www.spezialsitter.de", ml, 285);
+
+    const filename = `Einnahmenbeleg_${(profile.full_name ?? "Sitter").replace(/\s/g, "_")}.pdf`;
+    const pdfBlob = doc.output("blob");
+
+    await sharePdf(pdfBlob, filename, "Einnahmenbeleg", `Einnahmenbeleg über ${exportTotal.toFixed(2)} €`);
+
+    toast({
+      title: "Einnahmenbeleg erstellt",
+      description: `PDF über ${exportTotal.toFixed(2)} € wurde erstellt.`,
+    });
+  };
+
+  const toggleSection = (id: string) => setExpandedSection(expandedSection === id ? null : id);
+
+  if (loading) {
+    return (
+      <AppShell backTo="/sitter/profil" title="Einnahmen">
+        <div className="flex items-center justify-center pt-32">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+      </AppShell>
+    );
+  }
+
+  return (
+    <AppShell backTo="/sitter/profil" title="Einnahmen">
+      <div className="space-y-6 max-w-2xl mx-auto p-4 pb-6">
+        {/* HEADER */}
+        <div className="flex items-center gap-4 mb-2">
+          <div className="w-14 h-14 rounded-2xl bg-blue-50 flex items-center justify-center shadow-sm">
+            <Euro className="w-7 h-7 text-blue-600" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-black text-slate-800 tracking-tight">Einnahmen-Übersicht</h1>
+            <p className="text-sm text-slate-400 font-medium">Deine Einsätze & Einnahmenbeleg</p>
+          </div>
+        </div>
+
+        {/* VALIDATION HINT */}
+        {missingFields.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex items-start gap-3 p-4 bg-amber-50 rounded-2xl border-2 border-amber-200"
+          >
+            <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-black text-amber-700">Profil unvollständig</p>
+              <p className="text-xs text-amber-600 mt-0.5">
+                Für den Export benötigst du: <strong>{missingFields.join(", ")}</strong>
+              </p>
+              <button
+                onClick={() => navigate("/sitter/profil")}
+                className="mt-2 text-xs font-black text-amber-700 underline"
+              >
+                Zum Profil →
+              </button>
+            </div>
+          </motion.div>
+        )}
+
+        {/* DASHBOARD CARDS */}
+        <Section
+          label="Dashboard"
+          icon={<TrendingUp className="w-5 h-5" />}
+          iconColor="text-emerald-500"
+          expanded={expandedSection === "dashboard"}
+          onToggle={() => toggleSection("dashboard")}
+        >
+          <div className="p-6">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="p-5 bg-emerald-50 rounded-[2rem] border-2 border-emerald-100">
+                <p className="text-[10px] font-black uppercase text-emerald-600 mb-1">Bestätigte Einnahmen</p>
+                <p className="text-2xl font-black text-emerald-700">{confirmedTotal.toFixed(2).replace(".", ",")} €</p>
+                <p className="text-[10px] font-bold text-emerald-500 mt-1">{completedBookings.length} Einsätze</p>
+              </div>
+              <div className="p-5 bg-amber-50 rounded-[2rem] border-2 border-amber-100">
+                <p className="text-[10px] font-black uppercase text-amber-600 mb-1">Ausstehend</p>
+                <p className="text-2xl font-black text-amber-700">{pendingTotal.toFixed(2).replace(".", ",")} €</p>
+                <p className="text-[10px] font-bold text-amber-500 mt-1">{pendingBookings.length} Einsätze</p>
+              </div>
+            </div>
+          </div>
+        </Section>
+
+        {/* EINSÄTZE */}
+        <Section
+          label={`Einsätze (${completedBookings.length})`}
+          icon={<CalendarCheck className="w-5 h-5" />}
+          iconColor="text-blue-500"
+          expanded={expandedSection === "einsaetze"}
+          onToggle={() => toggleSection("einsaetze")}
+        >
+          <div className="p-6 space-y-3">
+            {completedBookings.length === 0 ? (
+              <p className="text-sm text-slate-400 font-medium text-center py-8">
+                Noch keine abgeschlossenen Einsätze vorhanden.
+              </p>
+            ) : (
+              completedBookings.map((b) => (
+                <motion.div
+                  key={b.id}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="p-4 bg-slate-50 rounded-2xl"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="text-sm font-black text-slate-700">{b.parent_name}</p>
+                        <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
+                          Bestätigt
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-400 font-bold mt-0.5">
+                        {formatDate(b.created_at)} · {DAYS[b.day_of_week]} · {formatTime(b.start_time)}–{formatTime(b.end_time)}
+                      </p>
+                      <p className="text-xs font-bold text-slate-500 mt-0.5">
+                        {calcHours(b.start_time, b.end_time).toFixed(1)} Std. ={" "}
+                        <span className="text-emerald-600">{getEarnings(b).toFixed(2)} €</span>
+                      </p>
+                    </div>
+                    <div className="ml-3 flex items-center gap-2">
+                      <label className="text-[9px] font-bold text-slate-400 whitespace-nowrap">Im Beleg</label>
+                      <Switch
+                        checked={b.includeInExport}
+                        onCheckedChange={() => toggleInclude(b.id)}
+                      />
+                    </div>
+                  </div>
+                </motion.div>
+              ))
+            )}
+
+            {/* Export bar */}
+            {exportBookings.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="p-4 bg-slate-800 rounded-2xl flex items-center justify-between"
+              >
+                <div>
+                  <p className="text-xs font-bold text-slate-400">{exportBookings.length} Einsätze für Beleg</p>
+                  <p className="text-lg font-black text-white">{exportTotal.toFixed(2)} €</p>
+                </div>
+                <button
+                  onClick={generateSitterPDF}
+                  disabled={!canExport}
+                  className="px-5 py-3 bg-blue-500 text-white rounded-2xl font-black text-sm hover:bg-blue-600 transition-all hover:scale-105 disabled:opacity-40 disabled:hover:scale-100 flex items-center gap-2"
+                >
+                  <Download className="w-4 h-4" />
+                  Einnahmen-Beleg
+                </button>
+              </motion.div>
+            )}
+          </div>
+        </Section>
+
+        {/* HINWEISE */}
+        <div className="p-5 bg-slate-50 rounded-[2rem] border-2 border-slate-100">
+          <p className="text-[10px] font-black uppercase text-slate-400 mb-2">Steuer-Hinweis</p>
+          <ul className="text-xs text-slate-500 space-y-1.5 font-medium">
+            <li>• Einnahmen aus Betreuungstätigkeit können unter die Übungsleiterpauschale fallen (§ 3 Nr. 26 EStG)</li>
+            <li>• Bis zu 3.000 € pro Jahr steuerfrei bei Erfüllung der Voraussetzungen</li>
+            <li>• Einsätze mit deaktiviertem Toggle werden nicht im Beleg berücksichtigt</li>
+            <li>• Bei Fragen wende dich an deinen Steuerberater</li>
+          </ul>
+        </div>
+      </div>
+    </AppShell>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════
+   PARENT VIEW (existing, extracted as component)
+   ═══════════════════════════════════════════════════════════ */
+
+function ParentView() {
   const { user, profile, roles, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -197,17 +661,8 @@ const BillingAssistant = () => {
   }, [selectedChild]);
 
   useEffect(() => {
-    if (authLoading) return;
-    if (!user) {
-      navigate("/auth");
-      return;
-    }
-    if (!roles.includes("eltern")) {
-      navigate("/");
-      return;
-    }
     fetchData();
-  }, [user, roles, authLoading]);
+  }, [user]);
 
   const fetchData = async () => {
     if (!user || !profile) return;
@@ -287,29 +742,14 @@ const BillingAssistant = () => {
     return calcHours(b.start_time, b.end_time) * getEffectiveRate(b);
   };
 
-  const calcHours = (start: string, end: string) => {
-    const [sh, sm] = start.split(":").map(Number);
-    const [eh, em] = end.split(":").map(Number);
-    return Math.max(0, (eh * 60 + em - (sh * 60 + sm)) / 60);
-  };
-
-  const formatDate = (dateStr: string) =>
-    new Date(dateStr).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
-
-  const formatTime = (t: string) => t.slice(0, 5);
-
   const currentYear = new Date().getFullYear();
 
-  // Unique sitter names for filter
   const uniqueSitterNames = useMemo(() => [...new Set(bookings.map((b) => b.sitter_name))].sort(), [bookings]);
 
-  // Filtered bookings based on time & sitter filters
   const filteredBookings = useMemo(() => {
     const now = new Date();
     return bookings.filter((b) => {
       const d = new Date(b.created_at);
-
-      // Time filter
       if (timeFilter === "this_month") {
         if (d.getMonth() !== now.getMonth() || d.getFullYear() !== now.getFullYear()) return false;
       } else if (timeFilter === "last_month") {
@@ -325,10 +765,7 @@ const BillingAssistant = () => {
           if (d > endOfDay) return false;
         }
       }
-
-      // Sitter filter
       if (sitterFilter && b.sitter_name !== sitterFilter) return false;
-
       return true;
     });
   }, [bookings, timeFilter, customDateFrom, customDateTo, sitterFilter]);
@@ -383,7 +820,6 @@ const BillingAssistant = () => {
     return `${min.toLocaleDateString("de-DE")} – ${max.toLocaleDateString("de-DE")}`;
   }, [selectedBookings]);
 
-  // Validation
   const missingData = useMemo(() => {
     const issues: string[] = [];
     if (!selectedChild?.first_name) issues.push("Name des Kindes");
@@ -461,7 +897,6 @@ ${parentName}
     setShowConfirmModal(true);
   };
 
-  /* ─── PDF: Leistungsnachweis ─── */
   const generatePDF = async () => {
     setShowConfirmModal(false);
 
@@ -475,7 +910,6 @@ ${parentName}
     const ml = 20;
     const cw = pageW - ml * 2;
 
-    // Title
     doc.setFontSize(13);
     doc.setFont("helvetica", "bold");
     const titleLines = doc.splitTextToSize(
@@ -486,7 +920,6 @@ ${parentName}
 
     let y = 22 + titleLines.length * 6 + 6;
 
-    // Stammdaten block
     const stammdaten = [
       ["Sorgeberechtigte/r:", parentName],
       ["Name des Kindes:", childName],
@@ -511,7 +944,6 @@ ${parentName}
     y = (doc as any).lastAutoTable?.finalY ?? y + 40;
     y += 6;
 
-    // Leistungstabelle
     const tableData = selectedBookings.map((b) => [
       formatDate(b.created_at),
       DAYS_FULL[b.day_of_week] ?? DAYS[b.day_of_week],
@@ -537,7 +969,6 @@ ${parentName}
     let cy = (doc as any).lastAutoTable?.finalY ?? y + 60;
     cy += 10;
 
-    // Rechtliche Texte
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
     const legalText1 =
@@ -553,17 +984,14 @@ ${parentName}
     doc.text(l2, ml, cy);
     cy += l2.length * 4 + 20;
 
-    // Check for page overflow before signatures
     if (cy > 250) {
       doc.addPage();
       cy = 25;
     }
 
-    // Unterschriften-Felder (zwei Boxen nebeneinander)
     const boxW = (cw - 10) / 2;
     const boxH = 30;
 
-    // Left box
     doc.setDrawColor(180);
     doc.setLineWidth(0.3);
     doc.rect(ml, cy, boxW, boxH);
@@ -571,13 +999,11 @@ ${parentName}
     doc.setTextColor(100);
     doc.text("Datum, Unterschrift Sitter", ml + 3, cy + boxH - 4);
 
-    // Right box
     doc.rect(ml + boxW + 10, cy, boxW, boxH);
     doc.text("Datum, Unterschrift Sorgeberechtigte", ml + boxW + 13, cy + boxH - 4);
 
     cy += boxH + 10;
 
-    // Footer
     doc.setFontSize(7);
     doc.setTextColor(150);
     doc.text("Erstellt mit SpezialSitter · www.spezialsitter.de", ml, 285);
@@ -587,7 +1013,6 @@ ${parentName}
     setGeneratedPdfBlob(pdfBlob);
     setGeneratedPdfFilename(filename);
 
-    // Save billing history & upload PDF to storage
     if (selectedChildId && user) {
       const now = new Date().toISOString();
       const dates = selectedBookings.map((b) => new Date(b.created_at));
@@ -616,7 +1041,6 @@ ${parentName}
 
       setChildren((prev) => prev.map((c) => (c.id === selectedChildId ? { ...c, last_billing_generated_at: now } : c)));
 
-      // Upload PDF to storage and save path
       if (historyRes.data) {
         const historyId = (historyRes.data as any).id;
         const storagePath = `${user.id}/${historyId}.pdf`;
@@ -639,7 +1063,6 @@ ${parentName}
       }
     }
 
-    // Auto-download PDF
     const url = URL.createObjectURL(pdfBlob);
     const a = document.createElement("a");
     a.href = url;
@@ -663,7 +1086,7 @@ ${parentName}
 
   const toggleSection = (id: string) => setExpandedSection(expandedSection === id ? null : id);
 
-  if (authLoading || loading) {
+  if (loading) {
     return (
       <AppShell backTo="/eltern/profil" title="Abrechnung">
         <div className="flex items-center justify-center pt-32">
@@ -862,7 +1285,6 @@ ${parentName}
             <div className="p-6 space-y-4">
               {/* FILTER BAR */}
               <div className="space-y-3">
-                {/* Time filter chips */}
                 <div>
                   <div className="flex items-center gap-2 mb-2">
                     <CalendarDays className="w-4 h-4 text-slate-400" />
@@ -929,15 +1351,14 @@ ${parentName}
                   </div>
                 </div>
 
-                {/* Sitter filter chips */}
+                {/* Sitter filter */}
                 {uniqueSitterNames.length > 1 && (
                   <div>
                     <div className="flex items-center gap-2 mb-2">
-                      <Filter className="w-4 h-4 text-slate-400" />
                       <span className="text-[10px] font-black uppercase text-slate-400">Fachkraft</span>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      <Chip label="Alle" active={sitterFilter === null} onClick={() => setSitterFilter(null)} />
+                      <Chip label="Alle" active={!sitterFilter} onClick={() => setSitterFilter(null)} />
                       {uniqueSitterNames.map((name) => (
                         <Chip
                           key={name}
@@ -951,52 +1372,46 @@ ${parentName}
                 )}
               </div>
 
-              {/* Hint text */}
-              <div className="p-3 bg-blue-50 rounded-xl">
-                <p className="text-xs text-blue-600 font-medium">
-                  Wähle die Einsätze aus, die du bei der Krankenkasse einreichen möchtest. Privat bezahlte Einsätze
-                  kannst du weglassen.
-                </p>
-              </div>
-
-              {/* Select all / deselect all */}
+              {/* Select all / deselect */}
               {filteredBookings.length > 0 && (
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-bold text-slate-400">{filteredBookings.length} Einsätze</p>
                   <button
                     onClick={allSelected ? deselectAll : selectAll}
-                    className="text-xs font-black text-slate-600 hover:text-slate-800 transition-colors"
+                    className="text-xs font-black text-slate-500 hover:text-slate-700"
                   >
                     {allSelected ? "Alle abwählen" : "Alle auswählen"}
                   </button>
+                  <span className="text-[10px] font-bold text-slate-400">
+                    {selectedBookingIds.size} / {filteredBookings.length} gewählt
+                  </span>
                 </div>
               )}
 
-              {/* Booking list */}
               {filteredBookings.length === 0 ? (
-                <p className="text-sm text-slate-400 font-medium text-center py-6">
-                  Keine Einsätze im gewählten Zeitraum.
+                <p className="text-sm text-slate-400 font-medium text-center py-8">
+                  Keine abgeschlossenen Einsätze im gewählten Zeitraum.
                 </p>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-2">
                   {filteredBookings.map((b) => (
                     <motion.div
                       key={b.id}
-                      layout
-                      initial={{ opacity: 0, y: 10 }}
+                      initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className={`p-4 rounded-2xl border-2 transition-all cursor-pointer ${
-                        selectedBookingIds.has(b.id)
-                          ? "border-emerald-400 bg-emerald-50"
-                          : "border-slate-100 bg-white hover:border-slate-200"
-                      }`}
                       onClick={() => toggleBooking(b.id)}
+                      className={`p-4 rounded-2xl cursor-pointer transition-all ${
+                        selectedBookingIds.has(b.id)
+                          ? "bg-emerald-50 border-2 border-emerald-200"
+                          : "bg-slate-50 border-2 border-transparent hover:border-slate-200"
+                      }`}
                     >
                       <div className="flex items-center justify-between">
-                        <div className="flex-1">
-                          <p className="font-black text-slate-700 text-sm">{b.sitter_name}</p>
-                          <p className="text-xs text-slate-400 font-medium">
-                            {formatDate(b.created_at)} · {DAYS[b.day_of_week]} · {formatTime(b.start_time)} –{" "}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-black text-slate-700">{b.sitter_name}</p>
+                          </div>
+                          <p className="text-xs text-slate-400 font-bold mt-0.5">
+                            {formatDate(b.created_at)} · {DAYS[b.day_of_week]} · {formatTime(b.start_time)}–
                             {formatTime(b.end_time)}
                           </p>
                           <p className="text-xs font-bold text-slate-500 mt-0.5">
@@ -1073,7 +1488,6 @@ ${parentName}
                   {emailText}
                 </div>
 
-                {/* Download button */}
                 <button
                   onClick={() => {
                     if (!generatedPdfBlob) return;
@@ -1109,47 +1523,29 @@ ${parentName}
                       const body = emailText;
 
                       if (generatedPdfBlob) {
-                        const pdfFile = new File([generatedPdfBlob], generatedPdfFilename || "Leistungsnachweis.pdf", {
-                          type: "application/pdf",
-                        });
+                        const shared = await sharePdf(
+                          generatedPdfBlob,
+                          generatedPdfFilename || "Leistungsnachweis.pdf",
+                          subject,
+                          body,
+                        );
+                        if (shared) {
+                          // Also open mailto
+                          const to = encodeURIComponent(kassenEmail.trim());
+                          const subjectEnc = encodeURIComponent(subject);
+                          const bodyEnc = encodeURIComponent(body);
+                          window.location.href = `mailto:${to}?subject=${subjectEnc}&body=${bodyEnc}`;
 
-                        if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
-                          try {
-                            await navigator.share({
-                              files: [pdfFile],
-                              title: subject,
-                              text: body,
-                            });
-                            setSuccessAmount(selectedTotal);
-                            setShowSuccessModal(true);
-                            fireConfetti();
-                            return;
-                          } catch (err: any) {
-                            if (err.name === "AbortError") return;
-                          }
+                          setSuccessAmount(selectedTotal);
+                          setShowSuccessModal(true);
+                          fireConfetti();
                         }
+                      } else {
+                        const to = encodeURIComponent(kassenEmail.trim());
+                        const subjectEnc = encodeURIComponent(subject);
+                        const bodyEnc = encodeURIComponent(body);
+                        window.location.href = `mailto:${to}?subject=${subjectEnc}&body=${bodyEnc}`;
                       }
-
-                      // Desktop fallback
-                      if (generatedPdfBlob) {
-                        const url = URL.createObjectURL(generatedPdfBlob);
-                        const a = document.createElement("a");
-                        a.href = url;
-                        a.download = generatedPdfFilename || "Leistungsnachweis.pdf";
-                        document.body.appendChild(a);
-                        a.click();
-                        document.body.removeChild(a);
-                        URL.revokeObjectURL(url);
-                      }
-
-                      const to = encodeURIComponent(kassenEmail.trim());
-                      const subjectEnc = encodeURIComponent(subject);
-                      const bodyEnc = encodeURIComponent(body);
-                      window.location.href = `mailto:${to}?subject=${subjectEnc}&body=${bodyEnc}`;
-
-                      setSuccessAmount(selectedTotal);
-                      setShowSuccessModal(true);
-                      fireConfetti();
                     }}
                     disabled={!generatedPdfBlob}
                     className="flex-1 flex items-center justify-center gap-2 p-3 bg-blue-500 rounded-2xl text-sm font-black text-white hover:bg-blue-600 transition-all disabled:opacity-40"
@@ -1349,6 +1745,42 @@ ${parentName}
       </Dialog>
     </>
   );
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MAIN COMPONENT — Role Switch
+   ═══════════════════════════════════════════════════════════ */
+
+const BillingAssistant = () => {
+  const { user, roles, loading: authLoading } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      navigate("/auth");
+      return;
+    }
+    if (!roles.includes("eltern") && !roles.includes("fachkraft")) {
+      navigate("/");
+    }
+  }, [user, roles, authLoading]);
+
+  if (authLoading) {
+    return (
+      <AppShell title="Abrechnung">
+        <div className="flex items-center justify-center pt-32">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+      </AppShell>
+    );
+  }
+
+  if (roles.includes("fachkraft")) {
+    return <SitterView />;
+  }
+
+  return <ParentView />;
 };
 
 /* ─── Small helpers ─── */
