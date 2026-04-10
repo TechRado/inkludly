@@ -786,6 +786,7 @@ export type Database = {
         | "completed"
         | "cancelled"
         | "no_show"
+        | "submitted"
       care_need_category:
         | "neurodivergenz"
         | "kognition_entwicklung"
@@ -962,6 +963,7 @@ export const Constants = {
         "completed",
         "cancelled",
         "no_show",
+        "submitted",
       ],
       care_need_category: [
         "neurodivergenz",
