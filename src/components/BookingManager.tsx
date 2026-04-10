@@ -2,7 +2,15 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import {
   CheckCircle2,
   XCircle,
@@ -12,8 +20,11 @@ import {
   Sparkles,
   CalendarCheck,
   User as UserIcon,
+  Pen,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import SignaturePad from "@/components/SignaturePad";
+import { useAuth } from "@/hooks/useAuth";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 
