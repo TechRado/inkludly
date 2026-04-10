@@ -49,11 +49,16 @@ interface BookingManagerProps {
 
 const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [respondingId, setRespondingId] = useState<string | null>(null);
   const [responseNote, setResponseNote] = useState("");
   const [updating, setUpdating] = useState(false);
+  const [completeDialogBooking, setCompleteDialogBooking] = useState<Booking | null>(null);
+  const [signatureConfirmed, setSignatureConfirmed] = useState(false);
+  const [sitterSignature, setSitterSignature] = useState<string | null>(null);
+  const [loadingSignature, setLoadingSignature] = useState(false);
 
   useEffect(() => {
     fetchBookings();
