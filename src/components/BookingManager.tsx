@@ -108,8 +108,23 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
     setUpdating(false);
   };
 
-  const handleComplete = async (booking: Booking) => {
+  const openCompleteDialog = async (booking: Booking) => {
+    setCompleteDialogBooking(booking);
+    setSignatureConfirmed(false);
+    setLoadingSignature(true);
+    // Load sitter's saved signature
+    if (user) {
+      const { data } = await supabase.from("profiles").select("signature_data").eq("user_id", user.id).single();
+      setSitterSignature((data as any)?.signature_data ?? null);
+    }
+    setLoadingSignature(false);
+  };
+
+  const handleComplete = async () => {
+    if (!completeDialogBooking) return;
     setUpdating(true);
+    const booking = completeDialogBooking;
+
     const { data: sitterProfile } = await supabase
       .from("sitter_profiles")
       .select("hourly_rate")
@@ -128,6 +143,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
         status: "completed" as any,
         hourly_rate_at_booking: rate,
         total_price: Math.round(total * 100) / 100,
+        sitter_signature_confirmed_at: new Date().toISOString(),
       } as any)
       .eq("id", booking.id);
 
@@ -135,6 +151,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
       toast({ title: "Fehler", variant: "destructive" });
     } else {
       toast({ title: "Einsatz abgeschlossen! 💰", description: "Der Leistungsnachweis wurde generiert." });
+      setCompleteDialogBooking(null);
       fetchBookings();
     }
     setUpdating(false);
