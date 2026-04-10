@@ -7,13 +7,7 @@ import AppShell from "@/components/AppShell";
 import { useToast } from "@/hooks/use-toast";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import {
   Loader2,
   FileText,
@@ -35,9 +29,7 @@ import {
   CalendarDays,
   Filter,
 } from "lucide-react";
-import { Pen } from "lucide-react";
 import jsPDF from "jspdf";
-import SignaturePad from "@/components/SignaturePad";
 import autoTable from "jspdf-autotable";
 import confetti from "canvas-confetti";
 
@@ -101,21 +93,43 @@ interface BillingRecord {
 }
 
 /* ─── Collapsible Section (inkludly design) ─── */
-function Section({ label, icon, iconColor, expanded, onToggle, children: ch }: {
-  label: string; icon: React.ReactNode; iconColor: string; expanded: boolean; onToggle: () => void; children: React.ReactNode;
+function Section({
+  label,
+  icon,
+  iconColor,
+  expanded,
+  onToggle,
+  children: ch,
+}: {
+  label: string;
+  icon: React.ReactNode;
+  iconColor: string;
+  expanded: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
 }) {
   return (
     <div>
-      <button onClick={onToggle} className={`w-full flex items-center justify-between p-5 rounded-[2.5rem] border-[3px] transition-all ${expanded ? "border-slate-800 bg-white shadow-xl" : "border-slate-50 bg-slate-50/50"}`}>
+      <button
+        onClick={onToggle}
+        className={`w-full flex items-center justify-between p-5 rounded-[2.5rem] border-[3px] transition-all ${expanded ? "border-slate-800 bg-white shadow-xl" : "border-slate-50 bg-slate-50/50"}`}
+      >
         <div className="flex items-center gap-4">
-          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-white shadow-sm ${iconColor}`}>{icon}</div>
+          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-white shadow-sm ${iconColor}`}>
+            {icon}
+          </div>
           <span className="font-black text-slate-700 text-lg">{label}</span>
         </div>
         {expanded ? <ChevronUp className="text-slate-400" /> : <ChevronDown className="text-slate-400" />}
       </button>
       <AnimatePresence>
         {expanded && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            className="overflow-hidden"
+          >
             {ch}
           </motion.div>
         )}
@@ -130,9 +144,7 @@ function Chip({ label, active, onClick }: { label: string; active: boolean; onCl
     <button
       onClick={onClick}
       className={`px-4 py-2 rounded-full text-xs font-black transition-all whitespace-nowrap ${
-        active
-          ? "bg-slate-800 text-white shadow-sm"
-          : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+        active ? "bg-slate-800 text-white shadow-sm" : "bg-slate-100 text-slate-500 hover:bg-slate-200"
       }`}
     >
       {label}
@@ -171,14 +183,12 @@ const BillingAssistant = () => {
 
   const selectedChild = useMemo(
     () => children.find((c) => c.id === selectedChildId) ?? null,
-    [children, selectedChildId]
+    [children, selectedChildId],
   );
 
   useEffect(() => {
     if (selectedChild?.health_insurance) {
-      const match = KRANKENKASSEN.find(
-        (k) => k.toLowerCase() === selectedChild.health_insurance.toLowerCase()
-      );
+      const match = KRANKENKASSEN.find((k) => k.toLowerCase() === selectedChild.health_insurance.toLowerCase());
       setSelectedKasse(match || selectedChild.health_insurance);
     } else {
       setSelectedKasse("");
@@ -187,8 +197,14 @@ const BillingAssistant = () => {
 
   useEffect(() => {
     if (authLoading) return;
-    if (!user) { navigate("/auth"); return; }
-    if (!roles.includes("eltern")) { navigate("/"); return; }
+    if (!user) {
+      navigate("/auth");
+      return;
+    }
+    if (!roles.includes("eltern")) {
+      navigate("/");
+      return;
+    }
     fetchData();
   }, [user, roles, authLoading]);
 
@@ -203,21 +219,24 @@ const BillingAssistant = () => {
       .order("created_at");
 
     if (kids && kids.length > 0) {
-      setChildren(kids.map((k: any) => ({
-        id: k.id,
-        first_name: k.first_name,
-        health_insurance: k.health_insurance ?? "",
-        insurance_number: k.insurance_number ?? "",
-        care_level: k.care_level ?? null,
-        birth_year: k.birth_year ?? null,
-        last_billing_generated_at: k.last_billing_generated_at ?? null,
-      })));
+      setChildren(
+        kids.map((k: any) => ({
+          id: k.id,
+          first_name: k.first_name,
+          health_insurance: k.health_insurance ?? "",
+          insurance_number: k.insurance_number ?? "",
+          care_level: k.care_level ?? null,
+          birth_year: k.birth_year ?? null,
+          last_billing_generated_at: k.last_billing_generated_at ?? null,
+        })),
+      );
       setSelectedChildId(kids[0].id);
     }
 
     const { data: bk } = await supabase
       .from("bookings")
-      .select(`
+      .select(
+        `
         id, day_of_week, start_time, end_time,
         hourly_rate_at_booking, total_price, sitter_earnings, platform_fee, created_at,
         sitter_profile_id,
@@ -225,7 +244,8 @@ const BillingAssistant = () => {
           hourly_rate,
           profiles!sitter_profiles_profile_id_fkey ( full_name )
         )
-      `)
+      `,
+      )
       .eq("parent_id", user.id)
       .eq("status", "completed")
       .order("created_at", { ascending: false });
@@ -245,7 +265,7 @@ const BillingAssistant = () => {
           sitter_profile_id: b.sitter_profile_id,
           sitter_name: b.sitter_profiles?.profiles?.full_name ?? "Unbekannt",
           sitter_hourly_rate: b.sitter_profiles?.hourly_rate ?? null,
-        }))
+        })),
       );
     }
 
@@ -259,8 +279,7 @@ const BillingAssistant = () => {
     setLoading(false);
   };
 
-  const getEffectiveRate = (b: CompletedBooking) =>
-    b.hourly_rate_at_booking ?? b.sitter_hourly_rate ?? 0;
+  const getEffectiveRate = (b: CompletedBooking) => b.hourly_rate_at_booking ?? b.sitter_hourly_rate ?? 0;
 
   const getSitterEarnings = (b: CompletedBooking) => {
     if (b.sitter_earnings != null) return b.sitter_earnings;
@@ -281,10 +300,7 @@ const BillingAssistant = () => {
   const currentYear = new Date().getFullYear();
 
   // Unique sitter names for filter
-  const uniqueSitterNames = useMemo(
-    () => [...new Set(bookings.map((b) => b.sitter_name))].sort(),
-    [bookings]
-  );
+  const uniqueSitterNames = useMemo(() => [...new Set(bookings.map((b) => b.sitter_name))].sort(), [bookings]);
 
   // Filtered bookings based on time & sitter filters
   const filteredBookings = useMemo(() => {
@@ -317,20 +333,21 @@ const BillingAssistant = () => {
   }, [bookings, timeFilter, customDateFrom, customDateTo, sitterFilter]);
 
   const allYearTotal = useMemo(
-    () => bookings
-      .filter((b) => new Date(b.created_at).getFullYear() === currentYear)
-      .reduce((sum, b) => sum + getSitterEarnings(b), 0),
-    [bookings, currentYear]
+    () =>
+      bookings
+        .filter((b) => new Date(b.created_at).getFullYear() === currentYear)
+        .reduce((sum, b) => sum + getSitterEarnings(b), 0),
+    [bookings, currentYear],
   );
 
   const selectedBookings = useMemo(
     () => filteredBookings.filter((b) => selectedBookingIds.has(b.id)),
-    [filteredBookings, selectedBookingIds]
+    [filteredBookings, selectedBookingIds],
   );
 
   const selectedTotal = useMemo(
     () => selectedBookings.reduce((sum, b) => sum + getSitterEarnings(b), 0),
-    [selectedBookings]
+    [selectedBookings],
   );
 
   const budgetUsed = allYearTotal;
@@ -339,7 +356,8 @@ const BillingAssistant = () => {
   const toggleBooking = (id: string) => {
     setSelectedBookingIds((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   };
@@ -383,9 +401,10 @@ const BillingAssistant = () => {
     const sitterNames = [...new Set(selectedBookings.map((b) => b.sitter_name))].join(", ") || "[Sitter-Name]";
     const dates = periodText || "[Zeitraum]";
     const totalHours = selectedBookings.reduce((sum, b) => sum + calcHours(b.start_time, b.end_time), 0);
-    const avgRate = selectedBookings.length > 0
-      ? selectedBookings.reduce((sum, b) => sum + getEffectiveRate(b), 0) / selectedBookings.length
-      : 0;
+    const avgRate =
+      selectedBookings.length > 0
+        ? selectedBookings.reduce((sum, b) => sum + getEffectiveRate(b), 0) / selectedBookings.length
+        : 0;
     const totalAmount = selectedTotal.toFixed(2);
 
     return `Sehr geehrte Damen und Herren,
@@ -431,7 +450,11 @@ ${parentName}
 
   const handleExportClick = () => {
     if (!canExport) {
-      toast({ title: "Profil unvollständig", description: `Bitte vervollständige: ${missingData.join(", ")}`, variant: "destructive" });
+      toast({
+        title: "Profil unvollständig",
+        description: `Bitte vervollständige: ${missingData.join(", ")}`,
+        variant: "destructive",
+      });
       return;
     }
     setShowConfirmModal(true);
@@ -456,7 +479,7 @@ ${parentName}
     doc.setFont("helvetica", "bold");
     const titleLines = doc.splitTextToSize(
       "Leistungsnachweis über erbrachte stundenweise Ersatzpflege gemäß § 39 SGB XI",
-      cw
+      cw,
     );
     doc.text(titleLines, ml, 22);
 
@@ -516,8 +539,10 @@ ${parentName}
     // Rechtliche Texte
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
-    const legalText1 = "Die Ersatzpflege wurde stundenweise (unter 8 Std./Tag) erbracht. Es besteht kein Beschäftigungsverhältnis zwischen Sitter und Plattform.";
-    const legalText2 = "Die aufgeführten Leistungen wurden tatsächlich erbracht und die Angaben sind vollständig und richtig.";
+    const legalText1 =
+      "Die Ersatzpflege wurde stundenweise (unter 8 Std./Tag) erbracht. Es besteht kein Beschäftigungsverhältnis zwischen Sitter und Plattform.";
+    const legalText2 =
+      "Die aufgeführten Leistungen wurden tatsächlich erbracht und die Angaben sind vollständig und richtig.";
 
     const l1 = doc.splitTextToSize(legalText1, cw);
     doc.text(l1, ml, cy);
@@ -536,42 +561,18 @@ ${parentName}
     // Unterschriften-Felder (zwei Boxen nebeneinander)
     const boxW = (cw - 10) / 2;
     const boxH = 30;
-    const today = new Date().toLocaleDateString("de-DE");
 
-    // Load signatures
-    const parentSignature = (profile as any)?.signature_data ?? null;
-
-    // Load sitter signatures from selected bookings
-    const sitterProfileIds = [...new Set(selectedBookings.map((b) => b.sitter_profile_id))];
-    let sitterSignature: string | null = null;
-    if (sitterProfileIds.length > 0) {
-      const { data: sitterProfiles } = await supabase
-        .from("sitter_profiles")
-        .select("profiles!sitter_profiles_profile_id_fkey ( signature_data )")
-        .in("id", sitterProfileIds)
-        .limit(1);
-      sitterSignature = (sitterProfiles?.[0] as any)?.profiles?.signature_data ?? null;
-    }
-
-    // Left box - Sitter
+    // Left box
     doc.setDrawColor(180);
     doc.setLineWidth(0.3);
     doc.rect(ml, cy, boxW, boxH);
-    if (sitterSignature) {
-      try { doc.addImage(sitterSignature, "PNG", ml + 3, cy + 2, boxW - 6, boxH - 12); } catch {}
-    }
-    doc.setFontSize(7);
+    doc.setFontSize(8);
     doc.setTextColor(100);
-    doc.text(today, ml + 3, cy + boxH - 4);
-    doc.text("Unterschrift Fachkraft", ml + boxW - 35, cy + boxH - 4);
+    doc.text("Datum, Unterschrift Sitter", ml + 3, cy + boxH - 4);
 
-    // Right box - Parent
+    // Right box
     doc.rect(ml + boxW + 10, cy, boxW, boxH);
-    if (parentSignature) {
-      try { doc.addImage(parentSignature, "PNG", ml + boxW + 13, cy + 2, boxW - 6, boxH - 12); } catch {}
-    }
-    doc.text(today, ml + boxW + 13, cy + boxH - 4);
-    doc.text("Unterschrift Sorgeberechtigte", ml + 2 * boxW + 10 - 45, cy + boxH - 4);
+    doc.text("Datum, Unterschrift Sorgeberechtigte", ml + boxW + 13, cy + boxH - 4);
 
     cy += boxH + 10;
 
@@ -612,9 +613,7 @@ ${parentName}
           .single(),
       ]);
 
-      setChildren((prev) =>
-        prev.map((c) => c.id === selectedChildId ? { ...c, last_billing_generated_at: now } : c)
-      );
+      setChildren((prev) => prev.map((c) => (c.id === selectedChildId ? { ...c, last_billing_generated_at: now } : c)));
       if (historyRes.data) {
         setBillingHistory((prev) => [historyRes.data as BillingRecord, ...prev]);
       }
@@ -639,7 +638,7 @@ ${parentName}
 
   const filteredKassen = useMemo(
     () => KRANKENKASSEN.filter((k) => k.toLowerCase().includes(kasseSearch.toLowerCase())),
-    [kasseSearch]
+    [kasseSearch],
   );
 
   const toggleSection = (id: string) => setExpandedSection(expandedSection === id ? null : id);
@@ -658,7 +657,6 @@ ${parentName}
     <>
       <AppShell backTo="/eltern/profil" title="Abrechnung">
         <div className="space-y-6 max-w-2xl mx-auto p-4 pb-6">
-
           {/* HEADER */}
           <div className="flex items-center gap-4 mb-2">
             <div className="w-14 h-14 rounded-2xl bg-emerald-50 flex items-center justify-center shadow-sm">
@@ -679,16 +677,26 @@ ${parentName}
             <p className="text-[10px] font-black uppercase text-emerald-600 mb-1">Jahresbudget {currentYear}</p>
             <div className="flex items-end justify-between">
               <p className="text-2xl font-black text-emerald-700">
-                {Math.max(0, BUDGET_MAX - budgetUsed).toFixed(2).replace(".", ",")} €
+                {Math.max(0, BUDGET_MAX - budgetUsed)
+                  .toFixed(2)
+                  .replace(".", ",")}{" "}
+                €
               </p>
               <p className="text-xs font-bold text-emerald-500">von {BUDGET_MAX.toFixed(2).replace(".", ",")} €</p>
             </div>
             <div className="mt-3 h-2 bg-emerald-100 rounded-full overflow-hidden">
-              <div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: `${budgetPercent}%` }} />
+              <div
+                className="h-full bg-emerald-500 rounded-full transition-all"
+                style={{ width: `${budgetPercent}%` }}
+              />
             </div>
-            <p className="text-[10px] font-bold text-emerald-500 mt-1">{budgetUsed.toFixed(2).replace(".", ",")} € verbraucht</p>
+            <p className="text-[10px] font-bold text-emerald-500 mt-1">
+              {budgetUsed.toFixed(2).replace(".", ",")} € verbraucht
+            </p>
             {budgetUsed >= BUDGET_MAX && (
-              <p className="text-[10px] font-bold text-red-500 mt-1">⚠️ Budget überschritten! Max. 806 € zusätzlich aus Kurzzeitpflege möglich.</p>
+              <p className="text-[10px] font-bold text-red-500 mt-1">
+                ⚠️ Budget überschritten! Max. 806 € zusätzlich aus Kurzzeitpflege möglich.
+              </p>
             )}
           </motion.div>
 
@@ -727,7 +735,10 @@ ${parentName}
               {children.length === 0 ? (
                 <p className="text-sm text-slate-400 font-medium text-center py-4">
                   Bitte lege zuerst ein Kind im{" "}
-                  <button onClick={() => navigate("/eltern/profil")} className="text-blue-500 underline font-bold">Profil</button> an.
+                  <button onClick={() => navigate("/eltern/profil")} className="text-blue-500 underline font-bold">
+                    Profil
+                  </button>{" "}
+                  an.
                 </p>
               ) : (
                 <>
@@ -739,13 +750,17 @@ ${parentName}
                       className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm"
                     >
                       {children.map((c) => (
-                        <option key={c.id} value={c.id}>{c.first_name}</option>
+                        <option key={c.id} value={c.id}>
+                          {c.first_name}
+                        </option>
                       ))}
                     </select>
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Pflegekasse / Krankenkasse</label>
+                    <label className="text-[10px] font-black uppercase text-slate-400 ml-2">
+                      Pflegekasse / Krankenkasse
+                    </label>
                     <div className="relative">
                       <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-300 pointer-events-none" />
                       <input
@@ -760,7 +775,10 @@ ${parentName}
                         {filteredKassen.map((k) => (
                           <button
                             key={k}
-                            onClick={() => { setSelectedKasse(k); setKasseSearch(""); }}
+                            onClick={() => {
+                              setSelectedKasse(k);
+                              setKasseSearch("");
+                            }}
                             className={`w-full text-left px-4 py-2.5 text-sm font-bold hover:bg-slate-50 transition-colors ${selectedKasse === k ? "bg-emerald-50 text-emerald-700" : "text-slate-700"}`}
                           >
                             {k}
@@ -771,7 +789,12 @@ ${parentName}
                     {selectedKasse && !kasseSearch && (
                       <div className="flex items-center gap-2 mt-2">
                         <span className="text-sm font-bold text-slate-700">{selectedKasse}</span>
-                        <button onClick={() => setSelectedKasse("")} className="text-xs text-slate-400 hover:text-red-500 font-bold">✕</button>
+                        <button
+                          onClick={() => setSelectedKasse("")}
+                          className="text-xs text-slate-400 hover:text-red-500 font-bold"
+                        >
+                          ✕
+                        </button>
                       </div>
                     )}
                   </div>
@@ -779,63 +802,31 @@ ${parentName}
                   {selectedChild && (
                     <div className="grid grid-cols-2 gap-3 p-4 bg-slate-50 rounded-2xl">
                       <InfoField label="Name" value={selectedChild.first_name} />
-                      <InfoField label="Geburtsjahr" value={selectedChild.birth_year ? String(selectedChild.birth_year) : "–"} />
-                      <InfoField label="Versichertennr." value={selectedChild.insurance_number || "–"} warn={!selectedChild.insurance_number} />
-                      <InfoField label="Pflegegrad" value={selectedChild.care_level ? `Pflegegrad ${selectedChild.care_level}` : "–"} />
+                      <InfoField
+                        label="Geburtsjahr"
+                        value={selectedChild.birth_year ? String(selectedChild.birth_year) : "–"}
+                      />
+                      <InfoField
+                        label="Versichertennr."
+                        value={selectedChild.insurance_number || "–"}
+                        warn={!selectedChild.insurance_number}
+                      />
+                      <InfoField
+                        label="Pflegegrad"
+                        value={selectedChild.care_level ? `Pflegegrad ${selectedChild.care_level}` : "–"}
+                      />
                       <InfoField label="Krankenkasse" value={effectiveKasse} />
                       <div className="col-span-2">
-                        <button onClick={() => navigate("/eltern/profil")} className="text-[10px] font-bold text-blue-500 underline">Im Profil bearbeiten →</button>
+                        <button
+                          onClick={() => navigate("/eltern/profil")}
+                          className="text-[10px] font-bold text-blue-500 underline"
+                        >
+                          Im Profil bearbeiten →
+                        </button>
                       </div>
                     </div>
                   )}
                 </>
-              )}
-            </div>
-          </Section>
-
-          {/* SECTION: DIGITALE UNTERSCHRIFT */}
-          <Section
-            label="Digitale Unterschrift"
-            icon={<Pen className="w-5 h-5" />}
-            iconColor="text-indigo-500"
-            expanded={expandedSection === "unterschrift"}
-            onToggle={() => toggleSection("unterschrift")}
-          >
-            <div className="p-6 space-y-4">
-              {(profile as any)?.signature_data ? (
-                <div className="space-y-3">
-                  <p className="text-sm font-bold text-slate-600">Deine gespeicherte Unterschrift:</p>
-                  <div className="bg-white border-2 border-slate-100 rounded-xl p-4 inline-block">
-                    <img src={(profile as any).signature_data} alt="Unterschrift" className="max-h-[80px]" />
-                  </div>
-                  <p className="text-xs text-slate-400">Wird automatisch im Leistungsnachweis eingefügt.</p>
-                  <button
-                    onClick={async () => {
-                      if (!user) return;
-                      await supabase.from("profiles").update({ signature_data: null } as any).eq("user_id", user.id);
-                      window.location.reload();
-                    }}
-                    className="text-sm font-bold text-indigo-500 hover:text-indigo-600"
-                  >
-                    Unterschrift ändern
-                  </button>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <p className="text-sm text-slate-500">Zeichne deine Unterschrift. Sie wird automatisch in den Leistungsnachweis eingefügt.</p>
-                  <SignaturePad
-                    onSave={async (base64) => {
-                      if (!user) return;
-                      const { error } = await supabase.from("profiles").update({ signature_data: base64 } as any).eq("user_id", user.id);
-                      if (error) {
-                        toast({ title: "Fehler", description: "Unterschrift konnte nicht gespeichert werden.", variant: "destructive" });
-                      } else {
-                        toast({ title: "Gespeichert ✍️", description: "Deine Unterschrift wurde hinterlegt." });
-                        window.location.reload();
-                      }
-                    }}
-                  />
-                </div>
               )}
             </div>
           </Section>
@@ -849,7 +840,6 @@ ${parentName}
             onToggle={() => toggleSection("einsaetze")}
           >
             <div className="p-6 space-y-4">
-
               {/* FILTER BAR */}
               <div className="space-y-3">
                 {/* Time filter chips */}
@@ -859,9 +849,21 @@ ${parentName}
                     <span className="text-[10px] font-black uppercase text-slate-400">Zeitraum</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Chip label="Diesen Monat" active={timeFilter === "this_month"} onClick={() => setTimeFilter("this_month")} />
-                    <Chip label="Letzter Monat" active={timeFilter === "last_month"} onClick={() => setTimeFilter("last_month")} />
-                    <Chip label="Dieses Jahr" active={timeFilter === "this_year"} onClick={() => setTimeFilter("this_year")} />
+                    <Chip
+                      label="Diesen Monat"
+                      active={timeFilter === "this_month"}
+                      onClick={() => setTimeFilter("this_month")}
+                    />
+                    <Chip
+                      label="Letzter Monat"
+                      active={timeFilter === "last_month"}
+                      onClick={() => setTimeFilter("last_month")}
+                    />
+                    <Chip
+                      label="Dieses Jahr"
+                      active={timeFilter === "this_year"}
+                      onClick={() => setTimeFilter("this_year")}
+                    />
                     <Popover>
                       <PopoverTrigger asChild>
                         <button
@@ -882,7 +884,10 @@ ${parentName}
                             <Calendar
                               mode="single"
                               selected={customDateFrom}
-                              onSelect={(d) => { setCustomDateFrom(d); setTimeFilter("custom"); }}
+                              onSelect={(d) => {
+                                setCustomDateFrom(d);
+                                setTimeFilter("custom");
+                              }}
                               className="p-0 pointer-events-auto"
                             />
                           </div>
@@ -891,7 +896,10 @@ ${parentName}
                             <Calendar
                               mode="single"
                               selected={customDateTo}
-                              onSelect={(d) => { setCustomDateTo(d); setTimeFilter("custom"); }}
+                              onSelect={(d) => {
+                                setCustomDateTo(d);
+                                setTimeFilter("custom");
+                              }}
                               className="p-0 pointer-events-auto"
                             />
                           </div>
@@ -911,7 +919,12 @@ ${parentName}
                     <div className="flex flex-wrap gap-2">
                       <Chip label="Alle" active={sitterFilter === null} onClick={() => setSitterFilter(null)} />
                       {uniqueSitterNames.map((name) => (
-                        <Chip key={name} label={name} active={sitterFilter === name} onClick={() => setSitterFilter(name)} />
+                        <Chip
+                          key={name}
+                          label={name}
+                          active={sitterFilter === name}
+                          onClick={() => setSitterFilter(name)}
+                        />
                       ))}
                     </div>
                   </div>
@@ -921,7 +934,8 @@ ${parentName}
               {/* Hint text */}
               <div className="p-3 bg-blue-50 rounded-xl">
                 <p className="text-xs text-blue-600 font-medium">
-                  💡 Wähle die Einsätze aus, die du bei der Krankenkasse einreichen möchtest. Privat bezahlte Einsätze kannst du weglassen.
+                  Wähle die Einsätze aus, die du bei der Krankenkasse einreichen möchtest. Privat bezahlte Einsätze
+                  kannst du weglassen.
                 </p>
               </div>
 
@@ -940,7 +954,9 @@ ${parentName}
 
               {/* Booking list */}
               {filteredBookings.length === 0 ? (
-                <p className="text-sm text-slate-400 font-medium text-center py-6">Keine Einsätze im gewählten Zeitraum.</p>
+                <p className="text-sm text-slate-400 font-medium text-center py-6">
+                  Keine Einsätze im gewählten Zeitraum.
+                </p>
               ) : (
                 <div className="space-y-3">
                   {filteredBookings.map((b) => (
@@ -960,10 +976,12 @@ ${parentName}
                         <div className="flex-1">
                           <p className="font-black text-slate-700 text-sm">{b.sitter_name}</p>
                           <p className="text-xs text-slate-400 font-medium">
-                            {formatDate(b.created_at)} · {DAYS[b.day_of_week]} · {formatTime(b.start_time)} – {formatTime(b.end_time)}
+                            {formatDate(b.created_at)} · {DAYS[b.day_of_week]} · {formatTime(b.start_time)} –{" "}
+                            {formatTime(b.end_time)}
                           </p>
                           <p className="text-xs font-bold text-slate-500 mt-0.5">
-                            {calcHours(b.start_time, b.end_time).toFixed(1)} Std. × {getEffectiveRate(b).toFixed(2)} € = <span className="text-emerald-600">{getSitterEarnings(b).toFixed(2)} €</span>
+                            {calcHours(b.start_time, b.end_time).toFixed(1)} Std. × {getEffectiveRate(b).toFixed(2)} € ={" "}
+                            <span className="text-emerald-600">{getSitterEarnings(b).toFixed(2)} €</span>
                           </p>
                         </div>
 
@@ -1019,7 +1037,9 @@ ${parentName}
             >
               <div className="p-6 space-y-4">
                 <div>
-                  <label className="text-[10px] font-black uppercase text-slate-400 ml-2">E-Mail-Adresse der Krankenkasse</label>
+                  <label className="text-[10px] font-black uppercase text-slate-400 ml-2">
+                    E-Mail-Adresse der Krankenkasse
+                  </label>
                   <input
                     type="email"
                     placeholder="z.B. info@aok.de"
@@ -1069,7 +1089,9 @@ ${parentName}
                       const body = `Sehr geehrte Damen und Herren, anbei erhalten Sie den Leistungsnachweis über erbrachte stundenweise Ersatzpflege für mein Kind ${childName}. Das Dokument befindet sich im Anhang.`;
 
                       if (generatedPdfBlob) {
-                        const pdfFile = new File([generatedPdfBlob], generatedPdfFilename || "Leistungsnachweis.pdf", { type: "application/pdf" });
+                        const pdfFile = new File([generatedPdfBlob], generatedPdfFilename || "Leistungsnachweis.pdf", {
+                          type: "application/pdf",
+                        });
 
                         if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
                           try {
@@ -1119,7 +1141,8 @@ ${parentName}
 
                 {generatedPdfBlob && (
                   <p className="text-[10px] text-slate-400 font-medium text-center mt-1">
-                    💡 Tipp: Das PDF wird beim Senden automatisch heruntergeladen. Bitte füge es manuell als Anhang in der E-Mail hinzu.
+                    💡 Tipp: Das PDF wird beim Senden automatisch heruntergeladen. Bitte füge es manuell als Anhang in
+                    der E-Mail hinzu.
                   </p>
                 )}
               </div>
@@ -1150,7 +1173,9 @@ ${parentName}
                           </p>
                         </div>
                         <div className="text-right">
-                          <p className="text-sm font-black text-emerald-600">{Number(record.total_amount).toFixed(2)} €</p>
+                          <p className="text-sm font-black text-emerald-600">
+                            {Number(record.total_amount).toFixed(2)} €
+                          </p>
                           <p className="text-[10px] text-slate-400 font-bold">{record.booking_count} Einsätze</p>
                         </div>
                       </div>
@@ -1171,7 +1196,6 @@ ${parentName}
               <li>• Stammdaten werden im Eltern-Profil gepflegt</li>
             </ul>
           </div>
-
         </div>
       </AppShell>
 
@@ -1184,11 +1208,7 @@ ${parentName}
               Bitte überprüfe die Daten vor der PDF-Erstellung.
             </DialogDescription>
           </DialogHeader>
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="space-y-3 pt-2"
-          >
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-3 pt-2">
             <div className="p-4 bg-slate-50 rounded-2xl space-y-2">
               <InfoRow label="Sorgeberechtigte/r" value={profile?.full_name ?? "–"} />
               <InfoRow label="Kind" value={selectedChild?.first_name ?? "–"} />
@@ -1222,23 +1242,16 @@ ${parentName}
               transition={{ type: "spring", stiffness: 200, damping: 12, delay: 0.2 }}
               className="w-20 h-20 rounded-full bg-emerald-50 flex items-center justify-center mx-auto mb-3"
             >
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.5 }}
-              >
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }}>
                 <Check className="w-10 h-10 text-emerald-500" strokeWidth={3} />
               </motion.div>
             </motion.div>
-            <DialogTitle className="text-xl font-black text-slate-800">
-              Leistungsnachweis erstellt! 🚀
-            </DialogTitle>
+            <DialogTitle className="text-xl font-black text-slate-800">Leistungsnachweis erstellt! 🚀</DialogTitle>
             <DialogDescription className="text-sm text-slate-500 pt-2">
               Der Leistungsnachweis für{" "}
-              <span className="font-bold text-slate-700">{selectedChild?.first_name || "dein Kind"}</span>{" "}
-              über{" "}
-              <span className="font-bold text-emerald-600">{successAmount.toFixed(2)} €</span>{" "}
-              wurde erfolgreich erstellt.
+              <span className="font-bold text-slate-700">{selectedChild?.first_name || "dein Kind"}</span> über{" "}
+              <span className="font-bold text-emerald-600">{successAmount.toFixed(2)} €</span> wurde erfolgreich
+              erstellt.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 pt-2">
@@ -1263,7 +1276,10 @@ ${parentName}
               </button>
             )}
             <button
-              onClick={() => { setShowSuccessModal(false); navigate("/eltern/profil"); }}
+              onClick={() => {
+                setShowSuccessModal(false);
+                navigate("/eltern/profil");
+              }}
               className="w-full py-3 bg-slate-800 text-white rounded-2xl font-black hover:bg-slate-900 transition-all"
             >
               Zurück zum Profil
