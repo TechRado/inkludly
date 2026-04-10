@@ -35,7 +35,9 @@ import {
   CalendarDays,
   Filter,
 } from "lucide-react";
+import { Pen } from "lucide-react";
 import jsPDF from "jspdf";
+import SignaturePad from "@/components/SignaturePad";
 import autoTable from "jspdf-autotable";
 import confetti from "canvas-confetti";
 
@@ -787,6 +789,53 @@ ${parentName}
                     </div>
                   )}
                 </>
+              )}
+            </div>
+          </Section>
+
+          {/* SECTION: DIGITALE UNTERSCHRIFT */}
+          <Section
+            label="Digitale Unterschrift"
+            icon={<Pen className="w-5 h-5" />}
+            iconColor="text-indigo-500"
+            expanded={expandedSection === "unterschrift"}
+            onToggle={() => toggleSection("unterschrift")}
+          >
+            <div className="p-6 space-y-4">
+              {(profile as any)?.signature_data ? (
+                <div className="space-y-3">
+                  <p className="text-sm font-bold text-slate-600">Deine gespeicherte Unterschrift:</p>
+                  <div className="bg-white border-2 border-slate-100 rounded-xl p-4 inline-block">
+                    <img src={(profile as any).signature_data} alt="Unterschrift" className="max-h-[80px]" />
+                  </div>
+                  <p className="text-xs text-slate-400">Wird automatisch im Leistungsnachweis eingefügt.</p>
+                  <button
+                    onClick={async () => {
+                      if (!user) return;
+                      await supabase.from("profiles").update({ signature_data: null } as any).eq("user_id", user.id);
+                      window.location.reload();
+                    }}
+                    className="text-sm font-bold text-indigo-500 hover:text-indigo-600"
+                  >
+                    Unterschrift ändern
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <p className="text-sm text-slate-500">Zeichne deine Unterschrift. Sie wird automatisch in den Leistungsnachweis eingefügt.</p>
+                  <SignaturePad
+                    onSave={async (base64) => {
+                      if (!user) return;
+                      const { error } = await supabase.from("profiles").update({ signature_data: base64 } as any).eq("user_id", user.id);
+                      if (error) {
+                        toast({ title: "Fehler", description: "Unterschrift konnte nicht gespeichert werden.", variant: "destructive" });
+                      } else {
+                        toast({ title: "Gespeichert ✍️", description: "Deine Unterschrift wurde hinterlegt." });
+                        window.location.reload();
+                      }
+                    }}
+                  />
+                </div>
               )}
             </div>
           </Section>
