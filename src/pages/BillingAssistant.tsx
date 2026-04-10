@@ -90,6 +90,7 @@ interface BillingRecord {
   period_start: string | null;
   period_end: string | null;
   created_at: string;
+  pdf_file_path: string | null;
 }
 
 /* ─── Collapsible Section (inkludly design) ─── */
