@@ -587,7 +587,7 @@ ${parentName}
     setGeneratedPdfBlob(pdfBlob);
     setGeneratedPdfFilename(filename);
 
-    // Save billing history
+    // Save billing history & upload PDF to storage
     if (selectedChildId && user) {
       const now = new Date().toISOString();
       const dates = selectedBookings.map((b) => new Date(b.created_at));
@@ -615,8 +615,27 @@ ${parentName}
       ]);
 
       setChildren((prev) => prev.map((c) => (c.id === selectedChildId ? { ...c, last_billing_generated_at: now } : c)));
+
+      // Upload PDF to storage and save path
       if (historyRes.data) {
-        setBillingHistory((prev) => [historyRes.data as BillingRecord, ...prev]);
+        const historyId = (historyRes.data as any).id;
+        const storagePath = `${user.id}/${historyId}.pdf`;
+
+        const { error: uploadError } = await supabase.storage
+          .from("billing-pdfs")
+          .upload(storagePath, pdfBlob, { contentType: "application/pdf" });
+
+        if (!uploadError) {
+          await supabase
+            .from("billing_history")
+            .update({ pdf_file_path: storagePath } as any)
+            .eq("id", historyId);
+
+          setBillingHistory((prev) => [{ ...(historyRes.data as BillingRecord), pdf_file_path: storagePath }, ...prev]);
+        } else {
+          console.error("PDF upload failed:", uploadError);
+          setBillingHistory((prev) => [{ ...(historyRes.data as BillingRecord), pdf_file_path: null }, ...prev]);
+        }
       }
     }
 
