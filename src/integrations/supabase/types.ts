@@ -393,6 +393,7 @@ export type Database = {
           created_at: string
           full_name: string
           has_pets: boolean | null
+          iban: string | null
           id: string
           insurance_number: string | null
           is_blocked: boolean
@@ -411,6 +412,7 @@ export type Database = {
           created_at?: string
           full_name?: string
           has_pets?: boolean | null
+          iban?: string | null
           id?: string
           insurance_number?: string | null
           is_blocked?: boolean
@@ -429,6 +431,7 @@ export type Database = {
           created_at?: string
           full_name?: string
           has_pets?: boolean | null
+          iban?: string | null
           id?: string
           insurance_number?: string | null
           is_blocked?: boolean
@@ -624,6 +627,7 @@ export type Database = {
       }
       sitter_profiles: {
         Row: {
+          address: string | null
           created_at: string
           experience_years: number | null
           has_pets: boolean | null
@@ -638,9 +642,11 @@ export type Database = {
           profile_id: string
           qualifications: string | null
           setting_preference: string[] | null
+          tax_id: string | null
           updated_at: string
         }
         Insert: {
+          address?: string | null
           created_at?: string
           experience_years?: number | null
           has_pets?: boolean | null
@@ -655,9 +661,11 @@ export type Database = {
           profile_id: string
           qualifications?: string | null
           setting_preference?: string[] | null
+          tax_id?: string | null
           updated_at?: string
         }
         Update: {
+          address?: string | null
           created_at?: string
           experience_years?: number | null
           has_pets?: boolean | null
@@ -672,6 +680,7 @@ export type Database = {
           profile_id?: string
           qualifications?: string | null
           setting_preference?: string[] | null
+          tax_id?: string | null
           updated_at?: string
         }
         Relationships: [
