@@ -534,18 +534,42 @@ ${parentName}
     // Unterschriften-Felder (zwei Boxen nebeneinander)
     const boxW = (cw - 10) / 2;
     const boxH = 30;
+    const today = new Date().toLocaleDateString("de-DE");
 
-    // Left box
+    // Load signatures
+    const parentSignature = (profile as any)?.signature_data ?? null;
+
+    // Load sitter signatures from selected bookings
+    const sitterProfileIds = [...new Set(selectedBookings.map((b) => b.sitter_profile_id))];
+    let sitterSignature: string | null = null;
+    if (sitterProfileIds.length > 0) {
+      const { data: sitterProfiles } = await supabase
+        .from("sitter_profiles")
+        .select("profiles!sitter_profiles_profile_id_fkey ( signature_data )")
+        .in("id", sitterProfileIds)
+        .limit(1);
+      sitterSignature = (sitterProfiles?.[0] as any)?.profiles?.signature_data ?? null;
+    }
+
+    // Left box - Sitter
     doc.setDrawColor(180);
     doc.setLineWidth(0.3);
     doc.rect(ml, cy, boxW, boxH);
-    doc.setFontSize(8);
+    if (sitterSignature) {
+      try { doc.addImage(sitterSignature, "PNG", ml + 3, cy + 2, boxW - 6, boxH - 12); } catch {}
+    }
+    doc.setFontSize(7);
     doc.setTextColor(100);
-    doc.text("Datum, Unterschrift Sitter", ml + 3, cy + boxH - 4);
+    doc.text(today, ml + 3, cy + boxH - 4);
+    doc.text("Unterschrift Fachkraft", ml + boxW - 35, cy + boxH - 4);
 
-    // Right box
+    // Right box - Parent
     doc.rect(ml + boxW + 10, cy, boxW, boxH);
-    doc.text("Datum, Unterschrift Sorgeberechtigte", ml + boxW + 13, cy + boxH - 4);
+    if (parentSignature) {
+      try { doc.addImage(parentSignature, "PNG", ml + boxW + 13, cy + 2, boxW - 6, boxH - 12); } catch {}
+    }
+    doc.text(today, ml + boxW + 13, cy + boxH - 4);
+    doc.text("Unterschrift Sorgeberechtigte", ml + 2 * boxW + 10 - 45, cy + boxH - 4);
 
     cy += boxH + 10;
 

@@ -115,6 +115,7 @@ export type Database = {
           response_note: string | null
           sitter_earnings: number | null
           sitter_profile_id: string
+          sitter_signature_confirmed_at: string | null
           start_time: string
           status: Database["public"]["Enums"]["booking_status"]
           total_price: number | null
@@ -132,6 +133,7 @@ export type Database = {
           response_note?: string | null
           sitter_earnings?: number | null
           sitter_profile_id: string
+          sitter_signature_confirmed_at?: string | null
           start_time: string
           status?: Database["public"]["Enums"]["booking_status"]
           total_price?: number | null
@@ -149,6 +151,7 @@ export type Database = {
           response_note?: string | null
           sitter_earnings?: number | null
           sitter_profile_id?: string
+          sitter_signature_confirmed_at?: string | null
           start_time?: string
           status?: Database["public"]["Enums"]["booking_status"]
           total_price?: number | null
@@ -395,6 +398,7 @@ export type Database = {
           is_blocked: boolean
           is_smoker: boolean | null
           postal_code: string | null
+          signature_data: string | null
           updated_at: string
           user_id: string
         }
@@ -412,6 +416,7 @@ export type Database = {
           is_blocked?: boolean
           is_smoker?: boolean | null
           postal_code?: string | null
+          signature_data?: string | null
           updated_at?: string
           user_id: string
         }
@@ -429,6 +434,7 @@ export type Database = {
           is_blocked?: boolean
           is_smoker?: boolean | null
           postal_code?: string | null
+          signature_data?: string | null
           updated_at?: string
           user_id?: string
         }
