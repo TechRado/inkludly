@@ -272,7 +272,7 @@ const BillingAssistant = () => {
 
     const { data: history } = await supabase
       .from("billing_history")
-      .select("id, child_id, health_insurance, total_amount, booking_count, period_start, period_end, created_at")
+      .select("id, child_id, health_insurance, total_amount, booking_count, period_start, period_end, created_at, pdf_file_path")
       .eq("parent_id", user.id)
       .order("created_at", { ascending: false });
 
