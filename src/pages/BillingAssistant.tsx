@@ -90,6 +90,7 @@ interface BillingRecord {
   period_start: string | null;
   period_end: string | null;
   created_at: string;
+  pdf_file_path: string | null;
 }
 
 /* ─── Collapsible Section (inkludly design) ─── */
@@ -271,7 +272,7 @@ const BillingAssistant = () => {
 
     const { data: history } = await supabase
       .from("billing_history")
-      .select("id, child_id, health_insurance, total_amount, booking_count, period_start, period_end, created_at")
+      .select("id, child_id, health_insurance, total_amount, booking_count, period_start, period_end, created_at, pdf_file_path")
       .eq("parent_id", user.id)
       .order("created_at", { ascending: false });
 
@@ -586,7 +587,7 @@ ${parentName}
     setGeneratedPdfBlob(pdfBlob);
     setGeneratedPdfFilename(filename);
 
-    // Save billing history
+    // Save billing history & upload PDF to storage
     if (selectedChildId && user) {
       const now = new Date().toISOString();
       const dates = selectedBookings.map((b) => new Date(b.created_at));
@@ -614,8 +615,27 @@ ${parentName}
       ]);
 
       setChildren((prev) => prev.map((c) => (c.id === selectedChildId ? { ...c, last_billing_generated_at: now } : c)));
+
+      // Upload PDF to storage and save path
       if (historyRes.data) {
-        setBillingHistory((prev) => [historyRes.data as BillingRecord, ...prev]);
+        const historyId = (historyRes.data as any).id;
+        const storagePath = `${user.id}/${historyId}.pdf`;
+
+        const { error: uploadError } = await supabase.storage
+          .from("billing-pdfs")
+          .upload(storagePath, pdfBlob, { contentType: "application/pdf" });
+
+        if (!uploadError) {
+          await supabase
+            .from("billing_history")
+            .update({ pdf_file_path: storagePath } as any)
+            .eq("id", historyId);
+
+          setBillingHistory((prev) => [{ ...(historyRes.data as BillingRecord), pdf_file_path: storagePath }, ...prev]);
+        } else {
+          console.error("PDF upload failed:", uploadError);
+          setBillingHistory((prev) => [{ ...(historyRes.data as BillingRecord), pdf_file_path: null }, ...prev]);
+        }
       }
     }
 
@@ -1172,11 +1192,45 @@ ${parentName}
                               : formatDate(record.created_at)}
                           </p>
                         </div>
-                        <div className="text-right">
-                          <p className="text-sm font-black text-emerald-600">
-                            {Number(record.total_amount).toFixed(2)} €
-                          </p>
-                          <p className="text-[10px] text-slate-400 font-bold">{record.booking_count} Einsätze</p>
+                        <div className="flex items-center gap-3">
+                          <div className="text-right">
+                            <p className="text-sm font-black text-emerald-600">
+                              {Number(record.total_amount).toFixed(2)} €
+                            </p>
+                            <p className="text-[10px] text-slate-400 font-bold">{record.booking_count} Einsätze</p>
+                          </div>
+                          {record.pdf_file_path ? (
+                            <button
+                              onClick={async () => {
+                                const { data, error } = await supabase.storage
+                                  .from("billing-pdfs")
+                                  .download(record.pdf_file_path!);
+                                if (error || !data) {
+                                  toast({ title: "Fehler", description: "PDF konnte nicht geladen werden.", variant: "destructive" });
+                                  return;
+                                }
+                                const url = URL.createObjectURL(data);
+                                const a = document.createElement("a");
+                                a.href = url;
+                                a.download = `Leistungsnachweis_${child?.first_name ?? "Kind"}.pdf`;
+                                document.body.appendChild(a);
+                                a.click();
+                                document.body.removeChild(a);
+                                URL.revokeObjectURL(url);
+                              }}
+                              className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center hover:bg-blue-100 transition-colors"
+                              title="PDF herunterladen"
+                            >
+                              <Download className="w-4 h-4 text-blue-500" />
+                            </button>
+                          ) : (
+                            <div
+                              className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center opacity-40 cursor-not-allowed"
+                              title="PDF nicht verfügbar"
+                            >
+                              <Download className="w-4 h-4 text-slate-400" />
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>
