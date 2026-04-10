@@ -42,6 +42,8 @@ import {
   Home,
   MapPin,
   Smile,
+  Euro,
+  ChevronRight,
 } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -814,7 +816,19 @@ const SitterProfile = () => {
             </div>
           </div>
         </div>
-        <Button variant="ghost" onClick={signOut} className="w-full rounded-2xl text-muted-foreground hover:text-destructive mt-6 mb-4">
+        <button
+          onClick={() => navigate("/abrechnung")}
+          className="w-full p-5 border-[3px] border-slate-200 rounded-[2.5rem] bg-white flex items-center justify-between hover:bg-slate-50 transition-colors mt-6"
+        >
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-slate-100 rounded-2xl text-slate-600">
+              <Euro className="w-5 h-5" />
+            </div>
+            <span className="text-lg font-bold text-slate-800">Einnahmen & Abrechnung</span>
+          </div>
+          <ChevronRight className="w-5 h-5 text-slate-400" />
+        </button>
+        <Button variant="ghost" onClick={signOut} className="w-full rounded-2xl text-muted-foreground hover:text-destructive mt-4 mb-4">
           <LogOut className="w-4 h-4 mr-2" /> Abmelden
         </Button>
       </div>
