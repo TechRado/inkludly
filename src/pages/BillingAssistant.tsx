@@ -281,13 +281,21 @@ function SitterView() {
         }
       }
     } else {
+      const rawAddress = (sp as any).address ?? "";
+      const rawTaxId = (sp as any).tax_id ?? "";
+      setDecrypting(isEncrypted(rawAddress) || isEncrypted(rawTaxId));
+      const [decAddr, decTax] = await Promise.all([
+        decryptField(rawAddress, user.id),
+        decryptField(rawTaxId, user.id),
+      ]);
       setSitterProfile({
         id: sp.id,
-        address: (sp as any).address ?? "",
-        tax_id: (sp as any).tax_id ?? "",
+        address: decAddr ?? "🔒 Verschlüsselt",
+        tax_id: decTax ?? "🔒 Verschlüsselt",
         hourly_rate: sp.hourly_rate,
         profile_id: sp.profile_id,
       });
+      setDecrypting(false);
       await fetchBookings(sp.id);
     }
 
