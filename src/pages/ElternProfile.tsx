@@ -108,9 +108,16 @@ const ElternProfile = () => {
 
   const handleSaveProfile = async () => {
     if (!user || !profile) return;
+    const extSpent = parseFloat(editExternalSpent) || 0;
     const { error } = await supabase
       .from("profiles")
-      .update({ postal_code: editPostalCode, city: editCity, bio: editBio })
+      .update({
+        postal_code: editPostalCode,
+        city: editCity,
+        bio: editBio,
+        external_spent: extSpent,
+        budget_boost_active: boostActive,
+      } as any)
       .eq("user_id", user.id);
     if (error) {
       toast.error("Fehler beim Speichern");
@@ -119,6 +126,26 @@ const ElternProfile = () => {
       setIsEditing(false);
       setBioChanged(false);
       fetchData();
+    }
+  };
+
+  const handleBoostToggle = async (newVal: boolean) => {
+    if (!user || !profile) return;
+    setBoostActive(newVal);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ budget_boost_active: newVal } as any)
+      .eq("user_id", user.id);
+    if (error) {
+      toast.error("Fehler beim Speichern");
+      setBoostActive(!newVal);
+      return;
+    }
+    if (newVal) {
+      confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 }, colors: ["#4A7FB5", "#8FAE7E", "#F4A261"] });
+      toast.success("Glückwunsch! Dein Budget wurde auf 2.499 € erhöht.");
+    } else {
+      toast("Budget-Boost deaktiviert. Basis-Budget: 1.612 €");
     }
   };
 
