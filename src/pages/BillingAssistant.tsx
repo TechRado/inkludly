@@ -701,7 +701,7 @@ function ParentView() {
   const [copied, setCopied] = useState(false);
   const [kassenEmail, setKassenEmail] = useState("");
   const [selectedKasse, setSelectedKasse] = useState("");
-  const [kasseSearch, setKasseSearch] = useState("");
+  const [kasseSearch] = useState("");
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [successAmount, setSuccessAmount] = useState(0);
   const [billingHistory, setBillingHistory] = useState<BillingRecord[]>([]);
@@ -1248,7 +1248,7 @@ ${parentName}
 
   return (
     <>
-      <AppShell backTo="/eltern/profil" title="Abrechnung">
+      <AppShell backTo="/dashboard" title="Abrechnung">
         <div className="space-y-6 max-w-2xl mx-auto p-4 pb-6">
           {/* HEADER */}
           <div className="flex items-center gap-4 mb-2">
@@ -1261,7 +1261,25 @@ ${parentName}
             </div>
           </div>
 
-          {/* Budget section removed — now lives on Dashboard */}
+          {/* Compact child pill selector — only shown when multiple children */}
+          {children.length > 1 && (
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[10px] font-black uppercase text-slate-400">Kind:</span>
+              {children.map((c) => (
+                <button
+                  key={c.id}
+                  onClick={() => setSelectedChildId(c.id)}
+                  className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
+                    selectedChildId === c.id
+                      ? "bg-emerald-600 text-white shadow-sm"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  }`}
+                >
+                  {c.first_name}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* VALIDATION HINT */}
           {missingData.length > 0 && (
@@ -1286,125 +1304,7 @@ ${parentName}
             </motion.div>
           )}
 
-          {/* SECTION: KIND & STAMMDATEN */}
-          <Section
-            label="Kind & Stammdaten"
-            icon={<FileText className="w-5 h-5" />}
-            iconColor="text-blue-500"
-            expanded={expandedSection === "stammdaten"}
-            onToggle={() => toggleSection("stammdaten")}
-          >
-            <div className="p-6 space-y-4">
-              {children.length === 0 ? (
-                <p className="text-sm text-slate-400 font-medium text-center py-4">
-                  Bitte lege zuerst ein Kind im{" "}
-                  <button onClick={() => navigate("/eltern/profil")} className="text-blue-500 underline font-bold">
-                    Profil
-                  </button>{" "}
-                  an.
-                </p>
-              ) : (
-                <>
-                  <div>
-                    <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Kind auswählen</label>
-                    <select
-                      value={selectedChildId}
-                      onChange={(e) => setSelectedChildId(e.target.value)}
-                      className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm"
-                    >
-                      {children.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.first_name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="text-[10px] font-black uppercase text-slate-400 ml-2">
-                      Pflegekasse / Krankenkasse
-                    </label>
-                    <div className="relative">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-300 pointer-events-none" />
-                      <input
-                        placeholder="Krankenkasse suchen…"
-                        value={kasseSearch}
-                        onChange={(e) => setKasseSearch(e.target.value)}
-                        className="w-full p-3 pl-9 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm"
-                      />
-                    </div>
-                    {kasseSearch && filteredKassen.length > 0 && (
-                      <div className="border-2 border-slate-100 rounded-xl bg-white shadow-lg max-h-48 overflow-y-auto mt-1">
-                        {filteredKassen.map((k) => (
-                          <button
-                            key={k}
-                            onClick={() => {
-                              setSelectedKasse(k);
-                              setKasseSearch("");
-                            }}
-                            className={`w-full text-left px-4 py-2.5 text-sm font-bold hover:bg-slate-50 transition-colors ${selectedKasse === k ? "bg-emerald-50 text-emerald-700" : "text-slate-700"}`}
-                          >
-                            {k}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    {selectedKasse && !kasseSearch && (
-                      <div className="flex items-center gap-2 mt-2">
-                        <span className="text-sm font-bold text-slate-700">{selectedKasse}</span>
-                        <button
-                          onClick={() => setSelectedKasse("")}
-                          className="text-xs text-slate-400 hover:text-red-500 font-bold"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  {selectedChild && (
-                    <div className="grid grid-cols-2 gap-3 p-4 bg-slate-50 rounded-2xl">
-                      {decrypting ? (
-                        <>
-                          <Skeleton className="h-10 rounded-xl" />
-                          <Skeleton className="h-10 rounded-xl" />
-                          <Skeleton className="h-10 rounded-xl" />
-                          <Skeleton className="h-10 rounded-xl" />
-                        </>
-                      ) : (
-                        <>
-                          <InfoField label="Name" value={selectedChild.first_name} />
-                          <InfoField
-                            label="Geburtsjahr"
-                            value={selectedChild.birth_year ? String(selectedChild.birth_year) : "–"}
-                          />
-                          <InfoField
-                            label="Versichertennr."
-                            value={selectedChild.insurance_number || "–"}
-                            warn={!selectedChild.insurance_number}
-                            encrypted
-                          />
-                          <InfoField
-                            label="Pflegegrad"
-                            value={selectedChild.care_level ? `Pflegegrad ${selectedChild.care_level}` : "–"}
-                          />
-                          <InfoField label="Krankenkasse" value={effectiveKasse} />
-                        </>
-                      )}
-                      <div className="col-span-2">
-                        <button
-                          onClick={() => navigate("/eltern/profil")}
-                          className="text-[10px] font-bold text-blue-500 underline"
-                        >
-                          Im Profil bearbeiten →
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          </Section>
+          {/* Stammdaten section removed — data pulled automatically from child profile */}
 
           {/* SECTION: AKTIVE EINSÄTZE (completed only) */}
           <Section
