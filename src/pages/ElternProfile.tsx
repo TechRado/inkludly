@@ -19,6 +19,7 @@ import {
   Receipt,
   Info,
   Sparkles,
+  ShieldCheck,
 } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import { motion, AnimatePresence } from "framer-motion";
@@ -30,6 +31,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Switch } from "@/components/ui/switch";
 import confetti from "canvas-confetti";
 import type { Database } from "@/integrations/supabase/types";
+import { encryptField } from "@/lib/encryption";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type Child = Database["public"]["Tables"]["children"]["Row"];
@@ -200,12 +202,14 @@ const ElternProfile = () => {
 
   const handleAddChild = async () => {
     if (!user || !newChildName.trim()) return;
+    // Encrypt insurance_number before saving
+    const encInsNr = newChildInsuranceNumber ? await encryptField(newChildInsuranceNumber, user.id) : null;
     const { error } = await supabase.from("children").insert({
       parent_id: user.id,
       first_name: newChildName.trim(),
       birth_year: newChildBirthYear ? parseInt(newChildBirthYear) : null,
       care_level: newChildCareLevel ? parseInt(newChildCareLevel) : null,
-      insurance_number: newChildInsuranceNumber || null,
+      insurance_number: encInsNr,
       health_insurance: newChildHealthInsurance || null,
       avatar_url: newChildAvatar,
     });
