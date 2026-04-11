@@ -1743,7 +1743,7 @@ ${parentName}
                 {billingHistory.map((record) => {
                   const child = children.find((c) => c.id === record.child_id);
                   return (
-                    <div key={record.id} className="p-4 bg-slate-50 rounded-2xl">
+                    <div key={record.id} className="p-4 bg-slate-50 rounded-[2.5rem] border-[3px] border-slate-100">
                       <div className="flex items-center justify-between">
                         <div>
                           <p className="text-sm font-black text-slate-700">{child?.first_name ?? "–"}</p>
@@ -1797,6 +1797,23 @@ ${parentName}
                             </div>
                           )}
                         </div>
+                      </div>
+                      {/* Payment Tracker */}
+                      <div className="mt-3 pt-3 border-t border-slate-100">
+                        {paidRecords.has(record.id) ? (
+                          <span className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-emerald-500 text-white text-xs font-black rounded-[2.5rem]">
+                            <CheckCircle className="w-3.5 h-3.5" />
+                            Bezahlt
+                          </span>
+                        ) : (
+                          <button
+                            onClick={() => markAsPaid(record.id)}
+                            className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-slate-100 text-slate-600 text-xs font-black rounded-[2.5rem] hover:bg-slate-200 transition-colors"
+                          >
+                            <Euro className="w-3.5 h-3.5" />
+                            Geld erhalten?
+                          </button>
+                        )}
                       </div>
                     </div>
                   );
