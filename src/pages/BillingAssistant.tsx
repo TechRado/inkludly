@@ -31,6 +31,8 @@ import {
   TrendingUp,
   Archive,
   Heart,
+  Settings,
+  CheckCircle,
 } from "lucide-react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -96,6 +98,7 @@ interface BillingRecord {
   period_end: string | null;
   created_at: string;
   pdf_file_path: string | null;
+  is_paid?: boolean;
 }
 
 /* ─── Sitter types ─── */
@@ -688,6 +691,9 @@ function ParentView() {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [generatedPdfBlob, setGeneratedPdfBlob] = useState<Blob | null>(null);
   const [generatedPdfFilename, setGeneratedPdfFilename] = useState("");
+  const [externalExpenses, setExternalExpenses] = useState(0);
+  const [showBudgetSettings, setShowBudgetSettings] = useState(false);
+  const [paidRecords, setPaidRecords] = useState<Set<string>>(new Set());
 
   // Filter state
   const [timeFilter, setTimeFilter] = useState<TimeFilterType>("this_month");
@@ -779,12 +785,21 @@ function ParentView() {
     const { data: history } = await supabase
       .from("billing_history")
       .select(
-        "id, child_id, health_insurance, total_amount, booking_count, period_start, period_end, created_at, pdf_file_path",
+        "id, child_id, health_insurance, total_amount, booking_count, period_start, period_end, created_at, pdf_file_path, is_paid",
       )
       .eq("parent_id", user.id)
       .order("created_at", { ascending: false });
 
-    if (history) setBillingHistory(history as BillingRecord[]);
+    if (history) {
+      setBillingHistory(history as BillingRecord[]);
+      setPaidRecords(new Set(history.filter((h: any) => h.is_paid).map((h: any) => h.id)));
+    }
+
+    // Initialize external expenses from profile
+    if (profile?.external_spent != null) {
+      setExternalExpenses(Number(profile.external_spent));
+    }
+
     setLoading(false);
   };
 
@@ -847,8 +862,21 @@ function ParentView() {
     [selectedBookings],
   );
 
-  const budgetUsed = allYearTotal;
+  const budgetUsed = allYearTotal + externalExpenses;
   const budgetPercent = Math.min((budgetUsed / BUDGET_MAX) * 100, 100);
+
+  const saveExternalExpenses = async (value: number) => {
+    setExternalExpenses(value);
+    if (user) {
+      await supabase.from("profiles").update({ external_spent: value }).eq("user_id", user.id);
+    }
+  };
+
+  const markAsPaid = async (recordId: string) => {
+    setPaidRecords((prev) => new Set(prev).add(recordId));
+    await supabase.from("billing_history").update({ is_paid: true } as any).eq("id", recordId);
+    sonnerToast.success("Als bezahlt markiert ✓");
+  };
 
   const toggleBooking = (id: string) => {
     setSelectedBookingIds((prev) => {
