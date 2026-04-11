@@ -1438,21 +1438,33 @@ ${parentName}
 
                   {selectedChild && (
                     <div className="grid grid-cols-2 gap-3 p-4 bg-slate-50 rounded-2xl">
-                      <InfoField label="Name" value={selectedChild.first_name} />
-                      <InfoField
-                        label="Geburtsjahr"
-                        value={selectedChild.birth_year ? String(selectedChild.birth_year) : "–"}
-                      />
-                      <InfoField
-                        label="Versichertennr."
-                        value={selectedChild.insurance_number || "–"}
-                        warn={!selectedChild.insurance_number}
-                      />
-                      <InfoField
-                        label="Pflegegrad"
-                        value={selectedChild.care_level ? `Pflegegrad ${selectedChild.care_level}` : "–"}
-                      />
-                      <InfoField label="Krankenkasse" value={effectiveKasse} />
+                      {decrypting ? (
+                        <>
+                          <Skeleton className="h-10 rounded-xl" />
+                          <Skeleton className="h-10 rounded-xl" />
+                          <Skeleton className="h-10 rounded-xl" />
+                          <Skeleton className="h-10 rounded-xl" />
+                        </>
+                      ) : (
+                        <>
+                          <InfoField label="Name" value={selectedChild.first_name} />
+                          <InfoField
+                            label="Geburtsjahr"
+                            value={selectedChild.birth_year ? String(selectedChild.birth_year) : "–"}
+                          />
+                          <InfoField
+                            label="Versichertennr."
+                            value={selectedChild.insurance_number || "–"}
+                            warn={!selectedChild.insurance_number}
+                            encrypted
+                          />
+                          <InfoField
+                            label="Pflegegrad"
+                            value={selectedChild.care_level ? `Pflegegrad ${selectedChild.care_level}` : "–"}
+                          />
+                          <InfoField label="Krankenkasse" value={effectiveKasse} />
+                        </>
+                      )}
                       <div className="col-span-2">
                         <button
                           onClick={() => navigate("/eltern/profil")}
