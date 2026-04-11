@@ -9,7 +9,7 @@ async function deriveKey(userId: string): Promise<CryptoKey> {
   const enc = new TextEncoder();
   const keyMaterial = await crypto.subtle.importKey(
     "raw",
-    enc.encode(`${userId}:${ENCRYPTION_SECRET}`),
+    enc.encode(`${userId}:${INTERNAL_PEPPER}`),
     "PBKDF2",
     false,
     ["deriveKey"]
