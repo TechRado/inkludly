@@ -30,6 +30,7 @@ import {
   Euro,
   TrendingUp,
   Archive,
+  Heart,
 } from "lucide-react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -798,8 +799,6 @@ function ParentView() {
 
   // Active bookings = completed only (not submitted)
   const activeBookings = useMemo(() => bookings.filter((b) => b.status === "completed"), [bookings]);
-  // Submitted/archived bookings
-  const archivedBookings = useMemo(() => bookings.filter((b) => b.status === "submitted"), [bookings]);
 
   const uniqueSitterNames = useMemo(
     () => [...new Set(activeBookings.map((b) => b.sitter_name))].sort(),
@@ -1238,6 +1237,24 @@ ${parentName}
             )}
           </motion.div>
 
+          {/* INFO-KARTEN */}
+          <div className="grid grid-cols-2 gap-3 mt-4">
+            <div className="p-4 bg-blue-50 border-[3px] border-blue-100 rounded-[2.5rem]">
+              <Heart className="w-5 h-5 text-blue-500 mb-2" />
+              <p className="text-xs font-bold text-blue-800">
+                Dein 1.612 € Grundbudget für Pausen im Alltag (§ 39 SGB XI).
+                Anspruch ab Pflegegrad 2, wenn die Pflege seit 6 Monaten besteht.
+              </p>
+            </div>
+            <div className="p-4 bg-emerald-50 border-[3px] border-emerald-100 rounded-[2.5rem]">
+              <TrendingUp className="w-5 h-5 text-emerald-500 mb-2" />
+              <p className="text-xs font-bold text-emerald-800">
+                Nutze ungenutzte Mittel der Kurzzeitpflege (§ 42 SGB XI) für bis zu
+                887 € extra. Der Antragstext wird automatisch im PDF ergänzt.
+              </p>
+            </div>
+          </div>
+
           {/* VALIDATION HINT */}
           {missingData.length > 0 && (
             <motion.div
@@ -1371,7 +1388,7 @@ ${parentName}
 
           {/* SECTION: AKTIVE EINSÄTZE (completed only) */}
           <Section
-            label={`Aktive Einsätze (${filteredBookings.length})`}
+            label={`Buchungen (${filteredBookings.length})`}
             icon={<CalendarCheck className="w-5 h-5" />}
             iconColor="text-emerald-500"
             expanded={expandedSection === "einsaetze"}
@@ -1484,7 +1501,7 @@ ${parentName}
 
               {filteredBookings.length === 0 ? (
                 <p className="text-sm text-slate-400 font-medium text-center py-8">
-                  Keine aktiven Einsätze im gewählten Zeitraum.
+                  Keine Buchungen im gewählten Zeitraum.
                 </p>
               ) : (
                 <div className="space-y-2">
@@ -1662,8 +1679,8 @@ ${parentName}
           {/* SECTION: HISTORIE */}
           {billingHistory.length > 0 && (
             <Section
-              label="Abrechnungshistorie"
-              icon={<History className="w-5 h-5" />}
+              label="Archiv"
+              icon={<Archive className="w-5 h-5" />}
               iconColor="text-slate-500"
               expanded={expandedSection === "historie"}
               onToggle={() => toggleSection("historie")}
