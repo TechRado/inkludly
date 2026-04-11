@@ -1,72 +1,49 @@
 
 
-## Plan: Budget-Management mit Umwidmungs-Logik in ElternProfile.tsx
+## Plan: ParentView Labels, Info-Karten und Cleanup
 
-### Uebersicht
-Die bestehende "Abrechnungstool"-Sektion (Zeilen 519-556) wird zu einem vollstaendigen Budget-Management-System erweitert. Neue DB-Felder speichern `external_spent` und `boost_active` pro Profil.
+### Aenderungen in `BillingAssistant.tsx` (ParentView)
 
-### DB-Migration
+**1. Label-Aenderungen**
+- Zeile 1374: `Aktive Einsätze` → `Buchungen`
+- Zeile 1487: "Keine aktiven Einsätze" → "Keine Buchungen"
+- Zeile 1665: `Abrechnungshistorie` → `Archiv`, Icon von `History` auf `Archive`
 
-```sql
-ALTER TABLE profiles ADD COLUMN IF NOT EXISTS external_spent numeric DEFAULT 0;
-ALTER TABLE profiles ADD COLUMN IF NOT EXISTS budget_boost_active boolean DEFAULT false;
+**2. Cleanup**
+- Zeile 801-802: Entferne die `archivedBookings` useMemo-Variable (wird nirgends gerendert, aber ist toter Code)
+
+**3. Info-Karten unter Budget-Bar**
+Direkt nach dem `</motion.div>` der Budget-Bar (nach Zeile 1239) zwei Info-Karten einfuegen:
+
+```tsx
+<div className="grid grid-cols-2 gap-3 mt-4">
+  <div className="p-4 bg-blue-50 border-[3px] border-blue-100 rounded-[2.5rem]">
+    <Heart className="w-5 h-5 text-blue-500 mb-2" />
+    <p className="text-xs font-bold text-blue-800">
+      Dein 1.612 € Grundbudget für Pausen im Alltag (§ 39 SGB XI).
+      Anspruch ab Pflegegrad 2, wenn die Pflege seit 6 Monaten besteht.
+    </p>
+  </div>
+  <div className="p-4 bg-emerald-50 border-[3px] border-emerald-100 rounded-[2.5rem]">
+    <TrendingUp className="w-5 h-5 text-emerald-500 mb-2" />
+    <p className="text-xs font-bold text-emerald-800">
+      Nutze ungenutzte Mittel der Kurzzeitpflege (§ 42 SGB XI) für bis zu
+      887 € extra. Der Antragstext wird automatisch im PDF ergänzt.
+    </p>
+  </div>
+</div>
 ```
 
-### Aenderungen in `ElternProfile.tsx`
+**4. Icon-Import**
+- `Heart` zu den lucide-react Imports hinzufuegen (TrendingUp und Archive sind bereits importiert)
 
-**Neue State-Variablen**
-- `editExternalSpent` (string fuer Input)
-- `boostActive` (boolean, aus `profile.budget_boost_active`)
-- `showBoostModal` (boolean)
-
-**Budget-Logik (Konstanten + Berechnung)**
-```
-BUDGET_BASE = 1612
-BUDGET_BOOST = 887
-total = boostActive ? 2499 : 1612
-available = total - (externalSpent + completedTotal)
-percentage = used / total * 100
-barColor = percentage >= 90 ? amber/rose : emerald
-```
-
-**Budget-Einstellungen (im isEditing-Modus, innerhalb Billing-Section)**
-- Input "Bereits extern genutzt" (Euro-Betrag) — nur im Edit-Modus sichtbar
-- Switch "Budget-Boost: Kurzzeitpflege nutzen" — immer sichtbar, Chip-Cloud-Stil
-- Info-Icon (i) neben Switch oeffnet Erklaer-Modal
-
-**Visueller Budget-Monitor (ersetzt bestehenden Block Zeilen 529-546)**
-- ProgressBar mit dynamischer Farbe (emerald < 90%, amber 90-100%, rose > 100%)
-- "Verbraucht: X EUR" vs "Noch verfuegbar: Y EUR"
-- Aufschlueeselung: "Davon extern: Z EUR"
-
-**Erklaer-Modal ("Insider-Tipp")**
-- Dialog mit Titel "So sicherst du dir 887 EUR extra"
-- Erklaertext zu § 42 SGB XI Umwidmung
-- Slate-Design, rounded-[2.5rem]
-
-**Erfolgs-Feedback bei Boost-Aktivierung**
-- `canvas-confetti` (bereits installiert in BillingAssistant) + Toast "Glueckwunsch! Dein Budget wurde auf 2.499 EUR erhoeht."
-
-**PDF-Erweiterung in BillingAssistant.tsx**
-- Beim Generieren des Leistungsnachweises: Wenn `profile.budget_boost_active === true`, fuege Rechtstext-Baustein ein:
-  "Ich beantrage hiermit die Verrechnung der Aufwendungen im Rahmen des Kombinationsantrags gemaess § 39 Abs. 2 SGB XI unter Inanspruchnahme von bis zu 50 % der noch nicht genutzten Mittel der Kurzzeitpflege."
-- Platzierung: unter Stammdaten, vor der Tabelle
-
-**Speichern**
-- `external_spent` und `budget_boost_active` werden mit `handleSaveProfile` gespeichert (Edit-Modus)
-- Boost-Toggle speichert sofort (wie has_pets/is_smoker Pattern)
+**5. PDF-Boost-Text**
+- Bereits korrekt implementiert (Zeilen 1026-1036). Keine Aenderung noetig.
 
 ### Dateien
-
 | Datei | Aenderung |
 |-------|-----------|
-| DB-Migration | `profiles.external_spent`, `profiles.budget_boost_active` |
-| `ElternProfile.tsx` | Budget-Sektion erweitern: Einstellungen, Monitor, Modal, Konfetti |
-| `BillingAssistant.tsx` | PDF-Rechtstext bei aktivem Boost einfuegen |
+| `BillingAssistant.tsx` | Labels umbenennen, archivedBookings entfernen, Info-Karten einfuegen, Heart-Import |
 
-### Design-DNA
-- Alle neuen Elemente: `border-[3px]`, `rounded-[2.5rem]`, Slate-Farbschema
-- Switch im Chip-Cloud-Stil (wie ToggleChip-Pattern)
-- ProgressBar: custom div mit `rounded-full`, dynamische Farbe
-- Modal: Dialog mit `rounded-[2.5rem]`
+Keine DB-Aenderungen.
 
