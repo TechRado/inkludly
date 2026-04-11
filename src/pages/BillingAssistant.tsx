@@ -1372,7 +1372,7 @@ ${parentName}
             </div>
           </Section>
 
-          label={`Buchungen (${filteredBookings.length})`}}
+          {/* SECTION: AKTIVE EINSÄTZE (completed only) */}
           <Section
             label={`Aktive Einsätze (${filteredBookings.length})`}
             icon={<CalendarCheck className="w-5 h-5" />}
