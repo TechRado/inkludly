@@ -38,6 +38,8 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import confetti from "canvas-confetti";
 import { toast as sonnerToast } from "sonner";
+import { decryptField, isEncrypted } from "@/lib/encryption";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const DAYS_FULL = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
@@ -228,6 +230,7 @@ function SitterView() {
   const { toast } = useToast();
 
   const [loading, setLoading] = useState(true);
+  const [decrypting, setDecrypting] = useState(false);
   const [sitterProfile, setSitterProfile] = useState<SitterProfileData | null>(null);
   const [bookings, setBookings] = useState<SitterEarningBooking[]>([]);
   const [expandedSection, setExpandedSection] = useState<string | null>("dashboard");
@@ -258,25 +261,41 @@ function SitterView() {
           .single();
 
         if (sp2) {
+          const rawAddress = (sp2 as any).address ?? "";
+          const rawTaxId = (sp2 as any).tax_id ?? "";
+          setDecrypting(isEncrypted(rawAddress) || isEncrypted(rawTaxId));
+          const [decAddr, decTax] = await Promise.all([
+            decryptField(rawAddress, user.id),
+            decryptField(rawTaxId, user.id),
+          ]);
           setSitterProfile({
             id: sp2.id,
-            address: (sp2 as any).address ?? "",
-            tax_id: (sp2 as any).tax_id ?? "",
+            address: decAddr ?? "🔒 Verschlüsselt",
+            tax_id: decTax ?? "🔒 Verschlüsselt",
             hourly_rate: sp2.hourly_rate,
             profile_id: sp2.profile_id,
           });
+          setDecrypting(false);
 
           await fetchBookings(sp2.id);
         }
       }
     } else {
+      const rawAddress = (sp as any).address ?? "";
+      const rawTaxId = (sp as any).tax_id ?? "";
+      setDecrypting(isEncrypted(rawAddress) || isEncrypted(rawTaxId));
+      const [decAddr, decTax] = await Promise.all([
+        decryptField(rawAddress, user.id),
+        decryptField(rawTaxId, user.id),
+      ]);
       setSitterProfile({
         id: sp.id,
-        address: (sp as any).address ?? "",
-        tax_id: (sp as any).tax_id ?? "",
+        address: decAddr ?? "🔒 Verschlüsselt",
+        tax_id: decTax ?? "🔒 Verschlüsselt",
         hourly_rate: sp.hourly_rate,
         profile_id: sp.profile_id,
       });
+      setDecrypting(false);
       await fetchBookings(sp.id);
     }
 
@@ -694,6 +713,7 @@ function ParentView() {
   const [externalExpenses, setExternalExpenses] = useState(0);
   const [showBudgetSettings, setShowBudgetSettings] = useState(false);
   const [paidRecords, setPaidRecords] = useState<Set<string>>(new Set());
+  const [decrypting, setDecrypting] = useState(false);
 
   // Filter state
   const [timeFilter, setTimeFilter] = useState<TimeFilterType>("this_month");
@@ -730,18 +750,26 @@ function ParentView() {
       .order("created_at");
 
     if (kids && kids.length > 0) {
-      setChildren(
-        kids.map((k: any) => ({
-          id: k.id,
-          first_name: k.first_name,
-          health_insurance: k.health_insurance ?? "",
-          insurance_number: k.insurance_number ?? "",
-          care_level: k.care_level ?? null,
-          birth_year: k.birth_year ?? null,
-          last_billing_generated_at: k.last_billing_generated_at ?? null,
-        })),
+      // Decrypt insurance_number fields
+      setDecrypting(true);
+      const decryptedKids = await Promise.all(
+        kids.map(async (k: any) => {
+          const rawInsNr = k.insurance_number ?? "";
+          const decInsNr = rawInsNr ? await decryptField(rawInsNr, user.id) : "";
+          return {
+            id: k.id,
+            first_name: k.first_name,
+            health_insurance: k.health_insurance ?? "",
+            insurance_number: decInsNr ?? "🔒 Verschlüsselt",
+            care_level: k.care_level ?? null,
+            birth_year: k.birth_year ?? null,
+            last_billing_generated_at: k.last_billing_generated_at ?? null,
+          };
+        })
       );
+      setChildren(decryptedKids);
       setSelectedChildId(kids[0].id);
+      setDecrypting(false);
     }
 
     // Fetch completed AND submitted bookings
@@ -1410,21 +1438,33 @@ ${parentName}
 
                   {selectedChild && (
                     <div className="grid grid-cols-2 gap-3 p-4 bg-slate-50 rounded-2xl">
-                      <InfoField label="Name" value={selectedChild.first_name} />
-                      <InfoField
-                        label="Geburtsjahr"
-                        value={selectedChild.birth_year ? String(selectedChild.birth_year) : "–"}
-                      />
-                      <InfoField
-                        label="Versichertennr."
-                        value={selectedChild.insurance_number || "–"}
-                        warn={!selectedChild.insurance_number}
-                      />
-                      <InfoField
-                        label="Pflegegrad"
-                        value={selectedChild.care_level ? `Pflegegrad ${selectedChild.care_level}` : "–"}
-                      />
-                      <InfoField label="Krankenkasse" value={effectiveKasse} />
+                      {decrypting ? (
+                        <>
+                          <Skeleton className="h-10 rounded-xl" />
+                          <Skeleton className="h-10 rounded-xl" />
+                          <Skeleton className="h-10 rounded-xl" />
+                          <Skeleton className="h-10 rounded-xl" />
+                        </>
+                      ) : (
+                        <>
+                          <InfoField label="Name" value={selectedChild.first_name} />
+                          <InfoField
+                            label="Geburtsjahr"
+                            value={selectedChild.birth_year ? String(selectedChild.birth_year) : "–"}
+                          />
+                          <InfoField
+                            label="Versichertennr."
+                            value={selectedChild.insurance_number || "–"}
+                            warn={!selectedChild.insurance_number}
+                            encrypted
+                          />
+                          <InfoField
+                            label="Pflegegrad"
+                            value={selectedChild.care_level ? `Pflegegrad ${selectedChild.care_level}` : "–"}
+                          />
+                          <InfoField label="Krankenkasse" value={effectiveKasse} />
+                        </>
+                      )}
                       <div className="col-span-2">
                         <button
                           onClick={() => navigate("/eltern/profil")}
@@ -1972,10 +2012,13 @@ const BillingAssistant = () => {
 
 /* ─── Small helpers ─── */
 
-function InfoField({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
+function InfoField({ label, value, warn, encrypted }: { label: string; value: string; warn?: boolean; encrypted?: boolean }) {
   return (
     <div>
-      <p className="text-[10px] font-black uppercase text-slate-400">{label}</p>
+      <p className="text-[10px] font-black uppercase text-slate-400 flex items-center gap-1">
+        {label}
+        {encrypted && <ShieldCheck className="w-3 h-3 text-emerald-400" />}
+      </p>
       <p className={`text-sm font-bold ${warn ? "text-amber-500" : "text-slate-700"}`}>{value}</p>
     </div>
   );
