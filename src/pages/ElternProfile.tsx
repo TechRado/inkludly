@@ -568,35 +568,141 @@ const ElternProfile = () => {
           expanded={expandedSection === "billing"}
           onToggle={() => toggleSection("billing")}
         >
-          <div className="p-6 space-y-4">
-            <div className="p-5 bg-emerald-50 rounded-[2rem] border-2 border-emerald-100">
-              <p className="text-[10px] font-black uppercase text-emerald-600 mb-1">
-                Verhinderungspflege – Jahresbudget
-              </p>
-              <div className="flex items-end justify-between">
-                <p className="text-2xl font-black text-emerald-700">{budgetRemaining.toFixed(2).replace(".", ",")} €</p>
-                <p className="text-xs font-bold text-emerald-500">von {budgetTotal.toFixed(2).replace(".", ",")} €</p>
+          <div className="p-6 space-y-5">
+            {/* Budget Monitor */}
+            <div className="p-5 bg-slate-50 rounded-[2.5rem] border-[3px] border-slate-200">
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-[10px] font-black uppercase text-slate-500 tracking-widest">
+                  Verhinderungspflege – Jahresbudget
+                </p>
+                {boostActive && (
+                  <span className="text-[10px] font-black uppercase text-blue-500 flex items-center gap-1">
+                    <Sparkles className="w-3 h-3" /> Boost aktiv
+                  </span>
+                )}
               </div>
-              <div className="mt-3 h-2 bg-emerald-100 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-emerald-500 rounded-full transition-all"
-                  style={{ width: `${Math.min(100, (completedTotal / budgetTotal) * 100)}%` }}
+              <div className="flex items-end justify-between mt-2">
+                <p className={`text-2xl font-black ${barTextColor}`}>
+                  {budgetRemaining.toFixed(2).replace(".", ",")} €
+                </p>
+                <p className="text-xs font-bold text-slate-400">
+                  von {budgetTotal.toFixed(2).replace(".", ",")} €
+                </p>
+              </div>
+              <div className="mt-3 h-3 bg-slate-200 rounded-full overflow-hidden">
+                <motion.div
+                  className={`h-full ${barColor} rounded-full`}
+                  initial={{ width: 0 }}
+                  animate={{ width: `${Math.min(100, budgetPercent)}%` }}
+                  transition={{ duration: 0.8, ease: "easeOut" }}
                 />
               </div>
-              <p className="text-[10px] font-bold text-emerald-500 mt-1">
-                {completedTotal.toFixed(2).replace(".", ",")} € verbraucht (abgeschlossene Termine)
-              </p>
+              <div className="flex justify-between mt-2">
+                <p className="text-[10px] font-bold text-slate-500">
+                  Verbraucht: {budgetUsed.toFixed(2).replace(".", ",")} €
+                </p>
+                <p className={`text-[10px] font-bold ${barTextColor}`}>
+                  Verfügbar: {budgetRemaining.toFixed(2).replace(".", ",")} €
+                </p>
+              </div>
+              {externalSpent > 0 && (
+                <p className="text-[10px] font-medium text-slate-400 mt-1">
+                  Davon extern abgerechnet: {externalSpent.toFixed(2).replace(".", ",")} €
+                </p>
+              )}
             </div>
+
+            {/* Budget-Boost Toggle */}
+            <div className="p-4 rounded-[2.5rem] border-[3px] border-slate-200 bg-white flex items-center justify-between">
+              <div className="flex items-center gap-3 flex-1">
+                <div className="p-2 bg-blue-50 rounded-xl">
+                  <Sparkles className="w-5 h-5 text-blue-500" />
+                </div>
+                <div className="flex-1">
+                  <p className="font-black text-slate-700 text-sm">Budget-Boost: Kurzzeitpflege</p>
+                  <p className="text-[10px] text-slate-400 font-medium">+887 € aus § 42 SGB XI</p>
+                </div>
+                <button
+                  onClick={() => setShowBoostModal(true)}
+                  className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center hover:bg-blue-50 transition-colors mr-2"
+                >
+                  <Info className="w-4 h-4 text-slate-400" />
+                </button>
+              </div>
+              <Switch checked={boostActive} onCheckedChange={handleBoostToggle} />
+            </div>
+
+            {/* Budget-Einstellungen (Edit-Modus) */}
+            {isEditing && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                className="p-4 rounded-[2.5rem] border-[3px] border-dashed border-slate-200 bg-slate-50/50 space-y-3"
+              >
+                <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-2">
+                  Budget-Einstellungen
+                </p>
+                <div>
+                  <label className="text-[10px] font-black uppercase text-slate-400 ml-2">
+                    Bereits extern genutzt (€)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={editExternalSpent}
+                    onChange={(e) => setEditExternalSpent(e.target.value)}
+                    className="w-full p-3 bg-white border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm"
+                    placeholder="z.B. 250.00"
+                  />
+                  <p className="text-[10px] text-slate-400 font-medium ml-2 mt-1">
+                    Betrag, den du dieses Jahr schon außerhalb der App abgerechnet hast.
+                  </p>
+                </div>
+              </motion.div>
+            )}
 
             <button
               onClick={() => navigate("/abrechnung")}
-              className="w-full flex items-center justify-center gap-2 py-4 bg-emerald-500 text-white rounded-2xl font-black text-base hover:bg-emerald-600 transition-all hover:scale-[1.02]"
+              className="w-full flex items-center justify-center gap-2 py-4 bg-slate-900 text-white rounded-[2.5rem] font-black text-base hover:bg-slate-800 transition-all hover:scale-[1.02]"
             >
               <Receipt className="w-5 h-5" />
               Abrechnung →
             </button>
           </div>
         </Section>
+
+        {/* Boost Info Modal */}
+        <Dialog open={showBoostModal} onOpenChange={setShowBoostModal}>
+          <DialogContent className="rounded-[2.5rem] border-[3px] border-slate-200 max-w-md">
+            <DialogHeader>
+              <DialogTitle className="font-black text-slate-800 text-lg flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-blue-500" />
+                So sicherst du dir 887 € extra
+              </DialogTitle>
+              <DialogDescription className="text-slate-500 text-sm leading-relaxed pt-3">
+                Wusstest du, dass du 50 % deines ungenutzten Kurzzeitpflege-Budgets (§ 42 SGB XI) für deine Sitter
+                zu Hause nutzen kannst? Wir verrechnen dies automatisch für dich, sodass dein Budget von 1.612 € auf
+                2.499 € steigt.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="p-4 bg-blue-50 rounded-2xl mt-2">
+              <p className="text-xs font-bold text-blue-700">
+                Unser Tool fügt den nötigen Antragstext direkt in dein PDF ein – du musst nichts extra formulieren.
+              </p>
+            </div>
+            <button
+              onClick={() => {
+                setShowBoostModal(false);
+                if (!boostActive) handleBoostToggle(true);
+              }}
+              className="w-full py-3 bg-slate-900 text-white rounded-2xl font-black text-sm hover:bg-slate-800 transition-all mt-2"
+            >
+              {boostActive ? "Verstanden" : "Budget-Boost jetzt aktivieren"}
+            </button>
+          </DialogContent>
+        </Dialog>
       </div>
     </AppShell>
   );
