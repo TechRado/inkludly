@@ -1248,7 +1248,7 @@ ${parentName}
 
   return (
     <>
-      <AppShell backTo="/eltern/profil" title="Abrechnung">
+      <AppShell backTo="/dashboard" title="Abrechnung">
         <div className="space-y-6 max-w-2xl mx-auto p-4 pb-6">
           {/* HEADER */}
           <div className="flex items-center gap-4 mb-2">
@@ -1261,7 +1261,25 @@ ${parentName}
             </div>
           </div>
 
-          {/* Budget section removed — now lives on Dashboard */}
+          {/* Compact child pill selector — only shown when multiple children */}
+          {children.length > 1 && (
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[10px] font-black uppercase text-slate-400">Kind:</span>
+              {children.map((c) => (
+                <button
+                  key={c.id}
+                  onClick={() => setSelectedChildId(c.id)}
+                  className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
+                    selectedChildId === c.id
+                      ? "bg-emerald-600 text-white shadow-sm"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  }`}
+                >
+                  {c.first_name}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* VALIDATION HINT */}
           {missingData.length > 0 && (
