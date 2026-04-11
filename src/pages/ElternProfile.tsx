@@ -226,8 +226,15 @@ const ElternProfile = () => {
 
   const toggleSection = (id: string) => setExpandedSection(expandedSection === id ? null : id);
 
-  const budgetTotal = 1612;
-  const budgetRemaining = Math.max(0, budgetTotal - completedTotal);
+  const BUDGET_BASE = 1612;
+  const BUDGET_BOOST = 887;
+  const budgetTotal = boostActive ? BUDGET_BASE + BUDGET_BOOST : BUDGET_BASE;
+  const externalSpent = parseFloat(editExternalSpent) || 0;
+  const budgetUsed = externalSpent + completedTotal;
+  const budgetRemaining = Math.max(0, budgetTotal - budgetUsed);
+  const budgetPercent = budgetTotal > 0 ? Math.min((budgetUsed / budgetTotal) * 100, 110) : 0;
+  const barColor = budgetPercent >= 100 ? "bg-rose-500" : budgetPercent >= 90 ? "bg-amber-500" : "bg-emerald-500";
+  const barTextColor = budgetPercent >= 100 ? "text-rose-600" : budgetPercent >= 90 ? "text-amber-600" : "text-emerald-600";
 
   if (loading) {
     return (
