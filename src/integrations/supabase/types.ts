@@ -62,6 +62,7 @@ export type Database = {
           created_at: string
           health_insurance: string
           id: string
+          is_paid: boolean | null
           parent_id: string
           pdf_file_path: string | null
           period_end: string | null
@@ -74,6 +75,7 @@ export type Database = {
           created_at?: string
           health_insurance?: string
           id?: string
+          is_paid?: boolean | null
           parent_id: string
           pdf_file_path?: string | null
           period_end?: string | null
@@ -86,6 +88,7 @@ export type Database = {
           created_at?: string
           health_insurance?: string
           id?: string
+          is_paid?: boolean | null
           parent_id?: string
           pdf_file_path?: string | null
           period_end?: string | null
