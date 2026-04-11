@@ -489,12 +489,15 @@ const ElternProfile = () => {
                     className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm"
                     placeholder="Krankenkasse"
                   />
-                  <input
-                    value={newChildInsuranceNumber}
-                    onChange={(e) => setNewChildInsuranceNumber(e.target.value)}
-                    className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm"
-                    placeholder="Versicherungsnummer"
-                  />
+                  <div className="relative">
+                    <input
+                      value={newChildInsuranceNumber}
+                      onChange={(e) => setNewChildInsuranceNumber(e.target.value)}
+                      className="w-full p-3 pr-10 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm"
+                      placeholder="Versicherungsnummer"
+                    />
+                    <ShieldCheck className="absolute right-3 top-1/2 -translate-y-1/2 w-3 h-3 text-emerald-500" />
+                  </div>
                   <button
                     onClick={handleAddChild}
                     disabled={!newChildName.trim()}
