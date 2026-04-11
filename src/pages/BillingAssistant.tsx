@@ -230,6 +230,7 @@ function SitterView() {
   const { toast } = useToast();
 
   const [loading, setLoading] = useState(true);
+  const [decrypting, setDecrypting] = useState(false);
   const [sitterProfile, setSitterProfile] = useState<SitterProfileData | null>(null);
   const [bookings, setBookings] = useState<SitterEarningBooking[]>([]);
   const [expandedSection, setExpandedSection] = useState<string | null>("dashboard");
