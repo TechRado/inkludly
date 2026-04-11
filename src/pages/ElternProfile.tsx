@@ -48,6 +48,7 @@ const ElternProfile = () => {
   const [expandedSection, setExpandedSection] = useState<string | null>("familie");
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [showBoostModal, setShowBoostModal] = useState(false);
 
   const [editPostalCode, setEditPostalCode] = useState("");
   const [editCity, setEditCity] = useState("");
@@ -64,6 +65,8 @@ const ElternProfile = () => {
 
   const [avatarPickerChildId, setAvatarPickerChildId] = useState<string | null>(null);
   const [completedTotal, setCompletedTotal] = useState(0);
+  const [editExternalSpent, setEditExternalSpent] = useState("");
+  const [boostActive, setBoostActive] = useState(false);
 
   useEffect(() => {
     if (user) fetchData();
