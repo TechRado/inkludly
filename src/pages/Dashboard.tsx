@@ -46,6 +46,9 @@ const Dashboard = () => {
   useEffect(() => {
     if (!user || !profile || !roles.includes("eltern")) return;
     fetchBudgetData();
+    // Fallback: stop loading after 4s even if query hangs
+    const timeout = setTimeout(() => setBudgetLoading(false), 4000);
+    return () => clearTimeout(timeout);
   }, [user, profile, roles]);
 
   const fetchBudgetData = async () => {
@@ -210,6 +213,7 @@ const Dashboard = () => {
             </div>
             <p className="text-[11px] font-bold text-blue-800 leading-snug">
               Dein 1.612 € Grundbudget für Pausen im Alltag (§ 39 SGB XI).
+              Anspruch ab Pflegegrad 2, wenn die Pflege seit 6 Monaten besteht.
             </p>
           </motion.div>
 
@@ -222,7 +226,8 @@ const Dashboard = () => {
           >
             <TrendingUp className="w-5 h-5 text-emerald-500 mb-2" />
             <p className="text-[11px] font-bold text-emerald-800 leading-snug">
-              Bis zu 806 € extra aus ungenutzter Kurzzeitpflege (§ 42 SGB XI).
+              Nutze ungenutzte Mittel der Kurzzeitpflege (§ 42 SGB XI) für bis zu
+              887 € extra. Der Antragstext wird automatisch im PDF ergänzt.
             </p>
           </motion.div>
         </div>
@@ -251,7 +256,7 @@ const Dashboard = () => {
             <DialogDescription className="text-sm text-slate-500 leading-relaxed pt-2">
               Verhinderungspflege ist dein gesetzliches Budget von{" "}
               <span className="font-bold text-slate-700">1.612 € pro Jahr</span> für Ersatzpflege,
-              wenn du als Hauptpflegeperson eine Pause brauchst.
+              wenn du als Hauptpflegeperson eine Pause brauchst. Anspruch besteht ab Pflegegrad 2, sobald die Pflege seit mindestens 6 Monaten in häuslicher Umgebung erfolgt.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 pt-1">
