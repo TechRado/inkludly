@@ -93,6 +93,8 @@ const ElternProfile = () => {
       setEditCity(p.city || "");
       setEditBio(p.bio || "");
       setBioChanged(false);
+      setEditExternalSpent(String((p as any).external_spent ?? 0));
+      setBoostActive((p as any).budget_boost_active ?? false);
     }
     if (childrenRes.data) setChildren(childrenRes.data);
     if (bookingsRes.data) {
