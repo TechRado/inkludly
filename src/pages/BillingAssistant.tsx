@@ -244,11 +244,7 @@ function SitterView() {
       .single();
 
     if (!sp) {
-      const { data: prof } = await supabase
-        .from("profiles")
-        .select("id")
-        .eq("user_id", user.id)
-        .single();
+      const { data: prof } = await supabase.from("profiles").select("id").eq("user_id", user.id).single();
 
       if (prof) {
         const { data: sp2 } = await supabase
@@ -286,10 +282,12 @@ function SitterView() {
   const fetchBookings = async (sitterProfileId: string) => {
     const { data: bk } = await supabase
       .from("bookings")
-      .select(`
+      .select(
+        `
         id, day_of_week, start_time, end_time,
         hourly_rate_at_booking, sitter_earnings, total_price, created_at, status, parent_id
-      `)
+      `,
+      )
       .eq("sitter_profile_id", sitterProfileId)
       .in("status", ["completed", "confirmed", "pending", "submitted"])
       .order("created_at", { ascending: false });
@@ -337,9 +335,7 @@ function SitterView() {
   };
 
   const toggleInclude = (id: string) => {
-    setBookings((prev) =>
-      prev.map((b) => (b.id === id ? { ...b, includeInExport: !b.includeInExport } : b)),
-    );
+    setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, includeInExport: !b.includeInExport } : b)));
   };
 
   // Active = completed only (not submitted)
@@ -349,7 +345,10 @@ function SitterView() {
     [bookings],
   );
   const submittedBookings = useMemo(() => bookings.filter((b) => b.status === "submitted"), [bookings]);
-  const exportBookings = useMemo(() => bookings.filter((b) => b.includeInExport && b.status === "completed"), [bookings]);
+  const exportBookings = useMemo(
+    () => bookings.filter((b) => b.includeInExport && b.status === "completed"),
+    [bookings],
+  );
 
   const getEarnings = (b: SitterEarningBooking) => {
     if (b.sitter_earnings != null) return b.sitter_earnings;
@@ -392,14 +391,17 @@ function SitterView() {
       ["Name:", profile.full_name ?? "–"],
       ["Adresse:", sitterProfile.address || "–"],
       ["Steuer-ID:", sitterProfile.tax_id || "–"],
-      ["Zeitraum:", exportBookings.length > 0
-        ? (() => {
-            const dates = exportBookings.map((b) => new Date(b.created_at));
-            const min = new Date(Math.min(...dates.map((d) => d.getTime())));
-            const max = new Date(Math.max(...dates.map((d) => d.getTime())));
-            return `${min.toLocaleDateString("de-DE")} – ${max.toLocaleDateString("de-DE")}`;
-          })()
-        : "–"],
+      [
+        "Zeitraum:",
+        exportBookings.length > 0
+          ? (() => {
+              const dates = exportBookings.map((b) => new Date(b.created_at));
+              const min = new Date(Math.min(...dates.map((d) => d.getTime())));
+              const max = new Date(Math.max(...dates.map((d) => d.getTime())));
+              return `${min.toLocaleDateString("de-DE")} – ${max.toLocaleDateString("de-DE")}`;
+            })()
+          : "–",
+      ],
     ];
 
     autoTable(doc, {
@@ -546,9 +548,7 @@ function SitterView() {
         >
           <div className="p-6 space-y-3">
             {activeBookings.length === 0 ? (
-              <p className="text-sm text-slate-400 font-medium text-center py-8">
-                Keine aktiven Einsätze vorhanden.
-              </p>
+              <p className="text-sm text-slate-400 font-medium text-center py-8">Keine aktiven Einsätze vorhanden.</p>
             ) : (
               activeBookings.map((b) => (
                 <motion.div
@@ -566,7 +566,8 @@ function SitterView() {
                         </span>
                       </div>
                       <p className="text-xs text-slate-400 font-bold mt-0.5">
-                        {formatDate(b.created_at)} · {DAYS[b.day_of_week]} · {formatTime(b.start_time)}–{formatTime(b.end_time)}
+                        {formatDate(b.created_at)} · {DAYS[b.day_of_week]} · {formatTime(b.start_time)}–
+                        {formatTime(b.end_time)}
                       </p>
                       <p className="text-xs font-bold text-slate-500 mt-0.5">
                         {calcHours(b.start_time, b.end_time).toFixed(1)} Std. ={" "}
@@ -575,10 +576,7 @@ function SitterView() {
                     </div>
                     <div className="ml-3 flex items-center gap-2">
                       <label className="text-[9px] font-bold text-slate-400 whitespace-nowrap">Im Beleg</label>
-                      <Switch
-                        checked={b.includeInExport}
-                        onCheckedChange={() => toggleInclude(b.id)}
-                      />
+                      <Switch checked={b.includeInExport} onCheckedChange={() => toggleInclude(b.id)} />
                     </div>
                   </div>
                 </motion.div>
@@ -624,10 +622,7 @@ function SitterView() {
               </p>
             ) : (
               submittedBookings.map((b) => (
-                <div
-                  key={b.id}
-                  className="p-4 bg-slate-100/60 rounded-2xl opacity-70"
-                >
+                <div key={b.id} className="p-4 bg-slate-100/60 rounded-2xl opacity-70">
                   <div className="flex items-center justify-between">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
@@ -637,7 +632,8 @@ function SitterView() {
                         </span>
                       </div>
                       <p className="text-xs text-slate-400 font-bold mt-0.5">
-                        {formatDate(b.created_at)} · {DAYS[b.day_of_week]} · {formatTime(b.start_time)}–{formatTime(b.end_time)}
+                        {formatDate(b.created_at)} · {DAYS[b.day_of_week]} · {formatTime(b.start_time)}–
+                        {formatTime(b.end_time)}
                       </p>
                       <p className="text-xs font-bold text-slate-400 mt-0.5">
                         {calcHours(b.start_time, b.end_time).toFixed(1)} Std. = {getEarnings(b).toFixed(2)} €
@@ -781,7 +777,9 @@ function ParentView() {
 
     const { data: history } = await supabase
       .from("billing_history")
-      .select("id, child_id, health_insurance, total_amount, booking_count, period_start, period_end, created_at, pdf_file_path")
+      .select(
+        "id, child_id, health_insurance, total_amount, booking_count, period_start, period_end, created_at, pdf_file_path",
+      )
       .eq("parent_id", user.id)
       .order("created_at", { ascending: false });
 
@@ -803,7 +801,10 @@ function ParentView() {
   // Submitted/archived bookings
   const archivedBookings = useMemo(() => bookings.filter((b) => b.status === "submitted"), [bookings]);
 
-  const uniqueSitterNames = useMemo(() => [...new Set(activeBookings.map((b) => b.sitter_name))].sort(), [activeBookings]);
+  const uniqueSitterNames = useMemo(
+    () => [...new Set(activeBookings.map((b) => b.sitter_name))].sort(),
+    [activeBookings],
+  );
 
   const filteredBookings = useMemo(() => {
     const now = new Date();
@@ -969,11 +970,7 @@ ${parentName}
     }
 
     // Update local state
-    setBookings((prev) =>
-      prev.map((b) =>
-        bookingIds.includes(b.id) ? { ...b, status: "submitted" } : b,
-      ),
-    );
+    setBookings((prev) => prev.map((b) => (bookingIds.includes(b.id) ? { ...b, status: "submitted" } : b)));
     // Clear selection
     setSelectedBookingIds(new Set());
     return true;
@@ -1662,46 +1659,6 @@ ${parentName}
             </Section>
           )}
 
-          {/* SECTION: ARCHIV — submitted bookings */}
-          {archivedBookings.length > 0 && (
-            <Section
-              label={`Archiv / Vergangene Anträge (${archivedBookings.length})`}
-              icon={<Archive className="w-5 h-5" />}
-              iconColor="text-slate-400"
-              expanded={expandedSection === "archiv"}
-              onToggle={() => toggleSection("archiv")}
-            >
-              <div className="p-6 space-y-3">
-                <p className="text-[10px] font-black uppercase text-slate-400 mb-2">
-                  Diese Einsätze wurden bereits eingereicht und können nicht erneut exportiert werden.
-                </p>
-                {archivedBookings.map((b) => (
-                  <div
-                    key={b.id}
-                    className="p-4 bg-slate-100/60 rounded-2xl opacity-60"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <p className="text-sm font-bold text-slate-500">{b.sitter_name}</p>
-                          <span className="text-[10px] font-bold text-blue-500 bg-blue-50 px-2 py-0.5 rounded-full flex items-center gap-1">
-                            <FileText className="w-3 h-3" /> Eingereicht
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-400 font-bold mt-0.5">
-                          {formatDate(b.created_at)} · {DAYS[b.day_of_week]} · {formatTime(b.start_time)}–{formatTime(b.end_time)}
-                        </p>
-                        <p className="text-xs font-bold text-slate-400 mt-0.5">
-                          {calcHours(b.start_time, b.end_time).toFixed(1)} Std. = {getSitterEarnings(b).toFixed(2)} €
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </Section>
-          )}
-
           {/* SECTION: HISTORIE */}
           {billingHistory.length > 0 && (
             <Section
@@ -1739,7 +1696,11 @@ ${parentName}
                                   .from("billing-pdfs")
                                   .download(record.pdf_file_path!);
                                 if (error || !data) {
-                                  toast({ title: "Fehler", description: "PDF konnte nicht geladen werden.", variant: "destructive" });
+                                  toast({
+                                    title: "Fehler",
+                                    description: "PDF konnte nicht geladen werden.",
+                                    variant: "destructive",
+                                  });
                                   return;
                                 }
                                 const url = URL.createObjectURL(data);
@@ -1792,7 +1753,8 @@ ${parentName}
           <DialogHeader>
             <DialogTitle className="font-black text-slate-800 text-xl">Leistungsnachweis prüfen</DialogTitle>
             <DialogDescription className="text-sm text-slate-400">
-              Bitte überprüfe die Daten vor der PDF-Erstellung. Die ausgewählten Einsätze werden als „eingereicht" markiert.
+              Bitte überprüfe die Daten vor der PDF-Erstellung. Die ausgewählten Einsätze werden als „eingereicht"
+              markiert.
             </DialogDescription>
           </DialogHeader>
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-3 pt-2">
