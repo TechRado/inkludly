@@ -1026,6 +1026,18 @@ ${parentName}
     y = (doc as any).lastAutoTable?.finalY ?? y + 40;
     y += 6;
 
+    // Budget-Boost: Insert reallocation legal text if active
+    if ((profile as any)?.budget_boost_active) {
+      doc.setFont("helvetica", "italic");
+      doc.setFontSize(8);
+      const boostText =
+        "Ich beantrage hiermit die Verrechnung der Aufwendungen im Rahmen des Kombinationsantrags gemäß § 39 Abs. 2 SGB XI unter Inanspruchnahme von bis zu 50 % der noch nicht genutzten Mittel der Kurzzeitpflege.";
+      const boostLines = doc.splitTextToSize(boostText, cw);
+      doc.text(boostLines, ml, y);
+      y += boostLines.length * 3.5 + 6;
+      doc.setFont("helvetica", "normal");
+    }
+
     const tableData = selectedBookings.map((b) => [
       formatDate(b.created_at),
       DAYS_FULL[b.day_of_week] ?? DAYS[b.day_of_week],
