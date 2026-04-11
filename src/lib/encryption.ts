@@ -3,13 +3,13 @@
  * Key derived from user ID + VITE_ENCRYPTION_SECRET via PBKDF2.
  */
 
-const ENCRYPTION_SECRET = import.meta.env.VITE_ENCRYPTION_SECRET || "spezialsitter-default-key-change-me";
+const INTERNAL_PEPPER = "SpezialSitter_2024_AES256_SecureKey_v1_xK9mQ7pL3nW8jR2";
 
 async function deriveKey(userId: string): Promise<CryptoKey> {
   const enc = new TextEncoder();
   const keyMaterial = await crypto.subtle.importKey(
     "raw",
-    enc.encode(`${userId}:${ENCRYPTION_SECRET}`),
+    enc.encode(`${userId}:${INTERNAL_PEPPER}`),
     "PBKDF2",
     false,
     ["deriveKey"]
