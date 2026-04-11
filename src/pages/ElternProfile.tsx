@@ -19,6 +19,7 @@ import {
   Receipt,
   Info,
   Sparkles,
+  ShieldCheck,
 } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import { motion, AnimatePresence } from "framer-motion";
@@ -30,6 +31,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Switch } from "@/components/ui/switch";
 import confetti from "canvas-confetti";
 import type { Database } from "@/integrations/supabase/types";
+import { encryptField } from "@/lib/encryption";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type Child = Database["public"]["Tables"]["children"]["Row"];
@@ -200,12 +202,14 @@ const ElternProfile = () => {
 
   const handleAddChild = async () => {
     if (!user || !newChildName.trim()) return;
+    // Encrypt insurance_number before saving
+    const encInsNr = newChildInsuranceNumber ? await encryptField(newChildInsuranceNumber, user.id) : null;
     const { error } = await supabase.from("children").insert({
       parent_id: user.id,
       first_name: newChildName.trim(),
       birth_year: newChildBirthYear ? parseInt(newChildBirthYear) : null,
       care_level: newChildCareLevel ? parseInt(newChildCareLevel) : null,
-      insurance_number: newChildInsuranceNumber || null,
+      insurance_number: encInsNr,
       health_insurance: newChildHealthInsurance || null,
       avatar_url: newChildAvatar,
     });
@@ -485,12 +489,15 @@ const ElternProfile = () => {
                     className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm"
                     placeholder="Krankenkasse"
                   />
-                  <input
-                    value={newChildInsuranceNumber}
-                    onChange={(e) => setNewChildInsuranceNumber(e.target.value)}
-                    className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm"
-                    placeholder="Versicherungsnummer"
-                  />
+                  <div className="relative">
+                    <input
+                      value={newChildInsuranceNumber}
+                      onChange={(e) => setNewChildInsuranceNumber(e.target.value)}
+                      className="w-full p-3 pr-10 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm"
+                      placeholder="Versicherungsnummer"
+                    />
+                    <ShieldCheck className="absolute right-3 top-1/2 -translate-y-1/2 w-3 h-3 text-emerald-500" />
+                  </div>
                   <button
                     onClick={handleAddChild}
                     disabled={!newChildName.trim()}

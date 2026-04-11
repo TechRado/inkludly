@@ -6,11 +6,14 @@ import AppShell from "@/components/AppShell";
 import {
   Loader2, Heart, MessageCircle, Shield, Save, ChevronDown, ChevronUp,
   StickyNote, Baby, Pencil, Accessibility, Droplets, UtensilsCrossed, MessagesSquare,
+  ShieldCheck,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import type { Database } from "@/integrations/supabase/types";
 import type { CareNeedType } from "@/components/CareNeedsSelector";
+import { encryptField, decryptField, isEncrypted } from "@/lib/encryption";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type DiagnosisType = Database["public"]["Enums"]["diagnosis_type"];
 type CommunicationType = Database["public"]["Enums"]["communication_type"];
@@ -146,6 +149,7 @@ const KindDetail = () => {
 
   const [child, setChild] = useState<ChildData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [decrypting, setDecrypting] = useState(false);
   const [expandedSection, setExpandedSection] = useState<string | null>("stammdaten");
   const [saving, setSaving] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -180,20 +184,26 @@ const KindDetail = () => {
     ]);
     if (childRes.data) {
       const c = childRes.data as ChildData;
-      setChild(c);
-      setEditName(c.first_name);
-      setEditBirthYear(c.birth_year?.toString() || "");
-      setEditCareLevel(c.care_level?.toString() || "");
-      setEditInsurance(c.health_insurance || "");
-      setEditInsuranceNr(c.insurance_number || "");
-      setEditDiagnoses(c.diagnoses || []);
-      setEditComm(c.communication_methods || []);
-      setEditNotes(c.notes || "");
-      setEditAvatar(c.avatar_url || "🐻");
-      const allNeeds = c.physical_medical_needs || [];
+      // Decrypt insurance_number if encrypted
+      const rawInsNr = c.insurance_number ?? "";
+      if (isEncrypted(rawInsNr)) setDecrypting(true);
+      const decInsNr = rawInsNr && user ? await decryptField(rawInsNr, user.id) : rawInsNr;
+      const decChild = { ...c, insurance_number: decInsNr ?? "🔒 Gesichert" };
+      setChild(decChild);
+      setEditName(decChild.first_name);
+      setEditBirthYear(decChild.birth_year?.toString() || "");
+      setEditCareLevel(decChild.care_level?.toString() || "");
+      setEditInsurance(decChild.health_insurance || "");
+      setEditInsuranceNr(decChild.insurance_number || "");
+      setEditDiagnoses(decChild.diagnoses || []);
+      setEditComm(decChild.communication_methods || []);
+      setEditNotes(decChild.notes || "");
+      setEditAvatar(decChild.avatar_url || "🐻");
+      const allNeeds = decChild.physical_medical_needs || [];
       const allAssistanceIds = ASSISTANCE_GROUPS.flatMap(g => g.items.map(i => i.id));
       setEditAssistanceNeeds(allNeeds.filter(n => allAssistanceIds.includes(n)));
       setEditDiagnosisSubChips(allNeeds.filter(n => !allAssistanceIds.includes(n)));
+      setDecrypting(false);
     }
     if (needsRes.data) {
       setEditCareNeeds(needsRes.data.map((n) => n.care_need_type) as CareNeedType[]);
@@ -205,6 +215,8 @@ const KindDetail = () => {
     if (!child || !user || !id) return;
     setSaving(true);
     const allPhysicalNeeds = [...editDiagnosisSubChips, ...editAssistanceNeeds];
+    // Encrypt insurance_number before saving
+    const encInsNr = editInsuranceNr && user ? await encryptField(editInsuranceNr, user.id) : editInsuranceNr || null;
     const { error } = await supabase
       .from("children")
       .update({
@@ -212,7 +224,7 @@ const KindDetail = () => {
         birth_year: editBirthYear ? parseInt(editBirthYear) : null,
         care_level: editCareLevel ? parseInt(editCareLevel) : null,
         health_insurance: editInsurance || null,
-        insurance_number: editInsuranceNr || null,
+        insurance_number: encInsNr,
         diagnoses: editDiagnoses,
         communication_methods: editComm,
         notes: editNotes || null,
@@ -353,8 +365,15 @@ const KindDetail = () => {
               <input disabled={!isEditing} value={editInsurance} onChange={(e) => setEditInsurance(e.target.value)} className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm disabled:opacity-60" placeholder="z.B. AOK" />
             </div>
             <div>
-              <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Versicherungsnummer</label>
-              <input disabled={!isEditing} value={editInsuranceNr} onChange={(e) => setEditInsuranceNr(e.target.value)} className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm disabled:opacity-60" placeholder="Versicherungsnummer" />
+              <div className="flex items-center gap-1.5 ml-2">
+                <label className="text-[10px] font-black uppercase text-slate-400">Versicherungsnummer</label>
+                <ShieldCheck className="w-3 h-3 text-emerald-500" />
+              </div>
+              {decrypting ? (
+                <Skeleton className="h-11 w-full rounded-xl" />
+              ) : (
+                <input disabled={!isEditing} value={editInsuranceNr} onChange={(e) => setEditInsuranceNr(e.target.value)} className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm disabled:opacity-60" placeholder="Versicherungsnummer" />
+              )}
             </div>
           </div>
         </SectionCard>
