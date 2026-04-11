@@ -701,7 +701,7 @@ function ParentView() {
   const [copied, setCopied] = useState(false);
   const [kassenEmail, setKassenEmail] = useState("");
   const [selectedKasse, setSelectedKasse] = useState("");
-  const [kasseSearch, setKasseSearch] = useState("");
+  const [kasseSearch] = useState("");
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [successAmount, setSuccessAmount] = useState(0);
   const [billingHistory, setBillingHistory] = useState<BillingRecord[]>([]);
