@@ -1,47 +1,27 @@
 
 
-## Plan: Budget-Initialisierung & Zahlungs-Tracker im BillingAssistant
+# Dashboard UI-Merge & Optimization
 
-### DB-Migration
+## Current State
+The Dashboard (`src/pages/Dashboard.tsx`) already contains the budget card, info cards grid, and CTA button matching the 22.56.19 design. The screenshot confirms it's rendering on `/dashboard` but the budget data is loading (spinner visible). The structure is correct.
 
-```sql
-ALTER TABLE billing_history ADD COLUMN IF NOT EXISTS is_paid boolean DEFAULT false;
-```
+## Changes Needed
 
-### Aenderungen in `BillingAssistant.tsx` (nur ParentView)
+### 1. Info Card Text Update (Dashboard.tsx)
+Match the longer, more detailed text from screenshot 22.56.19:
+- **Left card (Verhinderungspflege):** Add "Anspruch ab Pflegegrad 2, wenn die Pflege seit 6 Monaten besteht." to the existing text.
+- **Right card (Budget-Boost):** Change to "Nutze ungenutzte Mittel der Kurzzeitpflege (§ 42 SGB XI) für bis zu 887 € extra. Der Antragstext wird automatisch im PDF ergänzt."
 
-**1. Budget-Initialisierung mit externen Ausgaben**
+### 2. Info Dialog Text Update (Dashboard.tsx)
+Update the Verhinderungspflege dialog description to include the user's exact wording: "Anspruch besteht ab Pflegegrad 2, sobald die Pflege seit mindestens 6 Monaten in häuslicher Umgebung erfolgt."
 
-- Neuer State: `externalExpenses` (number), initialisiert aus `profile.external_spent`
-- `showBudgetSettings` (boolean) fuer Popover
-- Import `Settings` (lucide-react) hinzufuegen
-- Neben "Jahresbudget" Ueberschrift ein Settings-Icon platzieren
-- Bei Klick: Popover mit Input "Bisher extern abgerechnet (EUR)"
-- Aenderung speichert sofort nach `profiles.external_spent` via Supabase update
-- Budget-Berechnung aendern: `budgetUsed = allYearTotal + externalExpenses`
+### 3. Workflow: Skip Redundant BillingAssistant Overview (BillingAssistant.tsx)
+The BillingAssistant currently shows its own budget overview as a first step. Since the Dashboard now displays all budget info, add a URL parameter (e.g., `/abrechnung?direct=1`) or remove/collapse the budget section in BillingAssistant so users land directly on the booking/Sitter selection step.
 
-**2. Budget-Legende**
+### 4. Budget Loading Resilience (Dashboard.tsx)
+Add a timeout/fallback so the budget card doesn't stay in a loading state indefinitely if the query fails or the user has no bookings. Show "0,00 €" as default after 3 seconds.
 
-- Unter dem Verbraucht-Text eine Legende einfuegen: `App: X € | Extern: Y €`
-
-**3. Zahlungs-Tracker im Archiv**
-
-- `BillingRecord` Interface erweitern: `is_paid?: boolean`
-- Lokaler State `paidRecords` (Set<string>) fuer optimistisches UI
-- Jedem Archiv-Eintrag einen Button "Geld erhalten?" hinzufuegen
-  - Standard: `bg-slate-100 text-slate-600`, dezent
-  - Nach Klick: Supabase update `billing_history.is_paid = true`, dann gruene Badge `bg-emerald-500 text-white` mit CheckCircle-Icon und Text "Bezahlt"
-- Design: `rounded-[2.5rem]`, `border-[3px]` wo passend
-
-**4. Fetch-Anpassung**
-
-- `billing_history` Select um `is_paid` erweitern
-- `externalExpenses` aus `profile.external_spent` beim Laden setzen
-
-### Dateien
-
-| Datei | Aenderung |
-|-------|-----------|
-| DB-Migration | `billing_history.is_paid` |
-| `BillingAssistant.tsx` | Budget-Settings Popover, budgetUsed-Logik, Legende, Zahlungs-Tracker |
+## Files to Edit
+- `src/pages/Dashboard.tsx` — text updates, loading fallback
+- `src/pages/BillingAssistant.tsx` — skip/collapse redundant budget overview when navigating from Dashboard
 
