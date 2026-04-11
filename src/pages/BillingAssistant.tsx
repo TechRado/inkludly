@@ -1239,7 +1239,30 @@ ${parentName}
             transition={{ duration: 0.6 }}
             className="p-5 bg-emerald-50 rounded-[2rem] border-2 border-emerald-100"
           >
-            <p className="text-[10px] font-black uppercase text-emerald-600 mb-1">Jahresbudget {currentYear}</p>
+            <div className="flex items-center justify-between mb-1">
+              <p className="text-[10px] font-black uppercase text-emerald-600">Jahresbudget {currentYear}</p>
+              <Popover open={showBudgetSettings} onOpenChange={setShowBudgetSettings}>
+                <PopoverTrigger asChild>
+                  <button className="w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center hover:bg-emerald-200 transition-colors">
+                    <Settings className="w-3.5 h-3.5 text-emerald-600" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent className="w-72 rounded-[2rem] border-[3px] border-slate-200 p-4">
+                  <p className="text-xs font-black text-slate-700 mb-2">Budget-Einstellungen</p>
+                  <label className="text-[10px] font-bold text-slate-500 block mb-1">Bisher extern abgerechnet (€)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    step={0.01}
+                    value={externalExpenses || ""}
+                    onChange={(e) => saveExternalExpenses(Number(e.target.value) || 0)}
+                    placeholder="0,00"
+                    className="w-full h-10 rounded-xl border-[3px] border-slate-200 px-3 text-sm font-bold text-slate-700 focus:border-emerald-400 focus:outline-none transition-colors"
+                  />
+                  <p className="text-[10px] text-slate-400 mt-1.5">Betrag der bereits bei der Kasse eingereicht wurde.</p>
+                </PopoverContent>
+              </Popover>
+            </div>
             <div className="flex items-end justify-between">
               <p className="text-2xl font-black text-emerald-700">
                 {Math.max(0, BUDGET_MAX - budgetUsed)
