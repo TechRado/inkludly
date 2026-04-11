@@ -24,7 +24,6 @@ const Dashboard = () => {
   const [allYearTotal, setAllYearTotal] = useState(0);
   const [externalExpenses, setExternalExpenses] = useState(0);
   const [showBudgetSettings, setShowBudgetSettings] = useState(false);
-  const [showVpDialog, setShowVpDialog] = useState(false);
 
   const currentYear = new Date().getFullYear();
 
