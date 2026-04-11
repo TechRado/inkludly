@@ -2000,10 +2000,13 @@ const BillingAssistant = () => {
 
 /* ─── Small helpers ─── */
 
-function InfoField({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
+function InfoField({ label, value, warn, encrypted }: { label: string; value: string; warn?: boolean; encrypted?: boolean }) {
   return (
     <div>
-      <p className="text-[10px] font-black uppercase text-slate-400">{label}</p>
+      <p className="text-[10px] font-black uppercase text-slate-400 flex items-center gap-1">
+        {label}
+        {encrypted && <ShieldCheck className="w-3 h-3 text-emerald-400" />}
+      </p>
       <p className={`text-sm font-bold ${warn ? "text-amber-500" : "text-slate-700"}`}>{value}</p>
     </div>
   );
