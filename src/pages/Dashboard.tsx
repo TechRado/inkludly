@@ -193,15 +193,7 @@ const Dashboard = () => {
             transition={{ duration: 0.4, delay: 0.1 }}
             className="p-4 bg-blue-50 border-[3px] border-blue-100 rounded-[2.5rem] relative"
           >
-            <div className="flex items-center gap-1.5 mb-2">
-              <Heart className="w-5 h-5 text-blue-500" />
-              <button
-                onClick={() => setShowVpDialog(true)}
-                className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center hover:bg-blue-200 transition-colors"
-              >
-                <Info className="w-3 h-3 text-blue-500" />
-              </button>
-            </div>
+            <Heart className="w-5 h-5 text-blue-500 mb-2" />
             <p className="text-[11px] font-bold text-blue-800 leading-snug">
               Dein 1.612 € Grundbudget für Pausen im Alltag (§ 39 SGB XI).
               Anspruch ab Pflegegrad 2, wenn die Pflege seit 6 Monaten besteht.
@@ -236,42 +228,6 @@ const Dashboard = () => {
         </motion.button>
       </div>
 
-      {/* Verhinderungspflege Info Dialog */}
-      <Dialog open={showVpDialog} onOpenChange={setShowVpDialog}>
-        <DialogContent className="rounded-[1.5rem] max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-black text-slate-800 text-lg flex items-center gap-2">
-              <Heart className="w-5 h-5 text-blue-500" />
-              Was ist Verhinderungspflege?
-            </DialogTitle>
-            <DialogDescription className="text-sm text-slate-500 leading-relaxed pt-2">
-              Verhinderungspflege ist dein gesetzliches Budget von{" "}
-              <span className="font-bold text-slate-700">1.612 € pro Jahr</span> für Ersatzpflege,
-              wenn du als Hauptpflegeperson eine Pause brauchst. Anspruch besteht ab Pflegegrad 2, sobald die Pflege seit mindestens 6 Monaten in häuslicher Umgebung erfolgt.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3 pt-1">
-            <div className="p-4 bg-blue-50 rounded-2xl">
-              <p className="text-xs font-bold text-blue-800 leading-relaxed">
-                <strong>Anspruch:</strong> Ab Pflegegrad 2, wenn die häusliche Pflege seit mindestens
-                6 Monaten besteht (§ 39 SGB XI).
-              </p>
-            </div>
-            <div className="p-4 bg-emerald-50 rounded-2xl">
-              <p className="text-xs font-bold text-emerald-800 leading-relaxed">
-                <strong>Bonus:</strong> Nicht genutzte Kurzzeitpflege-Mittel (max. 806 €) können
-                zusätzlich für Verhinderungspflege verwendet werden – insgesamt bis zu 2.418 €.
-              </p>
-            </div>
-            <button
-              onClick={() => setShowVpDialog(false)}
-              className="w-full py-3 bg-slate-800 text-white rounded-2xl font-black text-sm hover:bg-slate-900 transition-all"
-            >
-              Verstanden
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </AppShell>
   );
 };
