@@ -1281,6 +1281,9 @@ ${parentName}
             <p className="text-[10px] font-bold text-emerald-500 mt-1">
               {budgetUsed.toFixed(2).replace(".", ",")} € verbraucht
             </p>
+            <p className="text-[10px] font-medium text-emerald-400 mt-0.5">
+              App: {allYearTotal.toFixed(2).replace(".", ",")} € | Extern: {externalExpenses.toFixed(2).replace(".", ",")} €
+            </p>
             {budgetUsed >= BUDGET_MAX && (
               <p className="text-[10px] font-bold text-red-500 mt-1">
                 ⚠️ Budget überschritten! Max. 806 € zusätzlich aus Kurzzeitpflege möglich.
