@@ -387,10 +387,12 @@ export type Database = {
         Row: {
           avatar_url: string | null
           bio: string | null
+          budget_boost_active: boolean | null
           care_level: number | null
           child_name_for_billing: string | null
           city: string | null
           created_at: string
+          external_spent: number | null
           full_name: string
           has_pets: boolean | null
           iban: string | null
@@ -406,10 +408,12 @@ export type Database = {
         Insert: {
           avatar_url?: string | null
           bio?: string | null
+          budget_boost_active?: boolean | null
           care_level?: number | null
           child_name_for_billing?: string | null
           city?: string | null
           created_at?: string
+          external_spent?: number | null
           full_name?: string
           has_pets?: boolean | null
           iban?: string | null
@@ -425,10 +429,12 @@ export type Database = {
         Update: {
           avatar_url?: string | null
           bio?: string | null
+          budget_boost_active?: boolean | null
           care_level?: number | null
           child_name_for_billing?: string | null
           city?: string | null
           created_at?: string
+          external_spent?: number | null
           full_name?: string
           has_pets?: boolean | null
           iban?: string | null
