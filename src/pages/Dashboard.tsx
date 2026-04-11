@@ -7,19 +7,11 @@ import {
   Heart,
   TrendingUp,
   Settings,
-  Info,
   ChevronRight,
 } from "lucide-react";
 import SitterDashboardView from "@/components/SitterDashboardView";
 import AppShell from "@/components/AppShell";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
 import { motion } from "framer-motion";
 
 const BUDGET_MAX = 1612;
