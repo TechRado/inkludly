@@ -261,13 +261,21 @@ function SitterView() {
           .single();
 
         if (sp2) {
+          const rawAddress = (sp2 as any).address ?? "";
+          const rawTaxId = (sp2 as any).tax_id ?? "";
+          setDecrypting(isEncrypted(rawAddress) || isEncrypted(rawTaxId));
+          const [decAddr, decTax] = await Promise.all([
+            decryptField(rawAddress, user.id),
+            decryptField(rawTaxId, user.id),
+          ]);
           setSitterProfile({
             id: sp2.id,
-            address: (sp2 as any).address ?? "",
-            tax_id: (sp2 as any).tax_id ?? "",
+            address: decAddr ?? "🔒 Verschlüsselt",
+            tax_id: decTax ?? "🔒 Verschlüsselt",
             hourly_rate: sp2.hourly_rate,
             profile_id: sp2.profile_id,
           });
+          setDecrypting(false);
 
           await fetchBookings(sp2.id);
         }
