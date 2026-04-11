@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,10 +11,17 @@ import {
 } from "lucide-react";
 import SitterDashboardView from "@/components/SitterDashboardView";
 import AppShell from "@/components/AppShell";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { motion } from "framer-motion";
 
-const BUDGET_MAX = 1612;
+const BUDGET_BASE = 1612;
+const BUDGET_BOOST = 887;
 
 const Dashboard = () => {
   const { user, profile, roles, loading: authLoading } = useAuth();
@@ -23,21 +30,21 @@ const Dashboard = () => {
   const [budgetLoading, setBudgetLoading] = useState(true);
   const [allYearTotal, setAllYearTotal] = useState(0);
   const [externalExpenses, setExternalExpenses] = useState(0);
-  const [showBudgetSettings, setShowBudgetSettings] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [inputValue, setInputValue] = useState("");
 
   const currentYear = new Date().getFullYear();
+  const boostActive = profile?.budget_boost_active ?? false;
+  const budgetMax = BUDGET_BASE + (boostActive ? BUDGET_BOOST : 0);
 
   useEffect(() => {
     if (authLoading) return;
-    if (!user) {
-      navigate("/auth");
-    }
+    if (!user) navigate("/auth");
   }, [user, authLoading]);
 
   useEffect(() => {
     if (!user || !profile || !roles.includes("eltern")) return;
     fetchBudgetData();
-    // Fallback: stop loading after 4s even if query hangs
     const timeout = setTimeout(() => setBudgetLoading(false), 4000);
     return () => clearTimeout(timeout);
   }, [user, profile, roles]);
@@ -46,7 +53,6 @@ const Dashboard = () => {
     if (!user) return;
     setBudgetLoading(true);
 
-    // Fetch completed + submitted bookings for this year
     const yearStart = `${currentYear}-01-01`;
     const { data: bk } = await supabase
       .from("bookings")
@@ -68,22 +74,26 @@ const Dashboard = () => {
     }
 
     if (profile?.external_spent != null) {
-      setExternalExpenses(Number(profile.external_spent));
+      const val = Number(profile.external_spent);
+      setExternalExpenses(val);
+      setInputValue(val > 0 ? String(val) : "");
     }
 
     setBudgetLoading(false);
   };
 
-  const saveExternalExpenses = async (value: number) => {
+  const saveExternalExpenses = async () => {
+    const value = Number(inputValue) || 0;
     setExternalExpenses(value);
+    setShowSettings(false);
     if (user) {
       await supabase.from("profiles").update({ external_spent: value }).eq("user_id", user.id);
     }
   };
 
   const budgetUsed = allYearTotal + externalExpenses;
-  const budgetPercent = Math.min((budgetUsed / BUDGET_MAX) * 100, 100);
-  const budgetRemaining = Math.max(0, BUDGET_MAX - budgetUsed);
+  const budgetPercent = Math.min((budgetUsed / budgetMax) * 100, 100);
+  const budgetRemaining = Math.max(0, budgetMax - budgetUsed);
 
   if (authLoading) {
     return (
@@ -119,31 +129,15 @@ const Dashboard = () => {
             <p className="text-[10px] font-black uppercase text-emerald-600 tracking-wide">
               Jahresbudget {currentYear}
             </p>
-            <Popover open={showBudgetSettings} onOpenChange={setShowBudgetSettings}>
-              <PopoverTrigger asChild>
-                <button className="w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center hover:bg-emerald-200 transition-colors">
-                  <Settings className="w-3.5 h-3.5 text-emerald-600" />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent className="w-72 rounded-[2rem] border-[3px] border-slate-200 p-4">
-                <p className="text-xs font-black text-slate-700 mb-2">Budget-Einstellungen</p>
-                <label className="text-[10px] font-bold text-slate-500 block mb-1">
-                  Bisher extern abgerechnet (€)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  step={0.01}
-                  value={externalExpenses || ""}
-                  onChange={(e) => saveExternalExpenses(Number(e.target.value) || 0)}
-                  placeholder="0,00"
-                  className="w-full h-10 rounded-xl border-[3px] border-slate-200 px-3 text-sm font-bold text-slate-700 focus:border-emerald-400 focus:outline-none transition-colors"
-                />
-                <p className="text-[10px] text-slate-400 mt-1.5">
-                  Betrag der bereits bei der Kasse eingereicht wurde.
-                </p>
-              </PopoverContent>
-            </Popover>
+            <button
+              onClick={() => {
+                setInputValue(externalExpenses > 0 ? String(externalExpenses) : "");
+                setShowSettings(true);
+              }}
+              className="w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center hover:bg-emerald-200 transition-colors"
+            >
+              <Settings className="w-3.5 h-3.5 text-emerald-600" />
+            </button>
           </div>
 
           {budgetLoading ? (
@@ -157,7 +151,7 @@ const Dashboard = () => {
                   {budgetRemaining.toFixed(2).replace(".", ",")} €
                 </p>
                 <span className="text-[11px] font-bold text-emerald-500 bg-emerald-100 px-2.5 py-0.5 rounded-full">
-                  von {BUDGET_MAX.toFixed(2).replace(".", ",")} €
+                  von {budgetMax.toFixed(2).replace(".", ",")} €
                 </span>
               </div>
               <div className="mt-3 h-2.5 bg-emerald-100 rounded-full overflow-hidden">
@@ -175,9 +169,9 @@ const Dashboard = () => {
                 App: {allYearTotal.toFixed(2).replace(".", ",")} € | Extern:{" "}
                 {externalExpenses.toFixed(2).replace(".", ",")} €
               </p>
-              {budgetUsed >= BUDGET_MAX && (
+              {budgetUsed >= budgetMax && (
                 <p className="text-[10px] font-bold text-red-500 mt-1">
-                  ⚠️ Budget überschritten! Max. 806 € zusätzlich aus Kurzzeitpflege möglich.
+                  ⚠️ Budget aufgebraucht!
                 </p>
               )}
             </>
@@ -186,12 +180,11 @@ const Dashboard = () => {
 
         {/* Info Cards Grid */}
         <div className="grid grid-cols-2 gap-3">
-          {/* Verhinderungspflege */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.1 }}
-            className="p-4 bg-blue-50 border-[3px] border-blue-100 rounded-[2.5rem] relative"
+            className="p-4 bg-blue-50 border-[3px] border-blue-100 rounded-[2.5rem]"
           >
             <Heart className="w-5 h-5 text-blue-500 mb-2" />
             <p className="text-[11px] font-bold text-blue-800 leading-snug">
@@ -200,7 +193,6 @@ const Dashboard = () => {
             </p>
           </motion.div>
 
-          {/* Budget-Boost */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -215,19 +207,53 @@ const Dashboard = () => {
           </motion.div>
         </div>
 
-        {/* CTA: Direct to billing form */}
+        {/* CTA */}
         <motion.button
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.2 }}
           onClick={() => navigate("/abrechnung")}
-          className="w-full flex items-center justify-between p-5 bg-slate-800 text-white rounded-[2.5rem] font-black text-sm hover:bg-slate-900 transition-all hover:scale-[1.01] active:scale-[0.99]"
+          className="w-full flex items-center justify-between p-5 bg-emerald-600 text-white rounded-[2.5rem] font-black text-sm hover:bg-emerald-700 transition-all hover:scale-[1.01] active:scale-[0.99]"
         >
-          <span>Abrechnung erstellen →</span>
+          <span>Einsatz abrechnen →</span>
           <ChevronRight className="w-5 h-5" />
         </motion.button>
       </div>
 
+      {/* Settings Dialog */}
+      <Dialog open={showSettings} onOpenChange={setShowSettings}>
+        <DialogContent className="rounded-[2rem] border-[3px] border-slate-200 max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-black text-slate-800">Budget-Einstellungen</DialogTitle>
+            <DialogDescription className="text-xs text-slate-400">
+              Trage hier den Betrag ein, den du bereits extern (z.B. über andere Pflegedienste) abgerechnet hast.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 pt-2">
+            <label className="text-[10px] font-bold text-slate-500 block">
+              Bisher extern abgerechnet (€)
+            </label>
+            <input
+              type="number"
+              min={0}
+              step={0.01}
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              placeholder="0,00"
+              className="w-full h-11 rounded-xl border-[3px] border-slate-200 px-3 text-sm font-bold text-slate-700 focus:border-emerald-400 focus:outline-none transition-colors"
+            />
+            <p className="text-[10px] text-slate-400">
+              Dieser Betrag wird vom verfügbaren Budget abgezogen.
+            </p>
+            <button
+              onClick={saveExternalExpenses}
+              className="w-full h-11 bg-emerald-600 text-white rounded-xl font-bold text-sm hover:bg-emerald-700 transition-colors"
+            >
+              Speichern
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </AppShell>
   );
 };
