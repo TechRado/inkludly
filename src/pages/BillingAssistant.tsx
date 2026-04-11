@@ -31,6 +31,8 @@ import {
   TrendingUp,
   Archive,
   Heart,
+  Settings,
+  CheckCircle,
 } from "lucide-react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -96,6 +98,7 @@ interface BillingRecord {
   period_end: string | null;
   created_at: string;
   pdf_file_path: string | null;
+  is_paid?: boolean;
 }
 
 /* ─── Sitter types ─── */
@@ -688,6 +691,9 @@ function ParentView() {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [generatedPdfBlob, setGeneratedPdfBlob] = useState<Blob | null>(null);
   const [generatedPdfFilename, setGeneratedPdfFilename] = useState("");
+  const [externalExpenses, setExternalExpenses] = useState(0);
+  const [showBudgetSettings, setShowBudgetSettings] = useState(false);
+  const [paidRecords, setPaidRecords] = useState<Set<string>>(new Set());
 
   // Filter state
   const [timeFilter, setTimeFilter] = useState<TimeFilterType>("this_month");
@@ -779,12 +785,21 @@ function ParentView() {
     const { data: history } = await supabase
       .from("billing_history")
       .select(
-        "id, child_id, health_insurance, total_amount, booking_count, period_start, period_end, created_at, pdf_file_path",
+        "id, child_id, health_insurance, total_amount, booking_count, period_start, period_end, created_at, pdf_file_path, is_paid",
       )
       .eq("parent_id", user.id)
       .order("created_at", { ascending: false });
 
-    if (history) setBillingHistory(history as BillingRecord[]);
+    if (history) {
+      setBillingHistory(history as BillingRecord[]);
+      setPaidRecords(new Set(history.filter((h: any) => h.is_paid).map((h: any) => h.id)));
+    }
+
+    // Initialize external expenses from profile
+    if (profile?.external_spent != null) {
+      setExternalExpenses(Number(profile.external_spent));
+    }
+
     setLoading(false);
   };
 
@@ -847,8 +862,21 @@ function ParentView() {
     [selectedBookings],
   );
 
-  const budgetUsed = allYearTotal;
+  const budgetUsed = allYearTotal + externalExpenses;
   const budgetPercent = Math.min((budgetUsed / BUDGET_MAX) * 100, 100);
+
+  const saveExternalExpenses = async (value: number) => {
+    setExternalExpenses(value);
+    if (user) {
+      await supabase.from("profiles").update({ external_spent: value }).eq("user_id", user.id);
+    }
+  };
+
+  const markAsPaid = async (recordId: string) => {
+    setPaidRecords((prev) => new Set(prev).add(recordId));
+    await supabase.from("billing_history").update({ is_paid: true } as any).eq("id", recordId);
+    sonnerToast.success("Als bezahlt markiert ✓");
+  };
 
   const toggleBooking = (id: string) => {
     setSelectedBookingIds((prev) => {
@@ -1211,7 +1239,30 @@ ${parentName}
             transition={{ duration: 0.6 }}
             className="p-5 bg-emerald-50 rounded-[2rem] border-2 border-emerald-100"
           >
-            <p className="text-[10px] font-black uppercase text-emerald-600 mb-1">Jahresbudget {currentYear}</p>
+            <div className="flex items-center justify-between mb-1">
+              <p className="text-[10px] font-black uppercase text-emerald-600">Jahresbudget {currentYear}</p>
+              <Popover open={showBudgetSettings} onOpenChange={setShowBudgetSettings}>
+                <PopoverTrigger asChild>
+                  <button className="w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center hover:bg-emerald-200 transition-colors">
+                    <Settings className="w-3.5 h-3.5 text-emerald-600" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent className="w-72 rounded-[2rem] border-[3px] border-slate-200 p-4">
+                  <p className="text-xs font-black text-slate-700 mb-2">Budget-Einstellungen</p>
+                  <label className="text-[10px] font-bold text-slate-500 block mb-1">Bisher extern abgerechnet (€)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    step={0.01}
+                    value={externalExpenses || ""}
+                    onChange={(e) => saveExternalExpenses(Number(e.target.value) || 0)}
+                    placeholder="0,00"
+                    className="w-full h-10 rounded-xl border-[3px] border-slate-200 px-3 text-sm font-bold text-slate-700 focus:border-emerald-400 focus:outline-none transition-colors"
+                  />
+                  <p className="text-[10px] text-slate-400 mt-1.5">Betrag der bereits bei der Kasse eingereicht wurde.</p>
+                </PopoverContent>
+              </Popover>
+            </div>
             <div className="flex items-end justify-between">
               <p className="text-2xl font-black text-emerald-700">
                 {Math.max(0, BUDGET_MAX - budgetUsed)
@@ -1229,6 +1280,9 @@ ${parentName}
             </div>
             <p className="text-[10px] font-bold text-emerald-500 mt-1">
               {budgetUsed.toFixed(2).replace(".", ",")} € verbraucht
+            </p>
+            <p className="text-[10px] font-medium text-emerald-400 mt-0.5">
+              App: {allYearTotal.toFixed(2).replace(".", ",")} € | Extern: {externalExpenses.toFixed(2).replace(".", ",")} €
             </p>
             {budgetUsed >= BUDGET_MAX && (
               <p className="text-[10px] font-bold text-red-500 mt-1">
@@ -1689,7 +1743,7 @@ ${parentName}
                 {billingHistory.map((record) => {
                   const child = children.find((c) => c.id === record.child_id);
                   return (
-                    <div key={record.id} className="p-4 bg-slate-50 rounded-2xl">
+                    <div key={record.id} className="p-4 bg-slate-50 rounded-[2.5rem] border-[3px] border-slate-100">
                       <div className="flex items-center justify-between">
                         <div>
                           <p className="text-sm font-black text-slate-700">{child?.first_name ?? "–"}</p>
@@ -1743,6 +1797,23 @@ ${parentName}
                             </div>
                           )}
                         </div>
+                      </div>
+                      {/* Payment Tracker */}
+                      <div className="mt-3 pt-3 border-t border-slate-100">
+                        {paidRecords.has(record.id) ? (
+                          <span className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-emerald-500 text-white text-xs font-black rounded-[2.5rem]">
+                            <CheckCircle className="w-3.5 h-3.5" />
+                            Bezahlt
+                          </span>
+                        ) : (
+                          <button
+                            onClick={() => markAsPaid(record.id)}
+                            className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-slate-100 text-slate-600 text-xs font-black rounded-[2.5rem] hover:bg-slate-200 transition-colors"
+                          >
+                            <Euro className="w-3.5 h-3.5" />
+                            Geld erhalten?
+                          </button>
+                        )}
                       </div>
                     </div>
                   );

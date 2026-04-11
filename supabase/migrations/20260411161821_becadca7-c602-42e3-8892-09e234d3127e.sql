@@ -1,0 +1,1 @@
+ALTER TABLE billing_history ADD COLUMN IF NOT EXISTS is_paid boolean DEFAULT false;
