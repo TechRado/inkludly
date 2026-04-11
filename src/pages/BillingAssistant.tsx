@@ -713,6 +713,7 @@ function ParentView() {
   const [externalExpenses, setExternalExpenses] = useState(0);
   const [showBudgetSettings, setShowBudgetSettings] = useState(false);
   const [paidRecords, setPaidRecords] = useState<Set<string>>(new Set());
+  const [decrypting, setDecrypting] = useState(false);
 
   // Filter state
   const [timeFilter, setTimeFilter] = useState<TimeFilterType>("this_month");
@@ -749,18 +750,26 @@ function ParentView() {
       .order("created_at");
 
     if (kids && kids.length > 0) {
-      setChildren(
-        kids.map((k: any) => ({
-          id: k.id,
-          first_name: k.first_name,
-          health_insurance: k.health_insurance ?? "",
-          insurance_number: k.insurance_number ?? "",
-          care_level: k.care_level ?? null,
-          birth_year: k.birth_year ?? null,
-          last_billing_generated_at: k.last_billing_generated_at ?? null,
-        })),
+      // Decrypt insurance_number fields
+      setDecrypting(true);
+      const decryptedKids = await Promise.all(
+        kids.map(async (k: any) => {
+          const rawInsNr = k.insurance_number ?? "";
+          const decInsNr = rawInsNr ? await decryptField(rawInsNr, user.id) : "";
+          return {
+            id: k.id,
+            first_name: k.first_name,
+            health_insurance: k.health_insurance ?? "",
+            insurance_number: decInsNr ?? "🔒 Verschlüsselt",
+            care_level: k.care_level ?? null,
+            birth_year: k.birth_year ?? null,
+            last_billing_generated_at: k.last_billing_generated_at ?? null,
+          };
+        })
       );
+      setChildren(decryptedKids);
       setSelectedChildId(kids[0].id);
+      setDecrypting(false);
     }
 
     // Fetch completed AND submitted bookings
