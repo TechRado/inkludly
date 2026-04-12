@@ -32,7 +32,7 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
           { label: "Profil", href: "/sitter/profil", icon: User },
         ]
       : [
-          { label: "Home", href: "/dashboard", icon: Home },
+          { label: "Home", href: "/abrechnung", icon: Home },
           { label: "Suche", href: "/suche", icon: Search },
           { label: "Nachrichten", href: "/nachrichten", icon: MessageSquare },
           { label: "Profil", href: "/eltern/profil", icon: User },
@@ -56,7 +56,7 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
             {title && <span className="text-sm font-medium">Zurück</span>}
           </button>
         ) : (
-          <Link to={user ? "/dashboard" : "/"} className="flex items-center gap-2">
+          <Link to={user ? (isEltern ? "/abrechnung" : "/dashboard") : "/"} className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-full bg-gradient-to-br from-rose-200 to-amber-200 flex items-center justify-center">
               <Heart className="w-4 h-4 text-rose-600 fill-rose-100" strokeWidth={1.5} />
             </div>
