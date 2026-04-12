@@ -714,7 +714,6 @@ function ParentView() {
   const [generatedPdfBlob, setGeneratedPdfBlob] = useState<Blob | null>(null);
   const [generatedPdfFilename, setGeneratedPdfFilename] = useState("");
   const [externalExpenses, setExternalExpenses] = useState(0);
-  const [showBudgetSettings, setShowBudgetSettings] = useState(false);
   const [paidRecords, setPaidRecords] = useState<Set<string>>(new Set());
   const [decrypting, setDecrypting] = useState(false);
 
