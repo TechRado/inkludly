@@ -85,6 +85,11 @@ const SitterSearch = () => {
   const filteredAndScoredSitters = useMemo(() => {
     let results = sitters;
 
+    // Favorites filter
+    if (filters.favoritesOnly) {
+      results = results.filter((s) => isFavorite(s.id));
+    }
+
     // Text search
     if (searchTerm) {
       const term = searchTerm.toLowerCase();
@@ -126,14 +131,15 @@ const SitterSearch = () => {
     });
 
     return scored;
-  }, [sitters, searchTerm, filters, sortBy]);
+  }, [sitters, searchTerm, filters, sortBy, isFavorite]);
 
   const activeFilterCount =
     (filters.radius !== "all" ? 1 : 0) +
     filters.careNeeds.length +
     filters.settings.length +
     (filters.nonSmoker ? 1 : 0) +
-    (filters.petFriendly ? 1 : 0);
+    (filters.petFriendly ? 1 : 0) +
+    (filters.favoritesOnly ? 1 : 0);
 
   const resetFilters = () => setFilters(INITIAL_FILTERS);
 
