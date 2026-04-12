@@ -891,8 +891,11 @@ function ParentView() {
     [selectedBookings],
   );
 
+  const boostActive = profile?.budget_boost_active ?? false;
+  const budgetMax = BUDGET_BASE + (boostActive ? BUDGET_BOOST : 0);
   const budgetUsed = allYearTotal + externalExpenses;
-  const budgetPercent = Math.min((budgetUsed / BUDGET_MAX) * 100, 100);
+  const budgetPercent = Math.min((budgetUsed / budgetMax) * 100, 100);
+  const budgetRemaining = Math.max(0, budgetMax - budgetUsed);
 
   const saveExternalExpenses = async (value: number) => {
     setExternalExpenses(value);
