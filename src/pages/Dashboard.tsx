@@ -43,11 +43,9 @@ const Dashboard = () => {
   }, [user, authLoading]);
 
   useEffect(() => {
-    if (!user || !profile || !roles.includes("eltern")) return;
+    if (authLoading || !user || !profile || !roles.includes("eltern")) return;
     fetchBudgetData();
-    const timeout = setTimeout(() => setBudgetLoading(false), 4000);
-    return () => clearTimeout(timeout);
-  }, [user, profile, roles]);
+  }, [authLoading, user, profile, roles]);
 
   const fetchBudgetData = async () => {
     if (!user) return;
