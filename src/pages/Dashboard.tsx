@@ -2,98 +2,71 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  Loader2,
-  Heart,
-  TrendingUp,
-  Settings,
-  ChevronRight,
-} from "lucide-react";
+import { Loader2, CalendarCheck, ChevronRight, Receipt } from "lucide-react";
 import SitterDashboardView from "@/components/SitterDashboardView";
 import AppShell from "@/components/AppShell";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
 import { motion } from "framer-motion";
 
-const BUDGET_BASE = 1612;
-const BUDGET_BOOST = 887;
+const DAYS: Record<number, string> = { 0: "So", 1: "Mo", 2: "Di", 3: "Mi", 4: "Do", 5: "Fr", 6: "Sa" };
+
+interface UpcomingBooking {
+  id: string;
+  day_of_week: number;
+  start_time: string;
+  end_time: string;
+  created_at: string;
+  status: string;
+  sitter_name: string;
+}
 
 const Dashboard = () => {
   const { user, profile, roles, loading: authLoading } = useAuth();
   const navigate = useNavigate();
-
-  const [budgetLoading, setBudgetLoading] = useState(true);
-  const [allYearTotal, setAllYearTotal] = useState(0);
-  const [externalExpenses, setExternalExpenses] = useState(0);
-  const [showSettings, setShowSettings] = useState(false);
-  const [inputValue, setInputValue] = useState("");
-
-  const currentYear = new Date().getFullYear();
-  const boostActive = profile?.budget_boost_active ?? false;
-  const budgetMax = BUDGET_BASE + (boostActive ? BUDGET_BOOST : 0);
+  const [upcomingBookings, setUpcomingBookings] = useState<UpcomingBooking[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (authLoading) return;
     if (!user) { navigate("/auth"); return; }
-    // Eltern get the unified billing/budget page
-    if (roles.includes("eltern")) { navigate("/abrechnung", { replace: true }); return; }
-  }, [user, authLoading, roles]);
+  }, [user, authLoading]);
 
   useEffect(() => {
-    if (authLoading || !user || !profile || !roles.includes("eltern")) return;
-    fetchBudgetData();
-  }, [authLoading, user, profile, roles]);
+    if (authLoading || !user || !roles.includes("eltern")) return;
+    fetchUpcoming();
+  }, [authLoading, user, roles]);
 
-  const fetchBudgetData = async () => {
+  const fetchUpcoming = async () => {
     if (!user) return;
-    setBudgetLoading(true);
+    setLoading(true);
 
-    const yearStart = `${currentYear}-01-01`;
     const { data: bk } = await supabase
       .from("bookings")
-      .select("start_time, end_time, hourly_rate_at_booking, sitter_earnings, created_at, sitter_profiles!bookings_sitter_profile_id_fkey(hourly_rate)")
+      .select(`
+        id, day_of_week, start_time, end_time, created_at, status,
+        sitter_profiles!bookings_sitter_profile_id_fkey (
+          profiles!sitter_profiles_profile_id_fkey ( full_name )
+        )
+      `)
       .eq("parent_id", user.id)
-      .in("status", ["completed", "submitted"])
-      .gte("created_at", yearStart);
+      .in("status", ["pending", "confirmed"])
+      .order("created_at", { ascending: false })
+      .limit(5);
 
     if (bk) {
-      const total = bk.reduce((sum: number, b: any) => {
-        if (b.sitter_earnings != null) return sum + b.sitter_earnings;
-        const [sh, sm] = b.start_time.split(":").map(Number);
-        const [eh, em] = b.end_time.split(":").map(Number);
-        const hours = Math.max(0, (eh * 60 + em - (sh * 60 + sm)) / 60);
-        const rate = b.hourly_rate_at_booking ?? b.sitter_profiles?.hourly_rate ?? 0;
-        return sum + hours * rate;
-      }, 0);
-      setAllYearTotal(total);
+      setUpcomingBookings(
+        bk.map((b: any) => ({
+          id: b.id,
+          day_of_week: b.day_of_week,
+          start_time: b.start_time,
+          end_time: b.end_time,
+          created_at: b.created_at,
+          status: b.status,
+          sitter_name: b.sitter_profiles?.profiles?.full_name ?? "Fachkraft",
+        }))
+      );
     }
-
-    if (profile?.external_spent != null) {
-      const val = Number(profile.external_spent);
-      setExternalExpenses(val);
-      setInputValue(val > 0 ? String(val) : "");
-    }
-
-    setBudgetLoading(false);
+    setLoading(false);
   };
-
-  const saveExternalExpenses = async () => {
-    const value = Number(inputValue) || 0;
-    setExternalExpenses(value);
-    setShowSettings(false);
-    if (user) {
-      await supabase.from("profiles").update({ external_spent: value }).eq("user_id", user.id);
-    }
-  };
-
-  const budgetUsed = allYearTotal + externalExpenses;
-  const budgetPercent = Math.min((budgetUsed / budgetMax) * 100, 100);
-  const budgetRemaining = Math.max(0, budgetMax - budgetUsed);
 
   if (authLoading) {
     return (
@@ -115,145 +88,68 @@ const Dashboard = () => {
           <h1 className="text-xl font-black text-slate-800 tracking-tight">
             Hallo{profile?.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}! 🌈
           </h1>
-          <p className="text-sm text-slate-400 font-medium mt-0.5">Dein Überblick auf einen Blick.</p>
+          <p className="text-sm text-slate-400 font-medium mt-0.5">Schön, dass du da bist.</p>
         </div>
 
-        {/* Budget Card */}
+        {/* Upcoming Bookings */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
-          className="p-5 bg-emerald-50 rounded-[2.5rem] border-[3px] border-emerald-100 relative"
+          className="space-y-3"
         >
-          <div className="flex items-center justify-between mb-1">
-            <p className="text-[10px] font-black uppercase text-emerald-600 tracking-wide">
-              Jahresbudget {currentYear}
-            </p>
-            <button
-              onClick={() => {
-                setInputValue(externalExpenses > 0 ? String(externalExpenses) : "");
-                setShowSettings(true);
-              }}
-              className="w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center hover:bg-emerald-200 transition-colors"
-            >
-              <Settings className="w-3.5 h-3.5 text-emerald-600" />
-            </button>
-          </div>
+          <p className="text-[10px] font-black uppercase text-slate-400 tracking-wide">Nächste Termine</p>
 
-          {budgetLoading ? (
-            <div className="flex items-center justify-center py-6">
-              <Loader2 className="w-5 h-5 animate-spin text-emerald-400" />
+          {loading ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="w-5 h-5 animate-spin text-slate-300" />
+            </div>
+          ) : upcomingBookings.length === 0 ? (
+            <div className="p-6 bg-slate-50 rounded-[2rem] border-[3px] border-slate-100 text-center">
+              <CalendarCheck className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+              <p className="text-sm font-bold text-slate-400">Keine anstehenden Termine</p>
+              <p className="text-xs text-slate-300 mt-1">Finde eine passende Fachkraft über die Suche.</p>
             </div>
           ) : (
-            <>
-              <div className="flex items-end justify-between">
-                <p className="text-2xl font-black text-emerald-700">
-                  {budgetRemaining.toFixed(2).replace(".", ",")} €
-                </p>
-                <span className="text-[11px] font-bold text-emerald-500 bg-emerald-100 px-2.5 py-0.5 rounded-full">
-                  von {budgetMax.toFixed(2).replace(".", ",")} €
-                </span>
+            upcomingBookings.map((b) => (
+              <div key={b.id} className="p-4 bg-slate-50 rounded-2xl border-[3px] border-slate-100">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-black text-slate-700">{b.sitter_name}</p>
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        b.status === "confirmed"
+                          ? "text-emerald-600 bg-emerald-50"
+                          : "text-amber-600 bg-amber-50"
+                      }`}>
+                        {b.status === "confirmed" ? "Bestätigt" : "Anfrage"}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-400 font-bold mt-0.5">
+                      {DAYS[b.day_of_week]} · {b.start_time.slice(0, 5)}–{b.end_time.slice(0, 5)}
+                    </p>
+                  </div>
+                </div>
               </div>
-              <div className="mt-3 h-2.5 bg-emerald-100 rounded-full overflow-hidden">
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: `${budgetPercent}%` }}
-                  transition={{ duration: 0.8, ease: "easeOut" }}
-                  className="h-full bg-emerald-500 rounded-full"
-                />
-              </div>
-              <p className="text-[10px] font-bold text-emerald-500 mt-1.5">
-                {budgetUsed.toFixed(2).replace(".", ",")} € verbraucht
-              </p>
-              <p className="text-[10px] font-medium text-emerald-400 mt-0.5">
-                App: {allYearTotal.toFixed(2).replace(".", ",")} € | Extern:{" "}
-                {externalExpenses.toFixed(2).replace(".", ",")} €
-              </p>
-              {budgetUsed >= budgetMax && (
-                <p className="text-[10px] font-bold text-red-500 mt-1">
-                  ⚠️ Budget aufgebraucht!
-                </p>
-              )}
-            </>
+            ))
           )}
         </motion.div>
 
-        {/* Info Cards Grid */}
-        <div className="grid grid-cols-2 gap-3">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.1 }}
-            className="p-4 bg-blue-50 border-[3px] border-blue-100 rounded-[2.5rem]"
-          >
-            <Heart className="w-5 h-5 text-blue-500 mb-2" />
-            <p className="text-[11px] font-bold text-blue-800 leading-snug">
-              Dein 1.612 € Grundbudget für Pausen im Alltag (§ 39 SGB XI).
-              Anspruch ab Pflegegrad 2, wenn die Pflege seit 6 Monaten besteht.
-            </p>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.15 }}
-            className="p-4 bg-emerald-50 border-[3px] border-emerald-100 rounded-[2.5rem]"
-          >
-            <TrendingUp className="w-5 h-5 text-emerald-500 mb-2" />
-            <p className="text-[11px] font-bold text-emerald-800 leading-snug">
-              Nutze ungenutzte Mittel der Kurzzeitpflege (§ 42 SGB XI) für bis zu
-              887 € extra. Der Antragstext wird automatisch im PDF ergänzt.
-            </p>
-          </motion.div>
-        </div>
-
-        {/* CTA */}
+        {/* CTA to billing */}
         <motion.button
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.2 }}
+          transition={{ duration: 0.4, delay: 0.15 }}
           onClick={() => navigate("/abrechnung")}
           className="w-full flex items-center justify-between p-5 bg-emerald-600 text-white rounded-[2.5rem] font-black text-sm hover:bg-emerald-700 transition-all hover:scale-[1.01] active:scale-[0.99]"
         >
-          <span>Einsatz abrechnen →</span>
+          <div className="flex items-center gap-3">
+            <Receipt className="w-5 h-5" />
+            <span>Einsatz abrechnen</span>
+          </div>
           <ChevronRight className="w-5 h-5" />
         </motion.button>
       </div>
-
-      {/* Settings Dialog */}
-      <Dialog open={showSettings} onOpenChange={setShowSettings}>
-        <DialogContent className="rounded-[2rem] border-[3px] border-slate-200 max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="text-sm font-black text-slate-800">Budget-Einstellungen</DialogTitle>
-            <DialogDescription className="text-xs text-slate-400">
-              Trage hier den Betrag ein, den du bereits extern (z.B. über andere Pflegedienste) abgerechnet hast.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3 pt-2">
-            <label className="text-[10px] font-bold text-slate-500 block">
-              Bisher extern abgerechnet (€)
-            </label>
-            <input
-              type="number"
-              min={0}
-              step={0.01}
-              value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              placeholder="0,00"
-              className="w-full h-11 rounded-xl border-[3px] border-slate-200 px-3 text-sm font-bold text-slate-700 focus:border-emerald-400 focus:outline-none transition-colors"
-            />
-            <p className="text-[10px] text-slate-400">
-              Dieser Betrag wird vom verfügbaren Budget abgezogen.
-            </p>
-            <button
-              onClick={saveExternalExpenses}
-              className="w-full h-11 bg-emerald-600 text-white rounded-xl font-bold text-sm hover:bg-emerald-700 transition-colors"
-            >
-              Speichern
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </AppShell>
   );
 };
