@@ -43,7 +43,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const DAYS_FULL = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
-const BUDGET_MAX = 1612;
+const BUDGET_BASE = 1612;
+const BUDGET_BOOST = 887;
 
 const KRANKENKASSEN = [
   "Techniker Krankenkasse (TK)",
