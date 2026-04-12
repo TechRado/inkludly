@@ -43,7 +43,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const DAYS_FULL = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
-const BUDGET_MAX = 1612;
+const BUDGET_BASE = 1612;
+const BUDGET_BOOST = 887;
 
 const KRANKENKASSEN = [
   "Techniker Krankenkasse (TK)",
@@ -707,11 +708,12 @@ function ParentView() {
   const [billingHistory, setBillingHistory] = useState<BillingRecord[]>([]);
   const [showBounce, setShowBounce] = useState(false);
   const [expandedSection, setExpandedSection] = useState<string | null>("einsaetze");
+  const [showBudgetSettings, setShowBudgetSettings] = useState(false);
+  const [budgetInputValue, setBudgetInputValue] = useState("");
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [generatedPdfBlob, setGeneratedPdfBlob] = useState<Blob | null>(null);
   const [generatedPdfFilename, setGeneratedPdfFilename] = useState("");
   const [externalExpenses, setExternalExpenses] = useState(0);
-  const [showBudgetSettings, setShowBudgetSettings] = useState(false);
   const [paidRecords, setPaidRecords] = useState<Set<string>>(new Set());
   const [decrypting, setDecrypting] = useState(false);
 
@@ -890,8 +892,11 @@ function ParentView() {
     [selectedBookings],
   );
 
+  const boostActive = profile?.budget_boost_active ?? false;
+  const budgetMax = BUDGET_BASE + (boostActive ? BUDGET_BOOST : 0);
   const budgetUsed = allYearTotal + externalExpenses;
-  const budgetPercent = Math.min((budgetUsed / BUDGET_MAX) * 100, 100);
+  const budgetPercent = Math.min((budgetUsed / budgetMax) * 100, 100);
+  const budgetRemaining = Math.max(0, budgetMax - budgetUsed);
 
   const saveExternalExpenses = async (value: number) => {
     setExternalExpenses(value);
@@ -1248,17 +1253,103 @@ ${parentName}
 
   return (
     <>
-      <AppShell backTo="/dashboard" title="Abrechnung">
-        <div className="space-y-6 max-w-2xl mx-auto p-4 pb-6">
-          {/* HEADER */}
-          <div className="flex items-center gap-4 mb-2">
-            <div className="w-14 h-14 rounded-2xl bg-emerald-50 flex items-center justify-center shadow-sm">
-              <Receipt className="w-7 h-7 text-emerald-600" />
+      <AppShell>
+        <div className="px-4 pt-6 pb-8 space-y-5 max-w-2xl mx-auto">
+          {/* Greeting */}
+          <div>
+            <h1 className="text-xl font-black text-slate-800 tracking-tight">
+              Hallo{profile?.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}! 🌈
+            </h1>
+            <p className="text-sm text-slate-400 font-medium mt-0.5">Dein Überblick auf einen Blick.</p>
+          </div>
+
+          {/* Budget Card */}
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+            className="p-5 bg-emerald-50 rounded-[2.5rem] border-[3px] border-emerald-100 relative"
+          >
+            <div className="flex items-center justify-between mb-1">
+              <p className="text-[10px] font-black uppercase text-emerald-600 tracking-wide">
+                Jahresbudget {currentYear}
+              </p>
+              <button
+                onClick={() => {
+                  setBudgetInputValue(externalExpenses > 0 ? String(externalExpenses) : "");
+                  setShowBudgetSettings(true);
+                }}
+                className="w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center hover:bg-emerald-200 transition-colors"
+              >
+                <Settings className="w-3.5 h-3.5 text-emerald-600" />
+              </button>
             </div>
-            <div>
-              <h1 className="text-2xl font-black text-slate-800 tracking-tight">Abrechnungs-Assistent</h1>
-              <p className="text-sm text-slate-400 font-medium">Leistungsnachweis § 39 SGB XI</p>
-            </div>
+
+            {loading ? (
+              <div className="flex items-center justify-center py-6">
+                <Loader2 className="w-5 h-5 animate-spin text-emerald-400" />
+              </div>
+            ) : (
+              <>
+                <div className="flex items-end justify-between">
+                  <p className="text-2xl font-black text-emerald-700">
+                    {budgetRemaining.toFixed(2).replace(".", ",")} €
+                  </p>
+                  <span className="text-[11px] font-bold text-emerald-500 bg-emerald-100 px-2.5 py-0.5 rounded-full">
+                    von {budgetMax.toFixed(2).replace(".", ",")} €
+                  </span>
+                </div>
+                <div className="mt-3 h-2.5 bg-emerald-100 rounded-full overflow-hidden">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${budgetPercent}%` }}
+                    transition={{ duration: 0.8, ease: "easeOut" }}
+                    className="h-full bg-emerald-500 rounded-full"
+                  />
+                </div>
+                <p className="text-[10px] font-bold text-emerald-500 mt-1.5">
+                  {budgetUsed.toFixed(2).replace(".", ",")} € verbraucht
+                </p>
+                <p className="text-[10px] font-medium text-emerald-400 mt-0.5">
+                  App: {allYearTotal.toFixed(2).replace(".", ",")} € | Extern:{" "}
+                  {externalExpenses.toFixed(2).replace(".", ",")} €
+                </p>
+                {budgetUsed >= budgetMax && (
+                  <p className="text-[10px] font-bold text-red-500 mt-1">
+                    ⚠️ Budget aufgebraucht!
+                  </p>
+                )}
+              </>
+            )}
+          </motion.div>
+
+          {/* Info Cards Grid */}
+          <div className="grid grid-cols-2 gap-3">
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.1 }}
+              className="p-4 bg-blue-50 border-[3px] border-blue-100 rounded-[2.5rem]"
+            >
+              <Heart className="w-5 h-5 text-blue-500 mb-2" />
+              <p className="text-[11px] font-bold text-blue-800 leading-snug">
+                Dein 1.612 € Grundbudget für Pausen im Alltag (§ 39 SGB XI).
+                Anspruch ab Pflegegrad 2, wenn die Pflege seit 6 Monaten besteht.
+              </p>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.15 }}
+              className="p-4 bg-emerald-50 border-[3px] border-emerald-100 rounded-[2.5rem]"
+            >
+              <TrendingUp className="w-5 h-5 text-emerald-500 mb-2" />
+              <p className="text-[11px] font-bold text-emerald-800 leading-snug">
+                Nutze ungenutzte Mittel der Kurzzeitpflege (§ 42 SGB XI) für bis zu
+                887 € extra. Der Antragstext wird automatisch im PDF ergänzt.
+              </p>
+            </motion.div>
           </div>
 
           {/* Compact child pill selector — only shown when multiple children */}
@@ -1792,6 +1883,45 @@ ${parentName}
               className="w-full py-3 bg-slate-100 text-slate-600 rounded-2xl font-black hover:bg-slate-200 transition-all"
             >
               Weitere Nachweise erstellen
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* BUDGET SETTINGS DIALOG */}
+      <Dialog open={showBudgetSettings} onOpenChange={setShowBudgetSettings}>
+        <DialogContent className="rounded-[2rem] border-[3px] border-slate-200 max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-black text-slate-800">Budget-Einstellungen</DialogTitle>
+            <DialogDescription className="text-xs text-slate-400">
+              Trage hier den Betrag ein, den du bereits extern (z.B. über andere Pflegedienste) abgerechnet hast.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 pt-2">
+            <label className="text-[10px] font-bold text-slate-500 block">
+              Bisher extern abgerechnet (€)
+            </label>
+            <input
+              type="number"
+              min={0}
+              step={0.01}
+              value={budgetInputValue}
+              onChange={(e) => setBudgetInputValue(e.target.value)}
+              placeholder="0,00"
+              className="w-full h-11 rounded-xl border-[3px] border-slate-200 px-3 text-sm font-bold text-slate-700 focus:border-emerald-400 focus:outline-none transition-colors"
+            />
+            <p className="text-[10px] text-slate-400">
+              Dieser Betrag wird vom verfügbaren Budget abgezogen.
+            </p>
+            <button
+              onClick={() => {
+                const value = Number(budgetInputValue) || 0;
+                saveExternalExpenses(value);
+                setShowBudgetSettings(false);
+              }}
+              className="w-full h-11 bg-emerald-600 text-white rounded-xl font-bold text-sm hover:bg-emerald-700 transition-colors"
+            >
+              Speichern
             </button>
           </div>
         </DialogContent>

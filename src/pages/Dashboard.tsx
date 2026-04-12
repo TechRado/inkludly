@@ -39,8 +39,10 @@ const Dashboard = () => {
 
   useEffect(() => {
     if (authLoading) return;
-    if (!user) navigate("/auth");
-  }, [user, authLoading]);
+    if (!user) { navigate("/auth"); return; }
+    // Eltern get the unified billing/budget page
+    if (roles.includes("eltern")) { navigate("/abrechnung", { replace: true }); return; }
+  }, [user, authLoading, roles]);
 
   useEffect(() => {
     if (authLoading || !user || !profile || !roles.includes("eltern")) return;
