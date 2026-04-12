@@ -2,9 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   User,
-  Heart,
   Baby,
-  Search,
   X,
   Plus,
   ChevronDown,
@@ -25,7 +23,7 @@ import AppShell from "@/components/AppShell";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { useFavorites } from "@/hooks/useFavorites";
+
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
@@ -41,9 +39,6 @@ const CHILD_AVATARS = ["🦊", "🐻", "🐰", "🐱", "🐶", "🦁", "🐸", "
 const ElternProfile = () => {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
-  const { toggleFavorite } = useFavorites();
-
-  const [favoriteSitters, setFavoriteSitters] = useState<any[]>([]);
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [children, setChildren] = useState<Child[]>([]);
@@ -77,16 +72,10 @@ const ElternProfile = () => {
   const fetchData = async () => {
     if (!user) return;
     setLoading(true);
-    const [profileRes, childrenRes, bookingsRes, favRes] = await Promise.all([
+    const [profileRes, childrenRes, bookingsRes] = await Promise.all([
       supabase.from("profiles").select("*").eq("user_id", user.id).single(),
       supabase.from("children").select("*").eq("parent_id", user.id).order("created_at"),
       supabase.from("bookings").select("total_price").eq("parent_id", user.id).eq("status", "completed"),
-      supabase
-        .from("favorites")
-        .select(
-          "sitter_profile_id, sitter_profiles:sitter_profile_id (id, hourly_rate, is_verified, profiles:profile_id (full_name, avatar_url, city))",
-        )
-        .eq("parent_id", user.id),
     ]);
     if (profileRes.data) {
       const p = profileRes.data;
@@ -101,9 +90,6 @@ const ElternProfile = () => {
     if (childrenRes.data) setChildren(childrenRes.data);
     if (bookingsRes.data) {
       setCompletedTotal(bookingsRes.data.reduce((sum, b) => sum + (b.total_price || 0), 0));
-    }
-    if (favRes.data) {
-      setFavoriteSitters(favRes.data.map((f: any) => f.sitter_profiles).filter(Boolean));
     }
     setLoading(false);
   };
@@ -286,7 +272,7 @@ const ElternProfile = () => {
         <Section
           id="familie"
           label="Familie"
-          icon={<Heart className="w-5 h-5" />}
+          icon={<Baby className="w-5 h-5" />}
           iconColor="text-rose-500"
           expanded={expandedSection === "familie"}
           onToggle={() => toggleSection("familie")}
@@ -511,60 +497,6 @@ const ElternProfile = () => {
           </div>
         </Section>
 
-        {/* SEKTION: FAVORITEN */}
-        <Section
-          id="favoriten"
-          label="Favoriten"
-          icon={<Heart className="w-5 h-5" />}
-          iconColor="text-rose-500"
-          expanded={expandedSection === "favoriten"}
-          onToggle={() => toggleSection("favoriten")}
-        >
-          <div className="p-6 space-y-3">
-            {favoriteSitters.length === 0 ? (
-              <div className="text-center py-6">
-                <Heart className="w-8 h-8 text-slate-200 mx-auto mb-2" />
-                <p className="text-sm text-slate-400 font-medium">Noch keine Favoriten.</p>
-                <button
-                  onClick={() => navigate("/suche")}
-                  className="mt-3 flex items-center gap-2 mx-auto px-4 py-2 bg-slate-100 rounded-2xl text-sm font-bold text-slate-500 hover:bg-slate-200 transition-all"
-                >
-                  <Search className="w-4 h-4" /> Fachkräfte entdecken
-                </button>
-              </div>
-            ) : (
-              favoriteSitters.map((sitter: any) => (
-                <div key={sitter.id} className="flex items-center gap-3 p-3 bg-slate-50 rounded-2xl group">
-                  <div className="w-11 h-11 rounded-xl overflow-hidden bg-white shadow-sm shrink-0">
-                    <img
-                      src={sitter.profiles?.avatar_url || "/placeholder.svg"}
-                      alt={sitter.profiles?.full_name}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <button onClick={() => navigate(`/fachkraft/${sitter.id}`)} className="flex-1 text-left min-w-0">
-                    <p className="font-black text-slate-700 text-sm truncate">
-                      {sitter.profiles?.full_name || "Unbekannt"}
-                    </p>
-                    <p className="text-xs text-slate-400">
-                      {sitter.profiles?.city || "Ort unbekannt"} · {sitter.hourly_rate ?? "–"}€/Std.
-                    </p>
-                  </button>
-                  <button
-                    onClick={async (e) => {
-                      e.stopPropagation();
-                      await toggleFavorite(sitter.id);
-                      setFavoriteSitters((prev) => prev.filter((s: any) => s.id !== sitter.id));
-                    }}
-                    className="w-9 h-9 rounded-xl flex items-center justify-center hover:bg-rose-50 transition-colors shrink-0"
-                  >
-                    <X className="w-4 h-4 text-slate-300 group-hover:text-rose-400" />
-                  </button>
-                </div>
-              ))
-            )}
-          </div>
-        </Section>
 
         {/* SEKTION: ABRECHNUNGSTOOL */}
         <Section

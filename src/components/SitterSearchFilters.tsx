@@ -2,7 +2,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { CigaretteOff, PawPrint, MapPin, Stethoscope, Home, RotateCcw } from "lucide-react";
+import { CigaretteOff, PawPrint, MapPin, Stethoscope, Home, RotateCcw, Heart } from "lucide-react";
 
 const CARE_COMPETENCIES = [
   { value: "autismus_spektrum", label: "Autismus-Spektrum" },
@@ -38,12 +38,14 @@ export interface SitterFilters {
   settings: string[];
   nonSmoker: boolean;
   petFriendly: boolean;
+  favoritesOnly: boolean;
 }
 
 interface Props {
   filters: SitterFilters;
   onChange: (filters: SitterFilters) => void;
   onReset: () => void;
+  showFavoritesFilter?: boolean;
 }
 
 export const INITIAL_FILTERS: SitterFilters = {
@@ -52,9 +54,10 @@ export const INITIAL_FILTERS: SitterFilters = {
   settings: [],
   nonSmoker: false,
   petFriendly: false,
+  favoritesOnly: false,
 };
 
-export default function SitterSearchFilters({ filters, onChange, onReset }: Props) {
+export default function SitterSearchFilters({ filters, onChange, onReset, showFavoritesFilter = false }: Props) {
   const toggleCareNeed = (value: string) => {
     const next = filters.careNeeds.includes(value)
       ? filters.careNeeds.filter((v) => v !== value)
@@ -74,7 +77,8 @@ export default function SitterSearchFilters({ filters, onChange, onReset }: Prop
     filters.careNeeds.length +
     filters.settings.length +
     (filters.nonSmoker ? 1 : 0) +
-    (filters.petFriendly ? 1 : 0);
+    (filters.petFriendly ? 1 : 0) +
+    (filters.favoritesOnly ? 1 : 0);
 
   return (
     <div className="space-y-6">
@@ -147,6 +151,20 @@ export default function SitterSearchFilters({ filters, onChange, onReset }: Prop
           ))}
         </div>
       </div>
+
+      {/* Favorites filter */}
+      {showFavoritesFilter && (
+        <div className="space-y-2">
+          <Button
+            variant={filters.favoritesOnly ? "default" : "outline"}
+            size="sm"
+            onClick={() => onChange({ ...filters, favoritesOnly: !filters.favoritesOnly })}
+            className="rounded-xl text-xs h-9 w-full justify-start"
+          >
+            <Heart className={`w-3.5 h-3.5 mr-1 ${filters.favoritesOnly ? "fill-current" : ""}`} /> Nur Favoriten
+          </Button>
+        </div>
+      )}
 
       {/* Lifestyle toggles */}
       <div className="space-y-2">
