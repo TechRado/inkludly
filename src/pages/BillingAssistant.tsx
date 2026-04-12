@@ -1297,11 +1297,62 @@ ${parentName}
             </motion.div>
           </div>
 
+          {/* Budget Card */}
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.2 }}
+            className="p-5 bg-emerald-50 rounded-[2.5rem] border-[3px] border-emerald-100 relative"
+          >
+            <div className="flex items-center justify-between mb-1">
+              <p className="text-[10px] font-black uppercase text-emerald-600 tracking-wide">
+                Jahresbudget {currentYear}
+              </p>
+              <button
+                onClick={() => {
+                  setBudgetInputValue(externalExpenses > 0 ? String(externalExpenses) : "");
+                  setShowBudgetSettings(true);
+                }}
+                className="w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center hover:bg-emerald-200 transition-colors"
+              >
+                <Settings className="w-3.5 h-3.5 text-emerald-600" />
+              </button>
+            </div>
+            <div className="flex items-end justify-between">
+              <p className="text-2xl font-black text-emerald-700">
+                {budgetRemaining.toFixed(2).replace(".", ",")} €
+              </p>
+              <span className="text-[11px] font-bold text-emerald-500 bg-emerald-100 px-2.5 py-0.5 rounded-full">
+                von {budgetMax.toFixed(2).replace(".", ",")} €
+              </span>
+            </div>
+            <div className="mt-3 h-2.5 bg-emerald-100 rounded-full overflow-hidden">
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{ width: `${budgetPercent}%` }}
+                transition={{ duration: 0.8, ease: "easeOut" }}
+                className="h-full bg-emerald-500 rounded-full"
+              />
+            </div>
+            <p className="text-[10px] font-bold text-emerald-500 mt-1.5">
+              {budgetUsed.toFixed(2).replace(".", ",")} € verbraucht
+            </p>
+            <p className="text-[10px] font-medium text-emerald-400 mt-0.5">
+              App: {allYearTotal.toFixed(2).replace(".", ",")} € | Extern:{" "}
+              {externalExpenses.toFixed(2).replace(".", ",")} €
+            </p>
+            {budgetUsed >= budgetMax && (
+              <p className="text-[10px] font-bold text-red-500 mt-1">
+                ⚠️ Budget aufgebraucht!
+              </p>
+            )}
+          </motion.div>
+
           {/* CTA Button */}
           <motion.button
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.2 }}
+            transition={{ duration: 0.4, delay: 0.25 }}
             onClick={() => setStep("billing")}
             className="w-full flex items-center justify-between p-5 bg-emerald-600 text-white rounded-[2.5rem] font-black text-sm hover:bg-emerald-700 transition-all hover:scale-[1.01] active:scale-[0.99]"
           >
@@ -1309,12 +1360,12 @@ ${parentName}
             <ChevronDown className="w-5 h-5" />
           </motion.button>
 
-          {/* Quick stats if data loaded */}
+          {/* Quick stats */}
           {!loading && (
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: 0.25 }}
+              transition={{ duration: 0.4, delay: 0.3 }}
               className="grid grid-cols-2 gap-3"
             >
               <div className="p-4 bg-slate-50 border-[3px] border-slate-100 rounded-[2.5rem] text-center">
@@ -1326,6 +1377,97 @@ ${parentName}
                 <p className="text-2xl font-black text-slate-700 mt-1">{billingHistory.length}</p>
               </div>
             </motion.div>
+          )}
+
+          {/* Archive on landing */}
+          {billingHistory.length > 0 && (
+            <Section
+              label="Archiv"
+              icon={<Archive className="w-5 h-5" />}
+              iconColor="text-slate-500"
+              expanded={expandedSection === "historie"}
+              onToggle={() => toggleSection("historie")}
+            >
+              <div className="p-6 space-y-3">
+                {billingHistory.map((record) => {
+                  const child = children.find((c) => c.id === record.child_id);
+                  return (
+                    <div key={record.id} className="p-4 bg-slate-50 rounded-[2.5rem] border-[3px] border-slate-100">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm font-black text-slate-700">{child?.first_name ?? "–"}</p>
+                          <p className="text-xs text-slate-400 font-medium">
+                            {record.period_start && record.period_end
+                              ? `${new Date(record.period_start).toLocaleDateString("de-DE")} – ${new Date(record.period_end).toLocaleDateString("de-DE")}`
+                              : formatDate(record.created_at)}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <div className="text-right">
+                            <p className="text-sm font-black text-emerald-600">
+                              {Number(record.total_amount).toFixed(2)} €
+                            </p>
+                            <p className="text-[10px] text-slate-400 font-bold">{record.booking_count} Einsätze</p>
+                          </div>
+                          {record.pdf_file_path ? (
+                            <button
+                              onClick={async () => {
+                                const { data, error } = await supabase.storage
+                                  .from("billing-pdfs")
+                                  .download(record.pdf_file_path!);
+                                if (error || !data) {
+                                  toast({
+                                    title: "Fehler",
+                                    description: "PDF konnte nicht geladen werden.",
+                                    variant: "destructive",
+                                  });
+                                  return;
+                                }
+                                const url = URL.createObjectURL(data);
+                                const a = document.createElement("a");
+                                a.href = url;
+                                a.download = `Leistungsnachweis_${child?.first_name ?? "Kind"}.pdf`;
+                                document.body.appendChild(a);
+                                a.click();
+                                document.body.removeChild(a);
+                                URL.revokeObjectURL(url);
+                              }}
+                              className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center hover:bg-blue-100 transition-colors"
+                              title="PDF herunterladen"
+                            >
+                              <Download className="w-4 h-4 text-blue-500" />
+                            </button>
+                          ) : (
+                            <div
+                              className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center opacity-40 cursor-not-allowed"
+                              title="PDF nicht verfügbar"
+                            >
+                              <Download className="w-4 h-4 text-slate-400" />
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <div className="mt-3 pt-3 border-t border-slate-100">
+                        {paidRecords.has(record.id) ? (
+                          <span className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-emerald-500 text-white text-xs font-black rounded-[2.5rem]">
+                            <CheckCircle className="w-3.5 h-3.5" />
+                            Bezahlt
+                          </span>
+                        ) : (
+                          <button
+                            onClick={() => markAsPaid(record.id)}
+                            className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-slate-100 text-slate-600 text-xs font-black rounded-[2.5rem] hover:bg-slate-200 transition-colors"
+                          >
+                            <Euro className="w-3.5 h-3.5" />
+                            Geld erhalten?
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </Section>
           )}
         </div>
       </AppShell>
