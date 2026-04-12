@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useFavorites } from "@/hooks/useFavorites";
+import { useAuth } from "@/hooks/useAuth";
 import AppShell from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ type SortOption = "match" | "price_asc" | "price_desc" | "trust";
 
 const SitterSearch = () => {
   const { isFavorite, toggleFavorite } = useFavorites();
+  const { user } = useAuth();
   const [sitters, setSitters] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
@@ -182,7 +184,7 @@ const SitterSearch = () => {
                   <SheetTitle>Filter</SheetTitle>
                 </SheetHeader>
                 <div className="mt-4">
-                  <SitterSearchFilters filters={filters} onChange={setFilters} onReset={resetFilters} />
+                  <SitterSearchFilters filters={filters} onChange={setFilters} onReset={resetFilters} showFavoritesFilter={!!user} />
                 </div>
                 <Button className="w-full mt-6 rounded-xl" onClick={() => setMobileFiltersOpen(false)}>
                   {filteredAndScoredSitters.length} Ergebnisse anzeigen
@@ -197,7 +199,7 @@ const SitterSearch = () => {
           {/* Desktop sidebar */}
           <div className="hidden lg:block lg:col-span-1">
             <div className="bg-card rounded-[1.5rem] border border-border p-4 shadow-sm sticky top-4">
-              <SitterSearchFilters filters={filters} onChange={setFilters} onReset={resetFilters} />
+              <SitterSearchFilters filters={filters} onChange={setFilters} onReset={resetFilters} showFavoritesFilter={!!user} />
             </div>
           </div>
 
