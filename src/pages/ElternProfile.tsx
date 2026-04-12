@@ -272,7 +272,7 @@ const ElternProfile = () => {
         <Section
           id="familie"
           label="Familie"
-          icon={<Heart className="w-5 h-5" />}
+          icon={<Baby className="w-5 h-5" />}
           iconColor="text-rose-500"
           expanded={expandedSection === "familie"}
           onToggle={() => toggleSection("familie")}
