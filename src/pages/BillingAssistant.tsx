@@ -1887,6 +1887,45 @@ ${parentName}
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* BUDGET SETTINGS DIALOG */}
+      <Dialog open={showBudgetSettings} onOpenChange={setShowBudgetSettings}>
+        <DialogContent className="rounded-[2rem] border-[3px] border-slate-200 max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-black text-slate-800">Budget-Einstellungen</DialogTitle>
+            <DialogDescription className="text-xs text-slate-400">
+              Trage hier den Betrag ein, den du bereits extern (z.B. über andere Pflegedienste) abgerechnet hast.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 pt-2">
+            <label className="text-[10px] font-bold text-slate-500 block">
+              Bisher extern abgerechnet (€)
+            </label>
+            <input
+              type="number"
+              min={0}
+              step={0.01}
+              value={budgetInputValue}
+              onChange={(e) => setBudgetInputValue(e.target.value)}
+              placeholder="0,00"
+              className="w-full h-11 rounded-xl border-[3px] border-slate-200 px-3 text-sm font-bold text-slate-700 focus:border-emerald-400 focus:outline-none transition-colors"
+            />
+            <p className="text-[10px] text-slate-400">
+              Dieser Betrag wird vom verfügbaren Budget abgezogen.
+            </p>
+            <button
+              onClick={() => {
+                const value = Number(budgetInputValue) || 0;
+                saveExternalExpenses(value);
+                setShowBudgetSettings(false);
+              }}
+              className="w-full h-11 bg-emerald-600 text-white rounded-xl font-bold text-sm hover:bg-emerald-700 transition-colors"
+            >
+              Speichern
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
