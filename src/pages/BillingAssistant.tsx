@@ -695,7 +695,7 @@ function ParentView() {
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  const [step, setStep] = useState<"landing" | "billing">("landing");
+  const bookingsRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(true);
   const [bookings, setBookings] = useState<CompletedBooking[]>([]);
   const [children, setChildren] = useState<ChildData[]>([]);
