@@ -33,6 +33,7 @@ import {
   Heart,
   Settings,
   CheckCircle,
+  Info,
 } from "lucide-react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -714,6 +715,8 @@ function ParentView() {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [generatedPdfBlob, setGeneratedPdfBlob] = useState<Blob | null>(null);
   const [generatedPdfFilename, setGeneratedPdfFilename] = useState("");
+  const [showInfoVHP, setShowInfoVHP] = useState(false);
+  const [showInfoKZP, setShowInfoKZP] = useState(false);
   const [externalExpenses, setExternalExpenses] = useState(0);
   const [paidRecords, setPaidRecords] = useState<Set<string>>(new Set());
   const [decrypting, setDecrypting] = useState(false);
@@ -1268,34 +1271,85 @@ ${parentName}
             </div>
           </div>
 
-          {/* Info Cards */}
+          {/* Info Cards – compact */}
           <div className="grid grid-cols-2 gap-3">
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: 0.1 }}
-              className="p-4 bg-blue-50 border-[3px] border-blue-100 rounded-[2.5rem]"
+              className="relative p-4 bg-blue-50 border-[3px] border-blue-100 rounded-[2rem]"
             >
+              <button
+                onClick={() => setShowInfoVHP(true)}
+                className="absolute top-3 right-3 w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center hover:bg-blue-200 transition-colors"
+              >
+                <Info className="w-3.5 h-3.5 text-blue-500" />
+              </button>
               <Heart className="w-5 h-5 text-blue-500 mb-2" />
-              <p className="text-[11px] font-bold text-blue-800 leading-snug">
-                Dein 1.612 € Grundbudget für Pausen im Alltag (§ 39 SGB XI).
-                Anspruch ab Pflegegrad 2, wenn die Pflege seit 6 Monaten besteht.
-              </p>
+              <p className="text-xs font-bold text-blue-800 leading-tight">Verhinderungs­pflege</p>
+              <p className="text-lg font-black text-blue-700 mt-1">1.612 €</p>
             </motion.div>
 
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: 0.15 }}
-              className="p-4 bg-emerald-50 border-[3px] border-emerald-100 rounded-[2.5rem]"
+              className="relative p-4 bg-emerald-50 border-[3px] border-emerald-100 rounded-[2rem]"
             >
+              <button
+                onClick={() => setShowInfoKZP(true)}
+                className="absolute top-3 right-3 w-6 h-6 rounded-full bg-emerald-100 flex items-center justify-center hover:bg-emerald-200 transition-colors"
+              >
+                <Info className="w-3.5 h-3.5 text-emerald-500" />
+              </button>
               <TrendingUp className="w-5 h-5 text-emerald-500 mb-2" />
-              <p className="text-[11px] font-bold text-emerald-800 leading-snug">
-                Nutze ungenutzte Mittel der Kurzzeitpflege (§ 42 SGB XI) für bis zu
-                887 € extra. Der Antragstext wird automatisch im PDF ergänzt.
-              </p>
+              <p className="text-xs font-bold text-emerald-800 leading-tight">Kurzzeitpflege</p>
+              <p className="text-lg font-black text-emerald-700 mt-1">+806 €</p>
             </motion.div>
           </div>
+
+          {/* Info Dialog: Verhinderungspflege */}
+          <Dialog open={showInfoVHP} onOpenChange={setShowInfoVHP}>
+            <DialogContent className="rounded-2xl max-w-sm">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2 text-blue-700">
+                  <Heart className="w-5 h-5" /> Verhinderungspflege
+                </DialogTitle>
+                <DialogDescription className="text-left space-y-3 pt-2">
+                  <p className="font-semibold text-slate-700">Was ist das?</p>
+                  <p>Wenn du als pflegende Person mal eine Pause brauchst – z.B. für einen Arztbesuch, Urlaub oder einfach zum Durchatmen – übernimmt die Pflegekasse die Kosten für eine Ersatzbetreuung.</p>
+                  <p className="font-semibold text-slate-700">Wie viel?</p>
+                  <p>Bis zu <span className="font-bold text-blue-700">1.612 € pro Jahr</span>.</p>
+                  <p className="font-semibold text-slate-700">Voraussetzungen</p>
+                  <ul className="list-disc pl-4 space-y-1">
+                    <li>Pflegegrad 2 oder höher</li>
+                    <li>Die Pflege besteht seit mindestens 6 Monaten</li>
+                  </ul>
+                  <p className="text-[11px] text-slate-400">Gesetzliche Grundlage: § 39 SGB XI</p>
+                </DialogDescription>
+              </DialogHeader>
+            </DialogContent>
+          </Dialog>
+
+          {/* Info Dialog: Kurzzeitpflege */}
+          <Dialog open={showInfoKZP} onOpenChange={setShowInfoKZP}>
+            <DialogContent className="rounded-2xl max-w-sm">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2 text-emerald-700">
+                  <TrendingUp className="w-5 h-5" /> Kurzzeitpflege
+                </DialogTitle>
+                <DialogDescription className="text-left space-y-3 pt-2">
+                  <p className="font-semibold text-slate-700">Was ist das?</p>
+                  <p>Die Kurzzeitpflege ist eigentlich für stationäre Pflege gedacht. Wenn du sie nicht nutzt, kannst du bis zu 50 % davon für Verhinderungspflege verwenden – das sind zusätzliche <span className="font-bold text-emerald-700">806 €</span>.</p>
+                  <p className="font-semibold text-slate-700">Gesamtbudget mit Umwidmung</p>
+                  <p>1.612 € + 806 € = <span className="font-bold">2.418 € pro Jahr</span></p>
+                  <p className="font-semibold text-slate-700">Gut zu wissen</p>
+                  <p>Der Antragstext für die Umwidmung wird automatisch in dein PDF eingefügt – du musst nichts extra beantragen.</p>
+                  <p className="text-[11px] text-slate-400">Gesetzliche Grundlage: § 42 SGB XI</p>
+                </DialogDescription>
+              </DialogHeader>
+            </DialogContent>
+          </Dialog>
 
           {/* Budget Card */}
           <motion.div
