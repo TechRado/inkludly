@@ -694,6 +694,7 @@ function ParentView() {
   const navigate = useNavigate();
   const { toast } = useToast();
 
+  const [step, setStep] = useState<"landing" | "billing">("landing");
   const [loading, setLoading] = useState(true);
   const [bookings, setBookings] = useState<CompletedBooking[]>([]);
   const [children, setChildren] = useState<ChildData[]>([]);
@@ -1251,79 +1252,23 @@ ${parentName}
     );
   }
 
-  return (
-    <>
+  /* ─── STEP 1: LANDING ─── */
+  if (step === "landing") {
+    return (
       <AppShell>
         <div className="px-4 pt-6 pb-8 space-y-5 max-w-2xl mx-auto">
-          {/* Greeting */}
-          <div>
-            <h1 className="text-xl font-black text-slate-800 tracking-tight">
-              Hallo{profile?.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}! 🌈
-            </h1>
-            <p className="text-sm text-slate-400 font-medium mt-0.5">Dein Überblick auf einen Blick.</p>
+          {/* Header */}
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-emerald-50 flex items-center justify-center shadow-sm">
+              <Receipt className="w-7 h-7 text-emerald-600" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-black text-slate-800 tracking-tight">Abrechnungstool</h1>
+              <p className="text-sm text-slate-400 font-medium">Verhinderungspflege einfach abrechnen</p>
+            </div>
           </div>
 
-          {/* Budget Card */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="p-5 bg-emerald-50 rounded-[2.5rem] border-[3px] border-emerald-100 relative"
-          >
-            <div className="flex items-center justify-between mb-1">
-              <p className="text-[10px] font-black uppercase text-emerald-600 tracking-wide">
-                Jahresbudget {currentYear}
-              </p>
-              <button
-                onClick={() => {
-                  setBudgetInputValue(externalExpenses > 0 ? String(externalExpenses) : "");
-                  setShowBudgetSettings(true);
-                }}
-                className="w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center hover:bg-emerald-200 transition-colors"
-              >
-                <Settings className="w-3.5 h-3.5 text-emerald-600" />
-              </button>
-            </div>
-
-            {loading ? (
-              <div className="flex items-center justify-center py-6">
-                <Loader2 className="w-5 h-5 animate-spin text-emerald-400" />
-              </div>
-            ) : (
-              <>
-                <div className="flex items-end justify-between">
-                  <p className="text-2xl font-black text-emerald-700">
-                    {budgetRemaining.toFixed(2).replace(".", ",")} €
-                  </p>
-                  <span className="text-[11px] font-bold text-emerald-500 bg-emerald-100 px-2.5 py-0.5 rounded-full">
-                    von {budgetMax.toFixed(2).replace(".", ",")} €
-                  </span>
-                </div>
-                <div className="mt-3 h-2.5 bg-emerald-100 rounded-full overflow-hidden">
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: `${budgetPercent}%` }}
-                    transition={{ duration: 0.8, ease: "easeOut" }}
-                    className="h-full bg-emerald-500 rounded-full"
-                  />
-                </div>
-                <p className="text-[10px] font-bold text-emerald-500 mt-1.5">
-                  {budgetUsed.toFixed(2).replace(".", ",")} € verbraucht
-                </p>
-                <p className="text-[10px] font-medium text-emerald-400 mt-0.5">
-                  App: {allYearTotal.toFixed(2).replace(".", ",")} € | Extern:{" "}
-                  {externalExpenses.toFixed(2).replace(".", ",")} €
-                </p>
-                {budgetUsed >= budgetMax && (
-                  <p className="text-[10px] font-bold text-red-500 mt-1">
-                    ⚠️ Budget aufgebraucht!
-                  </p>
-                )}
-              </>
-            )}
-          </motion.div>
-
-          {/* Info Cards Grid */}
+          {/* Info Cards */}
           <div className="grid grid-cols-2 gap-3">
             <motion.div
               initial={{ opacity: 0, y: 12 }}
@@ -1351,6 +1296,108 @@ ${parentName}
               </p>
             </motion.div>
           </div>
+
+          {/* CTA Button */}
+          <motion.button
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.2 }}
+            onClick={() => setStep("billing")}
+            className="w-full flex items-center justify-between p-5 bg-emerald-600 text-white rounded-[2.5rem] font-black text-sm hover:bg-emerald-700 transition-all hover:scale-[1.01] active:scale-[0.99]"
+          >
+            <span>Abrechnung starten →</span>
+            <ChevronDown className="w-5 h-5" />
+          </motion.button>
+
+          {/* Quick stats if data loaded */}
+          {!loading && (
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.25 }}
+              className="grid grid-cols-2 gap-3"
+            >
+              <div className="p-4 bg-slate-50 border-[3px] border-slate-100 rounded-[2.5rem] text-center">
+                <p className="text-[10px] font-black uppercase text-slate-400">Offene Buchungen</p>
+                <p className="text-2xl font-black text-slate-700 mt-1">{activeBookings.length}</p>
+              </div>
+              <div className="p-4 bg-slate-50 border-[3px] border-slate-100 rounded-[2.5rem] text-center">
+                <p className="text-[10px] font-black uppercase text-slate-400">Archiviert</p>
+                <p className="text-2xl font-black text-slate-700 mt-1">{billingHistory.length}</p>
+              </div>
+            </motion.div>
+          )}
+        </div>
+      </AppShell>
+    );
+  }
+
+  /* ─── STEP 2: BILLING DETAILS ─── */
+  return (
+    <>
+      <AppShell title="Abrechnung">
+        <div className="px-4 pt-2 pb-8 space-y-5 max-w-2xl mx-auto">
+          {/* Back to landing */}
+          <button
+            onClick={() => setStep("landing")}
+            className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors text-sm font-medium"
+          >
+            <ChevronUp className="w-4 h-4 rotate-[-90deg]" />
+            Zurück
+          </button>
+          {/* Budget Card */}
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+            className="p-5 bg-emerald-50 rounded-[2.5rem] border-[3px] border-emerald-100 relative"
+          >
+            <div className="flex items-center justify-between mb-1">
+              <p className="text-[10px] font-black uppercase text-emerald-600 tracking-wide">
+                Jahresbudget {currentYear}
+              </p>
+              <button
+                onClick={() => {
+                  setBudgetInputValue(externalExpenses > 0 ? String(externalExpenses) : "");
+                  setShowBudgetSettings(true);
+                }}
+                className="w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center hover:bg-emerald-200 transition-colors"
+              >
+                <Settings className="w-3.5 h-3.5 text-emerald-600" />
+              </button>
+            </div>
+
+            <>
+              <div className="flex items-end justify-between">
+                <p className="text-2xl font-black text-emerald-700">
+                  {budgetRemaining.toFixed(2).replace(".", ",")} €
+                </p>
+                <span className="text-[11px] font-bold text-emerald-500 bg-emerald-100 px-2.5 py-0.5 rounded-full">
+                  von {budgetMax.toFixed(2).replace(".", ",")} €
+                </span>
+              </div>
+              <div className="mt-3 h-2.5 bg-emerald-100 rounded-full overflow-hidden">
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${budgetPercent}%` }}
+                  transition={{ duration: 0.8, ease: "easeOut" }}
+                  className="h-full bg-emerald-500 rounded-full"
+                />
+              </div>
+              <p className="text-[10px] font-bold text-emerald-500 mt-1.5">
+                {budgetUsed.toFixed(2).replace(".", ",")} € verbraucht
+              </p>
+              <p className="text-[10px] font-medium text-emerald-400 mt-0.5">
+                App: {allYearTotal.toFixed(2).replace(".", ",")} € | Extern:{" "}
+                {externalExpenses.toFixed(2).replace(".", ",")} €
+              </p>
+              {budgetUsed >= budgetMax && (
+                <p className="text-[10px] font-bold text-red-500 mt-1">
+                  ⚠️ Budget aufgebraucht!
+                </p>
+              )}
+            </>
+          </motion.div>
 
           {/* Compact child pill selector — only shown when multiple children */}
           {children.length > 1 && (
