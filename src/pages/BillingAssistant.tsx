@@ -1335,8 +1335,16 @@ ${parentName}
   /* ─── STEP 2: BILLING DETAILS ─── */
   return (
     <>
-      <AppShell backTo="/abrechnung" title="Abrechnung">
-        <div className="px-4 pt-6 pb-8 space-y-5 max-w-2xl mx-auto">
+      <AppShell title="Abrechnung">
+        <div className="px-4 pt-2 pb-8 space-y-5 max-w-2xl mx-auto">
+          {/* Back to landing */}
+          <button
+            onClick={() => setStep("landing")}
+            className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors text-sm font-medium"
+          >
+            <ChevronUp className="w-4 h-4 rotate-[-90deg]" />
+            Zurück
+          </button>
           {/* Budget Card */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
