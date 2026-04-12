@@ -1,27 +1,88 @@
 
+# Fixplan: Dashboard + Abrechnungsassistent ohne Refresh
 
-# Dashboard UI-Merge & Optimization
+## Wahrscheinliche Ursache
+Der Fehler sitzt sehr wahrscheinlich nicht primär im Dashboard oder im Assistenten selbst, sondern in `src/hooks/useAuth.tsx`:
 
-## Current State
-The Dashboard (`src/pages/Dashboard.tsx`) already contains the budget card, info cards grid, and CTA button matching the 22.56.19 design. The screenshot confirms it's rendering on `/dashboard` but the budget data is loading (spinner visible). The structure is correct.
+- `loading` wird dort bereits auf `false` gesetzt, bevor `roles` und `profile` sicher geladen sind.
+- Dadurch rendern `Dashboard.tsx` und `BillingAssistant.tsx` kurzzeitig mit `user` vorhanden, aber noch unvollständigen Auth-Daten.
+- Beide Seiten haben Logik wie:
+  - Dashboard lädt Budget nur wenn `roles.includes("eltern") && profile`
+  - BillingAssistant entscheidet Rendering/Navigation ebenfalls über `roles`
+- Ergebnis: einzelne Bereiche erscheinen erst nach einem späteren Re-Render oder nach Refresh.
 
-## Changes Needed
+Die Netzwerkdaten bestätigen das:
+- Rollen, Profil, Buchungen und Archiv werden korrekt geladen.
+- Es ist also sehr wahrscheinlich ein Initialisierungs-/Render-Race und kein Datenbankproblem.
 
-### 1. Info Card Text Update (Dashboard.tsx)
-Match the longer, more detailed text from screenshot 22.56.19:
-- **Left card (Verhinderungspflege):** Add "Anspruch ab Pflegegrad 2, wenn die Pflege seit 6 Monaten besteht." to the existing text.
-- **Right card (Budget-Boost):** Change to "Nutze ungenutzte Mittel der Kurzzeitpflege (§ 42 SGB XI) für bis zu 887 € extra. Der Antragstext wird automatisch im PDF ergänzt."
+## Umsetzung
 
-### 2. Info Dialog Text Update (Dashboard.tsx)
-Update the Verhinderungspflege dialog description to include the user's exact wording: "Anspruch besteht ab Pflegegrad 2, sobald die Pflege seit mindestens 6 Monaten in häuslicher Umgebung erfolgt."
+### 1. Auth-Hook stabilisieren
+Datei: `src/hooks/useAuth.tsx`
 
-### 3. Workflow: Skip Redundant BillingAssistant Overview (BillingAssistant.tsx)
-The BillingAssistant currently shows its own budget overview as a first step. Since the Dashboard now displays all budget info, add a URL parameter (e.g., `/abrechnung?direct=1`) or remove/collapse the budget section in BillingAssistant so users land directly on the booking/Sitter selection step.
+Ich würde den Hook so umbauen, dass `loading` erst dann `false` wird, wenn:
+- Session geprüft ist
+- und bei eingeloggtem User auch `roles` + `profile` fertig geladen wurden
 
-### 4. Budget Loading Resilience (Dashboard.tsx)
-Add a timeout/fallback so the budget card doesn't stay in a loading state indefinitely if the query fails or the user has no bookings. Show "0,00 €" as default after 3 seconds.
+Konkret:
+- `fetchUserData` soll die geladenen Daten zurückgeben und nicht nur nebenbei State setzen
+- `getSession()` und `onAuthStateChange()` sollen denselben klaren Ablauf nutzen:
+  1. Session/User setzen
+  2. falls User existiert: Rollen + Profil laden
+  3. danach erst `loading = false`
+- bei Logout weiterhin `roles=[]` und `profile=null`
 
-## Files to Edit
-- `src/pages/Dashboard.tsx` — text updates, loading fallback
-- `src/pages/BillingAssistant.tsx` — skip/collapse redundant budget overview when navigating from Dashboard
+Damit bekommen Dashboard und Abrechnungsassistent von Anfang an einen vollständigen Auth-Zustand.
 
+### 2. BillingAssistant robuster gegen Zwischenzustände machen
+Datei: `src/pages/BillingAssistant.tsx`
+
+Zusätzlich zur Auth-Korrektur würde ich die Parent-Ansicht noch absichern:
+- `fetchData()` nur starten, wenn Auth wirklich bereit ist
+- bei Eltern-Ansicht nicht rendern, solange `authLoading` noch läuft oder `profile/roles` noch nicht bereit sind
+- keine Navigation auf `/` auslösen, solange Rollen noch nicht final bestimmt sind
+
+Ziel:
+- Budget, Buchungen, Archiv und CTA sofort beim ersten Öffnen sichtbar
+- kein “erst Buchungen/Archiv, nach Refresh Budget”-Verhalten mehr
+
+### 3. Dashboard ebenfalls an finalen Auth-State koppeln
+Datei: `src/pages/Dashboard.tsx`
+
+Das Dashboard ist schon nah dran, aber ich würde die Ausführung an denselben stabilen Auth-State koppeln:
+- Budgetfetch erst nach vollständig geladenem Profil/Rollen
+- keinen Zwischenrender mit halbfertigen Daten zulassen
+- optional defensive Defaults beibehalten, aber nicht als Hauptlösung
+
+## Warum das sehr wahrscheinlich der richtige Fix ist
+- Die Requests für `profiles`, `user_roles`, `bookings`, `billing_history` kommen erfolgreich zurück.
+- Der Fehler ist zeitlich/initial bedingt (“erst nach Refresh”).
+- Genau dieses Muster passt zu einem Auth-Initialisierungs-Race zwischen Session und nachgeladenen User-Metadaten.
+
+## Dateien
+- `src/hooks/useAuth.tsx` — Hauptfix
+- `src/pages/BillingAssistant.tsx` — Absicherung gegen Zwischenzustände
+- `src/pages/Dashboard.tsx` — saubere Kopplung an finalen Auth-State
+
+## Erwartetes Ergebnis nach Fix
+Beim ersten Öffnen ohne Refresh sollen sofort gleichzeitig sichtbar sein:
+- Jahresbudget
+- Einsatz abrechnen
+- Buchungen
+- Archiv
+
+## Technische Details
+```text
+Heute:
+Auth loading=false
+→ Komponenten rendern
+→ roles/profile evtl. noch leer
+→ Teile der UI fehlen
+→ später/erst nach Refresh korrekt
+
+Nach Fix:
+Session prüfen
+→ roles/profile vollständig laden
+→ erst dann loading=false
+→ Komponenten rendern vollständig
+```
