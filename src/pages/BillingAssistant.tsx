@@ -736,8 +736,8 @@ function ParentView() {
   }, [selectedChild]);
 
   useEffect(() => {
-    if (user && profile) fetchData();
-  }, [user, profile]);
+    if (!authLoading && user && profile) fetchData();
+  }, [authLoading, user, profile]);
 
   const fetchData = async () => {
     if (!user || !profile) return;
