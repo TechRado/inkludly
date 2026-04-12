@@ -100,7 +100,8 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
             {tabs.map((tab) => {
               const active = location.pathname === tab.href || 
                 (tab.href === "/dashboard" && location.pathname === "/") ||
-                (tab.href !== "/" && location.pathname.startsWith(tab.href));
+                (tab.href === "/abrechnung" && location.pathname === "/dashboard") ||
+                (tab.href !== "/" && tab.href !== "/abrechnung" && location.pathname.startsWith(tab.href));
               return (
                 <Link
                   key={tab.href}
