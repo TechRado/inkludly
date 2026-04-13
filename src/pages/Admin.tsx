@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   FileCheck, FileX, Eye, Download, Users, FileText, Loader2, Shield,
-  Ban, Trash2, CheckCircle2, AlertTriangle, XCircle,
+  Ban, Trash2, CheckCircle2, AlertTriangle, XCircle, Brain, BadgeCheck,
 } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
 
