@@ -60,6 +60,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 type TimeSlotValue = "vormittags" | "nachmittags" | "abends";
 type SpecType = Database["public"]["Enums"]["specialization_type"];
 
+const EDUCATION_OPTIONS = [
+  { value: "integrationshelfer", label: "Integrationshelfer/in" },
+  { value: "sonderpaedagogik", label: "Sonderpädagogik" },
+  { value: "heilpaedagogik", label: "Heilpädagogik" },
+  { value: "heilerziehungspflege", label: "Heilerziehungspflege" },
+  { value: "fruehfoerderung", label: "Frühförderung" },
+  { value: "erzieher", label: "Erzieher/in" },
+  { value: "pflegefachkraft", label: "Pflegefachkraft" },
+  { value: "ergotherapie", label: "Ergotherapie" },
+  { value: "logopaedie", label: "Logopädie" },
+  { value: "physiotherapie", label: "Physiotherapie" },
+  { value: "sonstiges", label: "Sonstiges" },
+];
+
 const DAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const HOURS: { label: string; range: string; value: TimeSlotValue }[] = [
   { label: "Vormittags", range: "07:00 - 12:00", value: "vormittags" },
@@ -118,6 +132,8 @@ const SitterProfile = () => {
   const [specializations, setSpecializations] = useState<SpecType[]>([]);
   const [careCompetencies, setCareCompetencies] = useState<CareNeedType[]>([]);
   const [timeSlots, setTimeSlots] = useState<{ day: number; slot: TimeSlotValue }[]>([]);
+  const [educations, setEducations] = useState<{ id: string; education_type: string; label: string }[]>([]);
+  const [selectedUploadEducation, setSelectedUploadEducation] = useState<string>("");
 
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
   const [settingPreference, setSettingPreference] = useState<string[]>([]);
