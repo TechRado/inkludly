@@ -118,7 +118,7 @@ const Admin = () => {
 
   const fetchData = async () => {
     setLoadingData(true);
-    const [docsRes, profilesRes, rolesRes, sitterProfilesRes] = await Promise.all([
+    const [docsRes, profilesRes, rolesRes, sitterProfilesRes, verificationsRes] = await Promise.all([
       supabase
         .from("sitter_documents")
         .select("id, file_path, document_type, validation_status, validator_notes, created_at, sitter_profile_id")
@@ -126,6 +126,7 @@ const Admin = () => {
       supabase.from("profiles").select("id, user_id, full_name, city, created_at, is_blocked"),
       supabase.from("user_roles").select("user_id, role"),
       supabase.from("sitter_profiles").select("id, profile_id"),
+      supabase.from("sitter_verifications").select("*").order("created_at", { ascending: false }),
     ]);
 
     const profilesList = profilesRes.data || [];
@@ -148,10 +149,23 @@ const Admin = () => {
       sitterToName[sp.id] = profileIdToName[sp.profile_id] || "Unbekannt";
     });
 
+    // Map document_id → file_path
+    const docIdToPath: Record<string, string> = {};
+    docsList.forEach((d) => { docIdToPath[d.id] = d.file_path; });
+
     setDocs(
       docsList.map((d) => ({
         ...d,
         sitter_name: sitterToName[d.sitter_profile_id] || "Unbekannt",
+      }))
+    );
+
+    // Verifications with sitter name and file path
+    setVerifications(
+      (verificationsRes.data || []).map((v: any) => ({
+        ...v,
+        sitter_name: sitterToName[v.sitter_profile_id] || "Unbekannt",
+        file_path: docIdToPath[v.document_id] || "",
       }))
     );
 
@@ -162,7 +176,11 @@ const Admin = () => {
         docStats[d.sitter_profile_id] = { total: 0, pending: 0, validated: 0, rejected: 0 };
       }
       docStats[d.sitter_profile_id].total++;
-      docStats[d.sitter_profile_id][d.validation_status]++;
+      if (d.validation_status === "ai_checked") {
+        docStats[d.sitter_profile_id].pending++;
+      } else {
+        docStats[d.sitter_profile_id][d.validation_status]++;
+      }
     });
 
     // Merge roles
