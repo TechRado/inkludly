@@ -1,71 +1,48 @@
 
 
-# AI-gestützte Zertifikat-Verifizierung für Fachkräfte
+# Erweiterte KI-Dokumentenanalyse: Fallunterscheidung + Skills-Extraktion
 
 ## Überblick
-Automatisierte Analyse hochgeladener Zertifikate via Lovable AI (Gemini 3 Flash). Sitter laden Dokumente hoch → AI extrahiert Daten + Confidence-Score → Admin prüft und vergibt den blauen Haken.
+Die KI soll zwischen formalen Diplomen und informellen Dokumenten (Arbeitszeugnisse, Fortbildungen) unterscheiden. Bei informellen Dokumenten werden gezielt Praxiserfahrungen und Fachbegriffe extrahiert und als `skills_summary` gespeichert.
 
-## Datenbankänderungen
+## Änderungen
 
-**Neue Tabelle `sitter_verifications`:**
+### 1. Datenbank-Migration
+Neues Textfeld `skills_summary` in `sitter_verifications` + neues Feld `document_category` (formal/informal):
+
 ```sql
-CREATE TABLE public.sitter_verifications (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  sitter_profile_id uuid NOT NULL,
-  document_id uuid NOT NULL,  -- Referenz auf sitter_documents
-  full_name text,
-  qualification_type text,
-  issue_date text,
-  issuing_institution text,
-  confidence_score integer DEFAULT 0,  -- 0-100
-  status text NOT NULL DEFAULT 'ai_checked',  -- ai_checked | verified | rejected
-  admin_notes text,
-  verified_at timestamptz,
-  verified_by uuid,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-ALTER TABLE public.sitter_verifications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.sitter_verifications
+  ADD COLUMN IF NOT EXISTS skills_summary text,
+  ADD COLUMN IF NOT EXISTS document_category text DEFAULT 'formal';
 ```
 
-RLS-Policies: Sitter sehen eigene, Admins sehen alle und können updaten.
+### 2. Edge Function: `verify-certificate` — Erweiterter Prompt + Schema
 
-**Enum-Erweiterung `document_status`:** Neuen Wert `ai_checked` hinzufügen, damit `sitter_documents` den AI-Status abbilden kann.
+**System-Prompt erweitern:**
+- KI soll zuerst erkennen ob es ein formales staatliches Diplom/Zertifikat oder ein informelles Dokument (Arbeitszeugnis, Beurteilung, Fortbildungsnachweis) ist
+- Bei informellen Dokumenten: Deep Analysis nach Praxiserfahrung mit spezifischen Behinderungsbildern
+- Extraktion von Fachbegriffen: Autismus-Spektrum, Down-Syndrom, ADHS, Magensonden-Erfahrung, Gebärdensprache, Deeskalationstraining, etc.
 
-## Edge Function: `verify-certificate`
+**Tool-Schema erweitern** um zwei neue Felder:
+- `document_category`: `"formal"` oder `"informal"` 
+- `skills_summary`: Kommagetrennte Stichpunkte der erkannten Schwerpunkte/Erfahrungen
 
-**`supabase/functions/verify-certificate/index.ts`**
+**Insert-Statement erweitern** um `skills_summary` und `document_category`.
 
-- Empfängt `{ document_id, file_path, sitter_profile_id }`
-- Lädt das Dokument aus dem `sitter-documents` Bucket (Signed URL)
-- Sendet es an Lovable AI Gateway (Gemini 2.5 Flash — multimodal, für Bild+Text)
-- Prompt extrahiert: Name, Qualifikationsart, Ausstellungsdatum, Institution, Confidence-Score
-- Nutzt Tool-Calling für strukturierte JSON-Ausgabe
-- Speichert Ergebnis in `sitter_verifications`
-- Setzt `sitter_documents.validation_status = 'ai_checked'`
+### 3. Admin-UI: `src/pages/Admin.tsx`
 
-## Frontend-Änderungen
+- `VerificationRow` Interface um `skills_summary` und `document_category` erweitern
+- In der Verifications-Tabelle: Unter dem Fachkraft-Namen die `skills_summary` als kleine Tags/Badges anzeigen
+- `document_category` als Label anzeigen (z.B. "Diplom" vs "Arbeitszeugnis")
+- Im Review-Dialog ebenfalls die Skills anzeigen
 
-### 1. SitterProfile.tsx — Upload-Flow erweitern
-- Nach erfolgreichem Upload → Edge Function `verify-certificate` aufrufen
-- Ladeanzeige "KI analysiert Zertifikat..."
-- Ergebnis-Anzeige: Extrahierte Daten + Confidence-Score als Badge
+### 4. Sicherheit
+- `skills_summary` ist nur über RLS für Admins und den Sitter selbst sichtbar (bestehende RLS-Policies greifen bereits)
+- Original-Dokumente bleiben im privaten `sitter-documents` Bucket (kein public access)
+- Keine Änderung an der Bucket-Konfiguration nötig
 
-### 2. Admin.tsx — Neuer Tab "KI-Verifizierungen"
-- Neuer Tab neben "Dokumente" und "Nutzer"
-- Tabelle zeigt: Fachkraft-Name, Qualifikation (AI-extrahiert), Confidence-Score (farbcodiert), Status
-- Zeile aufklappen/Dialog: Alle extrahierten Daten, Original-Dokument ansehen
-- Button "Verifizieren ✓" → setzt `sitter_verifications.status = 'verified'` + `sitter_profiles.is_verified = true`
-- Button "Ablehnen ✗" → setzt Status auf `rejected`
-
-## Technische Details
-
-- **AI-Modell:** `google/gemini-2.5-flash` (multimodal — kann Bilder und PDFs lesen)
-- **Structured Output:** Tool-Calling mit Schema für `full_name`, `qualification_type`, `issue_date`, `issuing_institution`, `confidence_score`
-- **Sicherheit:** Edge Function validiert Auth-Token, prüft ob User Sitter-Rolle hat oder Admin ist
-- **Dateien:**
-  - `supabase/functions/verify-certificate/index.ts` (neu)
-  - `src/pages/SitterProfile.tsx` (Upload-Flow erweitern)
-  - `src/pages/Admin.tsx` (neuer Tab)
-  - 1 Migration für `sitter_verifications` Tabelle + RLS
+## Dateien
+- 1 SQL-Migration (neues Feld `skills_summary` + `document_category`)
+- `supabase/functions/verify-certificate/index.ts` (Prompt + Schema + Insert erweitern)
+- `src/pages/Admin.tsx` (UI-Anpassung für skills_summary Anzeige)
 
