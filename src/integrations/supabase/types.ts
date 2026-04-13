@@ -787,6 +787,7 @@ export type Database = {
           created_at: string
           document_category: string | null
           document_id: string
+          education_match: boolean | null
           full_name: string | null
           id: string
           issue_date: string | null
@@ -805,6 +806,7 @@ export type Database = {
           created_at?: string
           document_category?: string | null
           document_id: string
+          education_match?: boolean | null
           full_name?: string | null
           id?: string
           issue_date?: string | null
@@ -823,6 +825,7 @@ export type Database = {
           created_at?: string
           document_category?: string | null
           document_id?: string
+          education_match?: boolean | null
           full_name?: string | null
           id?: string
           issue_date?: string | null

@@ -256,6 +256,7 @@ Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und 
       document_category: extracted.document_category || "formal",
       skills_summary: extracted.skills_summary || null,
       ai_recommendation: extracted.ai_recommendation || null,
+      education_match: educationMatch,
       status: verificationStatus,
     });
 
