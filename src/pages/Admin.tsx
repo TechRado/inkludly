@@ -69,6 +69,7 @@ interface VerificationRow {
   sitter_name?: string;
   file_path?: string;
   education_label?: string | null;
+  education_match?: boolean | null;
 }
 
 const statusColor: Record<DocumentStatus, string> = {
@@ -694,17 +695,24 @@ const Admin = () => {
                                 </span>
                               </TableCell>
                               <TableCell>
-                                {v.status === "ai_checked" && (
-                                  <Badge variant="secondary" className="bg-blue-100 text-blue-800 border-blue-300">KI geprüft</Badge>
-                                )}
-                                {v.status === "verified" && (
-                                  <Badge variant="secondary" className="bg-green-100 text-green-800 border-green-300">
-                                    <BadgeCheck className="w-3 h-3 mr-1" /> {v.verified_by ? "Verifiziert" : "Auto-verifiziert"}
-                                  </Badge>
-                                )}
-                                {v.status === "rejected" && (
-                                  <Badge variant="destructive">{v.verified_by ? "Abgelehnt" : "Auto-abgelehnt"}</Badge>
-                                )}
+                                <div className="space-y-1">
+                                  {v.status === "ai_checked" && (
+                                    <Badge variant="secondary" className="bg-blue-100 text-blue-800 border-blue-300">KI geprüft</Badge>
+                                  )}
+                                  {v.status === "verified" && (
+                                    <Badge variant="secondary" className="bg-green-100 text-green-800 border-green-300">
+                                      <BadgeCheck className="w-3 h-3 mr-1" /> {v.verified_by ? "Verifiziert" : "Auto-verifiziert"}
+                                    </Badge>
+                                  )}
+                                  {v.status === "rejected" && (
+                                    <Badge variant="destructive">{v.verified_by ? "Abgelehnt" : "Auto-abgelehnt"}</Badge>
+                                  )}
+                                  {v.education_match === false && (
+                                    <Badge variant="destructive" className="bg-orange-100 text-orange-800 border-orange-300 flex items-center gap-1 w-fit">
+                                      <AlertTriangle className="w-3 h-3" /> Ausbildung stimmt nicht überein
+                                    </Badge>
+                                  )}
+                                </div>
                               </TableCell>
                               <TableCell className="text-right">
                                 <div className="flex items-center justify-end gap-1">
