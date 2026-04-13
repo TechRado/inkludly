@@ -461,6 +461,7 @@ export type Database = {
           insurance_number: string | null
           is_blocked: boolean
           is_smoker: boolean | null
+          languages: string[]
           postal_code: string | null
           signature_data: string | null
           updated_at: string
@@ -482,6 +483,7 @@ export type Database = {
           insurance_number?: string | null
           is_blocked?: boolean
           is_smoker?: boolean | null
+          languages?: string[]
           postal_code?: string | null
           signature_data?: string | null
           updated_at?: string
@@ -503,6 +505,7 @@ export type Database = {
           insurance_number?: string | null
           is_blocked?: boolean
           is_smoker?: boolean | null
+          languages?: string[]
           postal_code?: string | null
           signature_data?: string | null
           updated_at?: string
