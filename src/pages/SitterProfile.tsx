@@ -182,11 +182,6 @@ const SitterProfile = () => {
       const { data: docs } = await supabase.from("sitter_documents").select("*").eq("sitter_profile_id", sp.id);
       if (docs) setDocuments(docs);
 
-      const { data: specs } = await supabase
-        .from("sitter_profile_specializations")
-        .select("specialization")
-        .eq("sitter_profile_id", sp.id);
-      if (specs) setSpecializations(specs.map((s) => s.specialization));
 
       const { data: comps } = await supabase
         .from("sitter_care_competencies")
@@ -321,12 +316,6 @@ const SitterProfile = () => {
           );
       }
 
-      await supabase.from("sitter_profile_specializations").delete().eq("sitter_profile_id", sitterProfile.id);
-      if (specializations.length > 0) {
-        await supabase
-          .from("sitter_profile_specializations")
-          .insert(specializations.map((s) => ({ sitter_profile_id: sitterProfile.id, specialization: s })));
-      }
 
       await supabase.from("sitter_care_competencies").delete().eq("sitter_profile_id", sitterProfile.id);
       if (careCompetencies.length > 0) {
