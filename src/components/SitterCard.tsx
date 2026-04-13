@@ -1,9 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MapPin, Shield, CheckCircle2, Heart } from "lucide-react";
-import VerifiedBadge from "@/components/VerifiedBadge";
-
+import { MapPin, CheckCircle2, Heart, Shield } from "lucide-react";
 import { motion } from "framer-motion";
 
 interface SitterCardProps {
@@ -47,7 +45,7 @@ function getMatchColor(score: number) {
 export default function SitterCard({ sitter, matchScore, matchedNeeds, isFavorite = false, onToggleFavorite, showFavorite = true }: SitterCardProps) {
   const navigate = useNavigate();
   const trustScore = 70 + (sitter.is_verified ? 20 : 0) + (sitter.experience_years ? Math.min(sitter.experience_years, 10) : 0);
-  const competencies: string[] = sitter.sitter_care_competencies?.map((c: any) => c.care_need_type) || [];
+  const educations: { label: string }[] = sitter.sitter_educations || [];
   const hasMatchReasons = matchedNeeds.length > 0;
 
   return (
@@ -70,50 +68,36 @@ export default function SitterCard({ sitter, matchScore, matchedNeeds, isFavorit
         </button>
       )}
 
-      {/* Match badge */}
-      {matchScore > 0 && (
-        <div className={`absolute top-3 right-3 px-2.5 py-1 rounded-xl text-[11px] font-bold ${getMatchColor(matchScore)}`}>
-          {matchScore >= 90 ? "🔥 " : ""}{matchScore}% Match
-        </div>
-      )}
+      {/* Trust + Match badges top right */}
+      <div className="absolute top-3 right-3 flex items-center gap-1.5 z-10">
+        <span className="flex items-center gap-1 px-2 py-1 rounded-xl text-[11px] font-semibold bg-muted text-muted-foreground">
+          <Shield className="w-3 h-3 text-primary/70" /> {trustScore}
+        </span>
+        {matchScore > 0 && (
+          <span className={`px-2.5 py-1 rounded-xl text-[11px] font-bold ${getMatchColor(matchScore)}`}>
+            {matchScore >= 90 ? "🔥 " : ""}{matchScore}%
+          </span>
+        )}
+      </div>
 
       <div className="flex items-start gap-3">
         {/* Avatar */}
-        <div className="relative w-16 h-16 flex-shrink-0">
-          <div className="w-full h-full rounded-2xl overflow-hidden bg-muted ring-2 ring-white shadow">
-            <img
-              src={sitter.profiles?.avatar_url || "/placeholder.svg"}
-              alt={sitter.profiles?.full_name}
-              className="w-full h-full object-cover"
-            />
-          </div>
-          <div className="absolute -bottom-1 -right-1">
-            <VerifiedBadge
-              trustScore={trustScore}
-              isVerified={sitter.is_verified}
-              fullName={sitter.profiles?.full_name}
-              experienceYears={sitter.experience_years}
-              size="sm"
-            />
-          </div>
+        <div className="w-14 h-14 flex-shrink-0 rounded-2xl overflow-hidden bg-muted ring-2 ring-white shadow">
+          <img
+            src={sitter.profiles?.avatar_url || "/placeholder.svg"}
+            alt={sitter.profiles?.full_name}
+            className="w-full h-full object-cover"
+          />
         </div>
 
-        <div className="flex-1 min-w-0 pr-16">
-          {/* Name */}
+        <div className="flex-1 min-w-0 pr-24">
           <h3 className="font-bold text-foreground text-sm truncate">{sitter.profiles?.full_name || "Unbekannt"}</h3>
-
-          {/* Location */}
           <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
             <MapPin className="w-3 h-3" /> {sitter.profiles?.city || "Ort unbekannt"}
           </p>
-
-          {/* Trust + Rate */}
-          <div className="flex items-center gap-3 mt-1.5">
-            <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-              <Shield className="w-3.5 h-3.5 text-primary/70" /> {trustScore}
-            </span>
-            <span className="text-sm font-extrabold text-foreground">{sitter.hourly_rate ?? "–"}€<span className="text-[10px] font-normal text-muted-foreground">/Std.</span></span>
-          </div>
+          <span className="text-sm font-extrabold text-foreground mt-1 inline-block">
+            {sitter.hourly_rate ?? "–"}€<span className="text-[10px] font-normal text-muted-foreground">/Std.</span>
+          </span>
         </div>
       </div>
 
@@ -124,45 +108,21 @@ export default function SitterCard({ sitter, matchScore, matchedNeeds, isFavorit
         </p>
       )}
 
-      {/* Competencies */}
-      {competencies.length > 0 && (
+      {/* Ausbildung */}
+      {educations.length > 0 && (
         <div className="flex flex-wrap gap-1.5 mt-3">
-          {competencies.slice(0, 5).map((need) => {
-            const isMatched = matchedNeeds.includes(need);
-            return (
-              <Badge
-                key={need}
-                variant="secondary"
-                className={`text-[10px] px-2 py-0.5 rounded-lg flex items-center gap-1 ${isMatched ? "bg-emerald-100 text-emerald-700 border-emerald-200" : ""}`}
-              >
-                {isMatched && <CheckCircle2 className="w-3 h-3" />}
-                {CARE_NEED_LABELS[need] || need}
-              </Badge>
-            );
-          })}
-          {competencies.length > 5 && (
-            <Badge variant="secondary" className="text-[10px] px-2 py-0.5 rounded-lg">
-              +{competencies.length - 5}
+          {educations.map((edu, i) => (
+            <Badge key={i} variant="secondary" className="text-[10px] px-2 py-0.5 rounded-lg">
+              🎓 {edu.label}
             </Badge>
-          )}
+          ))}
         </div>
       )}
 
-      {/* Tags */}
-      <div className="flex flex-wrap gap-1.5 mt-2">
-        {sitter.languages?.slice(0, 2).map((lang: string) => (
-          <Badge key={lang} variant="outline" className="text-[10px] px-2 py-0.5 rounded-lg">
-            {lang}
-          </Badge>
-        ))}
-        {!sitter.is_smoker && <Badge variant="outline" className="text-[10px] px-2 py-0.5 rounded-lg">🚭</Badge>}
-        {sitter.has_pets && <Badge variant="outline" className="text-[10px] px-2 py-0.5 rounded-lg">🐾</Badge>}
-      </div>
-
-      {/* Match reasons */}
+      {/* Diagnose-Match */}
       {hasMatchReasons && matchScore > 0 && (
         <div className="flex flex-wrap gap-1.5 mt-2">
-          {matchedNeeds.slice(0, 3).map((n) => (
+          {matchedNeeds.map((n) => (
             <Badge key={n} className="text-[10px] px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border-emerald-200 flex items-center gap-1">
               <CheckCircle2 className="w-3 h-3" />
               {CARE_NEED_LABELS[n] || n}
