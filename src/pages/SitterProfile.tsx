@@ -213,9 +213,35 @@ const SitterProfile = () => {
       setUploadingDoc(false);
       return;
     }
-    await supabase
+    const { data: docData } = await supabase
       .from("sitter_documents")
-      .insert({ sitter_profile_id: sitterProfile.id, file_path: filePath, document_type: "qualification" });
+      .insert({ sitter_profile_id: sitterProfile.id, file_path: filePath, document_type: "qualification" })
+      .select("id")
+      .single();
+
+    // Trigger AI verification
+    if (docData) {
+      toast({ title: "KI analysiert Zertifikat…", description: "Die Analyse läuft im Hintergrund." });
+      supabase.functions.invoke("verify-certificate", {
+        body: {
+          document_id: docData.id,
+          file_path: filePath,
+          sitter_profile_id: sitterProfile.id,
+        },
+      }).then(({ data, error }) => {
+        if (error) {
+          console.error("AI verification error:", error);
+          toast({ title: "KI-Analyse fehlgeschlagen", variant: "destructive" });
+        } else if (data?.success) {
+          toast({
+            title: "KI-Analyse abgeschlossen",
+            description: `Qualifikation: ${data.data?.qualification_type || "–"} (Confidence: ${data.data?.confidence_score || 0}%)`,
+          });
+          fetchData();
+        }
+      });
+    }
+
     fetchData();
     setUploadingDoc(false);
   };

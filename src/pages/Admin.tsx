@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   FileCheck, FileX, Eye, Download, Users, FileText, Loader2, Shield,
-  Ban, Trash2, CheckCircle2, AlertTriangle, XCircle,
+  Ban, Trash2, CheckCircle2, AlertTriangle, XCircle, Brain, BadgeCheck,
 } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -50,16 +50,34 @@ interface UserRow {
   doc_rejected: number;
 }
 
+interface VerificationRow {
+  id: string;
+  sitter_profile_id: string;
+  document_id: string;
+  full_name: string | null;
+  qualification_type: string | null;
+  issue_date: string | null;
+  issuing_institution: string | null;
+  confidence_score: number;
+  status: string;
+  admin_notes: string | null;
+  created_at: string;
+  sitter_name?: string;
+  file_path?: string;
+}
+
 const statusColor: Record<DocumentStatus, string> = {
   pending: "bg-yellow-100 text-yellow-800 border-yellow-300",
   validated: "bg-green-100 text-green-800 border-green-300",
   rejected: "bg-red-100 text-red-800 border-red-300",
+  ai_checked: "bg-blue-100 text-blue-800 border-blue-300",
 };
 
 const statusLabel: Record<DocumentStatus, string> = {
   pending: "Ausstehend",
   validated: "Validiert",
   rejected: "Abgelehnt",
+  ai_checked: "KI geprüft",
 };
 
 const Admin = () => {
@@ -69,6 +87,7 @@ const Admin = () => {
 
   const [docs, setDocs] = useState<DocRow[]>([]);
   const [users, setUsers] = useState<UserRow[]>([]);
+  const [verifications, setVerifications] = useState<VerificationRow[]>([]);
   const [loadingData, setLoadingData] = useState(true);
 
   // review dialog
@@ -81,6 +100,10 @@ const Admin = () => {
     type: "delete" | "block" | "unblock";
     user: UserRow;
   } | null>(null);
+
+  // verification review
+  const [reviewVerification, setReviewVerification] = useState<VerificationRow | null>(null);
+  const [verifyNotes, setVerifyNotes] = useState("");
 
   useEffect(() => {
     if (!loading && (!user || !isAdmin)) {
@@ -95,7 +118,7 @@ const Admin = () => {
 
   const fetchData = async () => {
     setLoadingData(true);
-    const [docsRes, profilesRes, rolesRes, sitterProfilesRes] = await Promise.all([
+    const [docsRes, profilesRes, rolesRes, sitterProfilesRes, verificationsRes] = await Promise.all([
       supabase
         .from("sitter_documents")
         .select("id, file_path, document_type, validation_status, validator_notes, created_at, sitter_profile_id")
@@ -103,6 +126,7 @@ const Admin = () => {
       supabase.from("profiles").select("id, user_id, full_name, city, created_at, is_blocked"),
       supabase.from("user_roles").select("user_id, role"),
       supabase.from("sitter_profiles").select("id, profile_id"),
+      supabase.from("sitter_verifications").select("*").order("created_at", { ascending: false }),
     ]);
 
     const profilesList = profilesRes.data || [];
@@ -125,10 +149,23 @@ const Admin = () => {
       sitterToName[sp.id] = profileIdToName[sp.profile_id] || "Unbekannt";
     });
 
+    // Map document_id → file_path
+    const docIdToPath: Record<string, string> = {};
+    docsList.forEach((d) => { docIdToPath[d.id] = d.file_path; });
+
     setDocs(
       docsList.map((d) => ({
         ...d,
         sitter_name: sitterToName[d.sitter_profile_id] || "Unbekannt",
+      }))
+    );
+
+    // Verifications with sitter name and file path
+    setVerifications(
+      (verificationsRes.data || []).map((v: any) => ({
+        ...v,
+        sitter_name: sitterToName[v.sitter_profile_id] || "Unbekannt",
+        file_path: docIdToPath[v.document_id] || "",
       }))
     );
 
@@ -139,7 +176,11 @@ const Admin = () => {
         docStats[d.sitter_profile_id] = { total: 0, pending: 0, validated: 0, rejected: 0 };
       }
       docStats[d.sitter_profile_id].total++;
-      docStats[d.sitter_profile_id][d.validation_status]++;
+      if (d.validation_status === "ai_checked") {
+        docStats[d.sitter_profile_id].pending++;
+      } else {
+        docStats[d.sitter_profile_id][d.validation_status]++;
+      }
     });
 
     // Merge roles
@@ -260,6 +301,53 @@ const Admin = () => {
     }
   };
 
+  const handleVerify = async (v: VerificationRow) => {
+    setSubmitting(true);
+    // Set verification to verified
+    await supabase
+      .from("sitter_verifications")
+      .update({ status: "verified", verified_at: new Date().toISOString(), admin_notes: verifyNotes || null } as any)
+      .eq("id", v.id);
+    // Set sitter_profiles.is_verified = true
+    await supabase
+      .from("sitter_profiles")
+      .update({ is_verified: true })
+      .eq("id", v.sitter_profile_id);
+    // Update document status
+    await supabase
+      .from("sitter_documents")
+      .update({ validation_status: "validated" as any })
+      .eq("id", v.document_id);
+    toast.success("Fachkraft verifiziert – Blauer Haken vergeben ✓");
+    setReviewVerification(null);
+    setVerifyNotes("");
+    fetchData();
+    setSubmitting(false);
+  };
+
+  const handleRejectVerification = async (v: VerificationRow) => {
+    setSubmitting(true);
+    await supabase
+      .from("sitter_verifications")
+      .update({ status: "rejected", admin_notes: verifyNotes || null } as any)
+      .eq("id", v.id);
+    await supabase
+      .from("sitter_documents")
+      .update({ validation_status: "rejected" as any })
+      .eq("id", v.document_id);
+    toast.success("Verifizierung abgelehnt");
+    setReviewVerification(null);
+    setVerifyNotes("");
+    fetchData();
+    setSubmitting(false);
+  };
+
+  const getConfidenceColor = (score: number) => {
+    if (score >= 80) return "text-green-700 bg-green-100 border-green-300";
+    if (score >= 50) return "text-yellow-700 bg-yellow-100 border-yellow-300";
+    return "text-red-700 bg-red-100 border-red-300";
+  };
+
   if (loading || loadingData) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -338,6 +426,14 @@ const Admin = () => {
               </TabsTrigger>
               <TabsTrigger value="users" className="gap-2">
                 <Users className="w-4 h-4" /> Nutzer
+              </TabsTrigger>
+              <TabsTrigger value="verifications" className="gap-2">
+                <Brain className="w-4 h-4" /> KI-Verifizierungen
+                {verifications.filter(v => v.status === "ai_checked").length > 0 && (
+                  <Badge variant="secondary" className="ml-1 text-xs px-1.5 py-0">
+                    {verifications.filter(v => v.status === "ai_checked").length}
+                  </Badge>
+                )}
               </TabsTrigger>
             </TabsList>
 
@@ -527,6 +623,92 @@ const Admin = () => {
                 </CardContent>
               </Card>
             </TabsContent>
+
+            {/* AI Verifications Tab */}
+            <TabsContent value="verifications">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Brain className="w-5 h-5" /> KI-Verifizierungen
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {verifications.length === 0 ? (
+                    <p className="text-muted-foreground text-center py-8">Keine KI-Verifizierungen vorhanden.</p>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Fachkraft</TableHead>
+                            <TableHead>Qualifikation</TableHead>
+                            <TableHead>Institution</TableHead>
+                            <TableHead>Confidence</TableHead>
+                            <TableHead>Status</TableHead>
+                            <TableHead className="text-right">Aktionen</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {verifications.map((v) => (
+                            <TableRow key={v.id}>
+                              <TableCell className="font-medium">
+                                <div>
+                                  <p>{v.sitter_name}</p>
+                                  {v.full_name && <p className="text-xs text-muted-foreground">lt. Dokument: {v.full_name}</p>}
+                                </div>
+                              </TableCell>
+                              <TableCell>{v.qualification_type || "–"}</TableCell>
+                              <TableCell>
+                                <div>
+                                  <p className="text-sm">{v.issuing_institution || "–"}</p>
+                                  {v.issue_date && <p className="text-xs text-muted-foreground">{v.issue_date}</p>}
+                                </div>
+                              </TableCell>
+                              <TableCell>
+                                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold border ${getConfidenceColor(v.confidence_score)}`}>
+                                  {v.confidence_score}%
+                                </span>
+                              </TableCell>
+                              <TableCell>
+                                {v.status === "ai_checked" && (
+                                  <Badge variant="secondary" className="bg-blue-100 text-blue-800 border-blue-300">KI geprüft</Badge>
+                                )}
+                                {v.status === "verified" && (
+                                  <Badge variant="secondary" className="bg-green-100 text-green-800 border-green-300">
+                                    <BadgeCheck className="w-3 h-3 mr-1" /> Verifiziert
+                                  </Badge>
+                                )}
+                                {v.status === "rejected" && (
+                                  <Badge variant="destructive">Abgelehnt</Badge>
+                                )}
+                              </TableCell>
+                              <TableCell className="text-right">
+                                <div className="flex items-center justify-end gap-1">
+                                  {v.file_path && (
+                                    <Button size="icon" variant="ghost" title="Dokument ansehen" onClick={() => handlePreview(v.file_path!)}>
+                                      <Eye className="w-4 h-4" />
+                                    </Button>
+                                  )}
+                                  {v.status === "ai_checked" && (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => { setReviewVerification(v); setVerifyNotes(""); }}
+                                    >
+                                      Prüfen
+                                    </Button>
+                                  )}
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
           </Tabs>
       </div>
 
@@ -633,6 +815,76 @@ const Admin = () => {
                 {submitting ? "…" : "Entsperren"}
               </Button>
             )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Verification Review Dialog */}
+      <Dialog open={!!reviewVerification} onOpenChange={(o) => !o && setReviewVerification(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>KI-Verifizierung prüfen</DialogTitle>
+          </DialogHeader>
+          {reviewVerification && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <div>
+                  <p className="text-muted-foreground">Name (lt. Dokument)</p>
+                  <p className="font-medium">{reviewVerification.full_name || "–"}</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">Qualifikation</p>
+                  <p className="font-medium">{reviewVerification.qualification_type || "–"}</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">Institution</p>
+                  <p className="font-medium">{reviewVerification.issuing_institution || "–"}</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">Ausstellungsdatum</p>
+                  <p className="font-medium">{reviewVerification.issue_date || "–"}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground">Confidence-Score:</span>
+                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold border ${getConfidenceColor(reviewVerification.confidence_score)}`}>
+                  {reviewVerification.confidence_score}%
+                </span>
+              </div>
+              {reviewVerification.file_path && (
+                <div className="flex gap-2">
+                  <Button size="sm" variant="outline" onClick={() => handlePreview(reviewVerification.file_path!)}>
+                    <Eye className="w-4 h-4 mr-1" /> Dokument ansehen
+                  </Button>
+                </div>
+              )}
+              <div>
+                <label className="text-sm font-medium text-foreground">Admin-Notiz (optional)</label>
+                <Textarea
+                  value={verifyNotes}
+                  onChange={(e) => setVerifyNotes(e.target.value)}
+                  placeholder="Anmerkungen…"
+                  className="mt-1"
+                />
+              </div>
+            </div>
+          )}
+          <DialogFooter className="gap-2">
+            <Button
+              variant="destructive"
+              disabled={submitting}
+              onClick={() => reviewVerification && handleRejectVerification(reviewVerification)}
+            >
+              <XCircle className="w-4 h-4 mr-1" />
+              {submitting ? "…" : "Ablehnen"}
+            </Button>
+            <Button
+              disabled={submitting}
+              onClick={() => reviewVerification && handleVerify(reviewVerification)}
+            >
+              <BadgeCheck className="w-4 h-4 mr-1" />
+              {submitting ? "…" : "Verifizieren ✓"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

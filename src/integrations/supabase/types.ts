@@ -734,6 +734,69 @@ export type Database = {
           },
         ]
       }
+      sitter_verifications: {
+        Row: {
+          admin_notes: string | null
+          confidence_score: number | null
+          created_at: string
+          document_id: string
+          full_name: string | null
+          id: string
+          issue_date: string | null
+          issuing_institution: string | null
+          qualification_type: string | null
+          sitter_profile_id: string
+          status: string
+          verified_at: string | null
+          verified_by: string | null
+        }
+        Insert: {
+          admin_notes?: string | null
+          confidence_score?: number | null
+          created_at?: string
+          document_id: string
+          full_name?: string | null
+          id?: string
+          issue_date?: string | null
+          issuing_institution?: string | null
+          qualification_type?: string | null
+          sitter_profile_id: string
+          status?: string
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Update: {
+          admin_notes?: string | null
+          confidence_score?: number | null
+          created_at?: string
+          document_id?: string
+          full_name?: string | null
+          id?: string
+          issue_date?: string | null
+          issuing_institution?: string | null
+          qualification_type?: string | null
+          sitter_profile_id?: string
+          status?: string
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sitter_verifications_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sitter_verifications_sitter_profile_id_fkey"
+            columns: ["sitter_profile_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -830,7 +893,7 @@ export type Database = {
         | "koerperliche_behinderung"
         | "geistige_behinderung"
         | "sonstige"
-      document_status: "pending" | "validated" | "rejected"
+      document_status: "pending" | "validated" | "rejected" | "ai_checked"
       specialization_type:
         | "autismus_buddy"
         | "pflege_erfahren"
@@ -1011,7 +1074,7 @@ export const Constants = {
         "geistige_behinderung",
         "sonstige",
       ],
-      document_status: ["pending", "validated", "rejected"],
+      document_status: ["pending", "validated", "rejected", "ai_checked"],
       specialization_type: [
         "autismus_buddy",
         "pflege_erfahren",
