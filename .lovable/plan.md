@@ -1,32 +1,25 @@
 
 
-# SitterCard: Layout-Anpassungen
+# Matching-Algorithmus: Nur Diagnosen + Radius
 
-## Änderungen in `src/components/SitterCard.tsx`
+## Problem
+Verfügbarkeit (15%) und Qualifikations-Bonus (10%) verfälschen den Match-Score. Eltern wollen wissen: "Kann dieser Sitter mit den Diagnosen meines Kindes umgehen?" und "Ist er in der Nähe?" — die Verfügbarkeit wird individuell angefragt.
 
-### 1. Badges oben rechts: Match oben, Trust darunter
-Die zwei Badges werden vertikal gestapelt statt nebeneinander (`flex-col` statt `flex items-center`). Match-Score oben, Trust-Score darunter.
+## Änderungen in `src/hooks/useChildMatching.ts`
 
-### 2. Verified-Badge ans Profilbild statt neben den Namen
-- Das `BadgeCheck`-Icon aus der Namenszeile (Zeile 119-135) entfernen
-- Stattdessen ein kleines blaues Häkchen-Icon unten rechts am Avatar-Container positionieren (absolute, wie ein Status-Indicator)
-- Tooltip bleibt: "Verifizierte Fachkraft"
+### Neues Scoring: Diagnose (70%) + Radius (30%)
+- **Diagnose-Match (70%)**: Anteil der gematchten Bedürfnisse × 70. Wenn Kind keine Bedürfnisse hat und Sitter Kompetenzen hat → 30 Punkte.
+- **Radius (30%)**: < 5 km = 30, < 15 km = 22, < 30 km = 12, sonst 3. Kein Geo = 5.
 
-### 3. Zusammenfassung der Struktur
-```text
-┌─────────────────────────────────┐
-│ ♡                    40% Match  │
-│                       Trust 99  │
-│  [Avatar]  Name                 │
-│   ✓verify  📍Ort               │
-│            25€/Std.             │
-│  Bio...                         │
-│  [Sonderpädagoge]               │
-│  ✓ ADHS  ✓ Autismus            │
-│  [ Profil ansehen ]             │
-└─────────────────────────────────┘
-```
+### Entfernen
+- `availabilityMap` State und den ganzen Availability-Fetch (`sitter_availability_slots` Query)
+- Availability-Score Berechnung
+- Qualifikations-Bonus Berechnung
+- Kommentar aktualisieren auf `Scoring: Diagnosis (70%) + Location (30%)`
+
+### Ergebnis
+Score spiegelt nur wider, was Eltern interessiert: Kompetenz-Match + Nähe. Karte wird klarer, 80% Match heißt "passt gut zu den Diagnosen und ist in der Nähe".
 
 ## Dateien
-- `src/components/SitterCard.tsx` — einzige Datei
+- `src/hooks/useChildMatching.ts` — einzige Datei
 
