@@ -51,6 +51,8 @@ serve(async (req) => {
         type: "text",
         text: `Analysiere dieses Dokument (Zertifikat/Urkunde/Arbeitszeugnis einer Fachkraft für Kinderbetreuung).
 
+${education_label ? `WICHTIG: Der/die Fachkraft gibt an, dieses Dokument belege die Ausbildung: "${education_label}". Prüfe ob der Dokumentinhalt tatsächlich mit dieser Angabe übereinstimmt und setze education_match entsprechend.` : ""}
+
 1. Bestimme zuerst die Dokumentkategorie:
    - "formal": Staatliches Diplom, IHK-Zertifikat, Berufsabschluss-Urkunde, Approbation
    - "informal": Arbeitszeugnis, Beurteilung, Fortbildungsnachweis, Teilnahmebescheinigung, Praktikumszeugnis
@@ -70,7 +72,9 @@ serve(async (req) => {
 
 4. Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und lesbar ist (0-100).
 
-5. KI-Empfehlung: Basierend auf Qualifikation UND erkannten Fachkompetenzen, formuliere eine kurze Empfehlung (1-2 Sätze), für welche konkreten Betreuungsszenarien diese Fachkraft besonders geeignet ist. Beispiel: "Besonders geeignet für die Betreuung von Kindern mit Autismus-Spektrum-Störung im schulischen Umfeld. Erfahrung mit Deeskalation und visuellen Strukturhilfen (TEACCH)."
+5. KI-Empfehlung: Basierend auf Qualifikation UND erkannten Fachkompetenzen, formuliere eine kurze Empfehlung (1-2 Sätze), für welche konkreten Betreuungsszenarien diese Fachkraft besonders geeignet ist.
+
+6. education_match: Stimmt der Dokumentinhalt mit der angegebenen Ausbildung "${education_label || "nicht angegeben"}" überein? true/false.
 
 Rufe die Funktion "extract_certificate_data" mit den extrahierten Daten auf.`,
       },
