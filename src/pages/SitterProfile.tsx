@@ -680,59 +680,24 @@ const SitterProfile = () => {
               </CollapsibleContent>
             </Collapsible>
 
-            {/* SKILLS & ERFAHRUNGEN */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Collapsible
-                defaultOpen
-                className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden"
-              >
-                <CollapsibleTrigger className="flex items-center justify-between w-full p-4 lg:p-6 hover:bg-slate-50 group">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-violet-50 flex items-center justify-center text-violet-500">
-                      <Award className="w-5 h-5" />
-                    </div>
-                    <h2 className="font-bold text-slate-800 text-lg">Skills</h2>
+            {/* ERFAHRUNGEN */}
+            <Collapsible
+              defaultOpen
+              className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden"
+            >
+              <CollapsibleTrigger className="flex items-center justify-between w-full p-4 lg:p-6 hover:bg-slate-50 group">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center text-amber-500">
+                    <Heart className="w-5 h-5" />
                   </div>
-                  <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
-                </CollapsibleTrigger>
-                <CollapsibleContent className="px-4 lg:px-6 pb-4 lg:pb-6 space-y-3">
-                  {SPECIALIZATIONS.map((spec) => (
-                    <label
-                      key={spec.value}
-                      className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${specializations.includes(spec.value) ? "bg-violet-50 border-violet-200" : "bg-slate-50 border-slate-100 opacity-80"}`}
-                    >
-                      <Checkbox
-                        checked={specializations.includes(spec.value)}
-                        onCheckedChange={(checked) =>
-                          checked
-                            ? setSpecializations([...specializations, spec.value])
-                            : setSpecializations(specializations.filter((s) => s !== spec.value))
-                        }
-                      />
-                      <span className="text-sm font-bold text-slate-700">{spec.label}</span>
-                    </label>
-                  ))}
-                </CollapsibleContent>
-              </Collapsible>
-
-              <Collapsible
-                defaultOpen
-                className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden"
-              >
-                <CollapsibleTrigger className="flex items-center justify-between w-full p-4 lg:p-6 hover:bg-slate-50 group">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center text-amber-500">
-                      <Heart className="w-5 h-5" />
-                    </div>
-                    <h2 className="font-bold text-slate-800 text-lg">Erfahrungen</h2>
-                  </div>
-                  <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
-                </CollapsibleTrigger>
-                <CollapsibleContent className="px-4 lg:px-6 pb-4 lg:pb-6">
-                  <CareNeedsSelector selected={careCompetencies} onChange={setCareCompetencies} />
-                </CollapsibleContent>
-              </Collapsible>
-            </div>
+                  <h2 className="font-bold text-slate-800 text-lg">Erfahrungen</h2>
+                </div>
+                <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
+              </CollapsibleTrigger>
+              <CollapsibleContent className="px-4 lg:px-6 pb-4 lg:pb-6">
+                <CareNeedsSelector selected={careCompetencies} onChange={setCareCompetencies} />
+              </CollapsibleContent>
+            </Collapsible>
 
             {/* AUSBILDUNG */}
             <Collapsible
