@@ -71,7 +71,7 @@ export default function SitterCard({ sitter, matchScore, matchedNeeds, isFavorit
       {/* Match badge */}
       {matchScore > 0 && (
         <div className={`absolute top-3 right-3 px-2.5 py-1 rounded-xl text-[11px] font-bold ${getMatchColor(matchScore)}`}>
-          {matchScore}% Match
+          {matchScore >= 90 ? "🔥 " : ""}{matchScore}% Match
         </div>
       )}
 
