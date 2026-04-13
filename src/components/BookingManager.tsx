@@ -73,7 +73,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
       .from("bookings")
       .select("*")
       .eq("sitter_profile_id", sitterProfileId)
-      .in("status", ["pending", "confirmed"])
+      .in("status", ["pending", "confirmed", "completed"])
       .order("created_at", { ascending: false });
 
     if (data) {
