@@ -793,11 +793,25 @@ const SitterProfile = () => {
                         {(doc as any).education_label || doc.file_path.split("/").pop()}
                       </span>
                     </div>
-                    <span
-                      className={`text-[11px] font-bold px-3 py-1.5 rounded-full ${doc.validation_status === "validated" ? "bg-emerald-100 text-emerald-700" : doc.validation_status === "rejected" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"}`}
-                    >
-                      {doc.validation_status === "validated" ? "Geprüft ✓" : doc.validation_status === "rejected" ? "Abgelehnt" : "In Prüfung"}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`text-[11px] font-bold px-3 py-1.5 rounded-full ${doc.validation_status === "validated" ? "bg-emerald-100 text-emerald-700" : doc.validation_status === "rejected" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"}`}
+                      >
+                        {doc.validation_status === "validated" ? "Geprüft ✓" : doc.validation_status === "rejected" ? "Abgelehnt" : "In Prüfung"}
+                      </span>
+                      <button
+                        onClick={async () => {
+                          await supabase.storage.from("sitter-documents").remove([doc.file_path]);
+                          await supabase.from("sitter_documents").delete().eq("id", doc.id);
+                          setDocuments(documents.filter((d) => d.id !== doc.id));
+                          toast({ title: "Zertifikat gelöscht" });
+                        }}
+                        className="p-1.5 rounded-lg hover:bg-red-50 text-slate-300 hover:text-red-500 transition-colors"
+                        title="Zertifikat löschen"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
                 ))}
 
