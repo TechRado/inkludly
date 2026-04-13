@@ -32,7 +32,6 @@ export function useChildMatching() {
   const [children, setChildren] = useState<ChildWithNeeds[]>([]);
   const [sitters, setSitters] = useState<any[]>([]);
   const [plzData, setPlzData] = useState<Record<string, { lat: number; lon: number }>>({});
-  const [availabilityMap, setAvailabilityMap] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
 
@@ -47,18 +46,13 @@ export function useChildMatching() {
     const fetchAll = async () => {
       setLoading(true);
 
-      const [childrenRes, careNeedsRes, sittersRes, plzRes, availRes] = await Promise.all([
+      const [childrenRes, careNeedsRes, sittersRes, plzRes] = await Promise.all([
         supabase.from("children").select("id, first_name, parent_id, diagnoses").eq("parent_id", user.id),
         supabase.from("child_care_needs").select("child_id, care_need_type"),
         supabase
           .from("sitter_profiles")
           .select(`*, profiles:profile_id (full_name, avatar_url, city, bio, postal_code, user_id), sitter_care_competencies (care_need_type), sitter_educations (education_type, label)`),
         supabase.from("plz_geodata").select("plz, lat, lon"),
-        supabase
-          .from("sitter_availability_slots")
-          .select("sitter_profile_id, day_date")
-          .gte("day_date", new Date().toISOString().split("T")[0])
-          .lte("day_date", new Date(Date.now() + 7 * 86400000).toISOString().split("T")[0]),
       ]);
 
       // Build PLZ lookup
@@ -67,13 +61,6 @@ export function useChildMatching() {
         plzMap[row.plz] = { lat: Number(row.lat), lon: Number(row.lon) };
       }
       setPlzData(plzMap);
-
-      // Build availability count per sitter
-      const avMap: Record<string, number> = {};
-      for (const slot of availRes.data || []) {
-        avMap[slot.sitter_profile_id] = (avMap[slot.sitter_profile_id] || 0) + 1;
-      }
-      setAvailabilityMap(avMap);
 
       // Build care needs per child
       const needsByChild: Record<string, string[]> = {};
@@ -106,7 +93,7 @@ export function useChildMatching() {
   }, [user, profile]);
 
   // Calculate matches for selected child
-  // Scoring: Diagnosis (50%) + Location (25%) + Availability (15%) + Qualification Bonus (10%)
+  // Scoring: Diagnosis (70%) + Location (30%)
   const matchedSitters = useMemo((): MatchedSitter[] => {
     const child = children.find((c) => c.id === selectedChildId);
     if (!child || sitters.length === 0) return [];
@@ -117,10 +104,8 @@ export function useChildMatching() {
       .map((sitter) => {
         const competencies: string[] =
           sitter.sitter_care_competencies?.map((c: any) => c.care_need_type) || [];
-        const sitterEducations: string[] =
-          sitter.sitter_educations?.map((e: any) => e.education_type) || [];
 
-        // --- Diagnosis match (50%) ---
+        // --- Diagnosis match (70%) ---
         const childNeeds = child.care_needs;
         const matchedNeeds: string[] = [];
         if (childNeeds.length > 0) {
@@ -130,38 +115,31 @@ export function useChildMatching() {
         }
         const diagnosisScore =
           childNeeds.length > 0
-            ? (matchedNeeds.length / childNeeds.length) * 50
+            ? (matchedNeeds.length / childNeeds.length) * 70
             : competencies.length > 0
-            ? 20
+            ? 30
             : 0;
 
-        // --- Location (25%) ---
+        // --- Location (30%) ---
         let locationScore = 5;
         if (parentGeo) {
           const sitterPLZ = sitter.profiles?.postal_code;
           const sitterGeo = sitterPLZ ? plzData[sitterPLZ] : null;
           if (sitterGeo) {
             const dist = haversineKm(parentGeo.lat, parentGeo.lon, sitterGeo.lat, sitterGeo.lon);
-            if (dist < 5) locationScore = 25;
-            else if (dist < 15) locationScore = 18;
-            else if (dist < 30) locationScore = 10;
+            if (dist < 5) locationScore = 30;
+            else if (dist < 15) locationScore = 22;
+            else if (dist < 30) locationScore = 12;
             else locationScore = 3;
           }
         }
 
-        // --- Availability (15%) ---
-        const slotCount = availabilityMap[sitter.id] || 0;
-        const availabilityScore = Math.min(slotCount * 3, 15);
-
-        // --- Qualification bonus (10%) ---
-        const qualBonus = Math.min((competencies.length + sitterEducations.length) * 2, 10);
-
-        const score = Math.round(diagnosisScore + locationScore + availabilityScore + qualBonus);
+        const score = Math.round(diagnosisScore + locationScore);
 
         return { sitter, score: Math.min(score, 100), matchedNeeds };
       })
       .sort((a, b) => b.score - a.score);
-  }, [children, selectedChildId, sitters, plzData, availabilityMap]);
+  }, [children, selectedChildId, sitters, plzData]);
 
   return {
     children,
