@@ -115,12 +115,6 @@ const SETTING_OPTIONS = [
   { value: "leisure", label: "Freizeit & Ausflüge", icon: <Smile className="w-5 h-5" /> },
 ];
 
-const SPECIALIZATIONS: { value: SpecType; label: string }[] = [
-  { value: "autismus_buddy", label: "Autismus-Buddy" },
-  { value: "gebaerdensprache", label: "Gebärdensprache" },
-  { value: "rollstuhl", label: "Rollstuhl-erfahren" },
-  { value: "pflege_erfahren", label: "Medizinische Begleitung" },
-];
 
 const SitterProfile = () => {
   const { user, profile, roles, loading: authLoading, signOut } = useAuth();
