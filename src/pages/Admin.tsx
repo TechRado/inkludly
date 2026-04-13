@@ -348,6 +348,7 @@ const Admin = () => {
     return "text-red-700 bg-red-100 border-red-300";
   };
 
+  if (loading || loadingData) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
