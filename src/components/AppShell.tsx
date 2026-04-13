@@ -18,7 +18,7 @@ interface AppShellProps {
 const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, roles } = useAuth();
+  const { user, roles, signOut } = useAuth();
 
   const isEltern = roles.includes("eltern");
   const isFachkraft = roles.includes("fachkraft");
