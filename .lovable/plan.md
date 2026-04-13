@@ -1,22 +1,43 @@
 
+# Fix: Abmelden wieder sichtbar machen
 
-# Fix: Abmelden-Funktion & Breite von Einnahmen/Speichern
+## Befund
+Die Abmelde-Funktion ist nicht kaputt, sondern aktuell im falschen Header gelandet:
 
-## Problem
-1. **Abmelden fehlt komplett** — Der Button wurde aus dem Profil entfernt, aber die Navbar zeigt ihn für Fachkräfte möglicherweise nicht korrekt an, oder er ist auf Mobile nicht sichtbar genug.
-2. **Einnahmen & Speichern-Button zu breit** — Diese beiden Elemente (Zeilen 896-914) liegen *außerhalb* des Grid-Containers (`grid-cols-3`), daher nehmen sie die volle `max-w-5xl`-Breite ein statt nur die linke Spalte (`col-span-2`) wie alle anderen Sektionen.
+- `Navbar.tsx` hat weiterhin Desktop- und Mobile-Abmelden.
+- Die betroffenen Seiten wie `/dashboard`, `/sitter/profil`, `/nachrichten` nutzen aber **nicht** `Navbar`, sondern `AppShell`.
+- `AppShell.tsx` rendert oben nur Logo, ggf. Admin-Icon und unten die Tabs — **kein Abmelden**.
+- Deshalb fehlt dir Abmelden auf den zentralen eingeloggten Screens komplett.
 
-## Änderungen
+## Änderung
+### 1. `src/components/AppShell.tsx`
+Abmelden direkt im globalen Header ergänzen, damit es auf allen eingeloggten Seiten verfügbar ist:
 
-### 1. `src/pages/SitterProfile.tsx`
-- **Einnahmen-Button und Speichern-Button** in die linke Spalte (`lg:col-span-2 space-y-6`) verschieben — direkt nach dem Archiv-Collapsible (Zeile 845), vor dem schließenden `</div>` der linken Spalte.
-- Dadurch sind sie bündig mit allen anderen Collapsible-Sektionen.
+- `signOut` aus `useAuth()` mit auslesen
+- `LogOut` aus `lucide-react` importieren
+- rechts im Header neben dem Admin-Icon einen Logout-Button anzeigen, aber nur wenn `user` vorhanden ist
+- auf Mobile als Icon-Button, auf Desktop gern als kompakter Button mit Label „Abmelden“
+- gleiche visuelle Sprache wie bestehende Header-Buttons verwenden
 
-### 2. `src/components/Navbar.tsx`
-- Prüfen, ob der Abmelden-Button für `fachkraft`-Rolle korrekt angezeigt wird. Der Code zeigt ihn bereits für alle eingeloggten User — hier ist keine Änderung nötig.
-- Falls das Problem ist, dass Abmelden auf Mobile im Hamburger-Menü "versteckt" ist: Einen kleinen Logout-Icon-Button direkt neben dem Hamburger-Menü in der Mobile-Topbar hinzufügen (sichtbar ohne Menü zu öffnen).
+### 2. Keine weitere Logik nötig
+- `useAuth.tsx` hat bereits funktionierendes `signOut()`
+- keine Datenbankänderung nötig
+- `Navbar.tsx` kann unverändert bleiben; relevant ist nur, dass `AppShell` dieselbe Funktion jetzt ebenfalls anbietet
 
-### Ergebnis
-- Einnahmen & Speichern sind so breit wie die Collapsible-Sektionen (bündig)
-- Abmelden ist immer sichtbar im Header (Desktop + Mobile)
+## Ergebnis
+- Abmelden ist wieder überall erreichbar, auch auf:
+  - Dashboard
+  - Sitter-Profil
+  - Nachrichten
+  - weiteren Seiten mit `AppShell`
+- kein versteckter Logout mehr nur in einzelnen Layouts
 
+## Technische Notiz
+Ursache ist ein Layout-Mismatch:
+
+```text
+ParentLayout -> Navbar -> hat Logout
+AppShell     -> eigener Header -> hat aktuell keinen Logout
+```
+
+Da die eingeloggten Hauptseiten `AppShell` nutzen, muss der Logout dort sitzen.
