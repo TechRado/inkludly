@@ -224,12 +224,19 @@ Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und 
 
     const extracted = JSON.parse(toolCall.function.arguments);
 
-    // Determine status based on confidence score
-    const confidenceScore = extracted.confidence_score ?? 0;
+    // Determine status based on confidence score + education match
+    let confidenceScore = extracted.confidence_score ?? 0;
+    const educationMatch = extracted.education_match !== false;
+
+    // Penalize mismatch: lower confidence by 20 points
+    if (!educationMatch && education_label) {
+      confidenceScore = Math.max(0, confidenceScore - 20);
+    }
+
     let verificationStatus = "ai_checked";
     let documentStatus: string = "ai_checked";
 
-    if (confidenceScore >= 90) {
+    if (confidenceScore >= 90 && educationMatch) {
       verificationStatus = "verified";
       documentStatus = "validated";
     } else if (confidenceScore < 80) {
