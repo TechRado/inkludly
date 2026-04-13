@@ -215,6 +215,19 @@ Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und 
 
     const extracted = JSON.parse(toolCall.function.arguments);
 
+    // Determine status based on confidence score
+    const confidenceScore = extracted.confidence_score ?? 0;
+    let verificationStatus = "ai_checked";
+    let documentStatus: string = "ai_checked";
+
+    if (confidenceScore >= 90) {
+      verificationStatus = "verified";
+      documentStatus = "validated";
+    } else if (confidenceScore < 80) {
+      verificationStatus = "rejected";
+      documentStatus = "rejected";
+    }
+
     // Save to sitter_verifications
     const { error: insertError } = await supabase.from("sitter_verifications").insert({
       sitter_profile_id,
@@ -223,11 +236,11 @@ Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und 
       qualification_type: extracted.qualification_type || null,
       issue_date: extracted.issue_date || null,
       issuing_institution: extracted.issuing_institution || null,
-      confidence_score: extracted.confidence_score ?? 0,
+      confidence_score: confidenceScore,
       document_category: extracted.document_category || "formal",
       skills_summary: extracted.skills_summary || null,
       ai_recommendation: extracted.ai_recommendation || null,
-      status: "ai_checked",
+      status: verificationStatus,
     });
 
     if (insertError) {
@@ -235,11 +248,19 @@ Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und 
       throw new Error("Failed to save verification: " + insertError.message);
     }
 
-    // Update document status to ai_checked
+    // Update document status
     await supabase
       .from("sitter_documents")
-      .update({ validation_status: "ai_checked" })
+      .update({ validation_status: documentStatus })
       .eq("id", document_id);
+
+    // If auto-verified, also set sitter profile as verified
+    if (verificationStatus === "verified") {
+      await supabase
+        .from("sitter_profiles")
+        .update({ is_verified: true })
+        .eq("id", sitter_profile_id);
+    }
 
     return new Response(
       JSON.stringify({

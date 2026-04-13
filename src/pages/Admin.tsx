@@ -687,11 +687,11 @@ const Admin = () => {
                                 )}
                                 {v.status === "verified" && (
                                   <Badge variant="secondary" className="bg-green-100 text-green-800 border-green-300">
-                                    <BadgeCheck className="w-3 h-3 mr-1" /> Verifiziert
+                                    <BadgeCheck className="w-3 h-3 mr-1" /> {v.verified_by ? "Verifiziert" : "Auto-verifiziert"}
                                   </Badge>
                                 )}
                                 {v.status === "rejected" && (
-                                  <Badge variant="destructive">Abgelehnt</Badge>
+                                  <Badge variant="destructive">{v.verified_by ? "Abgelehnt" : "Auto-abgelehnt"}</Badge>
                                 )}
                               </TableCell>
                               <TableCell className="text-right">
@@ -701,13 +701,13 @@ const Admin = () => {
                                       <Eye className="w-4 h-4" />
                                     </Button>
                                   )}
-                                  {v.status === "ai_checked" && (
+                                  {(v.status === "ai_checked" || v.status === "rejected") && (
                                     <Button
                                       size="sm"
                                       variant="outline"
                                       onClick={() => { setReviewVerification(v); setVerifyNotes(""); }}
                                     >
-                                      Prüfen
+                                      {v.status === "rejected" ? "Override" : "Prüfen"}
                                     </Button>
                                   )}
                                 </div>
@@ -863,18 +863,6 @@ const Admin = () => {
                   </Badge>
                 </div>
               </div>
-              {reviewVerification.skills_summary && (
-                <div>
-                  <p className="text-sm text-muted-foreground mb-1.5">Erkannte Fachkompetenzen</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {reviewVerification.skills_summary.split(",").map((skill, i) => (
-                      <Badge key={i} variant="outline" className="text-xs">
-                        {skill.trim()}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-              )}
               <div className="flex items-center gap-2">
                 <span className="text-sm text-muted-foreground">Confidence-Score:</span>
                 <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold border ${getConfidenceColor(reviewVerification.confidence_score)}`}>
