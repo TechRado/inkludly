@@ -101,6 +101,10 @@ const Admin = () => {
     user: UserRow;
   } | null>(null);
 
+  // verification review
+  const [reviewVerification, setReviewVerification] = useState<VerificationRow | null>(null);
+  const [verifyNotes, setVerifyNotes] = useState("");
+
   useEffect(() => {
     if (!loading && (!user || !isAdmin)) {
       navigate("/");
