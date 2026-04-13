@@ -28,7 +28,7 @@ import { useAuth } from "@/hooks/useAuth";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 
-type BookingStatus = "pending" | "confirmed" | "rejected" | "completed" | "cancelled" | "no_show";
+type BookingStatus = "pending" | "confirmed" | "rejected" | "completed" | "cancelled" | "no_show" | "active";
 
 interface Booking {
   id: string;
