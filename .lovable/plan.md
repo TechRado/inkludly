@@ -1,39 +1,66 @@
 
 
-# Änderungen: Skills-Badges entfernen + Auto-Verifizierungslogik
+# Ausbildung & Zertifikat-Matching für Sitter
 
 ## Überblick
-1. **Skills-Badges entfernen** — Die `skills_summary`-Tags werden aus der Admin-Tabelle und dem Review-Dialog entfernt. KI-Empfehlung und Confidence-Score bleiben.
-2. **Auto-Verifizierungslogik** in der Edge Function:
-   - Score ≥ 90: Automatisch `verified` + `is_verified = true` auf dem Sitter-Profil
-   - Score 80–89: Bleibt `ai_checked` → Admin muss manuell prüfen
-   - Score < 80: Automatisch `rejected`
-3. **Admin-Override** — Abgelehnte Dokumente (< 80) bekommen in der Admin-Tabelle einen "Prüfen"-Button, damit der Admin trotzdem manuell verifizieren kann.
+Sitter geben ihre Ausbildung(en) an (z.B. Integrationshelfer, Sonderpädagogik). Beim Zertifikat-Upload wählen sie, welcher Ausbildung das Dokument zugeordnet ist. Die KI prüft ob Dokument und Angabe zusammenpassen. In der Dokumentenliste erscheint der Ausbildungstyp statt des Dateinamens.
 
 ## Änderungen
 
-### 1. `supabase/functions/verify-certificate/index.ts` (Zeilen ~218-242)
+### 1. Datenbank
 
-Nach dem Insert: Status-Logik basierend auf `confidence_score`:
-
-```text
-score >= 90 → status = "verified", sitter_profiles.is_verified = true, document = "validated"
-score < 80  → status = "rejected", document = "rejected"
-sonst       → status = "ai_checked", document = "ai_checked" (wie bisher)
+**Neue Tabelle `sitter_educations`** — Sitter können mehrere Ausbildungen angeben:
+```sql
+CREATE TABLE public.sitter_educations (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  sitter_profile_id uuid NOT NULL,
+  education_type text NOT NULL, -- z.B. 'integrationshelfer', 'sonderpaedagogik'
+  label text NOT NULL,          -- Anzeigename z.B. 'Sonderpädagogik'
+  created_at timestamptz DEFAULT now()
+);
+-- RLS: Sitter eigene lesen/schreiben/löschen, öffentlich lesbar
 ```
 
-### 2. `src/pages/Admin.tsx`
+**`sitter_documents` erweitern** — neues Feld `education_id` (Referenz auf `sitter_educations`), damit jedes Dokument einer Ausbildung zugeordnet ist:
+```sql
+ALTER TABLE public.sitter_documents
+  ADD COLUMN education_id uuid REFERENCES public.sitter_educations(id),
+  ADD COLUMN education_label text; -- Anzeigename für schnellen Zugriff
+```
 
-**Entfernen** (2 Stellen):
-- Zeilen ~661-669: `skills_summary`-Badges in der Verifications-Tabelle
-- Zeilen ~875-885: "Erkannte Fachkompetenzen"-Block im Review-Dialog
+### 2. Sitter-Profil UI (`SitterProfile.tsx`)
 
-**Anpassen**:
-- Zeilen ~694-704: Status-Spalte um "Auto-verifiziert" und "Auto-abgelehnt" Badges erweitern
-- Zeilen ~713-721: "Prüfen"-Button auch bei `rejected` Status anzeigen (Override)
-- Status-Anzeige: `verified` mit Auto-Hinweis wenn kein `verified_by` gesetzt
+**Neuer Bereich "Ausbildung"** (zwischen Skills und Zertifikate):
+- Vordefinierte Liste: Integrationshelfer/in, Sonderpädagogik, Heilpädagogik, Heilerziehungspflege, Frühförderung, Erzieher/in, Pflegefachkraft, Sonstiges (Freitext)
+- Sitter wählt per Checkbox welche Ausbildungen er/sie hat
+- Ausbildungen werden in `sitter_educations` gespeichert
 
-### Dateien
-- `supabase/functions/verify-certificate/index.ts`
-- `src/pages/Admin.tsx`
+**Zertifikat-Upload erweitern:**
+- Vor dem Upload: Dropdown/Select "Wofür ist dieses Zertifikat?" — zeigt nur die vom Sitter angegebenen Ausbildungen
+- `education_id` und `education_label` werden beim Insert in `sitter_documents` gespeichert
+- An die Edge Function wird `education_label` mitgesendet
+
+**Dokumentenliste:** Statt Dateiname → `education_label` anzeigen (z.B. "Sonderpädagogik")
+
+### 3. Edge Function (`verify-certificate`)
+
+- Neuer Parameter `education_label` empfangen
+- System-Prompt erweitern: "Der Sitter gibt an, dieses Dokument belege die Ausbildung: [education_label]. Prüfe ob der Dokumentinhalt damit übereinstimmt."
+- Neues Feld im Tool-Schema: `education_match` (boolean) — stimmt Dokument mit angegebener Ausbildung überein?
+- Bei `education_match = false`: Confidence-Score automatisch um 20 Punkte senken + Warnung in `ai_recommendation`
+
+### 4. Admin-Ansicht
+
+- Zeigt `education_label` statt Dateiname in der Verifications-Tabelle
+- Bei `education_match = false`: Warnung-Badge "Ausbildung stimmt nicht überein"
+
+### 5. Sicherheit
+- RLS auf `sitter_educations`: Sitter eigene Einträge CRUD, alle lesen (öffentliches Profil)
+- `education_id` auf `sitter_documents` optional (Abwärtskompatibilität)
+
+## Dateien
+- 1 SQL-Migration (neue Tabelle + ALTER TABLE)
+- `src/pages/SitterProfile.tsx` (neuer Ausbildungs-Bereich + Upload-Dialog mit Dropdown)
+- `supabase/functions/verify-certificate/index.ts` (education_label matching)
+- `src/pages/Admin.tsx` (education_label + match-Warnung)
 
