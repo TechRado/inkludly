@@ -163,12 +163,6 @@ export default function SitterCard({ sitter, matchScore, matchedNeeds, isFullMat
           </div>
         </div>
 
-        {/* Bio */}
-        {sitter.profiles?.bio && (
-          <p className="text-xs text-muted-foreground mt-2.5 line-clamp-2 italic leading-relaxed">
-            {sitter.profiles.bio}
-          </p>
-        )}
 
         {/* Ausbildung */}
         {validEducations.length > 0 && (
