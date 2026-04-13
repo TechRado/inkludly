@@ -49,8 +49,26 @@ serve(async (req) => {
     const userContent: any[] = [
       {
         type: "text",
-        text: `Analysiere dieses Dokument (Zertifikat/Urkunde einer Fachkraft für Kinderbetreuung).
-Extrahiere die folgenden Informationen und bewerte die Echtheit/Lesbarkeit mit einem Confidence-Score (0-100).
+        text: `Analysiere dieses Dokument (Zertifikat/Urkunde/Arbeitszeugnis einer Fachkraft für Kinderbetreuung).
+
+1. Bestimme zuerst die Dokumentkategorie:
+   - "formal": Staatliches Diplom, IHK-Zertifikat, Berufsabschluss-Urkunde, Approbation
+   - "informal": Arbeitszeugnis, Beurteilung, Fortbildungsnachweis, Teilnahmebescheinigung, Praktikumszeugnis
+
+2. Extrahiere die Basisdaten (Name, Qualifikation, Datum, Institution).
+
+3. Deep Analysis – Suche gezielt nach Praxiserfahrungen mit spezifischen Behinderungsbildern und Fachkompetenzen:
+   - Autismus-Spektrum, Down-Syndrom/Trisomie 21, ADHS/ADS
+   - Cerebralparese, Epilepsie, Spina bifida
+   - Magensonden-/PEG-Erfahrung, Tracheostoma-Versorgung
+   - Gebärdensprache (DGS), Unterstützte Kommunikation (UK), Talker
+   - Deeskalationstraining, Krisenintervention
+   - Integrationshilfe, Schulbegleitung, Verhinderungspflege
+   - Rollstuhlversorgung, Lagerung/Transfer
+   - Basale Stimulation, Snoezelen, TEACCH, ABA
+   Schreibe alle gefundenen Schwerpunkte als kommagetrennte Stichpunkte in skills_summary.
+
+4. Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und lesbar ist (0-100).
 
 Rufe die Funktion "extract_certificate_data" mit den extrahierten Daten auf.`,
       },
@@ -62,7 +80,6 @@ Rufe die Funktion "extract_certificate_data" mit den extrahierten Daten auf.`,
         image_url: { url: fileUrl },
       });
     } else if (isPdf) {
-      // For PDFs, provide the URL as text context since not all models handle PDF URLs natively
       userContent.push({
         type: "text",
         text: `Dokument-URL (PDF): ${fileUrl}`,
@@ -88,6 +105,14 @@ Rufe die Funktion "extract_certificate_data" mit den extrahierten Daten auf.`,
             role: "system",
             content: `Du bist ein Experte für die Verifizierung von Qualifikationsdokumenten im Bereich Kinderbetreuung und Pflege.
 Analysiere das hochgeladene Dokument und extrahiere die relevanten Informationen.
+
+Dokumentkategorie:
+- "formal": Staatliche Urkunden, Diplome, IHK-Zertifikate, Berufsabschlüsse
+- "informal": Arbeitszeugnisse, Beurteilungen, Fortbildungsnachweise, Teilnahmebescheinigungen
+
+Bei informellen Dokumenten: Lies den gesamten Text sorgfältig und extrahiere ALLE erwähnten Fachkompetenzen, Behinderungsbilder und Praxiserfahrungen als kommagetrennte Stichpunkte für skills_summary.
+Bei formalen Dokumenten: skills_summary kann leer bleiben oder die Fachrichtung enthalten.
+
 Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und lesbar ist:
 - 80-100: Klar lesbar, sieht authentisch aus
 - 50-79: Teilweise lesbar oder unsicher
@@ -113,8 +138,7 @@ Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und 
                   },
                   qualification_type: {
                     type: "string",
-                    description:
-                      "Art der Qualifikation (z.B. Integrationshelferin, Erzieherin, Heilerziehungspflegerin, Pflegefachkraft)",
+                    description: "Art der Qualifikation (z.B. Integrationshelferin, Erzieherin, Heilerziehungspflegerin, Pflegefachkraft)",
                   },
                   issue_date: {
                     type: "string",
@@ -128,6 +152,15 @@ Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und 
                     type: "integer",
                     description: "Confidence-Score 0-100, wie sicher die KI ist dass das Dokument echt und lesbar ist",
                   },
+                  document_category: {
+                    type: "string",
+                    enum: ["formal", "informal"],
+                    description: "Kategorie: 'formal' für staatliche Diplome/Zertifikate, 'informal' für Arbeitszeugnisse/Beurteilungen/Fortbildungen",
+                  },
+                  skills_summary: {
+                    type: "string",
+                    description: "Kommagetrennte Stichpunkte der erkannten Fachkompetenzen und Praxiserfahrungen (z.B. 'Autismus-Spektrum, Gebärdensprache, Deeskalationstraining, Schulbegleitung'). Bei formalen Dokumenten kann dies die Fachrichtung sein.",
+                  },
                 },
                 required: [
                   "full_name",
@@ -135,6 +168,8 @@ Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und 
                   "issue_date",
                   "issuing_institution",
                   "confidence_score",
+                  "document_category",
+                  "skills_summary",
                 ],
                 additionalProperties: false,
               },
@@ -182,6 +217,8 @@ Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und 
       issue_date: extracted.issue_date || null,
       issuing_institution: extracted.issuing_institution || null,
       confidence_score: extracted.confidence_score ?? 0,
+      document_category: extracted.document_category || "formal",
+      skills_summary: extracted.skills_summary || null,
       status: "ai_checked",
     });
 
