@@ -368,6 +368,51 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
         </div>
       )}
 
+      {/* Awaiting Sitter Confirmation */}
+      {awaitingConfirmation.length > 0 && (
+        <div className="space-y-4 pt-4">
+          <div className="flex items-center gap-2 px-1">
+            <div className="w-2 h-2 rounded-full bg-amber-500" />
+            <h3 className="text-[13px] font-black text-slate-400 uppercase tracking-widest">Zeit bestätigen</h3>
+          </div>
+
+          <div className="space-y-3">
+            {awaitingConfirmation.map((b) => (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                key={b.id}
+                className="bg-amber-50/50 border border-amber-100 rounded-2xl p-4"
+              >
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="font-bold text-slate-700">{b.parent_name}</p>
+                    <p className="text-xs text-slate-400 font-medium mt-0.5">
+                      {DAYS[b.day_of_week]}, {fmt(b.start_time)} – {fmt(b.end_time)}
+                    </p>
+                    {b.actual_start && b.actual_end && (
+                      <p className="text-xs font-bold text-amber-600 mt-1">
+                        Tatsächliche Dauer: {formatDuration(b.actual_start, b.actual_end)}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <Button
+                    size="sm"
+                    onClick={() => handleConfirmTime(b.id)}
+                    disabled={updating}
+                    className="bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl text-xs"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Zeit bestätigen
+                  </Button>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Signature Confirmation Dialog */}
       <Dialog open={!!completeDialogBooking} onOpenChange={(open) => { if (!open) setCompleteDialogBooking(null); }}>
         <DialogContent className="rounded-2xl max-w-md">
