@@ -77,18 +77,15 @@ export default function SitterCard({ sitter, matchScore, matchedNeeds, isFavorit
 
       <div className="flex items-start gap-3">
         {/* Avatar */}
-        <div className="w-16 h-16 rounded-2xl overflow-hidden bg-muted flex-shrink-0 ring-2 ring-white shadow">
-          <img
-            src={sitter.profiles?.avatar_url || "/placeholder.svg"}
-            alt={sitter.profiles?.full_name}
-            className="w-full h-full object-cover"
-          />
-        </div>
-
-        <div className="flex-1 min-w-0 pr-16">
-          {/* Name + verified */}
-          <div className="flex items-center gap-1.5">
-            <h3 className="font-bold text-foreground text-sm truncate">{sitter.profiles?.full_name || "Unbekannt"}</h3>
+        <div className="relative w-16 h-16 flex-shrink-0">
+          <div className="w-full h-full rounded-2xl overflow-hidden bg-muted ring-2 ring-white shadow">
+            <img
+              src={sitter.profiles?.avatar_url || "/placeholder.svg"}
+              alt={sitter.profiles?.full_name}
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <div className="absolute -bottom-1 -right-1">
             <VerifiedBadge
               trustScore={trustScore}
               isVerified={sitter.is_verified}
@@ -97,6 +94,11 @@ export default function SitterCard({ sitter, matchScore, matchedNeeds, isFavorit
               size="sm"
             />
           </div>
+        </div>
+
+        <div className="flex-1 min-w-0 pr-16">
+          {/* Name */}
+          <h3 className="font-bold text-foreground text-sm truncate">{sitter.profiles?.full_name || "Unbekannt"}</h3>
 
           {/* Location */}
           <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">

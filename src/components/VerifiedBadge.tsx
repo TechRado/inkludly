@@ -43,7 +43,7 @@ export default function VerifiedBadge({
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ type: "spring", stiffness: 400, damping: 15 }}
-            className="inline-flex flex-shrink-0"
+            className="inline-flex flex-shrink-0 bg-white rounded-full p-[1px]"
           >
             <BadgeCheck
               className={`${iconSize} text-primary drop-shadow-[0_0_4px_hsl(var(--primary)/0.4)]`}
