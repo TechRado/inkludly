@@ -453,47 +453,6 @@ const SitterProfile = () => {
               </CollapsibleContent>
             </Collapsible>
 
-            {/* NEU: EINSATZBEREICHE (SETTINGS) */}
-            <Collapsible
-              defaultOpen
-              className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden"
-            >
-              <CollapsibleTrigger className="flex items-center justify-between w-full p-4 lg:p-6 hover:bg-slate-50 group">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-rose-50 flex items-center justify-center text-rose-500">
-                    <Sparkles className="w-5 h-5" />
-                  </div>
-                  <h2 className="font-bold text-slate-800 text-lg">Einsatzbereiche</h2>
-                </div>
-                <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
-              </CollapsibleTrigger>
-              <CollapsibleContent className="px-4 lg:px-6 pb-4 lg:pb-6">
-                <div className="grid gap-3">
-                  {SETTING_OPTIONS.map((opt) => (
-                    <label
-                      key={opt.value}
-                      className={`flex items-center justify-between p-4 rounded-2xl border-2 cursor-pointer transition-all ${settingPreference.includes(opt.value) ? "border-rose-200 bg-rose-50/30" : "border-slate-50 bg-slate-50/50 opacity-70"}`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div
-                          className={`p-2 rounded-lg ${settingPreference.includes(opt.value) ? "bg-rose-500 text-white" : "bg-white text-slate-400"}`}
-                        >
-                          {opt.icon}
-                        </div>
-                        <span className="font-bold text-slate-700">{opt.label}</span>
-                      </div>
-                      <Checkbox
-                        checked={settingPreference.includes(opt.value)}
-                        onCheckedChange={(checked) => {
-                          if (checked) setSettingPreference([...settingPreference, opt.value]);
-                          else setSettingPreference(settingPreference.filter((v) => v !== opt.value));
-                        }}
-                      />
-                    </label>
-                  ))}
-                </div>
-              </CollapsibleContent>
-            </Collapsible>
 
             {/* PERSÖNLICHE DATEN */}
             <Collapsible
@@ -649,6 +608,35 @@ const SitterProfile = () => {
                   </div>
                 </div>
 
+                <div className="space-y-3">
+                  <Label className="flex items-center gap-2 font-bold text-slate-700">
+                    <Sparkles className="w-4 h-4 text-rose-500" /> Einsatzbereiche
+                  </Label>
+                  <div className="grid gap-2">
+                    {SETTING_OPTIONS.map((opt) => (
+                      <label
+                        key={opt.value}
+                        className={`flex items-center justify-between p-3 rounded-xl border-2 cursor-pointer transition-all ${settingPreference.includes(opt.value) ? "border-rose-200 bg-rose-50/30" : "border-slate-50 bg-slate-50/50 opacity-70"}`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div
+                            className={`p-2 rounded-lg ${settingPreference.includes(opt.value) ? "bg-rose-500 text-white" : "bg-white text-slate-400"}`}
+                          >
+                            {opt.icon}
+                          </div>
+                          <span className="font-bold text-slate-700 text-sm">{opt.label}</span>
+                        </div>
+                        <Checkbox
+                          checked={settingPreference.includes(opt.value)}
+                          onCheckedChange={(checked) => {
+                            if (checked) setSettingPreference([...settingPreference, opt.value]);
+                            else setSettingPreference(settingPreference.filter((v) => v !== opt.value));
+                          }}
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </div>
                 <div className="pt-2">
                   <Label className="font-bold text-slate-700">Über mich</Label>
                   <Textarea
