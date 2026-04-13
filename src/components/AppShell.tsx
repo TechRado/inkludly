@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Home, Search, MessageSquare, User, LayoutDashboard, ArrowLeft, Heart, Shield } from "lucide-react";
+import { Home, Search, MessageSquare, User, LayoutDashboard, ArrowLeft, Heart, Shield, LogOut } from "lucide-react";
 import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
