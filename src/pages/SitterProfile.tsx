@@ -200,6 +200,12 @@ const SitterProfile = () => {
         .select("care_need_type")
         .eq("sitter_profile_id", sp.id);
       if (comps) setCareCompetencies(comps.map((c) => c.care_need_type as CareNeedType));
+
+      const { data: edus } = await supabase
+        .from("sitter_educations")
+        .select("id, education_type, label")
+        .eq("sitter_profile_id", sp.id);
+      if (edus) setEducations(edus);
     }
 
     setFullName(profile.full_name || "");
