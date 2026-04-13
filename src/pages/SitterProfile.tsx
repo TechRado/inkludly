@@ -58,7 +58,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 // Typen & Konstanten
 type TimeSlotValue = "vormittags" | "nachmittags" | "abends";
-type SpecType = Database["public"]["Enums"]["specialization_type"];
+
 
 const EDUCATION_OPTIONS = [
   { value: "integrationshelfer", label: "Integrationshelfer/in" },
