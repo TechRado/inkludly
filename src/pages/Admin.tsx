@@ -62,6 +62,8 @@ interface VerificationRow {
   status: string;
   admin_notes: string | null;
   created_at: string;
+  skills_summary: string | null;
+  document_category: string | null;
   sitter_name?: string;
   file_path?: string;
 }
