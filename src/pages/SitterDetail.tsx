@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useChildMatching } from "@/hooks/useChildMatching";
 import AppShell from "@/components/AppShell";
-import { MapPin, Languages, PawPrint, CigaretteOff, Clock, Calendar, Star, Briefcase, MessageCircle, Loader2, Heart, Sparkles, CheckCircle2, Navigation, CalendarCheck } from "lucide-react";
+import { MapPin, Languages, PawPrint, CigaretteOff, Clock, Calendar, Star, Briefcase, MessageCircle, Loader2, Heart, Sparkles, CheckCircle2, Navigation } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -56,6 +56,7 @@ const SitterDetail = () => {
   const [reviews, setReviews] = useState<any[]>([]);
   const [availability, setAvailability] = useState<any[]>([]);
   const [specializations, setSpecializations] = useState<any[]>([]);
+  const [educations, setEducations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [contactLoading, setContactLoading] = useState(false);
@@ -74,14 +75,16 @@ const SitterDetail = () => {
       if (sitterErr) throw sitterErr;
       setSitter(sitterData);
 
-      const [revRes, availRes, specRes] = await Promise.all([
+      const [revRes, availRes, specRes, eduRes] = await Promise.all([
         supabase.from("reviews").select("rating, comment, created_at").eq("sitter_profile_id", id!),
         supabase.from("availability_slots").select("day_of_week, start_time, end_time").eq("sitter_profile_id", id!),
         supabase.from("sitter_profile_specializations").select("specialization").eq("sitter_profile_id", id!),
+        supabase.from("sitter_educations").select("education_type, label").eq("sitter_profile_id", id!),
       ]);
       setReviews(revRes.data || []);
       setAvailability(availRes.data || []);
       setSpecializations(specRes.data || []);
+      setEducations(eduRes.data || []);
     } catch (e: any) {
       console.error(e);
       setError("Profil konnte nicht geladen werden.");
@@ -236,19 +239,30 @@ const SitterDetail = () => {
                 <p className="text-xs text-foreground">
                   <span className="font-semibold">Standort:</span>{" "}
                   {sitter.profiles?.city || "Unbekannt"}
-                  {selectedChild.parentPostalCode && sitter.profiles?.postal_code
-                    ? " – Distanz fließt ins Matching ein"
-                    : " – PLZ-Daten unvollständig"}
+                  {currentMatch.radiusOk ? " – ✓ In deinem Umkreis" : " – ✗ Außerhalb des Radius"}
                 </p>
               </div>
 
-              <div className="flex items-start gap-2">
-                <CalendarCheck className="w-3.5 h-3.5 text-violet-500 mt-0.5 flex-shrink-0" />
-                <p className="text-xs text-foreground">
-                  <span className="font-semibold">Verfügbarkeit:</span>{" "}
-                  {availability.length > 0 ? "Hat freie Zeiten eingetragen" : "Keine Zeiten hinterlegt"}
-                </p>
-              </div>
+              {/* Dynamic match explanation */}
+              {(() => {
+                const parts: string[] = [];
+                if (currentMatch.matchedNeeds.length > 0) {
+                  const labels = currentMatch.matchedNeeds.map(n => CARE_NEED_LABELS[n] || n);
+                  parts.push(`Hat Erfahrung mit ${labels.join(" und ")}`);
+                }
+                if (sitter.experience_years && sitter.experience_years > 0) {
+                  const eduLabel = educations.length > 0 ? ` als ${educations[0].label}` : "";
+                  parts.push(`${sitter.experience_years} J. Erfahrung${eduLabel}`);
+                } else if (educations.length > 0) {
+                  parts.push(`Ausbildung: ${educations[0].label}`);
+                }
+                if (parts.length === 0) return null;
+                return (
+                  <p className="text-xs text-muted-foreground italic mt-1">
+                    „{parts.join(". ")}."
+                  </p>
+                );
+              })()}
             </div>
           </motion.div>
         )}
