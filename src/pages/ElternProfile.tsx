@@ -38,6 +38,14 @@ import { encryptField } from "@/lib/encryption";
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type Child = Database["public"]["Tables"]["children"]["Row"];
 
+const COMMON_LANGUAGES = [
+  "Deutsch", "Englisch", "Französisch", "Spanisch", "Italienisch", "Türkisch",
+  "Arabisch", "Polnisch", "Russisch", "Portugiesisch", "Niederländisch", "Griechisch",
+  "Rumänisch", "Bulgarisch", "Kroatisch", "Serbisch", "Albanisch", "Kurdisch",
+  "Persisch (Farsi)", "Ukrainisch", "Chinesisch", "Vietnamesisch", "Japanisch",
+  "Gebärdensprache", "Leichte Sprache",
+];
+
 const CHILD_AVATARS = ["🦊", "🐻", "🐰", "🐱", "🐶", "🦁", "🐸", "🐧", "🦄", "🐼", "🐨", "🐯", "🦋", "🐢", "🐙", "🦖"];
 
 const ElternProfile = () => {
