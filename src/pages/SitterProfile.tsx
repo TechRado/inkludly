@@ -637,7 +637,7 @@ const SitterProfile = () => {
                     ))}
                   </div>
                 </div>
-
+                <div className="pt-2">
                   <Label className="font-bold text-slate-700">Über mich</Label>
                   <Textarea
                     value={bio}
