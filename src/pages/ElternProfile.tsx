@@ -54,8 +54,11 @@ const ElternProfile = () => {
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [children, setChildren] = useState<Child[]>([]);
-  const [expandedSection, setExpandedSection] = useState<string | null>("familie");
+  const [expandedSection, setExpandedSection] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
+  const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
+  const [langSearch, setLangSearch] = useState("");
+  const [langPopoverOpen, setLangPopoverOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [showBoostModal, setShowBoostModal] = useState(false);
 
