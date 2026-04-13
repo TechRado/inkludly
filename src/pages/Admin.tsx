@@ -125,7 +125,7 @@ const Admin = () => {
     const [docsRes, profilesRes, rolesRes, sitterProfilesRes, verificationsRes] = await Promise.all([
       supabase
         .from("sitter_documents")
-        .select("id, file_path, document_type, validation_status, validator_notes, created_at, sitter_profile_id")
+        .select("id, file_path, document_type, validation_status, validator_notes, created_at, sitter_profile_id, education_label")
         .order("created_at", { ascending: false }),
       supabase.from("profiles").select("id, user_id, full_name, city, created_at, is_blocked"),
       supabase.from("user_roles").select("user_id, role"),
@@ -153,9 +153,13 @@ const Admin = () => {
       sitterToName[sp.id] = profileIdToName[sp.profile_id] || "Unbekannt";
     });
 
-    // Map document_id → file_path
+    // Map document_id → file_path and education_label
     const docIdToPath: Record<string, string> = {};
-    docsList.forEach((d) => { docIdToPath[d.id] = d.file_path; });
+    const docIdToEducation: Record<string, string> = {};
+    docsList.forEach((d) => {
+      docIdToPath[d.id] = d.file_path;
+      if ((d as any).education_label) docIdToEducation[d.id] = (d as any).education_label;
+    });
 
     setDocs(
       docsList.map((d) => ({
