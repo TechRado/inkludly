@@ -737,6 +737,7 @@ export type Database = {
       sitter_verifications: {
         Row: {
           admin_notes: string | null
+          ai_recommendation: string | null
           confidence_score: number | null
           created_at: string
           document_category: string | null
@@ -754,6 +755,7 @@ export type Database = {
         }
         Insert: {
           admin_notes?: string | null
+          ai_recommendation?: string | null
           confidence_score?: number | null
           created_at?: string
           document_category?: string | null
@@ -771,6 +773,7 @@ export type Database = {
         }
         Update: {
           admin_notes?: string | null
+          ai_recommendation?: string | null
           confidence_score?: number | null
           created_at?: string
           document_category?: string | null

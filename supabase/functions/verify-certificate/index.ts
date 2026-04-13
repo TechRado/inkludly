@@ -70,6 +70,8 @@ serve(async (req) => {
 
 4. Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und lesbar ist (0-100).
 
+5. KI-Empfehlung: Basierend auf Qualifikation UND erkannten Fachkompetenzen, formuliere eine kurze Empfehlung (1-2 Sätze), für welche konkreten Betreuungsszenarien diese Fachkraft besonders geeignet ist. Beispiel: "Besonders geeignet für die Betreuung von Kindern mit Autismus-Spektrum-Störung im schulischen Umfeld. Erfahrung mit Deeskalation und visuellen Strukturhilfen (TEACCH)."
+
 Rufe die Funktion "extract_certificate_data" mit den extrahierten Daten auf.`,
       },
     ];
@@ -161,6 +163,10 @@ Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und 
                     type: "string",
                     description: "Kommagetrennte Stichpunkte der erkannten Fachkompetenzen und Praxiserfahrungen (z.B. 'Autismus-Spektrum, Gebärdensprache, Deeskalationstraining, Schulbegleitung'). Bei formalen Dokumenten kann dies die Fachrichtung sein.",
                   },
+                  ai_recommendation: {
+                    type: "string",
+                    description: "1-2 Sätze Empfehlung, für welche konkreten Betreuungsszenarien die Fachkraft besonders geeignet ist, basierend auf Qualifikation und erkannten Skills.",
+                  },
                 },
                 required: [
                   "full_name",
@@ -170,6 +176,7 @@ Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und 
                   "confidence_score",
                   "document_category",
                   "skills_summary",
+                  "ai_recommendation",
                 ],
                 additionalProperties: false,
               },
@@ -219,6 +226,7 @@ Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und 
       confidence_score: extracted.confidence_score ?? 0,
       document_category: extracted.document_category || "formal",
       skills_summary: extracted.skills_summary || null,
+      ai_recommendation: extracted.ai_recommendation || null,
       status: "ai_checked",
     });
 
