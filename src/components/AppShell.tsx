@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Home, Search, MessageSquare, User, LayoutDashboard, ArrowLeft, Heart, Shield } from "lucide-react";
+import { Home, Search, MessageSquare, User, LayoutDashboard, ArrowLeft, Heart, Shield, LogOut } from "lucide-react";
 import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
@@ -18,7 +18,7 @@ interface AppShellProps {
 const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, roles } = useAuth();
+  const { user, roles, signOut } = useAuth();
 
   const isEltern = roles.includes("eltern");
   const isFachkraft = roles.includes("fachkraft");
@@ -77,6 +77,16 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
             <Link to="/admin" className="p-2 rounded-full hover:bg-muted transition-colors">
               <Shield className="w-5 h-5 text-muted-foreground" />
             </Link>
+          )}
+          {user && (
+            <button
+              onClick={signOut}
+              className="p-2 rounded-full hover:bg-muted transition-colors flex items-center gap-1.5"
+              title="Abmelden"
+            >
+              <LogOut className="w-5 h-5 text-muted-foreground" />
+              <span className="hidden sm:inline text-sm text-muted-foreground">Abmelden</span>
+            </button>
           )}
         </div>
       </header>
