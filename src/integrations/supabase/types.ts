@@ -107,6 +107,9 @@ export type Database = {
       }
       bookings: {
         Row: {
+          actual_end: string | null
+          actual_start: string | null
+          billing_type: string | null
           created_at: string
           day_of_week: number
           end_time: string
@@ -116,6 +119,7 @@ export type Database = {
           parent_id: string
           platform_fee: number | null
           response_note: string | null
+          sitter_confirmed_at: string | null
           sitter_earnings: number | null
           sitter_profile_id: string
           sitter_signature_confirmed_at: string | null
@@ -125,6 +129,9 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          actual_end?: string | null
+          actual_start?: string | null
+          billing_type?: string | null
           created_at?: string
           day_of_week: number
           end_time: string
@@ -134,6 +141,7 @@ export type Database = {
           parent_id: string
           platform_fee?: number | null
           response_note?: string | null
+          sitter_confirmed_at?: string | null
           sitter_earnings?: number | null
           sitter_profile_id: string
           sitter_signature_confirmed_at?: string | null
@@ -143,6 +151,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          actual_end?: string | null
+          actual_start?: string | null
+          billing_type?: string | null
           created_at?: string
           day_of_week?: number
           end_time?: string
@@ -152,6 +163,7 @@ export type Database = {
           parent_id?: string
           platform_fee?: number | null
           response_note?: string | null
+          sitter_confirmed_at?: string | null
           sitter_earnings?: number | null
           sitter_profile_id?: string
           sitter_signature_confirmed_at?: string | null
@@ -1067,6 +1079,7 @@ export type Database = {
         | "pending"
         | "confirmed"
         | "rejected"
+        | "active"
         | "completed"
         | "cancelled"
         | "no_show"
@@ -1244,6 +1257,7 @@ export const Constants = {
         "pending",
         "confirmed",
         "rejected",
+        "active",
         "completed",
         "cancelled",
         "no_show",
