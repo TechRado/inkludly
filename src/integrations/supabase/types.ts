@@ -739,6 +739,7 @@ export type Database = {
           admin_notes: string | null
           confidence_score: number | null
           created_at: string
+          document_category: string | null
           document_id: string
           full_name: string | null
           id: string
@@ -746,6 +747,7 @@ export type Database = {
           issuing_institution: string | null
           qualification_type: string | null
           sitter_profile_id: string
+          skills_summary: string | null
           status: string
           verified_at: string | null
           verified_by: string | null
@@ -754,6 +756,7 @@ export type Database = {
           admin_notes?: string | null
           confidence_score?: number | null
           created_at?: string
+          document_category?: string | null
           document_id: string
           full_name?: string | null
           id?: string
@@ -761,6 +764,7 @@ export type Database = {
           issuing_institution?: string | null
           qualification_type?: string | null
           sitter_profile_id: string
+          skills_summary?: string | null
           status?: string
           verified_at?: string | null
           verified_by?: string | null
@@ -769,6 +773,7 @@ export type Database = {
           admin_notes?: string | null
           confidence_score?: number | null
           created_at?: string
+          document_category?: string | null
           document_id?: string
           full_name?: string | null
           id?: string
@@ -776,6 +781,7 @@ export type Database = {
           issuing_institution?: string | null
           qualification_type?: string | null
           sitter_profile_id?: string
+          skills_summary?: string | null
           status?: string
           verified_at?: string | null
           verified_by?: string | null
