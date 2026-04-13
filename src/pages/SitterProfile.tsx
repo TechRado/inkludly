@@ -196,6 +196,12 @@ const SitterProfile = () => {
         .select("id, education_type, label")
         .eq("sitter_profile_id", sp.id);
       if (edus) setEducations(edus);
+
+      const { data: skills } = await supabase
+        .from("sitter_special_skills")
+        .select("skill_key")
+        .eq("sitter_profile_id", sp.id);
+      if (skills) setSpecialSkills(skills.map((s) => s.skill_key));
     }
 
     setFullName(profile.full_name || "");
@@ -324,6 +330,14 @@ const SitterProfile = () => {
         await supabase
           .from("sitter_care_competencies")
           .insert(careCompetencies.map((c) => ({ sitter_profile_id: sitterProfile.id, care_need_type: c })));
+      }
+
+      // Save special skills
+      await supabase.from("sitter_special_skills").delete().eq("sitter_profile_id", sitterProfile.id);
+      if (specialSkills.length > 0) {
+        await supabase
+          .from("sitter_special_skills")
+          .insert(specialSkills.map((s) => ({ sitter_profile_id: sitterProfile.id, skill_key: s })));
       }
 
       toast({ title: "Alles sicher gespeichert! ✨" });
