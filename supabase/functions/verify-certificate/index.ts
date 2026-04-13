@@ -171,6 +171,10 @@ Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und 
                     type: "string",
                     description: "1-2 Sätze Empfehlung, für welche konkreten Betreuungsszenarien die Fachkraft besonders geeignet ist, basierend auf Qualifikation und erkannten Skills.",
                   },
+                  education_match: {
+                    type: "boolean",
+                    description: "true wenn der Dokumentinhalt mit der angegebenen Ausbildung übereinstimmt, false wenn nicht. Bei fehlender Angabe: true.",
+                  },
                 },
                 required: [
                   "full_name",
@@ -181,6 +185,7 @@ Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und 
                   "document_category",
                   "skills_summary",
                   "ai_recommendation",
+                  "education_match",
                 ],
                 additionalProperties: false,
               },
