@@ -65,6 +65,7 @@ interface VerificationRow {
   skills_summary: string | null;
   document_category: string | null;
   ai_recommendation: string | null;
+  verified_by: string | null;
   sitter_name?: string;
   file_path?: string;
 }
@@ -309,7 +310,7 @@ const Admin = () => {
     // Set verification to verified
     await supabase
       .from("sitter_verifications")
-      .update({ status: "verified", verified_at: new Date().toISOString(), admin_notes: verifyNotes || null } as any)
+      .update({ status: "verified", verified_at: new Date().toISOString(), verified_by: user?.id || null, admin_notes: verifyNotes || null } as any)
       .eq("id", v.id);
     // Set sitter_profiles.is_verified = true
     await supabase
@@ -332,7 +333,7 @@ const Admin = () => {
     setSubmitting(true);
     await supabase
       .from("sitter_verifications")
-      .update({ status: "rejected", admin_notes: verifyNotes || null } as any)
+      .update({ status: "rejected", verified_by: user?.id || null, admin_notes: verifyNotes || null } as any)
       .eq("id", v.id);
     await supabase
       .from("sitter_documents")
@@ -658,15 +659,6 @@ const Admin = () => {
                                 <div>
                                   <p>{v.sitter_name}</p>
                                   {v.full_name && <p className="text-xs text-muted-foreground">lt. Dokument: {v.full_name}</p>}
-                                  {v.skills_summary && (
-                                    <div className="flex flex-wrap gap-1 mt-1">
-                                      {v.skills_summary.split(",").map((skill, i) => (
-                                        <Badge key={i} variant="outline" className="text-[10px] px-1.5 py-0 font-normal">
-                                          {skill.trim()}
-                                        </Badge>
-                                      ))}
-                                    </div>
-                                  )}
                                 </div>
                               </TableCell>
                               <TableCell>
@@ -696,11 +688,11 @@ const Admin = () => {
                                 )}
                                 {v.status === "verified" && (
                                   <Badge variant="secondary" className="bg-green-100 text-green-800 border-green-300">
-                                    <BadgeCheck className="w-3 h-3 mr-1" /> Verifiziert
+                                    <BadgeCheck className="w-3 h-3 mr-1" /> {v.verified_by ? "Verifiziert" : "Auto-verifiziert"}
                                   </Badge>
                                 )}
                                 {v.status === "rejected" && (
-                                  <Badge variant="destructive">Abgelehnt</Badge>
+                                  <Badge variant="destructive">{v.verified_by ? "Abgelehnt" : "Auto-abgelehnt"}</Badge>
                                 )}
                               </TableCell>
                               <TableCell className="text-right">
@@ -710,13 +702,13 @@ const Admin = () => {
                                       <Eye className="w-4 h-4" />
                                     </Button>
                                   )}
-                                  {v.status === "ai_checked" && (
+                                  {(v.status === "ai_checked" || v.status === "rejected") && (
                                     <Button
                                       size="sm"
                                       variant="outline"
                                       onClick={() => { setReviewVerification(v); setVerifyNotes(""); }}
                                     >
-                                      Prüfen
+                                      {v.status === "rejected" ? "Override" : "Prüfen"}
                                     </Button>
                                   )}
                                 </div>
@@ -872,18 +864,6 @@ const Admin = () => {
                   </Badge>
                 </div>
               </div>
-              {reviewVerification.skills_summary && (
-                <div>
-                  <p className="text-sm text-muted-foreground mb-1.5">Erkannte Fachkompetenzen</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {reviewVerification.skills_summary.split(",").map((skill, i) => (
-                      <Badge key={i} variant="outline" className="text-xs">
-                        {skill.trim()}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-              )}
               <div className="flex items-center gap-2">
                 <span className="text-sm text-muted-foreground">Confidence-Score:</span>
                 <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold border ${getConfidenceColor(reviewVerification.confidence_score)}`}>
