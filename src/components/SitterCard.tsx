@@ -1,17 +1,15 @@
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MapPin, Shield, CheckCircle2, Heart, GraduationCap, Wrench } from "lucide-react";
+import { MapPin, Shield, CheckCircle2, Heart } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
-import { QUALIFICATION_LABELS, SPECIAL_SKILL_LABELS } from "@/lib/matchingCatalog";
+
 import { motion } from "framer-motion";
 
 interface SitterCardProps {
   sitter: any;
   matchScore: number;
   matchedNeeds: string[];
-  matchedQualifications?: string[];
-  matchedSkills?: string[];
   isFavorite?: boolean;
   onToggleFavorite?: (sitterProfileId: string) => void;
   showFavorite?: boolean;
@@ -46,11 +44,11 @@ function getMatchColor(score: number) {
   return "bg-muted text-muted-foreground";
 }
 
-export default function SitterCard({ sitter, matchScore, matchedNeeds, matchedQualifications = [], matchedSkills = [], isFavorite = false, onToggleFavorite, showFavorite = true }: SitterCardProps) {
+export default function SitterCard({ sitter, matchScore, matchedNeeds, isFavorite = false, onToggleFavorite, showFavorite = true }: SitterCardProps) {
   const navigate = useNavigate();
   const trustScore = 70 + (sitter.is_verified ? 20 : 0) + (sitter.experience_years ? Math.min(sitter.experience_years, 10) : 0);
   const competencies: string[] = sitter.sitter_care_competencies?.map((c: any) => c.care_need_type) || [];
-  const hasMatchReasons = matchedQualifications.length > 0 || matchedNeeds.length > 0 || matchedSkills.length > 0;
+  const hasMatchReasons = matchedNeeds.length > 0;
 
   return (
     <motion.div
@@ -164,22 +162,10 @@ export default function SitterCard({ sitter, matchScore, matchedNeeds, matchedQu
       {/* Match reasons */}
       {hasMatchReasons && matchScore > 0 && (
         <div className="flex flex-wrap gap-1.5 mt-2">
-          {matchedQualifications.map((q) => (
-            <Badge key={q} className="text-[10px] px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700 border-blue-200 flex items-center gap-1">
-              <GraduationCap className="w-3 h-3" />
-              {QUALIFICATION_LABELS[q] || q}
-            </Badge>
-          ))}
           {matchedNeeds.slice(0, 3).map((n) => (
             <Badge key={n} className="text-[10px] px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border-emerald-200 flex items-center gap-1">
               <CheckCircle2 className="w-3 h-3" />
               {CARE_NEED_LABELS[n] || n}
-            </Badge>
-          ))}
-          {matchedSkills.map((s) => (
-            <Badge key={s} className="text-[10px] px-2 py-0.5 rounded-lg bg-violet-50 text-violet-700 border-violet-200 flex items-center gap-1">
-              <Wrench className="w-3 h-3" />
-              {SPECIAL_SKILL_LABELS[s] || s}
             </Badge>
           ))}
         </div>

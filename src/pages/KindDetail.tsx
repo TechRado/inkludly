@@ -6,7 +6,7 @@ import AppShell from "@/components/AppShell";
 import {
   Loader2, Heart, MessageCircle, Shield, Save, ChevronDown, ChevronUp,
   StickyNote, Baby, Pencil, Accessibility, Droplets, UtensilsCrossed, MessagesSquare,
-  ShieldCheck,
+  
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
@@ -14,7 +14,7 @@ import type { Database } from "@/integrations/supabase/types";
 import type { CareNeedType } from "@/components/CareNeedsSelector";
 import { encryptField, decryptField, isEncrypted } from "@/lib/encryption";
 import { Skeleton } from "@/components/ui/skeleton";
-import { QUALIFICATION_OPTIONS, SPECIAL_SKILLS_OPTIONS } from "@/lib/matchingCatalog";
+
 
 type DiagnosisType = Database["public"]["Enums"]["diagnosis_type"];
 type CommunicationType = Database["public"]["Enums"]["communication_type"];
@@ -168,8 +168,6 @@ const KindDetail = () => {
   const [editAvatar, setEditAvatar] = useState("");
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [editCareNeeds, setEditCareNeeds] = useState<CareNeedType[]>([]);
-  const [editRequiredQuals, setEditRequiredQuals] = useState<string[]>([]);
-  const [editRequiredSkills, setEditRequiredSkills] = useState<string[]>([]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -181,11 +179,9 @@ const KindDetail = () => {
   const fetchChild = async () => {
     if (!id || !user) return;
     setLoading(true);
-    const [childRes, needsRes, qualsRes, skillsRes] = await Promise.all([
+    const [childRes, needsRes] = await Promise.all([
       supabase.from("children").select("*").eq("id", id).eq("parent_id", user.id).single(),
       supabase.from("child_care_needs").select("care_need_type").eq("child_id", id),
-      supabase.from("child_required_qualifications").select("qualification_key").eq("child_id", id),
-      supabase.from("child_required_skills").select("skill_key").eq("child_id", id),
     ]);
     if (childRes.data) {
       const c = childRes.data as ChildData;
@@ -212,12 +208,6 @@ const KindDetail = () => {
     }
     if (needsRes.data) {
       setEditCareNeeds(needsRes.data.map((n) => n.care_need_type) as CareNeedType[]);
-    }
-    if (qualsRes.data) {
-      setEditRequiredQuals(qualsRes.data.map((q) => q.qualification_key));
-    }
-    if (skillsRes.data) {
-      setEditRequiredSkills(skillsRes.data.map((s) => s.skill_key));
     }
     setLoading(false);
   };
@@ -249,18 +239,6 @@ const KindDetail = () => {
     if (editCareNeeds.length > 0) {
       await supabase.from("child_care_needs").insert(
         editCareNeeds.map((need) => ({ child_id: id, care_need_type: need }))
-      );
-    }
-    await supabase.from("child_required_qualifications").delete().eq("child_id", id);
-    if (editRequiredQuals.length > 0) {
-      await supabase.from("child_required_qualifications").insert(
-        editRequiredQuals.map((q) => ({ child_id: id, qualification_key: q }))
-      );
-    }
-    await supabase.from("child_required_skills").delete().eq("child_id", id);
-    if (editRequiredSkills.length > 0) {
-      await supabase.from("child_required_skills").insert(
-        editRequiredSkills.map((s) => ({ child_id: id, skill_key: s }))
       );
     }
     toast.success("Gespeichert");
