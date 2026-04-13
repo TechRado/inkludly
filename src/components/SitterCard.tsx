@@ -183,7 +183,8 @@ export default function SitterCard({ sitter, matchScore, matchedNeeds, matchedQu
             </Badge>
           ))}
         </div>
-      )
+      )}
+
       {/* CTA */}
       <Button
         onClick={() => navigate(`/fachkraft/${sitter.id}`)}
