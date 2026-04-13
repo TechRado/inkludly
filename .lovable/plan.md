@@ -1,76 +1,95 @@
 
 
-# Automatisches Matching-System: Eltern-Kind ↔ Sitter
+# Synchronisierte Matching-Struktur: Qualifikationen, Diagnose-Erfahrung & Spezial-Skills
 
 ## Überblick
-Die klassische Filter-Suche wird durch ein personalisiertes Matching ersetzt. Eingeloggte Eltern sehen sofort empfohlene Sitter pro Kind, basierend auf Fachkompetenz, Standort und Verfügbarkeit. Das Matching läuft vollständig im Client — sensible Daten verlassen nie den Browser.
+Drei standardisierte Tag-Dimensionen werden eingeführt, die sowohl Sitter (was sie können) als auch Kinder (was sie brauchen) nutzen. Das Matching wird auf ein gewichtetes 3-Prio-System umgestellt.
 
-## Warum keine neuen DB-Felder nötig sind
-Die Datenstruktur existiert bereits:
-- **Kind-Bedürfnisse**: `child_care_needs.care_need_type` + `children.diagnoses`
-- **Sitter-Kompetenzen**: `sitter_care_competencies.care_need_type`
-- **Standort**: `profiles.postal_code` + `plz_geodata` (lat/lon)
-- **Verfügbarkeit**: `sitter_availability_slots`
+## Ist-Zustand
+- **Sitter**: `sitter_care_competencies` (care_need_type enum) + `sitter_educations` (freie education_type Strings) existieren bereits
+- **Kind**: `child_care_needs` (care_need_type enum) + `children.diagnoses` (diagnosis_type enum) + `physical_medical_needs` / `mental_cognitive_needs` (text arrays) existieren bereits
+- **Matching**: Aktuell nur auf `care_need_type` Übereinstimmung (60%) + Standort (25%) + Verfügbarkeit (15%)
+- **Problem**: Qualifikationen und Spezial-Skills werden im Matching nicht berücksichtigt. Es gibt keine standardisierte Zuordnung zwischen Kind-Bedürfnissen und Sitter-Skills.
 
-Neue JSONB-Felder (`needs_tags`, `skills_tags`) sind redundant und werden übersprungen.
+## Datenbank-Änderungen
 
-## Änderungen
+### Neue Tabelle: `special_skills_catalog`
+Standardisierter Katalog für Spezial-Skills (z.B. Gebärdensprache/DGS, UK, Magensonde/PEG, Rollstuhl-Handling, Windelwechsel/Pflege).
 
-### 1. Neuer Hook: `src/hooks/useChildMatching.ts`
-Zentrale Matching-Logik als Hook:
-- Lädt Kinder des eingeloggten Elternteils inkl. `child_care_needs`
-- Lädt alle Sitter mit Kompetenzen, Profil, Verfügbarkeit
-- Lädt PLZ-Geodaten für Distanzberechnung
-- Berechnet pro Kind einen Match-Score für jeden Sitter
+### Neue Tabelle: `sitter_special_skills`
+- `sitter_profile_id`, `skill_key` (text)
+- RLS: öffentlich lesbar, Sitter können eigene verwalten
 
-**Scoring-Algorithmus (gewichtet):**
+### Neue Tabelle: `child_required_skills`
+- `child_id`, `skill_key` (text)
+- RLS: Eltern können eigene Kinder verwalten
+
+### Neue Tabelle: `child_required_qualifications`
+- `child_id`, `qualification_key` (text)
+- RLS: Eltern können eigene Kinder verwalten
+
+Keine Änderung an bestehenden Tabellen nötig. `sitter_educations` wird weiterhin für Qualifikationen genutzt (bereits standardisierte `education_type` Keys).
+
+## Standardisierte Kataloge (als Constants im Code)
+
+**Qualifikationen** (gleiche Keys für Sitter-Ausbildung und Kind-Anforderung):
+`heilerziehungspflege`, `erzieher`, `pflegefachkraft`, `integrationshelfer`, `sonderpaedagogik`, `heilpaedagogik`, `ergotherapie`, `logopaedie`, `physiotherapie`, `fruehfoerderung`, `medizinstudent`, `paedagogikstudent`, `assistent`, `sonstiges`
+
+**Spezial-Skills**:
+`gebaerdensprache_dgs`, `unterstuetzte_kommunikation_uk`, `magensonde_peg`, `rollstuhl_handling`, `windelwechsel_pflege`, `epilepsie_notfall`, `diabetes_management`, `absaugen`, `beatmung`, `lagerung_transfer`
+
+**Diagnose-Erfahrung**: Bereits über `care_need_type` Enum abgedeckt (19 Typen).
+
+## Code-Änderungen
+
+### 1. Neuer Shared Katalog: `src/lib/matchingCatalog.ts`
+- `QUALIFICATION_OPTIONS`: Label + Key für alle Qualifikationen
+- `SPECIAL_SKILLS_OPTIONS`: Label + Key für alle Spezial-Skills
+- Wiederverwendbar in Sitter-Profil, Kind-Detail und Matching
+
+### 2. Sitter-Profil (`SitterProfile.tsx`)
+- Neue Collapsible-Sektion **"Spezial-Skills"** mit Multi-Select Checkboxen
+- Laden/Speichern von `sitter_special_skills`
+- Ausbildung bleibt wie bisher (`sitter_educations`)
+
+### 3. Kind-Detail (`KindDetail.tsx`)
+- Neue Sektion **"Benötigte Qualifikation"**: Eltern wählen welche Ausbildung der Sitter haben sollte
+- Neue Sektion **"Benötigte Spezial-Skills"**: z.B. "PEG erforderlich"
+- Laden/Speichern von `child_required_qualifications` und `child_required_skills`
+
+### 4. Matching-Hook (`useChildMatching.ts`)
+Neues gewichtetes 3-Prio-System:
 
 ```text
-Gesamt = Fachlich (60%) + Standort (25%) + Verfügbarkeit (15%)
+Prio 1 — Hard Match (40%): Qualifikation + Spezial-Skills
+  - Kind braucht PEG → Sitter muss PEG-Skill haben
+  - Wenn Hard-Match-Anforderungen existieren und 0 matchen → Score = 0
 
-Fachlich:
-  - Jeder übereinstimmende care_need_type: anteilig von 60 Punkten
-  - Bonus: Diagnose-Tags aus children.diagnoses (client-seitig entschlüsselt)
+Prio 2 — Diagnose-Erfahrung (35%): care_need_type Übereinstimmung
+  - Wie bisher, aber anteilig von 35 statt 60
 
-Standort:
-  - < 5km = 25 Punkte, < 15km = 20, < 30km = 10, > 30km = 5
-
-Verfügbarkeit:
-  - Hat Slots in den nächsten 7 Tagen: bis 15 Punkte
+Prio 3 — Standort (15%) + Verfügbarkeit (10%)
+  - Standort wie bisher
+  - Verfügbarkeit reduziert auf 10%
 ```
 
-- Entschlüsselung von `children.diagnoses` via `decryptFields()` falls encrypted
-- Alles im Client — keine Diagnosen auf dem Server sichtbar
+Zusätzlich: `matchedQualifications` und `matchedSkills` werden als Arrays zurückgegeben.
 
-### 2. Umbau: `src/pages/SitterSuche.tsx`
-Kompletter Umbau der Suchseite:
+### 5. SitterCard (`SitterCard.tsx`)
+- Zeigt Match-Gründe: "✓ Qualifikation: Heilerziehungspfleger", "✓ Erfahrung mit Autismus", "✓ Kann PEG"
+- Gruppiert nach Qualifikation, Diagnose, Skills
 
-**Wenn eingeloggt mit Kindern:**
-- Header: "Hey, wir haben automatisch die Sitter gefunden, die am besten zu den Bedürfnissen deines Kindes passen!"
-- Kind-Auswahl als horizontale Chip-Leiste (falls mehrere Kinder)
-- Sektion: "Empfohlene Sitter für [Kindname]"
-- Sortierung nach Match-Score (absteigend)
-- Filter bleiben optional verfügbar als Ergänzung
+### 6. SitterSuche (`SitterSuche.tsx`)
+- Header: "Top-Matches für [Kindname]"
+- Sortiert nach neuem Score
+- Match-Begründungen sichtbar auf jeder Karte
 
-**Wenn nicht eingeloggt oder keine Kinder:**
-- Fallback auf bestehende Filter-Suche (wie bisher)
+## Datenschutz
+- Alle Matching-Berechnungen bleiben client-seitig
+- `child_required_qualifications` und `child_required_skills` sind über RLS nur für den Elternteil lesbar
+- Sitter-Daten (Qualifikationen, Skills) sind öffentlich — das ist korrekt
 
-### 3. Update: `src/components/SitterCard.tsx`
-- Match-Badge wird prominent: "🔥 95% Match" statt nur "95% Match"
-- Neues Emoji-Prefix bei hohen Scores (≥90%)
-
-### 4. Keine Datenbankänderungen
-Alle benötigten Tabellen und Felder existieren bereits. Keine Migration nötig.
-
-## Datenschutz-Konzept
-- Diagnosen aus `children.diagnoses` werden nur client-seitig entschlüsselt (via `decryptField` aus `encryption.ts`)
-- Die entschlüsselten Werte werden nur im Speicher für den Score genutzt, nie an den Server gesendet
-- Sitter-Kompetenzen sind öffentlich (RLS: `true` für SELECT) — das ist korrekt, da es keine sensiblen Daten sind
-- Das Matching passiert ausschließlich im Browser des Elternteils
-
-## Technische Details
-- Dateien: `useChildMatching.ts` (neu), `SitterSuche.tsx` (Umbau), `SitterCard.tsx` (Badge-Update)
-- Keine Edge Functions nötig — Client-only Matching
-- Bestehende `calculateMatchScore` in SitterSuche wird durch den Hook ersetzt
-- Distanzberechnung nutzt Haversine-Formel (bereits als DB-Funktion vorhanden, wird im Client nachgebaut)
+## Dateien
+- **Neu**: `src/lib/matchingCatalog.ts`, 3 DB-Migrationen
+- **Geändert**: `useChildMatching.ts`, `SitterProfile.tsx`, `KindDetail.tsx`, `SitterCard.tsx`, `SitterSuche.tsx`
 
