@@ -310,7 +310,7 @@ const Admin = () => {
     // Set verification to verified
     await supabase
       .from("sitter_verifications")
-      .update({ status: "verified", verified_at: new Date().toISOString(), admin_notes: verifyNotes || null } as any)
+      .update({ status: "verified", verified_at: new Date().toISOString(), verified_by: user?.id || null, admin_notes: verifyNotes || null } as any)
       .eq("id", v.id);
     // Set sitter_profiles.is_verified = true
     await supabase
@@ -333,7 +333,7 @@ const Admin = () => {
     setSubmitting(true);
     await supabase
       .from("sitter_verifications")
-      .update({ status: "rejected", admin_notes: verifyNotes || null } as any)
+      .update({ status: "rejected", verified_by: user?.id || null, admin_notes: verifyNotes || null } as any)
       .eq("id", v.id);
     await supabase
       .from("sitter_documents")
