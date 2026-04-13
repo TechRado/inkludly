@@ -4,7 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useFavorites } from "@/hooks/useFavorites";
 import AppShell from "@/components/AppShell";
-import { MapPin, Languages, PawPrint, CigaretteOff, ShieldCheck, Clock, Calendar, Star, Briefcase, MessageCircle, Loader2, Heart } from "lucide-react";
+import { MapPin, Languages, PawPrint, CigaretteOff, Clock, Calendar, Star, Briefcase, MessageCircle, Loader2, Heart } from "lucide-react";
+import VerifiedBadge from "@/components/VerifiedBadge";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import TrustScore from "@/components/TrustScore";
@@ -116,7 +117,13 @@ const SitterDetail = () => {
           <div className="flex-1">
             <div className="flex items-center gap-1.5">
               <h1 className="text-xl font-extrabold text-foreground">{sitter.profiles?.full_name}</h1>
-              {sitter.is_verified && <ShieldCheck className="w-5 h-5 text-primary" />}
+              <VerifiedBadge
+                trustScore={trustScore}
+                isVerified={sitter.is_verified}
+                fullName={sitter.profiles?.full_name}
+                experienceYears={sitter.experience_years}
+                size="md"
+              />
               {/* Favorite heart */}
               {user && id && (
                 <button

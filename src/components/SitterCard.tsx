@@ -1,7 +1,8 @@
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { BadgeCheck, MapPin, Shield, CheckCircle2, Heart } from "lucide-react";
+import { MapPin, Shield, CheckCircle2, Heart } from "lucide-react";
+import VerifiedBadge from "@/components/VerifiedBadge";
 import { motion } from "framer-motion";
 
 interface SitterCardProps {
@@ -88,7 +89,13 @@ export default function SitterCard({ sitter, matchScore, matchedNeeds, isFavorit
           {/* Name + verified */}
           <div className="flex items-center gap-1.5">
             <h3 className="font-bold text-foreground text-sm truncate">{sitter.profiles?.full_name || "Unbekannt"}</h3>
-            {sitter.is_verified && <BadgeCheck className="w-4.5 h-4.5 text-primary flex-shrink-0" fill="currentColor" />}
+            <VerifiedBadge
+              trustScore={trustScore}
+              isVerified={sitter.is_verified}
+              fullName={sitter.profiles?.full_name}
+              experienceYears={sitter.experience_years}
+              size="sm"
+            />
           </div>
 
           {/* Location */}
