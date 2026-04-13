@@ -1,25 +1,22 @@
 
 
-# Anpassungen: Abrechnung-Reiter & Abmelden in Header
+# Fix: Abmelden-Funktion & Breite von Einnahmen/Speichern
 
-## Analyse
-- Der **"Abmelden"-Button** existiert bereits in der Navbar (Desktop + Mobile). Er muss nur aus dem SitterProfile entfernt werden.
-- Der **"Einnahmen & Abrechnung"-Reiter** soll visuell an die anderen Collapsible-Sektionen angepasst werden (gleicher Stil mit Icon-Bubble, gleiche Höhe/Padding).
+## Problem
+1. **Abmelden fehlt komplett** — Der Button wurde aus dem Profil entfernt, aber die Navbar zeigt ihn für Fachkräfte möglicherweise nicht korrekt an, oder er ist auf Mobile nicht sichtbar genug.
+2. **Einnahmen & Speichern-Button zu breit** — Diese beiden Elemente (Zeilen 896-914) liegen *außerhalb* des Grid-Containers (`grid-cols-3`), daher nehmen sie die volle `max-w-5xl`-Breite ein statt nur die linke Spalte (`col-span-2`) wie alle anderen Sektionen.
 
 ## Änderungen
 
 ### 1. `src/pages/SitterProfile.tsx`
-- **Abmelden-Button entfernen** (Zeile ~915-917) — er ist redundant, da die Navbar ihn bereits anzeigt.
-- **Abrechnung-Button anpassen**: Gleicher Stil wie die Collapsible-Trigger (z.B. Zertifikate, Digitale Unterschrift):
-  - Icon in farbiger Bubble (rose/amber Gradient, wie die anderen Sektionen)
-  - Gleiche Padding/Rundung wie die anderen Sektionen (`p-4`, `rounded-[1.5rem]`)
-  - ChevronRight beibehalten als Hinweis, dass es eine Navigation ist
+- **Einnahmen-Button und Speichern-Button** in die linke Spalte (`lg:col-span-2 space-y-6`) verschieben — direkt nach dem Archiv-Collapsible (Zeile 845), vor dem schließenden `</div>` der linken Spalte.
+- Dadurch sind sie bündig mit allen anderen Collapsible-Sektionen.
 
-### 2. Keine Änderung an `src/components/Navbar.tsx`
-Die Navbar hat bereits den Abmelden-Button für eingeloggte User (Desktop und Mobile).
+### 2. `src/components/Navbar.tsx`
+- Prüfen, ob der Abmelden-Button für `fachkraft`-Rolle korrekt angezeigt wird. Der Code zeigt ihn bereits für alle eingeloggten User — hier ist keine Änderung nötig.
+- Falls das Problem ist, dass Abmelden auf Mobile im Hamburger-Menü "versteckt" ist: Einen kleinen Logout-Icon-Button direkt neben dem Hamburger-Menü in der Mobile-Topbar hinzufügen (sichtbar ohne Menü zu öffnen).
 
-## Ergebnis
-- Abmelden ist immer über den Header erreichbar
-- Abrechnung-Reiter passt visuell zu den anderen Sektionen
-- Sauberer Profilabschluss mit dem Speichern-Button als letztes Element
+### Ergebnis
+- Einnahmen & Speichern sind so breit wie die Collapsible-Sektionen (bündig)
+- Abmelden ist immer sichtbar im Header (Desktop + Mobile)
 
