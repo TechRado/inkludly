@@ -121,6 +121,7 @@ const ElternProfile = () => {
         bio: editBio,
         external_spent: extSpent,
         budget_boost_active: boostActive,
+        languages: selectedLanguages,
       } as any)
       .eq("user_id", user.id);
     if (error) {
