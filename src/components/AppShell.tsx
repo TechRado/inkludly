@@ -78,6 +78,16 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
               <Shield className="w-5 h-5 text-muted-foreground" />
             </Link>
           )}
+          {user && (
+            <button
+              onClick={signOut}
+              className="p-2 rounded-full hover:bg-muted transition-colors flex items-center gap-1.5"
+              title="Abmelden"
+            >
+              <LogOut className="w-5 h-5 text-muted-foreground" />
+              <span className="hidden sm:inline text-sm text-muted-foreground">Abmelden</span>
+            </button>
+          )}
         </div>
       </header>
 
