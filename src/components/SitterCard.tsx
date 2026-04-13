@@ -82,7 +82,7 @@ export default function SitterCard({ sitter, matchScore, matchedNeeds, isFullMat
 
         {/* Trust + Match badges top right */}
         <div className="absolute top-3 right-3 flex flex-col items-end gap-1 z-10">
-          {isFullMatch && (
+          {isFullMatch ? (
             <Tooltip>
               <TooltipTrigger asChild>
                 <span className="px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-help bg-emerald-500 text-white shadow-sm">
@@ -91,6 +91,21 @@ export default function SitterCard({ sitter, matchScore, matchedNeeds, isFullMat
               </TooltipTrigger>
               <TooltipContent side="bottom">
                 <p className="text-xs">Dieser Sitter deckt alle Anforderungen deines Kindes ab und ist in Reichweite</p>
+              </TooltipContent>
+            </Tooltip>
+          ) : matchScore > 0 && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className={`px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-help ${getMatchColor(matchScore)}`}>
+                  {matchScore}% Match
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">
+                <p className="text-xs">
+                  {skillsOk && !radiusOk ? "Alle Skills abgedeckt, aber außerhalb des Radius" : 
+                   radiusOk && !skillsOk ? "In Reichweite, aber nicht alle Skills abgedeckt" :
+                   "Teilweise Übereinstimmung mit den Anforderungen"}
+                </p>
               </TooltipContent>
             </Tooltip>
           )}
