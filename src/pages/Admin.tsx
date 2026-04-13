@@ -658,15 +658,6 @@ const Admin = () => {
                                 <div>
                                   <p>{v.sitter_name}</p>
                                   {v.full_name && <p className="text-xs text-muted-foreground">lt. Dokument: {v.full_name}</p>}
-                                  {v.skills_summary && (
-                                    <div className="flex flex-wrap gap-1 mt-1">
-                                      {v.skills_summary.split(",").map((skill, i) => (
-                                        <Badge key={i} variant="outline" className="text-[10px] px-1.5 py-0 font-normal">
-                                          {skill.trim()}
-                                        </Badge>
-                                      ))}
-                                    </div>
-                                  )}
                                 </div>
                               </TableCell>
                               <TableCell>
