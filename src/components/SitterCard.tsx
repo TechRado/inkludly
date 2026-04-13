@@ -9,6 +9,8 @@ interface SitterCardProps {
   sitter: any;
   matchScore: number;
   matchedNeeds: string[];
+  matchedQualifications?: string[];
+  matchedSkills?: string[];
   isFavorite?: boolean;
   onToggleFavorite?: (sitterProfileId: string) => void;
   showFavorite?: boolean;
