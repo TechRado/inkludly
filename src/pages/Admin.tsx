@@ -301,7 +301,53 @@ const Admin = () => {
     }
   };
 
-  if (loading || loadingData) {
+  const handleVerify = async (v: VerificationRow) => {
+    setSubmitting(true);
+    // Set verification to verified
+    await supabase
+      .from("sitter_verifications")
+      .update({ status: "verified", verified_at: new Date().toISOString(), admin_notes: verifyNotes || null } as any)
+      .eq("id", v.id);
+    // Set sitter_profiles.is_verified = true
+    await supabase
+      .from("sitter_profiles")
+      .update({ is_verified: true })
+      .eq("id", v.sitter_profile_id);
+    // Update document status
+    await supabase
+      .from("sitter_documents")
+      .update({ validation_status: "validated" as any })
+      .eq("id", v.document_id);
+    toast.success("Fachkraft verifiziert – Blauer Haken vergeben ✓");
+    setReviewVerification(null);
+    setVerifyNotes("");
+    fetchData();
+    setSubmitting(false);
+  };
+
+  const handleRejectVerification = async (v: VerificationRow) => {
+    setSubmitting(true);
+    await supabase
+      .from("sitter_verifications")
+      .update({ status: "rejected", admin_notes: verifyNotes || null } as any)
+      .eq("id", v.id);
+    await supabase
+      .from("sitter_documents")
+      .update({ validation_status: "rejected" as any })
+      .eq("id", v.document_id);
+    toast.success("Verifizierung abgelehnt");
+    setReviewVerification(null);
+    setVerifyNotes("");
+    fetchData();
+    setSubmitting(false);
+  };
+
+  const getConfidenceColor = (score: number) => {
+    if (score >= 80) return "text-green-700 bg-green-100 border-green-300";
+    if (score >= 50) return "text-yellow-700 bg-yellow-100 border-yellow-300";
+    return "text-red-700 bg-red-100 border-red-300";
+  };
+
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
