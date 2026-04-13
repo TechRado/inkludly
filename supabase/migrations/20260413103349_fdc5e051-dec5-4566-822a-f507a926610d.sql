@@ -1,0 +1,1 @@
+ALTER TABLE public.sitter_verifications ADD COLUMN education_match boolean DEFAULT true;
