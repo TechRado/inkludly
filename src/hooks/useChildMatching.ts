@@ -20,52 +20,28 @@ export interface MatchedSitter {
   isFullMatch: boolean;
 }
 
-function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const toRad = (v: number) => (v * Math.PI) / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-  return 6371 * 2 * Math.asin(Math.sqrt(a));
-}
-
 export function useChildMatching() {
   const { user, profile } = useAuth();
   const [children, setChildren] = useState<ChildWithNeeds[]>([]);
-  const [sitters, setSitters] = useState<any[]>([]);
-  const [plzData, setPlzData] = useState<Record<string, { lat: number; lon: number }>>({});
+  const [matchedSitters, setMatchedSitters] = useState<MatchedSitter[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
 
   const isParentWithChildren = !!user && children.length > 0;
 
+  // Fetch children
   useEffect(() => {
     if (!user) {
       setLoading(false);
       return;
     }
 
-    const fetchAll = async () => {
-      setLoading(true);
-
-      const [childrenRes, careNeedsRes, sittersRes, plzRes] = await Promise.all([
+    const fetchChildren = async () => {
+      const [childrenRes, careNeedsRes] = await Promise.all([
         supabase.from("children").select("id, first_name, parent_id, diagnoses").eq("parent_id", user.id),
         supabase.from("child_care_needs").select("child_id, care_need_type"),
-        supabase
-          .from("sitter_profiles")
-          .select(`*, profiles:profile_id (full_name, avatar_url, city, bio, postal_code, user_id), sitter_care_competencies (care_need_type), sitter_educations (education_type, label)`),
-        supabase.from("plz_geodata").select("plz, lat, lon"),
       ]);
 
-      // Build PLZ lookup
-      const plzMap: Record<string, { lat: number; lon: number }> = {};
-      for (const row of plzRes.data || []) {
-        plzMap[row.plz] = { lat: Number(row.lat), lon: Number(row.lon) };
-      }
-      setPlzData(plzMap);
-
-      // Build care needs per child
       const needsByChild: Record<string, string[]> = {};
       for (const n of careNeedsRes.data || []) {
         if (!needsByChild[n.child_id]) needsByChild[n.child_id] = [];
@@ -87,61 +63,106 @@ export function useChildMatching() {
       if (childrenWithNeeds.length > 0 && !selectedChildId) {
         setSelectedChildId(childrenWithNeeds[0].id);
       }
+    };
 
-      setSitters(sittersRes.data || []);
+    fetchChildren();
+  }, [user, profile]);
+
+  // Fetch matching sitters via server-side RPC
+  const selectedChild = useMemo(() => children.find((c) => c.id === selectedChildId), [children, selectedChildId]);
+
+  useEffect(() => {
+    if (!user) {
+      setMatchedSitters([]);
+      setLoading(false);
+      return;
+    }
+
+    // Wait until children are loaded
+    if (children.length === 0 && loading) return;
+
+    const fetchMatches = async () => {
+      setLoading(true);
+
+      const parentPlz = selectedChild?.parentPostalCode || profile?.postal_code || "";
+      const careNeeds = selectedChild?.care_needs || [];
+
+      // Call server-side matching function
+      const { data: rpcData, error: rpcError } = await supabase.rpc("get_matching_sitters", {
+        _parent_plz: parentPlz,
+        _care_needs: careNeeds,
+      });
+
+      if (rpcError) {
+        console.error("Matching RPC error:", rpcError);
+        setMatchedSitters([]);
+        setLoading(false);
+        return;
+      }
+
+      const sitterIds = (rpcData || []).map((r: any) => r.sitter_profile_id);
+
+      // Fetch educations + competencies for display (single query each)
+      const [eduRes, compRes] = await Promise.all([
+        sitterIds.length > 0
+          ? supabase.from("sitter_educations").select("sitter_profile_id, education_type, label").in("sitter_profile_id", sitterIds)
+          : Promise.resolve({ data: [] }),
+        sitterIds.length > 0
+          ? supabase.from("sitter_care_competencies").select("sitter_profile_id, care_need_type").in("sitter_profile_id", sitterIds)
+          : Promise.resolve({ data: [] }),
+      ]);
+
+      const eduBySitter: Record<string, any[]> = {};
+      for (const e of eduRes.data || []) {
+        if (!eduBySitter[e.sitter_profile_id]) eduBySitter[e.sitter_profile_id] = [];
+        eduBySitter[e.sitter_profile_id].push(e);
+      }
+
+      const compBySitter: Record<string, any[]> = {};
+      for (const c of compRes.data || []) {
+        if (!compBySitter[c.sitter_profile_id]) compBySitter[c.sitter_profile_id] = [];
+        compBySitter[c.sitter_profile_id].push(c);
+      }
+
+      // Reshape RPC results to match existing consumer expectations
+      const results: MatchedSitter[] = (rpcData || []).map((r: any) => ({
+        sitter: {
+          id: r.sitter_profile_id,
+          profile_id: r.profile_id,
+          experience_years: r.experience_years,
+          hourly_rate: r.hourly_rate,
+          max_radius_km: r.max_radius_km,
+          is_verified: r.is_verified,
+          is_highlighted: r.is_highlighted,
+          highlight_expires_at: r.highlight_expires_at,
+          has_pets: r.has_pets,
+          is_smoker: r.is_smoker,
+          languages: r.languages,
+          setting_preference: r.setting_preference,
+          profiles: {
+            full_name: r.full_name,
+            avatar_url: r.avatar_url,
+            city: r.city,
+            bio: r.bio,
+            postal_code: r.postal_code,
+            user_id: r.user_id,
+          },
+          sitter_educations: eduBySitter[r.sitter_profile_id] || [],
+          sitter_care_competencies: compBySitter[r.sitter_profile_id] || [],
+        },
+        score: r.match_score,
+        matchedNeeds: r.matched_needs || [],
+        radiusOk: r.radius_ok,
+        skillsOk: r.skills_ok,
+        isFullMatch: r.is_full_match,
+      }));
+
+      setMatchedSitters(results);
       setLoading(false);
     };
 
-    fetchAll();
-  }, [user, profile]);
-
-  // Binary matching: Radius (binary) + Skills coverage (binary)
-  // 100% Match = both conditions TRUE
-  const matchedSitters = useMemo((): MatchedSitter[] => {
-    const child = children.find((c) => c.id === selectedChildId);
-    if (!child || sitters.length === 0) return [];
-
-    const parentGeo = child.parentPostalCode ? plzData[child.parentPostalCode] : null;
-    const childNeeds = child.care_needs;
-
-    return sitters
-      .map((sitter) => {
-        const competencies: string[] =
-          sitter.sitter_care_competencies?.map((c: any) => c.care_need_type) || [];
-
-        // --- Radius check (binary) ---
-        let radiusOk = false;
-        if (parentGeo) {
-          const sitterPLZ = sitter.profiles?.postal_code;
-          const sitterGeo = sitterPLZ ? plzData[sitterPLZ] : null;
-          if (sitterGeo) {
-            const dist = haversineKm(parentGeo.lat, parentGeo.lon, sitterGeo.lat, sitterGeo.lon);
-            const travelRadius = sitter.max_radius_km ?? 10;
-            radiusOk = dist <= travelRadius;
-          }
-        }
-
-        // --- Skills coverage check (binary) ---
-        const matchedNeeds: string[] = [];
-        for (const need of childNeeds) {
-          if (competencies.includes(need)) matchedNeeds.push(need);
-        }
-        // Skills OK if sitter covers ALL child needs (or child has no needs)
-        const skillsOk = childNeeds.length === 0 || matchedNeeds.length === childNeeds.length;
-
-        const isFullMatch = radiusOk && skillsOk;
-
-        // Score for sorting: full match first, then partial
-        let score = 0;
-        if (isFullMatch) score = 100;
-        else if (skillsOk) score = 70;
-        else if (radiusOk) score = 50;
-        else if (childNeeds.length > 0) score = Math.round((matchedNeeds.length / childNeeds.length) * 40);
-
-        return { sitter, score, matchedNeeds, radiusOk, skillsOk, isFullMatch };
-      })
-      .sort((a, b) => b.score - a.score);
-  }, [children, selectedChildId, sitters, plzData]);
+    fetchMatches();
+  }, [user, profile, selectedChild, children.length]);
 
   return {
     children,
