@@ -1,50 +1,27 @@
 
 
-# PLZ-basiertes Matching: Bestandsaufnahme & Verbesserungen
+# Familienprofil: Dropdowns geschlossen + Sprachen-Auswahl
 
-## Was bereits existiert
+## Änderungen
 
-Die meiste Infrastruktur ist **schon vorhanden**:
+### 1. Alle Sektionen standardmäßig geschlossen
+In `ElternProfile.tsx`, Zeile 45: `expandedSection` von `"familie"` auf `null` ändern.
 
-| Anforderung | Status |
-|---|---|
-| PLZ-Geodaten-Tabelle | ✅ `plz_geodata` mit **9.987 Einträgen** (plz, lat, lon) |
-| Haversine-Distanzberechnung | ✅ Client-seitig in `useChildMatching.ts` + SQL-Funktion `calculate_distance_km` |
-| Radius-Check binär | ✅ `dist <= sitter.max_radius_km` → radiusOk |
-| Datenschutz (nur PLZ) | ✅ Keine Adressen gespeichert |
+### 2. Sprachen-Feld zur Datenbank hinzufügen
+Migration: `ALTER TABLE profiles ADD COLUMN languages text[] NOT NULL DEFAULT '{}';`
+Das Profil bekommt ein `languages`-Array — identisch zum Sitter-Profil.
 
-## Was verbessert werden kann
+### 3. Sprachen-Auswahl im Familie-Bereich
+Gleiche `COMMON_LANGUAGES`-Liste wie beim Sitter (inkl. Gebärdensprache, Leichte Sprache) als wiederverwendbare Konstante extrahieren oder direkt in ElternProfile einfügen.
 
-### 1. PLZ-Tabelle umbenennen / konsolidieren
-Die bestehende `plz_geodata` kann bleiben — eine neue `german_zip_codes` Tabelle wäre redundant. Stattdessen prüfen wir ob die ~9.987 Einträge alle deutschen PLZ abdecken (Deutschland hat ~8.200 einzigartige 5-stellige PLZ, die Tabelle hat auch 4-stellige Einträge). **Kein Schema-Change nötig.**
+UI: Popover mit Suchfeld + Chip-Anzeige, identisch zum Sitter-Profil. Platzierung: nach den Toggle-Chips (Haustiere/Raucher), vor "Über uns".
 
-### 2. Matching server-seitig (optional, empfohlen)
-Aktuell wird die gesamte `plz_geodata`-Tabelle (9.987 Rows) + alle Sitter client-seitig geladen und im Browser berechnet. Das skaliert schlecht.
-
-**Verbesserung**: Eine SQL-Funktion `get_matching_sitters(parent_plz TEXT, care_needs TEXT[])` die:
-- PLZ → Koordinaten auflöst
-- Distanz serverseitig berechnet mit der existierenden `calculate_distance_km`-Funktion
-- Nur Sitter zurückgibt die `distanz <= max_radius_km`
-- Skill-Abdeckung prüft
-
-→ Statt ~10.000 Rows + alle Sitter laden, kommt nur das gefilterte Ergebnis zurück.
-
-### 3. Frontend anpassen
-- `useChildMatching.ts`: Statt 4 parallele Queries + Client-Berechnung → einen einzigen RPC-Call `supabase.rpc('get_matching_sitters', { ... })`
-- `plzData` State und `haversineKm` Funktion entfernen
-- Ergebnis enthält bereits `radiusOk`, `skillsOk`, `isFullMatch`
-
-## Vorgeschlagener Ansatz
-
-Da das System **bereits funktioniert**, schlage ich vor:
-
-**Phase 1 (jetzt)**: Keine Änderung — das bestehende System ist korrekt und funktional.
-
-**Phase 2 (Performance-Optimierung)**: Server-seitige SQL-Funktion erstellen, wenn die Anzahl der Sitter/PLZ-Daten wächst.
-
-Soll ich Phase 2 direkt umsetzen, oder reicht der aktuelle Stand?
+### 4. Speichern/Laden
+- `fetchData`: languages aus Profil laden
+- `handleSaveProfile`: languages mitspeichern
+- State: `selectedLanguages` hinzufügen
 
 ## Dateien
-- `src/hooks/useChildMatching.ts` — ggf. auf RPC umstellen
-- Migration — ggf. SQL-Funktion `get_matching_sitters` erstellen
+- `src/pages/ElternProfile.tsx` — expandedSection `null`, Sprachen-UI + State
+- Migration — `languages` Spalte auf profiles
 
