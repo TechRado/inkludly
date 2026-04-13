@@ -226,6 +226,13 @@ const SitterProfile = () => {
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files?.[0] || !user || !sitterProfile) return;
+    if (!selectedUploadEducation) {
+      toast({ title: "Bitte wähle zuerst eine Ausbildung aus", variant: "destructive" });
+      return;
+    }
+    const selectedEdu = educations.find((ed) => ed.id === selectedUploadEducation);
+    if (!selectedEdu) return;
+
     const file = e.target.files[0];
     setUploadingDoc(true);
     const filePath = `${user.id}/${Date.now()}_${file.name}`;
@@ -237,11 +244,16 @@ const SitterProfile = () => {
     }
     const { data: docData } = await supabase
       .from("sitter_documents")
-      .insert({ sitter_profile_id: sitterProfile.id, file_path: filePath, document_type: "qualification" })
+      .insert({
+        sitter_profile_id: sitterProfile.id,
+        file_path: filePath,
+        document_type: "qualification",
+        education_id: selectedEdu.id,
+        education_label: selectedEdu.label,
+      })
       .select("id")
       .single();
 
-    // Trigger AI verification
     if (docData) {
       toast({ title: "KI analysiert Zertifikat…", description: "Die Analyse läuft im Hintergrund." });
       supabase.functions.invoke("verify-certificate", {
@@ -249,6 +261,7 @@ const SitterProfile = () => {
           document_id: docData.id,
           file_path: filePath,
           sitter_profile_id: sitterProfile.id,
+          education_label: selectedEdu.label,
         },
       }).then(({ data, error }) => {
         if (error) {
@@ -266,6 +279,23 @@ const SitterProfile = () => {
 
     fetchData();
     setUploadingDoc(false);
+    setSelectedUploadEducation("");
+  };
+
+  const handleToggleEducation = async (eduType: string, label: string) => {
+    if (!sitterProfile) return;
+    const existing = educations.find((e) => e.education_type === eduType);
+    if (existing) {
+      await supabase.from("sitter_educations").delete().eq("id", existing.id);
+      setEducations(educations.filter((e) => e.id !== existing.id));
+    } else {
+      const { data } = await supabase
+        .from("sitter_educations")
+        .insert({ sitter_profile_id: sitterProfile.id, education_type: eduType, label })
+        .select("id, education_type, label")
+        .single();
+      if (data) setEducations([...educations, data]);
+    }
   };
 
   const handleSaveAll = async () => {

@@ -13,7 +13,7 @@ serve(async (req) => {
   }
 
   try {
-    const { document_id, file_path, sitter_profile_id } = await req.json();
+    const { document_id, file_path, sitter_profile_id, education_label } = await req.json();
 
     if (!document_id || !file_path || !sitter_profile_id) {
       return new Response(JSON.stringify({ error: "Missing required fields" }), {
