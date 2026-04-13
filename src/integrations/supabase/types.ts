@@ -565,6 +565,8 @@ export type Database = {
         Row: {
           created_at: string
           document_type: string
+          education_id: string | null
+          education_label: string | null
           file_path: string
           id: string
           sitter_profile_id: string
@@ -576,6 +578,8 @@ export type Database = {
         Insert: {
           created_at?: string
           document_type?: string
+          education_id?: string | null
+          education_label?: string | null
           file_path: string
           id?: string
           sitter_profile_id: string
@@ -587,6 +591,8 @@ export type Database = {
         Update: {
           created_at?: string
           document_type?: string
+          education_id?: string | null
+          education_label?: string | null
           file_path?: string
           id?: string
           sitter_profile_id?: string
@@ -597,7 +603,46 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "sitter_documents_education_id_fkey"
+            columns: ["education_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_educations"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "sitter_documents_sitter_profile_id_fkey"
+            columns: ["sitter_profile_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sitter_educations: {
+        Row: {
+          created_at: string
+          education_type: string
+          id: string
+          label: string
+          sitter_profile_id: string
+        }
+        Insert: {
+          created_at?: string
+          education_type: string
+          id?: string
+          label: string
+          sitter_profile_id: string
+        }
+        Update: {
+          created_at?: string
+          education_type?: string
+          id?: string
+          label?: string
+          sitter_profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sitter_educations_sitter_profile_id_fkey"
             columns: ["sitter_profile_id"]
             isOneToOne: false
             referencedRelation: "sitter_profiles"
