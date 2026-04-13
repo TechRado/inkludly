@@ -50,6 +50,22 @@ interface UserRow {
   doc_rejected: number;
 }
 
+interface VerificationRow {
+  id: string;
+  sitter_profile_id: string;
+  document_id: string;
+  full_name: string | null;
+  qualification_type: string | null;
+  issue_date: string | null;
+  issuing_institution: string | null;
+  confidence_score: number;
+  status: string;
+  admin_notes: string | null;
+  created_at: string;
+  sitter_name?: string;
+  file_path?: string;
+}
+
 const statusColor: Record<DocumentStatus, string> = {
   pending: "bg-yellow-100 text-yellow-800 border-yellow-300",
   validated: "bg-green-100 text-green-800 border-green-300",
