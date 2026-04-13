@@ -734,6 +734,42 @@ const SitterProfile = () => {
               </Collapsible>
             </div>
 
+            {/* AUSBILDUNG */}
+            <Collapsible
+              defaultOpen
+              className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden"
+            >
+              <CollapsibleTrigger className="flex items-center justify-between w-full p-4 lg:p-6 hover:bg-slate-50 group">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-teal-50 flex items-center justify-center text-teal-500">
+                    <Award className="w-5 h-5" />
+                  </div>
+                  <div className="text-left">
+                    <h2 className="font-bold text-slate-800 text-lg">Ausbildung</h2>
+                    <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest">Welche Qualifikationen hast du?</p>
+                  </div>
+                </div>
+                <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
+              </CollapsibleTrigger>
+              <CollapsibleContent className="px-4 lg:px-6 pb-4 lg:pb-6 space-y-3">
+                {EDUCATION_OPTIONS.map((edu) => {
+                  const isSelected = educations.some((e) => e.education_type === edu.value);
+                  return (
+                    <label
+                      key={edu.value}
+                      className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${isSelected ? "bg-teal-50 border-teal-200" : "bg-slate-50 border-slate-100 opacity-80"}`}
+                    >
+                      <Checkbox
+                        checked={isSelected}
+                        onCheckedChange={() => handleToggleEducation(edu.value, edu.label)}
+                      />
+                      <span className="text-sm font-bold text-slate-700">{edu.label}</span>
+                    </label>
+                  );
+                })}
+              </CollapsibleContent>
+            </Collapsible>
+
             {/* DOKUMENTE */}
             <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden">
                 <CollapsibleTrigger className="flex items-center justify-between w-full p-4 lg:p-6 hover:bg-slate-50 group">
@@ -753,26 +789,48 @@ const SitterProfile = () => {
                   >
                     <div className="flex items-center gap-3">
                       <FileText className="w-4 h-4 text-slate-400" />
-                      <span className="text-[14px] font-semibold text-slate-700">{doc.file_path.split("/").pop()}</span>
+                      <span className="text-[14px] font-semibold text-slate-700">
+                        {(doc as any).education_label || doc.file_path.split("/").pop()}
+                      </span>
                     </div>
                     <span
-                      className={`text-[11px] font-bold px-3 py-1.5 rounded-full ${doc.validation_status === "validated" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}
+                      className={`text-[11px] font-bold px-3 py-1.5 rounded-full ${doc.validation_status === "validated" ? "bg-emerald-100 text-emerald-700" : doc.validation_status === "rejected" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"}`}
                     >
-                      {doc.validation_status === "validated" ? "Geprüft ✓" : "In Prüfung"}
+                      {doc.validation_status === "validated" ? "Geprüft ✓" : doc.validation_status === "rejected" ? "Abgelehnt" : "In Prüfung"}
                     </span>
                   </div>
                 ))}
-                <label className="flex flex-col items-center justify-center gap-3 p-8 border-2 border-dashed border-slate-200 bg-slate-50/50 hover:bg-slate-50 rounded-[1.5rem] cursor-pointer group">
-                  <div className="w-12 h-12 rounded-full bg-white shadow-sm flex items-center justify-center group-hover:scale-110 transition-transform">
-                    {uploadingDoc ? (
-                      <Loader2 className="w-5 h-5 animate-spin text-indigo-500" />
-                    ) : (
-                      <Upload className="w-5 h-5 text-indigo-500" />
-                    )}
+
+                {educations.length === 0 ? (
+                  <div className="p-6 text-center text-slate-400 text-sm">
+                    <p className="font-semibold">Bitte gib zuerst deine Ausbildung(en) oben an,</p>
+                    <p>bevor du Zertifikate hochladen kannst.</p>
                   </div>
-                  <span className="text-[15px] font-semibold text-slate-600">Urkunde hochladen (PDF, JPG)</span>
-                  <input type="file" className="hidden" onChange={handleFileUpload} />
-                </label>
+                ) : (
+                  <div className="space-y-3">
+                    <Select value={selectedUploadEducation} onValueChange={setSelectedUploadEducation}>
+                      <SelectTrigger className="rounded-xl bg-slate-50/50">
+                        <SelectValue placeholder="Wofür ist dieses Zertifikat?" />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-xl">
+                        {educations.map((edu) => (
+                          <SelectItem key={edu.id} value={edu.id}>{edu.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <label className={`flex flex-col items-center justify-center gap-3 p-8 border-2 border-dashed rounded-[1.5rem] cursor-pointer group ${selectedUploadEducation ? "border-slate-200 bg-slate-50/50 hover:bg-slate-50" : "border-slate-100 bg-slate-50/30 opacity-50 cursor-not-allowed"}`}>
+                      <div className="w-12 h-12 rounded-full bg-white shadow-sm flex items-center justify-center group-hover:scale-110 transition-transform">
+                        {uploadingDoc ? (
+                          <Loader2 className="w-5 h-5 animate-spin text-indigo-500" />
+                        ) : (
+                          <Upload className="w-5 h-5 text-indigo-500" />
+                        )}
+                      </div>
+                      <span className="text-[15px] font-semibold text-slate-600">Urkunde hochladen (PDF, JPG)</span>
+                      <input type="file" className="hidden" onChange={handleFileUpload} disabled={!selectedUploadEducation} />
+                    </label>
+                  </div>
+                )}
               </CollapsibleContent>
             </Collapsible>
 
