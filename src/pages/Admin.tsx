@@ -622,6 +622,92 @@ const Admin = () => {
                 </CardContent>
               </Card>
             </TabsContent>
+
+            {/* AI Verifications Tab */}
+            <TabsContent value="verifications">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Brain className="w-5 h-5" /> KI-Verifizierungen
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {verifications.length === 0 ? (
+                    <p className="text-muted-foreground text-center py-8">Keine KI-Verifizierungen vorhanden.</p>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Fachkraft</TableHead>
+                            <TableHead>Qualifikation</TableHead>
+                            <TableHead>Institution</TableHead>
+                            <TableHead>Confidence</TableHead>
+                            <TableHead>Status</TableHead>
+                            <TableHead className="text-right">Aktionen</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {verifications.map((v) => (
+                            <TableRow key={v.id}>
+                              <TableCell className="font-medium">
+                                <div>
+                                  <p>{v.sitter_name}</p>
+                                  {v.full_name && <p className="text-xs text-muted-foreground">lt. Dokument: {v.full_name}</p>}
+                                </div>
+                              </TableCell>
+                              <TableCell>{v.qualification_type || "–"}</TableCell>
+                              <TableCell>
+                                <div>
+                                  <p className="text-sm">{v.issuing_institution || "–"}</p>
+                                  {v.issue_date && <p className="text-xs text-muted-foreground">{v.issue_date}</p>}
+                                </div>
+                              </TableCell>
+                              <TableCell>
+                                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold border ${getConfidenceColor(v.confidence_score)}`}>
+                                  {v.confidence_score}%
+                                </span>
+                              </TableCell>
+                              <TableCell>
+                                {v.status === "ai_checked" && (
+                                  <Badge variant="secondary" className="bg-blue-100 text-blue-800 border-blue-300">KI geprüft</Badge>
+                                )}
+                                {v.status === "verified" && (
+                                  <Badge variant="secondary" className="bg-green-100 text-green-800 border-green-300">
+                                    <BadgeCheck className="w-3 h-3 mr-1" /> Verifiziert
+                                  </Badge>
+                                )}
+                                {v.status === "rejected" && (
+                                  <Badge variant="destructive">Abgelehnt</Badge>
+                                )}
+                              </TableCell>
+                              <TableCell className="text-right">
+                                <div className="flex items-center justify-end gap-1">
+                                  {v.file_path && (
+                                    <Button size="icon" variant="ghost" title="Dokument ansehen" onClick={() => handlePreview(v.file_path!)}>
+                                      <Eye className="w-4 h-4" />
+                                    </Button>
+                                  )}
+                                  {v.status === "ai_checked" && (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => { setReviewVerification(v); setVerifyNotes(""); }}
+                                    >
+                                      Prüfen
+                                    </Button>
+                                  )}
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
           </Tabs>
       </div>
 
