@@ -670,6 +670,11 @@ const Admin = () => {
                               <TableCell>
                                 <div>
                                   <p>{v.qualification_type || "–"}</p>
+                                  {v.education_label && (
+                                    <Badge variant="outline" className="text-[10px] mt-1 mr-1">
+                                      📄 {v.education_label}
+                                    </Badge>
+                                  )}
                                   {v.document_category && (
                                     <Badge variant="secondary" className="text-[10px] mt-1">
                                       {v.document_category === "formal" ? "Diplom/Zertifikat" : "Arbeitszeugnis"}
