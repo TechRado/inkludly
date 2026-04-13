@@ -123,7 +123,6 @@ const SitterProfile = () => {
 
   const [sitterProfile, setSitterProfile] = useState<any>(null);
   const [documents, setDocuments] = useState<any[]>([]);
-  const [specializations, setSpecializations] = useState<SpecType[]>([]);
   const [careCompetencies, setCareCompetencies] = useState<CareNeedType[]>([]);
   const [timeSlots, setTimeSlots] = useState<{ day: number; slot: TimeSlotValue }[]>([]);
   const [educations, setEducations] = useState<{ id: string; education_type: string; label: string }[]>([]);
