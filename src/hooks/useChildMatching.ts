@@ -52,7 +52,7 @@ export function useChildMatching() {
         supabase.from("child_care_needs").select("child_id, care_need_type"),
         supabase
           .from("sitter_profiles")
-          .select(`*, profiles:profile_id (full_name, avatar_url, city, bio, postal_code, user_id), sitter_care_competencies (care_need_type), sitter_special_skills (skill_key)`),
+          .select(`*, profiles:profile_id (full_name, avatar_url, city, bio, postal_code, user_id), sitter_care_competencies (care_need_type), sitter_educations (education_type)`),
         supabase.from("plz_geodata").select("plz, lat, lon"),
         supabase
           .from("sitter_availability_slots")
@@ -117,8 +117,8 @@ export function useChildMatching() {
       .map((sitter) => {
         const competencies: string[] =
           sitter.sitter_care_competencies?.map((c: any) => c.care_need_type) || [];
-        const sitterSkills: string[] =
-          sitter.sitter_special_skills?.map((s: any) => s.skill_key) || [];
+        const sitterEducations: string[] =
+          sitter.sitter_educations?.map((e: any) => e.education_type) || [];
 
         // --- Diagnosis match (50%) ---
         const childNeeds = child.care_needs;
@@ -154,7 +154,7 @@ export function useChildMatching() {
         const availabilityScore = Math.min(slotCount * 3, 15);
 
         // --- Qualification bonus (10%) ---
-        const qualBonus = Math.min((competencies.length + sitterSkills.length) * 2, 10);
+        const qualBonus = Math.min((competencies.length + sitterEducations.length) * 2, 10);
 
         const score = Math.round(diagnosisScore + locationScore + availabilityScore + qualBonus);
 

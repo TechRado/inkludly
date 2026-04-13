@@ -5,116 +5,17 @@ import { useAuth } from "@/hooks/useAuth";
 import AppShell from "@/components/AppShell";
 import {
   Loader2, Heart, MessageCircle, Shield, Save, ChevronDown, ChevronUp,
-  StickyNote, Baby, Pencil, Accessibility, Droplets, UtensilsCrossed, MessagesSquare,
-  
+  StickyNote, Baby, Pencil,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import type { Database } from "@/integrations/supabase/types";
-import type { CareNeedType } from "@/components/CareNeedsSelector";
+import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 import { encryptField, decryptField, isEncrypted } from "@/lib/encryption";
 import { Skeleton } from "@/components/ui/skeleton";
 
 
-type DiagnosisType = Database["public"]["Enums"]["diagnosis_type"];
 type CommunicationType = Database["public"]["Enums"]["communication_type"];
-
-/* ─── Diagnosen: Hauptkategorien → Sub-Chips ─── */
-
-interface DiagnosisCategory {
-  key: string;
-  label: string;
-  activeBg: string;
-  activeBorder: string;
-  hoverBorder: string;
-  mappedDiagnosis: DiagnosisType;
-  subChips: string[];
-}
-
-const DIAGNOSIS_CATEGORIES: DiagnosisCategory[] = [
-  {
-    key: "autismus", label: "Autismus",
-    activeBg: "bg-rose-500", activeBorder: "border-rose-500", hoverBorder: "hover:border-rose-200",
-    mappedDiagnosis: "autismus",
-    subChips: ["Asperger-Syndrom", "Frühkindlicher Autismus", "High-Functioning", "Atypischer Autismus"],
-  },
-  {
-    key: "adhs", label: "ADHS",
-    activeBg: "bg-amber-500", activeBorder: "border-amber-500", hoverBorder: "hover:border-amber-200",
-    mappedDiagnosis: "adhs",
-    subChips: ["ADHS – kombiniert", "ADS – vorwiegend unaufmerksam", "Hyperaktiv-impulsiv"],
-  },
-  {
-    key: "down_syndrom", label: "Down-Syndrom",
-    activeBg: "bg-blue-500", activeBorder: "border-blue-500", hoverBorder: "hover:border-blue-200",
-    mappedDiagnosis: "down_syndrom",
-    subChips: ["Trisomie 21 – frei", "Translokations-Trisomie", "Mosaik-Trisomie"],
-  },
-  {
-    key: "koerperliche_behinderung", label: "Körperliche Behinderung",
-    activeBg: "bg-violet-500", activeBorder: "border-violet-500", hoverBorder: "hover:border-violet-200",
-    mappedDiagnosis: "koerperliche_behinderung",
-    subChips: ["Cerebralparese", "Spina Bifida", "Muskeldystrophie", "Fehlbildungen / Dysmelien"],
-  },
-  {
-    key: "geistige_behinderung", label: "Geistige Behinderung",
-    activeBg: "bg-emerald-500", activeBorder: "border-emerald-500", hoverBorder: "hover:border-emerald-200",
-    mappedDiagnosis: "geistige_behinderung",
-    subChips: ["Leichte geistige Behinderung", "Mittelgradige geistige Behinderung", "Schwere geistige Behinderung"],
-  },
-  {
-    key: "sonstige", label: "Sonstige",
-    activeBg: "bg-sky-500", activeBorder: "border-sky-500", hoverBorder: "hover:border-sky-200",
-    mappedDiagnosis: "sonstige",
-    subChips: ["Epilepsie", "Sinnesbeeinträchtigung", "Chronische Erkrankung", "Seltene Erkrankung"],
-  },
-];
-
-/* ─── Pflege- & Assistenzbedarf ─── */
-
-interface AssistanceGroup {
-  key: string;
-  label: string;
-  icon: typeof Accessibility;
-  color: string;
-  activeBg: string;
-  items: { id: string; label: string }[];
-}
-
-const ASSISTANCE_GROUPS: AssistanceGroup[] = [
-  {
-    key: "mobilitaet", label: "Mobilität", icon: Accessibility, color: "text-violet-500", activeBg: "bg-violet-500",
-    items: [
-      { id: "rollstuhl", label: "Rollstuhl" },
-      { id: "gehhilfe", label: "Gehhilfe" },
-      { id: "unsicherer_gang", label: "Unsicherer Gang" },
-    ],
-  },
-  {
-    key: "hygiene", label: "Hygiene", icon: Droplets, color: "text-blue-500", activeBg: "bg-blue-500",
-    items: [
-      { id: "wickeln_inkontinenz", label: "Wickeln / Inkontinenz" },
-      { id: "toilettengang", label: "Hilfe beim Toilettengang" },
-      { id: "katheter", label: "Katheter" },
-    ],
-  },
-  {
-    key: "ernaehrung", label: "Ernährung", icon: UtensilsCrossed, color: "text-emerald-500", activeBg: "bg-emerald-500",
-    items: [
-      { id: "sondennahrung_peg", label: "Sondennahrung / PEG" },
-      { id: "schluckbeschwerden", label: "Schluckbeschwerden" },
-      { id: "spezielle_diaet", label: "Spezielle Diät" },
-    ],
-  },
-  {
-    key: "kommunikation_assist", label: "Kommunikation", icon: MessagesSquare, color: "text-amber-500", activeBg: "bg-amber-500",
-    items: [
-      { id: "nicht_sprechend", label: "Nicht-sprechend" },
-      { id: "talker_ipad", label: "Talker / iPad" },
-      { id: "gebaerdensprache", label: "Gebärdensprache" },
-    ],
-  },
-];
 
 const COMM_OPTIONS: { value: CommunicationType; label: string }[] = [
   { value: "nonverbal", label: "Nonverbal" },
@@ -133,10 +34,7 @@ interface ChildData {
   first_name: string;
   birth_year: number | null;
   care_level: number | null;
-  diagnoses: DiagnosisType[];
   communication_methods: CommunicationType[];
-  physical_medical_needs: string[];
-  mental_cognitive_needs: string[];
   health_insurance: string | null;
   insurance_number: string | null;
   notes: string | null;
@@ -160,9 +58,6 @@ const KindDetail = () => {
   const [editCareLevel, setEditCareLevel] = useState("");
   const [editInsurance, setEditInsurance] = useState("");
   const [editInsuranceNr, setEditInsuranceNr] = useState("");
-  const [editDiagnoses, setEditDiagnoses] = useState<DiagnosisType[]>([]);
-  const [editDiagnosisSubChips, setEditDiagnosisSubChips] = useState<string[]>([]);
-  const [editAssistanceNeeds, setEditAssistanceNeeds] = useState<string[]>([]);
   const [editComm, setEditComm] = useState<CommunicationType[]>([]);
   const [editNotes, setEditNotes] = useState("");
   const [editAvatar, setEditAvatar] = useState("");
@@ -196,14 +91,9 @@ const KindDetail = () => {
       setEditCareLevel(decChild.care_level?.toString() || "");
       setEditInsurance(decChild.health_insurance || "");
       setEditInsuranceNr(decChild.insurance_number || "");
-      setEditDiagnoses(decChild.diagnoses || []);
       setEditComm(decChild.communication_methods || []);
       setEditNotes(decChild.notes || "");
       setEditAvatar(decChild.avatar_url || "🐻");
-      const allNeeds = decChild.physical_medical_needs || [];
-      const allAssistanceIds = ASSISTANCE_GROUPS.flatMap(g => g.items.map(i => i.id));
-      setEditAssistanceNeeds(allNeeds.filter(n => allAssistanceIds.includes(n)));
-      setEditDiagnosisSubChips(allNeeds.filter(n => !allAssistanceIds.includes(n)));
       setDecrypting(false);
     }
     if (needsRes.data) {
@@ -215,8 +105,6 @@ const KindDetail = () => {
   const handleSave = async () => {
     if (!child || !user || !id) return;
     setSaving(true);
-    const allPhysicalNeeds = [...editDiagnosisSubChips, ...editAssistanceNeeds];
-    // Encrypt insurance_number before saving
     const encInsNr = editInsuranceNr && user ? await encryptField(editInsuranceNr, user.id) : editInsuranceNr || null;
     const { error } = await supabase
       .from("children")
@@ -226,11 +114,9 @@ const KindDetail = () => {
         care_level: editCareLevel ? parseInt(editCareLevel) : null,
         health_insurance: editInsurance || null,
         insurance_number: encInsNr,
-        diagnoses: editDiagnoses,
         communication_methods: editComm,
         notes: editNotes || null,
         avatar_url: editAvatar,
-        physical_medical_needs: allPhysicalNeeds,
       })
       .eq("id", id)
       .eq("parent_id", user.id);
@@ -249,27 +135,7 @@ const KindDetail = () => {
 
   const toggleSection = (s: string) => setExpandedSection(expandedSection === s ? null : s);
 
-  const toggleDiagnosis = (d: DiagnosisType) => {
-    if (!isEditing) return;
-    setEditDiagnoses((prev) => {
-      const next = prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d];
-      if (prev.includes(d)) {
-        const cat = DIAGNOSIS_CATEGORIES.find(c => c.mappedDiagnosis === d);
-        if (cat) setEditDiagnosisSubChips(prev2 => prev2.filter(s => !cat.subChips.includes(s)));
-      }
-      return next;
-    });
-  };
 
-  const toggleSubChip = (chip: string) => {
-    if (!isEditing) return;
-    setEditDiagnosisSubChips((prev) => prev.includes(chip) ? prev.filter((x) => x !== chip) : [...prev, chip]);
-  };
-
-  const toggleAssistance = (itemId: string) => {
-    if (!isEditing) return;
-    setEditAssistanceNeeds((prev) => prev.includes(itemId) ? prev.filter((x) => x !== itemId) : [...prev, itemId]);
-  };
 
   const toggleComm = (c: CommunicationType) => {
     if (!isEditing) return;
@@ -379,86 +245,26 @@ const KindDetail = () => {
           </div>
         </SectionCard>
 
-        {/* Diagnosen – Chip-Cloud mit Sub-Chips */}
-        <SectionCard label="Diagnosen" icon={<Heart className="w-5 h-5" />} iconColor="text-rose-500" expanded={expandedSection === "diagnosen"} onToggle={() => toggleSection("diagnosen")}>
-          <div className="p-5 space-y-4">
-            <div className="flex flex-wrap gap-2">
-              {DIAGNOSIS_CATEGORIES.map((cat) => {
-                const active = editDiagnoses.includes(cat.mappedDiagnosis);
-                return (
-                  <button
-                    key={cat.key}
-                    onClick={() => toggleDiagnosis(cat.mappedDiagnosis)}
-                    disabled={!isEditing}
-                    className={`px-4 py-2 rounded-2xl text-sm font-black transition-all border-2 disabled:cursor-default ${
-                      active
-                        ? `${cat.activeBg} ${cat.activeBorder} text-white shadow-md`
-                        : `bg-white border-slate-100 text-slate-500 ${isEditing ? cat.hoverBorder : ""}`
-                    }`}
-                  >
-                    {cat.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <AnimatePresence>
-              {DIAGNOSIS_CATEGORIES.filter(cat => editDiagnoses.includes(cat.mappedDiagnosis)).map((cat) => (
-                <motion.div key={cat.key} initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                  <div className="p-4 bg-slate-50 rounded-2xl space-y-2">
-                    <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">{cat.label} – Spezifizierung</p>
-                    <div className="flex flex-wrap gap-2">
-                      {cat.subChips.map((sub) => {
-                        const subActive = editDiagnosisSubChips.includes(sub);
-                        return (
-                          <button key={sub} onClick={() => toggleSubChip(sub)} disabled={!isEditing}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border-2 disabled:cursor-default ${
-                              subActive
-                                ? `${cat.activeBg} ${cat.activeBorder} text-white`
-                                : `bg-white border-slate-100 text-slate-500 ${isEditing ? "hover:border-slate-300" : ""}`
-                            }`}
-                          >{sub}</button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
-            </AnimatePresence>
-          </div>
-        </SectionCard>
-
-        {/* Pflege- & Assistenzbedarf */}
-        <SectionCard label="Pflege- & Assistenzbedarf" icon={<Accessibility className="w-5 h-5" />} iconColor="text-emerald-500" expanded={expandedSection === "pflege"} onToggle={() => toggleSection("pflege")}>
-          <div className="p-5 space-y-5">
-            {ASSISTANCE_GROUPS.map((group) => {
-              const GroupIcon = group.icon;
-              return (
-                <div key={group.key} className="space-y-2">
-                  <div className="flex items-center gap-2 ml-1">
-                    <GroupIcon className={`w-4 h-4 ${group.color}`} />
-                    <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">{group.label}</p>
-                  </div>
+        {/* Diagnosen & Bedürfnisse */}
+        <SectionCard label="Diagnosen & Bedürfnisse" icon={<Heart className="w-5 h-5" />} iconColor="text-rose-500" expanded={expandedSection === "diagnosen"} onToggle={() => toggleSection("diagnosen")}>
+          <div className="p-5">
+            {isEditing ? (
+              <CareNeedsSelector selected={editCareNeeds} onChange={setEditCareNeeds} />
+            ) : (
+              <div className="space-y-2">
+                {editCareNeeds.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Noch keine Diagnosen hinterlegt.</p>
+                ) : (
                   <div className="flex flex-wrap gap-2">
-                    {group.items.map((item) => {
-                      const active = editAssistanceNeeds.includes(item.id);
-                      return (
-                        <button key={item.id} onClick={() => toggleAssistance(item.id)} disabled={!isEditing}
-                          className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-bold transition-all border-2 disabled:cursor-default ${
-                            active
-                              ? `${group.activeBg} border-transparent text-white shadow-md`
-                              : `bg-white border-slate-100 text-slate-500 ${isEditing ? "hover:border-slate-300" : ""}`
-                          }`}
-                        >
-                          <GroupIcon className="w-4 h-4" />
-                          {item.label}
-                        </button>
-                      );
-                    })}
+                    {editCareNeeds.map((need) => (
+                      <span key={need} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-primary/10 text-primary border border-primary/20">
+                        {need.replace(/_/g, " ")}
+                      </span>
+                    ))}
                   </div>
-                </div>
-              );
-            })}
+                )}
+              </div>
+            )}
           </div>
         </SectionCard>
 
