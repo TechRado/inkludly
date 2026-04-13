@@ -135,27 +135,7 @@ const KindDetail = () => {
 
   const toggleSection = (s: string) => setExpandedSection(expandedSection === s ? null : s);
 
-  const toggleDiagnosis = (d: DiagnosisType) => {
-    if (!isEditing) return;
-    setEditDiagnoses((prev) => {
-      const next = prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d];
-      if (prev.includes(d)) {
-        const cat = DIAGNOSIS_CATEGORIES.find(c => c.mappedDiagnosis === d);
-        if (cat) setEditDiagnosisSubChips(prev2 => prev2.filter(s => !cat.subChips.includes(s)));
-      }
-      return next;
-    });
-  };
 
-  const toggleSubChip = (chip: string) => {
-    if (!isEditing) return;
-    setEditDiagnosisSubChips((prev) => prev.includes(chip) ? prev.filter((x) => x !== chip) : [...prev, chip]);
-  };
-
-  const toggleAssistance = (itemId: string) => {
-    if (!isEditing) return;
-    setEditAssistanceNeeds((prev) => prev.includes(itemId) ? prev.filter((x) => x !== itemId) : [...prev, itemId]);
-  };
 
   const toggleComm = (c: CommunicationType) => {
     if (!isEditing) return;
