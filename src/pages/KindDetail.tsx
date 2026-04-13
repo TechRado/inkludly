@@ -221,12 +221,6 @@ const KindDetail = () => {
                 </select>
               </div>
             </div>
-          </div>
-        </SectionCard>
-
-        {/* Versicherung */}
-        <SectionCard label="Versicherung" icon={<Shield className="w-5 h-5" />} iconColor="text-violet-500" expanded={expandedSection === "versicherung"} onToggle={() => toggleSection("versicherung")}>
-          <div className="p-5 space-y-3">
             <div>
               <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Krankenkasse</label>
               <input disabled={!isEditing} value={editInsurance} onChange={(e) => setEditInsurance(e.target.value)} className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm disabled:opacity-60" placeholder="z.B. AOK" />
@@ -244,6 +238,7 @@ const KindDetail = () => {
             </div>
           </div>
         </SectionCard>
+
 
         {/* Diagnosen & Bedürfnisse */}
         <SectionCard label="Diagnosen & Bedürfnisse" icon={<Heart className="w-5 h-5" />} iconColor="text-rose-500" expanded={expandedSection === "diagnosen"} onToggle={() => toggleSection("diagnosen")}>
