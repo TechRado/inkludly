@@ -817,6 +817,76 @@ const Admin = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Verification Review Dialog */}
+      <Dialog open={!!reviewVerification} onOpenChange={(o) => !o && setReviewVerification(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>KI-Verifizierung prüfen</DialogTitle>
+          </DialogHeader>
+          {reviewVerification && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <div>
+                  <p className="text-muted-foreground">Name (lt. Dokument)</p>
+                  <p className="font-medium">{reviewVerification.full_name || "–"}</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">Qualifikation</p>
+                  <p className="font-medium">{reviewVerification.qualification_type || "–"}</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">Institution</p>
+                  <p className="font-medium">{reviewVerification.issuing_institution || "–"}</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">Ausstellungsdatum</p>
+                  <p className="font-medium">{reviewVerification.issue_date || "–"}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground">Confidence-Score:</span>
+                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold border ${getConfidenceColor(reviewVerification.confidence_score)}`}>
+                  {reviewVerification.confidence_score}%
+                </span>
+              </div>
+              {reviewVerification.file_path && (
+                <div className="flex gap-2">
+                  <Button size="sm" variant="outline" onClick={() => handlePreview(reviewVerification.file_path!)}>
+                    <Eye className="w-4 h-4 mr-1" /> Dokument ansehen
+                  </Button>
+                </div>
+              )}
+              <div>
+                <label className="text-sm font-medium text-foreground">Admin-Notiz (optional)</label>
+                <Textarea
+                  value={verifyNotes}
+                  onChange={(e) => setVerifyNotes(e.target.value)}
+                  placeholder="Anmerkungen…"
+                  className="mt-1"
+                />
+              </div>
+            </div>
+          )}
+          <DialogFooter className="gap-2">
+            <Button
+              variant="destructive"
+              disabled={submitting}
+              onClick={() => reviewVerification && handleRejectVerification(reviewVerification)}
+            >
+              <XCircle className="w-4 h-4 mr-1" />
+              {submitting ? "…" : "Ablehnen"}
+            </Button>
+            <Button
+              disabled={submitting}
+              onClick={() => reviewVerification && handleVerify(reviewVerification)}
+            >
+              <BadgeCheck className="w-4 h-4 mr-1" />
+              {submitting ? "…" : "Verifizieren ✓"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AppShell>
   );
 };
