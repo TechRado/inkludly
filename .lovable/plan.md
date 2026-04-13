@@ -1,25 +1,42 @@
 
 
-# Matching-Algorithmus: Nur Diagnosen + Radius
+# SitterDetail Match-Card: Aufräumen & Fließtext
 
 ## Problem
-Verfügbarkeit (15%) und Qualifikations-Bonus (10%) verfälschen den Match-Score. Eltern wollen wissen: "Kann dieser Sitter mit den Diagnosen meines Kindes umgehen?" und "Ist er in der Nähe?" — die Verfügbarkeit wird individuell angefragt.
+Die Match-Card auf der Sitter-Detailseite zeigt irrelevante Infos:
+- "Distanz fließt ins Matching ein" — nichtssagend
+- Verfügbarkeit — wird individuell angefragt, kein Matching-Faktor
+- Kein erklärender Fließtext, warum der Sitter passt
 
-## Änderungen in `src/hooks/useChildMatching.ts`
+## Änderungen in `src/pages/SitterDetail.tsx`
 
-### Neues Scoring: Diagnose (70%) + Radius (30%)
-- **Diagnose-Match (70%)**: Anteil der gematchten Bedürfnisse × 70. Wenn Kind keine Bedürfnisse hat und Sitter Kompetenzen hat → 30 Punkte.
-- **Radius (30%)**: < 5 km = 30, < 15 km = 22, < 30 km = 12, sonst 3. Kein Geo = 5.
+### 1. Standort-Zeile vereinfachen
+Nur Stadt anzeigen + ob im Radius (✓/✗). Kein "Distanz fließt ein"-Text.
+```
+Standort: Berlin – ✓ In deinem Umkreis
+```
 
-### Entfernen
-- `availabilityMap` State und den ganzen Availability-Fetch (`sitter_availability_slots` Query)
-- Availability-Score Berechnung
-- Qualifikations-Bonus Berechnung
-- Kommentar aktualisieren auf `Scoring: Diagnosis (70%) + Location (30%)`
+### 2. Verfügbarkeit-Zeile komplett entfernen
+Die ganze `CalendarCheck`-Sektion (Zeilen 245-251) raus. Import von `CalendarCheck` entfernen.
 
-### Ergebnis
-Score spiegelt nur wider, was Eltern interessiert: Kompetenz-Match + Nähe. Karte wird klarer, 80% Match heißt "passt gut zu den Diagnosen und ist in der Nähe".
+### 3. Dynamischen Fließtext generieren
+Unter den Badges einen kurzen Satz bauen aus den verfügbaren Daten:
+- Gematchte Diagnosen aus `currentMatch.matchedNeeds`
+- Erfahrungsjahre aus `sitter.experience_years`
+- Ausbildung aus `sitter.sitter_educations` (wird bereits im Hook mit-geladen)
+
+Beispiel-Output:
+> „Hat Erfahrung mit Autismus und ADHS. 9 J. Erfahrung als Heilerziehungspfleger."
+
+Logik:
+- Wenn matchedNeeds vorhanden → "Hat Erfahrung mit [Need1] und [Need2]."
+- Wenn experience_years > 0 → "X J. Erfahrung"
+- Wenn sitter_educations vorhanden → "als [Education Label]."
+- Fallback wenn nichts vorhanden: keinen Text anzeigen
+
+### 4. Educations-Daten in SitterDetail laden
+Die `sitter_educations` werden bereits im `useChildMatching` Hook geladen. Auf der Detail-Seite muss ich prüfen ob `fetchAll` sie auch lädt — falls nicht, den Select erweitern um `sitter_educations (education_type, label)`.
 
 ## Dateien
-- `src/hooks/useChildMatching.ts` — einzige Datei
+- `src/pages/SitterDetail.tsx` — Match-Card anpassen
 
