@@ -13,7 +13,7 @@ serve(async (req) => {
   }
 
   try {
-    const { document_id, file_path, sitter_profile_id } = await req.json();
+    const { document_id, file_path, sitter_profile_id, education_label } = await req.json();
 
     if (!document_id || !file_path || !sitter_profile_id) {
       return new Response(JSON.stringify({ error: "Missing required fields" }), {
@@ -51,6 +51,8 @@ serve(async (req) => {
         type: "text",
         text: `Analysiere dieses Dokument (Zertifikat/Urkunde/Arbeitszeugnis einer Fachkraft für Kinderbetreuung).
 
+${education_label ? `WICHTIG: Der/die Fachkraft gibt an, dieses Dokument belege die Ausbildung: "${education_label}". Prüfe ob der Dokumentinhalt tatsächlich mit dieser Angabe übereinstimmt und setze education_match entsprechend.` : ""}
+
 1. Bestimme zuerst die Dokumentkategorie:
    - "formal": Staatliches Diplom, IHK-Zertifikat, Berufsabschluss-Urkunde, Approbation
    - "informal": Arbeitszeugnis, Beurteilung, Fortbildungsnachweis, Teilnahmebescheinigung, Praktikumszeugnis
@@ -70,7 +72,9 @@ serve(async (req) => {
 
 4. Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und lesbar ist (0-100).
 
-5. KI-Empfehlung: Basierend auf Qualifikation UND erkannten Fachkompetenzen, formuliere eine kurze Empfehlung (1-2 Sätze), für welche konkreten Betreuungsszenarien diese Fachkraft besonders geeignet ist. Beispiel: "Besonders geeignet für die Betreuung von Kindern mit Autismus-Spektrum-Störung im schulischen Umfeld. Erfahrung mit Deeskalation und visuellen Strukturhilfen (TEACCH)."
+5. KI-Empfehlung: Basierend auf Qualifikation UND erkannten Fachkompetenzen, formuliere eine kurze Empfehlung (1-2 Sätze), für welche konkreten Betreuungsszenarien diese Fachkraft besonders geeignet ist.
+
+6. education_match: Stimmt der Dokumentinhalt mit der angegebenen Ausbildung "${education_label || "nicht angegeben"}" überein? true/false.
 
 Rufe die Funktion "extract_certificate_data" mit den extrahierten Daten auf.`,
       },
@@ -167,6 +171,10 @@ Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und 
                     type: "string",
                     description: "1-2 Sätze Empfehlung, für welche konkreten Betreuungsszenarien die Fachkraft besonders geeignet ist, basierend auf Qualifikation und erkannten Skills.",
                   },
+                  education_match: {
+                    type: "boolean",
+                    description: "true wenn der Dokumentinhalt mit der angegebenen Ausbildung übereinstimmt, false wenn nicht. Bei fehlender Angabe: true.",
+                  },
                 },
                 required: [
                   "full_name",
@@ -177,6 +185,7 @@ Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und 
                   "document_category",
                   "skills_summary",
                   "ai_recommendation",
+                  "education_match",
                 ],
                 additionalProperties: false,
               },
@@ -215,12 +224,19 @@ Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und 
 
     const extracted = JSON.parse(toolCall.function.arguments);
 
-    // Determine status based on confidence score
-    const confidenceScore = extracted.confidence_score ?? 0;
+    // Determine status based on confidence score + education match
+    let confidenceScore = extracted.confidence_score ?? 0;
+    const educationMatch = extracted.education_match !== false;
+
+    // Penalize mismatch: lower confidence by 20 points
+    if (!educationMatch && education_label) {
+      confidenceScore = Math.max(0, confidenceScore - 20);
+    }
+
     let verificationStatus = "ai_checked";
     let documentStatus: string = "ai_checked";
 
-    if (confidenceScore >= 90) {
+    if (confidenceScore >= 90 && educationMatch) {
       verificationStatus = "verified";
       documentStatus = "validated";
     } else if (confidenceScore < 80) {

@@ -68,6 +68,7 @@ interface VerificationRow {
   verified_by: string | null;
   sitter_name?: string;
   file_path?: string;
+  education_label?: string | null;
 }
 
 const statusColor: Record<DocumentStatus, string> = {
@@ -125,7 +126,7 @@ const Admin = () => {
     const [docsRes, profilesRes, rolesRes, sitterProfilesRes, verificationsRes] = await Promise.all([
       supabase
         .from("sitter_documents")
-        .select("id, file_path, document_type, validation_status, validator_notes, created_at, sitter_profile_id")
+        .select("id, file_path, document_type, validation_status, validator_notes, created_at, sitter_profile_id, education_label")
         .order("created_at", { ascending: false }),
       supabase.from("profiles").select("id, user_id, full_name, city, created_at, is_blocked"),
       supabase.from("user_roles").select("user_id, role"),
@@ -153,9 +154,13 @@ const Admin = () => {
       sitterToName[sp.id] = profileIdToName[sp.profile_id] || "Unbekannt";
     });
 
-    // Map document_id → file_path
+    // Map document_id → file_path and education_label
     const docIdToPath: Record<string, string> = {};
-    docsList.forEach((d) => { docIdToPath[d.id] = d.file_path; });
+    const docIdToEducation: Record<string, string> = {};
+    docsList.forEach((d) => {
+      docIdToPath[d.id] = d.file_path;
+      if ((d as any).education_label) docIdToEducation[d.id] = (d as any).education_label;
+    });
 
     setDocs(
       docsList.map((d) => ({
@@ -170,6 +175,7 @@ const Admin = () => {
         ...v,
         sitter_name: sitterToName[v.sitter_profile_id] || "Unbekannt",
         file_path: docIdToPath[v.document_id] || "",
+        education_label: docIdToEducation[v.document_id] || null,
       }))
     );
 
@@ -664,6 +670,11 @@ const Admin = () => {
                               <TableCell>
                                 <div>
                                   <p>{v.qualification_type || "–"}</p>
+                                  {v.education_label && (
+                                    <Badge variant="outline" className="text-[10px] mt-1 mr-1">
+                                      📄 {v.education_label}
+                                    </Badge>
+                                  )}
                                   {v.document_category && (
                                     <Badge variant="secondary" className="text-[10px] mt-1">
                                       {v.document_category === "formal" ? "Diplom/Zertifikat" : "Arbeitszeugnis"}
