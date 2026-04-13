@@ -223,6 +223,64 @@ export type Database = {
           },
         ]
       }
+      child_required_qualifications: {
+        Row: {
+          child_id: string
+          created_at: string
+          id: string
+          qualification_key: string
+        }
+        Insert: {
+          child_id: string
+          created_at?: string
+          id?: string
+          qualification_key: string
+        }
+        Update: {
+          child_id?: string
+          created_at?: string
+          id?: string
+          qualification_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "child_required_qualifications_child_id_fkey"
+            columns: ["child_id"]
+            isOneToOne: false
+            referencedRelation: "children"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      child_required_skills: {
+        Row: {
+          child_id: string
+          created_at: string
+          id: string
+          skill_key: string
+        }
+        Insert: {
+          child_id: string
+          created_at?: string
+          id?: string
+          skill_key: string
+        }
+        Update: {
+          child_id?: string
+          created_at?: string
+          id?: string
+          skill_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "child_required_skills_child_id_fkey"
+            columns: ["child_id"]
+            isOneToOne: false
+            referencedRelation: "children"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       children: {
         Row: {
           avatar_url: string | null
@@ -743,6 +801,35 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: true
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sitter_special_skills: {
+        Row: {
+          created_at: string
+          id: string
+          sitter_profile_id: string
+          skill_key: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          sitter_profile_id: string
+          skill_key: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          sitter_profile_id?: string
+          skill_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sitter_special_skills_sitter_profile_id_fkey"
+            columns: ["sitter_profile_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_profiles"
             referencedColumns: ["id"]
           },
         ]
