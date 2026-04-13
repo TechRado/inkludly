@@ -1,42 +1,50 @@
 
 
-# SitterDetail Match-Card: Aufräumen & Fließtext
+# PLZ-basiertes Matching: Bestandsaufnahme & Verbesserungen
 
-## Problem
-Die Match-Card auf der Sitter-Detailseite zeigt irrelevante Infos:
-- "Distanz fließt ins Matching ein" — nichtssagend
-- Verfügbarkeit — wird individuell angefragt, kein Matching-Faktor
-- Kein erklärender Fließtext, warum der Sitter passt
+## Was bereits existiert
 
-## Änderungen in `src/pages/SitterDetail.tsx`
+Die meiste Infrastruktur ist **schon vorhanden**:
 
-### 1. Standort-Zeile vereinfachen
-Nur Stadt anzeigen + ob im Radius (✓/✗). Kein "Distanz fließt ein"-Text.
-```
-Standort: Berlin – ✓ In deinem Umkreis
-```
+| Anforderung | Status |
+|---|---|
+| PLZ-Geodaten-Tabelle | ✅ `plz_geodata` mit **9.987 Einträgen** (plz, lat, lon) |
+| Haversine-Distanzberechnung | ✅ Client-seitig in `useChildMatching.ts` + SQL-Funktion `calculate_distance_km` |
+| Radius-Check binär | ✅ `dist <= sitter.max_radius_km` → radiusOk |
+| Datenschutz (nur PLZ) | ✅ Keine Adressen gespeichert |
 
-### 2. Verfügbarkeit-Zeile komplett entfernen
-Die ganze `CalendarCheck`-Sektion (Zeilen 245-251) raus. Import von `CalendarCheck` entfernen.
+## Was verbessert werden kann
 
-### 3. Dynamischen Fließtext generieren
-Unter den Badges einen kurzen Satz bauen aus den verfügbaren Daten:
-- Gematchte Diagnosen aus `currentMatch.matchedNeeds`
-- Erfahrungsjahre aus `sitter.experience_years`
-- Ausbildung aus `sitter.sitter_educations` (wird bereits im Hook mit-geladen)
+### 1. PLZ-Tabelle umbenennen / konsolidieren
+Die bestehende `plz_geodata` kann bleiben — eine neue `german_zip_codes` Tabelle wäre redundant. Stattdessen prüfen wir ob die ~9.987 Einträge alle deutschen PLZ abdecken (Deutschland hat ~8.200 einzigartige 5-stellige PLZ, die Tabelle hat auch 4-stellige Einträge). **Kein Schema-Change nötig.**
 
-Beispiel-Output:
-> „Hat Erfahrung mit Autismus und ADHS. 9 J. Erfahrung als Heilerziehungspfleger."
+### 2. Matching server-seitig (optional, empfohlen)
+Aktuell wird die gesamte `plz_geodata`-Tabelle (9.987 Rows) + alle Sitter client-seitig geladen und im Browser berechnet. Das skaliert schlecht.
 
-Logik:
-- Wenn matchedNeeds vorhanden → "Hat Erfahrung mit [Need1] und [Need2]."
-- Wenn experience_years > 0 → "X J. Erfahrung"
-- Wenn sitter_educations vorhanden → "als [Education Label]."
-- Fallback wenn nichts vorhanden: keinen Text anzeigen
+**Verbesserung**: Eine SQL-Funktion `get_matching_sitters(parent_plz TEXT, care_needs TEXT[])` die:
+- PLZ → Koordinaten auflöst
+- Distanz serverseitig berechnet mit der existierenden `calculate_distance_km`-Funktion
+- Nur Sitter zurückgibt die `distanz <= max_radius_km`
+- Skill-Abdeckung prüft
 
-### 4. Educations-Daten in SitterDetail laden
-Die `sitter_educations` werden bereits im `useChildMatching` Hook geladen. Auf der Detail-Seite muss ich prüfen ob `fetchAll` sie auch lädt — falls nicht, den Select erweitern um `sitter_educations (education_type, label)`.
+→ Statt ~10.000 Rows + alle Sitter laden, kommt nur das gefilterte Ergebnis zurück.
+
+### 3. Frontend anpassen
+- `useChildMatching.ts`: Statt 4 parallele Queries + Client-Berechnung → einen einzigen RPC-Call `supabase.rpc('get_matching_sitters', { ... })`
+- `plzData` State und `haversineKm` Funktion entfernen
+- Ergebnis enthält bereits `radiusOk`, `skillsOk`, `isFullMatch`
+
+## Vorgeschlagener Ansatz
+
+Da das System **bereits funktioniert**, schlage ich vor:
+
+**Phase 1 (jetzt)**: Keine Änderung — das bestehende System ist korrekt und funktional.
+
+**Phase 2 (Performance-Optimierung)**: Server-seitige SQL-Funktion erstellen, wenn die Anzahl der Sitter/PLZ-Daten wächst.
+
+Soll ich Phase 2 direkt umsetzen, oder reicht der aktuelle Stand?
 
 ## Dateien
-- `src/pages/SitterDetail.tsx` — Match-Card anpassen
+- `src/hooks/useChildMatching.ts` — ggf. auf RPC umstellen
+- Migration — ggf. SQL-Funktion `get_matching_sitters` erstellen
 
