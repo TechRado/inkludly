@@ -1,8 +1,9 @@
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MapPin, Shield, CheckCircle2, Heart } from "lucide-react";
+import { MapPin, Shield, CheckCircle2, Heart, GraduationCap, Wrench } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
+import { QUALIFICATION_LABELS, SPECIAL_SKILL_LABELS } from "@/lib/matchingCatalog";
 import { motion } from "framer-motion";
 
 interface SitterCardProps {
@@ -45,10 +46,11 @@ function getMatchColor(score: number) {
   return "bg-muted text-muted-foreground";
 }
 
-export default function SitterCard({ sitter, matchScore, matchedNeeds, isFavorite = false, onToggleFavorite, showFavorite = true }: SitterCardProps) {
+export default function SitterCard({ sitter, matchScore, matchedNeeds, matchedQualifications = [], matchedSkills = [], isFavorite = false, onToggleFavorite, showFavorite = true }: SitterCardProps) {
   const navigate = useNavigate();
   const trustScore = 70 + (sitter.is_verified ? 20 : 0) + (sitter.experience_years ? Math.min(sitter.experience_years, 10) : 0);
   const competencies: string[] = sitter.sitter_care_competencies?.map((c: any) => c.care_need_type) || [];
+  const hasMatchReasons = matchedQualifications.length > 0 || matchedNeeds.length > 0 || matchedSkills.length > 0;
 
   return (
     <motion.div
