@@ -6,7 +6,7 @@ import AppShell from "@/components/AppShell";
 import {
   Loader2, Heart, MessageCircle, Shield, Save, ChevronDown, ChevronUp,
   StickyNote, Baby, Pencil, Accessibility, Droplets, UtensilsCrossed, MessagesSquare,
-  ShieldCheck,
+  
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
@@ -14,7 +14,7 @@ import type { Database } from "@/integrations/supabase/types";
 import type { CareNeedType } from "@/components/CareNeedsSelector";
 import { encryptField, decryptField, isEncrypted } from "@/lib/encryption";
 import { Skeleton } from "@/components/ui/skeleton";
-import { QUALIFICATION_OPTIONS, SPECIAL_SKILLS_OPTIONS } from "@/lib/matchingCatalog";
+
 
 type DiagnosisType = Database["public"]["Enums"]["diagnosis_type"];
 type CommunicationType = Database["public"]["Enums"]["communication_type"];
@@ -168,8 +168,6 @@ const KindDetail = () => {
   const [editAvatar, setEditAvatar] = useState("");
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [editCareNeeds, setEditCareNeeds] = useState<CareNeedType[]>([]);
-  const [editRequiredQuals, setEditRequiredQuals] = useState<string[]>([]);
-  const [editRequiredSkills, setEditRequiredSkills] = useState<string[]>([]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -181,11 +179,9 @@ const KindDetail = () => {
   const fetchChild = async () => {
     if (!id || !user) return;
     setLoading(true);
-    const [childRes, needsRes, qualsRes, skillsRes] = await Promise.all([
+    const [childRes, needsRes] = await Promise.all([
       supabase.from("children").select("*").eq("id", id).eq("parent_id", user.id).single(),
       supabase.from("child_care_needs").select("care_need_type").eq("child_id", id),
-      supabase.from("child_required_qualifications").select("qualification_key").eq("child_id", id),
-      supabase.from("child_required_skills").select("skill_key").eq("child_id", id),
     ]);
     if (childRes.data) {
       const c = childRes.data as ChildData;
@@ -212,12 +208,6 @@ const KindDetail = () => {
     }
     if (needsRes.data) {
       setEditCareNeeds(needsRes.data.map((n) => n.care_need_type) as CareNeedType[]);
-    }
-    if (qualsRes.data) {
-      setEditRequiredQuals(qualsRes.data.map((q) => q.qualification_key));
-    }
-    if (skillsRes.data) {
-      setEditRequiredSkills(skillsRes.data.map((s) => s.skill_key));
     }
     setLoading(false);
   };
@@ -249,18 +239,6 @@ const KindDetail = () => {
     if (editCareNeeds.length > 0) {
       await supabase.from("child_care_needs").insert(
         editCareNeeds.map((need) => ({ child_id: id, care_need_type: need }))
-      );
-    }
-    await supabase.from("child_required_qualifications").delete().eq("child_id", id);
-    if (editRequiredQuals.length > 0) {
-      await supabase.from("child_required_qualifications").insert(
-        editRequiredQuals.map((q) => ({ child_id: id, qualification_key: q }))
-      );
-    }
-    await supabase.from("child_required_skills").delete().eq("child_id", id);
-    if (editRequiredSkills.length > 0) {
-      await supabase.from("child_required_skills").insert(
-        editRequiredSkills.map((s) => ({ child_id: id, skill_key: s }))
       );
     }
     toast.success("Gespeichert");
@@ -390,7 +368,7 @@ const KindDetail = () => {
             <div>
               <div className="flex items-center gap-1.5 ml-2">
                 <label className="text-[10px] font-black uppercase text-slate-400">Versicherungsnummer</label>
-                <ShieldCheck className="w-3 h-3 text-emerald-500" />
+                <Shield className="w-3 h-3 text-emerald-500" />
               </div>
               {decrypting ? (
                 <Skeleton className="h-11 w-full rounded-xl" />
@@ -484,51 +462,8 @@ const KindDetail = () => {
           </div>
         </SectionCard>
 
-        {/* Benötigte Qualifikation */}
-        <SectionCard label="Benötigte Qualifikation" icon={<ShieldCheck className="w-5 h-5" />} iconColor="text-blue-500" expanded={expandedSection === "qualifikation"} onToggle={() => toggleSection("qualifikation")}>
-          <div className="p-5">
-            <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-3">Welche Ausbildung soll die Fachkraft haben?</p>
-            <div className="flex flex-wrap gap-2">
-              {QUALIFICATION_OPTIONS.map((q) => {
-                const active = editRequiredQuals.includes(q.key);
-                return (
-                  <button key={q.key} onClick={() => {
-                    if (!isEditing) return;
-                    setEditRequiredQuals(prev => active ? prev.filter(x => x !== q.key) : [...prev, q.key]);
-                  }} disabled={!isEditing}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border-2 disabled:cursor-default ${
-                      active ? "bg-blue-500 border-blue-500 text-white shadow-md" : `bg-white border-slate-100 text-slate-500 ${isEditing ? "hover:border-blue-200" : ""}`
-                    }`}
-                  >{q.label}</button>
-                );
-              })}
-            </div>
-          </div>
-        </SectionCard>
 
-        {/* Benötigte Spezial-Skills */}
-        <SectionCard label="Benötigte Spezial-Skills" icon={<Accessibility className="w-5 h-5" />} iconColor="text-violet-500" expanded={expandedSection === "spezialskills"} onToggle={() => toggleSection("spezialskills")}>
-          <div className="p-5">
-            <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-3">Welche besonderen Fähigkeiten braucht die Fachkraft?</p>
-            <div className="flex flex-wrap gap-2">
-              {SPECIAL_SKILLS_OPTIONS.map((s) => {
-                const active = editRequiredSkills.includes(s.key);
-                return (
-                  <button key={s.key} onClick={() => {
-                    if (!isEditing) return;
-                    setEditRequiredSkills(prev => active ? prev.filter(x => x !== s.key) : [...prev, s.key]);
-                  }} disabled={!isEditing}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border-2 disabled:cursor-default ${
-                      active ? "bg-violet-500 border-violet-500 text-white shadow-md" : `bg-white border-slate-100 text-slate-500 ${isEditing ? "hover:border-violet-200" : ""}`
-                    }`}
-                  >{s.label}</button>
-                );
-              })}
-            </div>
-          </div>
-        </SectionCard>
 
-        {/* Kommunikation */}
         <SectionCard label="Kommunikation" icon={<MessageCircle className="w-5 h-5" />} iconColor="text-amber-500" expanded={expandedSection === "kommunikation"} onToggle={() => toggleSection("kommunikation")}>
           <div className="p-5">
             <div className="flex flex-wrap gap-2">
