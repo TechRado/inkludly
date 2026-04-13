@@ -608,7 +608,36 @@ const SitterProfile = () => {
                   </div>
                 </div>
 
-                <div className="pt-2">
+                <div className="space-y-3">
+                  <Label className="flex items-center gap-2 font-bold text-slate-700">
+                    <Sparkles className="w-4 h-4 text-rose-500" /> Einsatzbereiche
+                  </Label>
+                  <div className="grid gap-2">
+                    {SETTING_OPTIONS.map((opt) => (
+                      <label
+                        key={opt.value}
+                        className={`flex items-center justify-between p-3 rounded-xl border-2 cursor-pointer transition-all ${settingPreference.includes(opt.value) ? "border-rose-200 bg-rose-50/30" : "border-slate-50 bg-slate-50/50 opacity-70"}`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div
+                            className={`p-2 rounded-lg ${settingPreference.includes(opt.value) ? "bg-rose-500 text-white" : "bg-white text-slate-400"}`}
+                          >
+                            {opt.icon}
+                          </div>
+                          <span className="font-bold text-slate-700 text-sm">{opt.label}</span>
+                        </div>
+                        <Checkbox
+                          checked={settingPreference.includes(opt.value)}
+                          onCheckedChange={(checked) => {
+                            if (checked) setSettingPreference([...settingPreference, opt.value]);
+                            else setSettingPreference(settingPreference.filter((v) => v !== opt.value));
+                          }}
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
                   <Label className="font-bold text-slate-700">Über mich</Label>
                   <Textarea
                     value={bio}
