@@ -1,21 +1,25 @@
 
 
-# Bug-Fix: Bio wird nicht gespeichert
+# Anpassungen: Abrechnung-Reiter & Abmelden in Header
 
-## Problem
-In `src/pages/SitterProfile.tsx` Zeile 296 wird das Profil mit `.eq("id", user.id)` gefiltert. `user.id` ist aber die Auth-User-ID, nicht die Profil-ID. Die `profiles`-Tabelle hat eine eigene `id`-Spalte und eine separate `user_id`-Spalte. Dadurch findet das UPDATE keine Zeile und die Bio (sowie Name, Stadt, PLZ) wird nie gespeichert.
+## Analyse
+- Der **"Abmelden"-Button** existiert bereits in der Navbar (Desktop + Mobile). Er muss nur aus dem SitterProfile entfernt werden.
+- Der **"Einnahmen & Abrechnung"-Reiter** soll visuell an die anderen Collapsible-Sektionen angepasst werden (gleicher Stil mit Icon-Bubble, gleiche Höhe/Padding).
 
-## Fix
-Eine Zeile in `src/pages/SitterProfile.tsx`:
+## Änderungen
 
-**Zeile 296** andern von:
-```typescript
-.eq("id", user.id);
-```
-zu:
-```typescript
-.eq("user_id", user.id);
-```
+### 1. `src/pages/SitterProfile.tsx`
+- **Abmelden-Button entfernen** (Zeile ~915-917) — er ist redundant, da die Navbar ihn bereits anzeigt.
+- **Abrechnung-Button anpassen**: Gleicher Stil wie die Collapsible-Trigger (z.B. Zertifikate, Digitale Unterschrift):
+  - Icon in farbiger Bubble (rose/amber Gradient, wie die anderen Sektionen)
+  - Gleiche Padding/Rundung wie die anderen Sektionen (`p-4`, `rounded-[1.5rem]`)
+  - ChevronRight beibehalten als Hinweis, dass es eine Navigation ist
 
-Keine weiteren Dateien betroffen.
+### 2. Keine Änderung an `src/components/Navbar.tsx`
+Die Navbar hat bereits den Abmelden-Button für eingeloggte User (Desktop und Mobile).
+
+## Ergebnis
+- Abmelden ist immer über den Header erreichbar
+- Abrechnung-Reiter passt visuell zu den anderen Sektionen
+- Sauberer Profilabschluss mit dem Speichern-Button als letztes Element
 
