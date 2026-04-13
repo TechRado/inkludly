@@ -87,6 +87,7 @@ const Admin = () => {
 
   const [docs, setDocs] = useState<DocRow[]>([]);
   const [users, setUsers] = useState<UserRow[]>([]);
+  const [verifications, setVerifications] = useState<VerificationRow[]>([]);
   const [loadingData, setLoadingData] = useState(true);
 
   // review dialog
