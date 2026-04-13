@@ -85,12 +85,14 @@ export function useChildMatching() {
       setLoading(true);
 
       const parentPlz = selectedChild?.parentPostalCode || profile?.postal_code || "";
+      const parentCity = profile?.city || "";
       const careNeeds = selectedChild?.care_needs || [];
 
       // Call server-side matching function
       const { data: rpcData, error: rpcError } = await supabase.rpc("get_matching_sitters", {
         _parent_plz: parentPlz,
         _care_needs: careNeeds,
+        _parent_city: parentCity,
       });
 
       if (rpcError) {
