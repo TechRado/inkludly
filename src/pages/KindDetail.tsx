@@ -484,6 +484,50 @@ const KindDetail = () => {
           </div>
         </SectionCard>
 
+        {/* Benötigte Qualifikation */}
+        <SectionCard label="Benötigte Qualifikation" icon={<ShieldCheck className="w-5 h-5" />} iconColor="text-blue-500" expanded={expandedSection === "qualifikation"} onToggle={() => toggleSection("qualifikation")}>
+          <div className="p-5">
+            <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-3">Welche Ausbildung soll die Fachkraft haben?</p>
+            <div className="flex flex-wrap gap-2">
+              {QUALIFICATION_OPTIONS.map((q) => {
+                const active = editRequiredQuals.includes(q.key);
+                return (
+                  <button key={q.key} onClick={() => {
+                    if (!isEditing) return;
+                    setEditRequiredQuals(prev => active ? prev.filter(x => x !== q.key) : [...prev, q.key]);
+                  }} disabled={!isEditing}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border-2 disabled:cursor-default ${
+                      active ? "bg-blue-500 border-blue-500 text-white shadow-md" : `bg-white border-slate-100 text-slate-500 ${isEditing ? "hover:border-blue-200" : ""}`
+                    }`}
+                  >{q.label}</button>
+                );
+              })}
+            </div>
+          </div>
+        </SectionCard>
+
+        {/* Benötigte Spezial-Skills */}
+        <SectionCard label="Benötigte Spezial-Skills" icon={<Accessibility className="w-5 h-5" />} iconColor="text-violet-500" expanded={expandedSection === "spezialskills"} onToggle={() => toggleSection("spezialskills")}>
+          <div className="p-5">
+            <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-3">Welche besonderen Fähigkeiten braucht die Fachkraft?</p>
+            <div className="flex flex-wrap gap-2">
+              {SPECIAL_SKILLS_OPTIONS.map((s) => {
+                const active = editRequiredSkills.includes(s.key);
+                return (
+                  <button key={s.key} onClick={() => {
+                    if (!isEditing) return;
+                    setEditRequiredSkills(prev => active ? prev.filter(x => x !== s.key) : [...prev, s.key]);
+                  }} disabled={!isEditing}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border-2 disabled:cursor-default ${
+                      active ? "bg-violet-500 border-violet-500 text-white shadow-md" : `bg-white border-slate-100 text-slate-500 ${isEditing ? "hover:border-violet-200" : ""}`
+                    }`}
+                  >{s.label}</button>
+                );
+              })}
+            </div>
+          </div>
+        </SectionCard>
+
         {/* Kommunikation */}
         <SectionCard label="Kommunikation" icon={<MessageCircle className="w-5 h-5" />} iconColor="text-amber-500" expanded={expandedSection === "kommunikation"} onToggle={() => toggleSection("kommunikation")}>
           <div className="p-5">
