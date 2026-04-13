@@ -251,6 +251,18 @@ const KindDetail = () => {
         editCareNeeds.map((need) => ({ child_id: id, care_need_type: need }))
       );
     }
+    await supabase.from("child_required_qualifications").delete().eq("child_id", id);
+    if (editRequiredQuals.length > 0) {
+      await supabase.from("child_required_qualifications").insert(
+        editRequiredQuals.map((q) => ({ child_id: id, qualification_key: q }))
+      );
+    }
+    await supabase.from("child_required_skills").delete().eq("child_id", id);
+    if (editRequiredSkills.length > 0) {
+      await supabase.from("child_required_skills").insert(
+        editRequiredSkills.map((s) => ({ child_id: id, skill_key: s }))
+      );
+    }
     toast.success("Gespeichert");
     setSaving(false);
     setIsEditing(false);
