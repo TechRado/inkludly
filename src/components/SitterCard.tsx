@@ -1,8 +1,14 @@
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MapPin, CheckCircle2, Heart } from "lucide-react";
+import { MapPin, CheckCircle2, Heart, BadgeCheck } from "lucide-react";
 import { motion } from "framer-motion";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 interface SitterCardProps {
   sitter: any;
@@ -45,100 +51,137 @@ function getMatchColor(score: number) {
 export default function SitterCard({ sitter, matchScore, matchedNeeds, isFavorite = false, onToggleFavorite, showFavorite = true }: SitterCardProps) {
   const navigate = useNavigate();
   const trustScore = 70 + (sitter.is_verified ? 20 : 0) + (sitter.experience_years ? Math.min(sitter.experience_years, 10) : 0);
-  const educations: { label: string }[] = sitter.sitter_educations || [];
+  const educations: { label: string; education_type: string }[] = sitter.sitter_educations || [];
+  const validEducations = educations.filter((edu) => edu.label);
   const hasMatchReasons = matchedNeeds.length > 0;
+  const isVerified = sitter.is_verified === true;
 
   return (
-    <motion.div
-      layout
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -8 }}
-      className="bg-card rounded-[1.5rem] p-4 border border-border shadow-sm hover:shadow-md transition-shadow relative"
-    >
-      {/* Favorite heart */}
-      {showFavorite && onToggleFavorite && (
-        <button
-          onClick={(e) => { e.stopPropagation(); onToggleFavorite(sitter.id); }}
-          className="absolute top-3 left-3 w-8 h-8 rounded-full bg-white/90 shadow-sm flex items-center justify-center hover:scale-110 transition-transform z-10"
-        >
-          <Heart
-            className={`w-4 h-4 transition-colors ${isFavorite ? "fill-rose-500 text-rose-500" : "text-slate-300"}`}
-          />
-        </button>
-      )}
-
-      {/* Trust + Match badges top right */}
-      <div className="absolute top-3 right-3 flex items-center gap-1.5 z-10">
-        <span className="flex items-center gap-1 px-2 py-1 rounded-xl text-[11px] font-semibold bg-muted text-muted-foreground">
-          {trustScore}
-        </span>
-        {matchScore > 0 && (
-          <span className={`px-2.5 py-1 rounded-xl text-[11px] font-bold ${getMatchColor(matchScore)}`}>
-            {matchScore >= 90 ? "🔥 " : ""}{matchScore}%
-          </span>
-        )}
-      </div>
-
-      <div className="flex items-start gap-3">
-        {/* Avatar */}
-        <div className="w-14 h-14 flex-shrink-0 rounded-2xl overflow-hidden bg-muted ring-2 ring-white shadow">
-          <img
-            src={sitter.profiles?.avatar_url || "/placeholder.svg"}
-            alt={sitter.profiles?.full_name}
-            className="w-full h-full object-cover"
-          />
-        </div>
-
-        <div className="flex-1 min-w-0 pr-24">
-          <h3 className="font-bold text-foreground text-sm truncate">{sitter.profiles?.full_name || "Unbekannt"}</h3>
-          <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-            <MapPin className="w-3 h-3" /> {sitter.profiles?.city || "Ort unbekannt"}
-          </p>
-          <span className="text-sm font-extrabold text-foreground mt-1 inline-block">
-            {sitter.hourly_rate ?? "–"}€<span className="text-[10px] font-normal text-muted-foreground">/Std.</span>
-          </span>
-        </div>
-      </div>
-
-      {/* Bio */}
-      {sitter.profiles?.bio && (
-        <p className="text-xs text-muted-foreground mt-2.5 line-clamp-2 italic leading-relaxed">
-          {sitter.profiles.bio}
-        </p>
-      )}
-
-      {/* Ausbildung */}
-      {educations.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 mt-3">
-          {educations.map((edu, i) => (
-            <Badge key={i} variant="secondary" className="text-[10px] px-2 py-0.5 rounded-lg">
-              {edu.label}
-            </Badge>
-          ))}
-        </div>
-      )}
-
-      {/* Diagnose-Match */}
-      {hasMatchReasons && matchScore > 0 && (
-        <div className="flex flex-wrap gap-1.5 mt-2">
-          {matchedNeeds.map((n) => (
-            <Badge key={n} className="text-[10px] px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border-emerald-200 flex items-center gap-1">
-              <CheckCircle2 className="w-3 h-3" />
-              {CARE_NEED_LABELS[n] || n}
-            </Badge>
-          ))}
-        </div>
-      )}
-
-      {/* CTA */}
-      <Button
-        onClick={() => navigate(`/fachkraft/${sitter.id}`)}
-        className="w-full mt-3 rounded-xl text-xs h-9"
-        size="sm"
+    <TooltipProvider delayDuration={200}>
+      <motion.div
+        layout
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -8 }}
+        className="bg-card rounded-[1.5rem] p-4 border border-border shadow-sm hover:shadow-md transition-shadow relative"
       >
-        Profil ansehen
-      </Button>
-    </motion.div>
+        {/* Favorite heart */}
+        {showFavorite && onToggleFavorite && (
+          <button
+            onClick={(e) => { e.stopPropagation(); onToggleFavorite(sitter.id); }}
+            className="absolute top-3 left-3 w-8 h-8 rounded-full bg-white/90 shadow-sm flex items-center justify-center hover:scale-110 transition-transform z-10"
+          >
+            <Heart
+              className={`w-4 h-4 transition-colors ${isFavorite ? "fill-rose-500 text-rose-500" : "text-slate-300"}`}
+            />
+          </button>
+        )}
+
+        {/* Trust + Match badges top right */}
+        <div className="absolute top-3 right-3 flex items-center gap-1.5 z-10">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="flex items-center gap-1 px-2 py-1 rounded-xl text-[11px] font-semibold bg-muted text-muted-foreground cursor-help">
+                Trust {trustScore}
+              </span>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              <p className="text-xs">Vertrauensscore basierend auf Verifizierung und Erfahrung</p>
+            </TooltipContent>
+          </Tooltip>
+          {matchScore > 0 && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className={`px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-help ${getMatchColor(matchScore)}`}>
+                  {matchScore >= 90 ? "🔥 " : ""}{matchScore}% Match
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">
+                <p className="text-xs">Übereinstimmung mit den Bedürfnissen deines Kindes</p>
+              </TooltipContent>
+            </Tooltip>
+          )}
+        </div>
+
+        <div className="flex items-start gap-3">
+          {/* Avatar */}
+          <div className="w-14 h-14 flex-shrink-0 rounded-2xl overflow-hidden bg-muted ring-2 ring-white shadow">
+            <img
+              src={sitter.profiles?.avatar_url || "/placeholder.svg"}
+              alt={sitter.profiles?.full_name}
+              className="w-full h-full object-cover"
+            />
+          </div>
+
+          <div className="flex-1 min-w-0 pr-24">
+            <h3 className="font-bold text-foreground text-sm truncate flex items-center gap-1">
+              {sitter.profiles?.full_name || "Unbekannt"}
+              {isVerified && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="inline-flex flex-shrink-0">
+                      <BadgeCheck
+                        className="w-4 h-4 text-primary drop-shadow-[0_0_4px_hsl(var(--primary)/0.4)]"
+                        fill="currentColor"
+                        stroke="white"
+                        strokeWidth={1.5}
+                      />
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">
+                    <p className="text-xs">Verifizierte Fachkraft</p>
+                  </TooltipContent>
+                </Tooltip>
+              )}
+            </h3>
+            <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+              <MapPin className="w-3 h-3" /> {sitter.profiles?.city || "Ort unbekannt"}
+            </p>
+            <span className="text-sm font-extrabold text-foreground mt-1 inline-block">
+              {sitter.hourly_rate ?? "–"}€<span className="text-[10px] font-normal text-muted-foreground">/Std.</span>
+            </span>
+          </div>
+        </div>
+
+        {/* Bio */}
+        {sitter.profiles?.bio && (
+          <p className="text-xs text-muted-foreground mt-2.5 line-clamp-2 italic leading-relaxed">
+            {sitter.profiles.bio}
+          </p>
+        )}
+
+        {/* Ausbildung */}
+        {validEducations.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mt-3">
+            {validEducations.map((edu, i) => (
+              <Badge key={i} variant="secondary" className="text-[10px] px-2 py-0.5 rounded-lg">
+                {edu.label}
+              </Badge>
+            ))}
+          </div>
+        )}
+
+        {/* Diagnose-Match */}
+        {hasMatchReasons && matchScore > 0 && (
+          <div className="flex flex-wrap gap-1.5 mt-2">
+            {matchedNeeds.map((n) => (
+              <Badge key={n} className="text-[10px] px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border-emerald-200 flex items-center gap-1">
+                <CheckCircle2 className="w-3 h-3" />
+                {CARE_NEED_LABELS[n] || n}
+              </Badge>
+            ))}
+          </div>
+        )}
+
+        {/* CTA */}
+        <Button
+          onClick={() => navigate(`/fachkraft/${sitter.id}`)}
+          className="w-full mt-3 rounded-xl text-xs h-9"
+          size="sm"
+        >
+          Profil ansehen
+        </Button>
+      </motion.div>
+    </TooltipProvider>
   );
 }
