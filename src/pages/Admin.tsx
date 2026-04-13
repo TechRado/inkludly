@@ -890,6 +890,14 @@ const Admin = () => {
                   {reviewVerification.confidence_score}%
                 </span>
               </div>
+              {reviewVerification.ai_recommendation && (
+                <div className="rounded-lg border border-primary/20 bg-primary/5 p-3">
+                  <p className="text-xs font-semibold text-primary mb-1 flex items-center gap-1">
+                    <Brain className="w-3.5 h-3.5" /> KI-Empfehlung
+                  </p>
+                  <p className="text-sm text-foreground">{reviewVerification.ai_recommendation}</p>
+                </div>
+              )}
               {reviewVerification.file_path && (
                 <div className="flex gap-2">
                   <Button size="sm" variant="outline" onClick={() => handlePreview(reviewVerification.file_path!)}>
