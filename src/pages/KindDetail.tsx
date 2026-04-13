@@ -5,116 +5,17 @@ import { useAuth } from "@/hooks/useAuth";
 import AppShell from "@/components/AppShell";
 import {
   Loader2, Heart, MessageCircle, Shield, Save, ChevronDown, ChevronUp,
-  StickyNote, Baby, Pencil, Accessibility, Droplets, UtensilsCrossed, MessagesSquare,
-  
+  StickyNote, Baby, Pencil,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import type { Database } from "@/integrations/supabase/types";
-import type { CareNeedType } from "@/components/CareNeedsSelector";
+import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 import { encryptField, decryptField, isEncrypted } from "@/lib/encryption";
 import { Skeleton } from "@/components/ui/skeleton";
 
 
-type DiagnosisType = Database["public"]["Enums"]["diagnosis_type"];
 type CommunicationType = Database["public"]["Enums"]["communication_type"];
-
-/* ─── Diagnosen: Hauptkategorien → Sub-Chips ─── */
-
-interface DiagnosisCategory {
-  key: string;
-  label: string;
-  activeBg: string;
-  activeBorder: string;
-  hoverBorder: string;
-  mappedDiagnosis: DiagnosisType;
-  subChips: string[];
-}
-
-const DIAGNOSIS_CATEGORIES: DiagnosisCategory[] = [
-  {
-    key: "autismus", label: "Autismus",
-    activeBg: "bg-rose-500", activeBorder: "border-rose-500", hoverBorder: "hover:border-rose-200",
-    mappedDiagnosis: "autismus",
-    subChips: ["Asperger-Syndrom", "Frühkindlicher Autismus", "High-Functioning", "Atypischer Autismus"],
-  },
-  {
-    key: "adhs", label: "ADHS",
-    activeBg: "bg-amber-500", activeBorder: "border-amber-500", hoverBorder: "hover:border-amber-200",
-    mappedDiagnosis: "adhs",
-    subChips: ["ADHS – kombiniert", "ADS – vorwiegend unaufmerksam", "Hyperaktiv-impulsiv"],
-  },
-  {
-    key: "down_syndrom", label: "Down-Syndrom",
-    activeBg: "bg-blue-500", activeBorder: "border-blue-500", hoverBorder: "hover:border-blue-200",
-    mappedDiagnosis: "down_syndrom",
-    subChips: ["Trisomie 21 – frei", "Translokations-Trisomie", "Mosaik-Trisomie"],
-  },
-  {
-    key: "koerperliche_behinderung", label: "Körperliche Behinderung",
-    activeBg: "bg-violet-500", activeBorder: "border-violet-500", hoverBorder: "hover:border-violet-200",
-    mappedDiagnosis: "koerperliche_behinderung",
-    subChips: ["Cerebralparese", "Spina Bifida", "Muskeldystrophie", "Fehlbildungen / Dysmelien"],
-  },
-  {
-    key: "geistige_behinderung", label: "Geistige Behinderung",
-    activeBg: "bg-emerald-500", activeBorder: "border-emerald-500", hoverBorder: "hover:border-emerald-200",
-    mappedDiagnosis: "geistige_behinderung",
-    subChips: ["Leichte geistige Behinderung", "Mittelgradige geistige Behinderung", "Schwere geistige Behinderung"],
-  },
-  {
-    key: "sonstige", label: "Sonstige",
-    activeBg: "bg-sky-500", activeBorder: "border-sky-500", hoverBorder: "hover:border-sky-200",
-    mappedDiagnosis: "sonstige",
-    subChips: ["Epilepsie", "Sinnesbeeinträchtigung", "Chronische Erkrankung", "Seltene Erkrankung"],
-  },
-];
-
-/* ─── Pflege- & Assistenzbedarf ─── */
-
-interface AssistanceGroup {
-  key: string;
-  label: string;
-  icon: typeof Accessibility;
-  color: string;
-  activeBg: string;
-  items: { id: string; label: string }[];
-}
-
-const ASSISTANCE_GROUPS: AssistanceGroup[] = [
-  {
-    key: "mobilitaet", label: "Mobilität", icon: Accessibility, color: "text-violet-500", activeBg: "bg-violet-500",
-    items: [
-      { id: "rollstuhl", label: "Rollstuhl" },
-      { id: "gehhilfe", label: "Gehhilfe" },
-      { id: "unsicherer_gang", label: "Unsicherer Gang" },
-    ],
-  },
-  {
-    key: "hygiene", label: "Hygiene", icon: Droplets, color: "text-blue-500", activeBg: "bg-blue-500",
-    items: [
-      { id: "wickeln_inkontinenz", label: "Wickeln / Inkontinenz" },
-      { id: "toilettengang", label: "Hilfe beim Toilettengang" },
-      { id: "katheter", label: "Katheter" },
-    ],
-  },
-  {
-    key: "ernaehrung", label: "Ernährung", icon: UtensilsCrossed, color: "text-emerald-500", activeBg: "bg-emerald-500",
-    items: [
-      { id: "sondennahrung_peg", label: "Sondennahrung / PEG" },
-      { id: "schluckbeschwerden", label: "Schluckbeschwerden" },
-      { id: "spezielle_diaet", label: "Spezielle Diät" },
-    ],
-  },
-  {
-    key: "kommunikation_assist", label: "Kommunikation", icon: MessagesSquare, color: "text-amber-500", activeBg: "bg-amber-500",
-    items: [
-      { id: "nicht_sprechend", label: "Nicht-sprechend" },
-      { id: "talker_ipad", label: "Talker / iPad" },
-      { id: "gebaerdensprache", label: "Gebärdensprache" },
-    ],
-  },
-];
 
 const COMM_OPTIONS: { value: CommunicationType; label: string }[] = [
   { value: "nonverbal", label: "Nonverbal" },
@@ -133,10 +34,7 @@ interface ChildData {
   first_name: string;
   birth_year: number | null;
   care_level: number | null;
-  diagnoses: DiagnosisType[];
   communication_methods: CommunicationType[];
-  physical_medical_needs: string[];
-  mental_cognitive_needs: string[];
   health_insurance: string | null;
   insurance_number: string | null;
   notes: string | null;
@@ -160,9 +58,6 @@ const KindDetail = () => {
   const [editCareLevel, setEditCareLevel] = useState("");
   const [editInsurance, setEditInsurance] = useState("");
   const [editInsuranceNr, setEditInsuranceNr] = useState("");
-  const [editDiagnoses, setEditDiagnoses] = useState<DiagnosisType[]>([]);
-  const [editDiagnosisSubChips, setEditDiagnosisSubChips] = useState<string[]>([]);
-  const [editAssistanceNeeds, setEditAssistanceNeeds] = useState<string[]>([]);
   const [editComm, setEditComm] = useState<CommunicationType[]>([]);
   const [editNotes, setEditNotes] = useState("");
   const [editAvatar, setEditAvatar] = useState("");
@@ -196,14 +91,9 @@ const KindDetail = () => {
       setEditCareLevel(decChild.care_level?.toString() || "");
       setEditInsurance(decChild.health_insurance || "");
       setEditInsuranceNr(decChild.insurance_number || "");
-      setEditDiagnoses(decChild.diagnoses || []);
       setEditComm(decChild.communication_methods || []);
       setEditNotes(decChild.notes || "");
       setEditAvatar(decChild.avatar_url || "🐻");
-      const allNeeds = decChild.physical_medical_needs || [];
-      const allAssistanceIds = ASSISTANCE_GROUPS.flatMap(g => g.items.map(i => i.id));
-      setEditAssistanceNeeds(allNeeds.filter(n => allAssistanceIds.includes(n)));
-      setEditDiagnosisSubChips(allNeeds.filter(n => !allAssistanceIds.includes(n)));
       setDecrypting(false);
     }
     if (needsRes.data) {
@@ -215,8 +105,6 @@ const KindDetail = () => {
   const handleSave = async () => {
     if (!child || !user || !id) return;
     setSaving(true);
-    const allPhysicalNeeds = [...editDiagnosisSubChips, ...editAssistanceNeeds];
-    // Encrypt insurance_number before saving
     const encInsNr = editInsuranceNr && user ? await encryptField(editInsuranceNr, user.id) : editInsuranceNr || null;
     const { error } = await supabase
       .from("children")
@@ -226,11 +114,9 @@ const KindDetail = () => {
         care_level: editCareLevel ? parseInt(editCareLevel) : null,
         health_insurance: editInsurance || null,
         insurance_number: encInsNr,
-        diagnoses: editDiagnoses,
         communication_methods: editComm,
         notes: editNotes || null,
         avatar_url: editAvatar,
-        physical_medical_needs: allPhysicalNeeds,
       })
       .eq("id", id)
       .eq("parent_id", user.id);
