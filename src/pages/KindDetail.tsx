@@ -14,6 +14,7 @@ import type { Database } from "@/integrations/supabase/types";
 import type { CareNeedType } from "@/components/CareNeedsSelector";
 import { encryptField, decryptField, isEncrypted } from "@/lib/encryption";
 import { Skeleton } from "@/components/ui/skeleton";
+import { QUALIFICATION_OPTIONS, SPECIAL_SKILLS_OPTIONS } from "@/lib/matchingCatalog";
 
 type DiagnosisType = Database["public"]["Enums"]["diagnosis_type"];
 type CommunicationType = Database["public"]["Enums"]["communication_type"];
@@ -167,6 +168,8 @@ const KindDetail = () => {
   const [editAvatar, setEditAvatar] = useState("");
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [editCareNeeds, setEditCareNeeds] = useState<CareNeedType[]>([]);
+  const [editRequiredQuals, setEditRequiredQuals] = useState<string[]>([]);
+  const [editRequiredSkills, setEditRequiredSkills] = useState<string[]>([]);
 
   useEffect(() => {
     if (authLoading) return;
