@@ -161,6 +161,29 @@ export default function SitterCard({ sitter, matchScore, matchedNeeds, matchedQu
         {sitter.has_pets && <Badge variant="outline" className="text-[10px] px-2 py-0.5 rounded-lg">🐾</Badge>}
       </div>
 
+      {/* Match reasons */}
+      {hasMatchReasons && matchScore > 0 && (
+        <div className="flex flex-wrap gap-1.5 mt-2">
+          {matchedQualifications.map((q) => (
+            <Badge key={q} className="text-[10px] px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700 border-blue-200 flex items-center gap-1">
+              <GraduationCap className="w-3 h-3" />
+              {QUALIFICATION_LABELS[q] || q}
+            </Badge>
+          ))}
+          {matchedNeeds.slice(0, 3).map((n) => (
+            <Badge key={n} className="text-[10px] px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border-emerald-200 flex items-center gap-1">
+              <CheckCircle2 className="w-3 h-3" />
+              {CARE_NEED_LABELS[n] || n}
+            </Badge>
+          ))}
+          {matchedSkills.map((s) => (
+            <Badge key={s} className="text-[10px] px-2 py-0.5 rounded-lg bg-violet-50 text-violet-700 border-violet-200 flex items-center gap-1">
+              <Wrench className="w-3 h-3" />
+              {SPECIAL_SKILL_LABELS[s] || s}
+            </Badge>
+          ))}
+        </div>
+      )
       {/* CTA */}
       <Button
         onClick={() => navigate(`/fachkraft/${sitter.id}`)}
