@@ -778,14 +778,14 @@ function ParentView() {
       setDecrypting(false);
     }
 
-    // Fetch completed AND submitted bookings
+    // Fetch completed AND submitted bookings (only sitter-confirmed ones)
     const { data: bk } = await supabase
       .from("bookings")
       .select(
         `
         id, day_of_week, start_time, end_time,
         hourly_rate_at_booking, total_price, sitter_earnings, platform_fee, created_at,
-        sitter_profile_id, status,
+        sitter_profile_id, status, sitter_confirmed_at, billing_type,
         sitter_profiles!bookings_sitter_profile_id_fkey (
           hourly_rate,
           profiles!sitter_profiles_profile_id_fkey ( full_name )
@@ -794,6 +794,7 @@ function ParentView() {
       )
       .eq("parent_id", user.id)
       .in("status", ["completed", "submitted"])
+      .not("sitter_confirmed_at", "is", null)
       .order("created_at", { ascending: false });
 
     if (bk) {

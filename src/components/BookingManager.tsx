@@ -28,7 +28,7 @@ import { useAuth } from "@/hooks/useAuth";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 
-type BookingStatus = "pending" | "confirmed" | "rejected" | "completed" | "cancelled" | "no_show";
+type BookingStatus = "pending" | "confirmed" | "rejected" | "completed" | "cancelled" | "no_show" | "active";
 
 interface Booking {
   id: string;
@@ -41,6 +41,9 @@ interface Booking {
   response_note: string | null;
   created_at: string;
   parent_name?: string;
+  actual_start?: string | null;
+  actual_end?: string | null;
+  sitter_confirmed_at?: string | null;
 }
 
 interface BookingManagerProps {
@@ -70,7 +73,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
       .from("bookings")
       .select("*")
       .eq("sitter_profile_id", sitterProfileId)
-      .in("status", ["pending", "confirmed"])
+      .in("status", ["pending", "confirmed", "completed"])
       .order("created_at", { ascending: false });
 
     if (data) {
@@ -157,10 +160,37 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
     setUpdating(false);
   };
 
+  const handleConfirmTime = async (bookingId: string) => {
+    setUpdating(true);
+    const { error } = await supabase
+      .from("bookings")
+      .update({ sitter_confirmed_at: new Date().toISOString() } as any)
+      .eq("id", bookingId);
+
+    if (error) {
+      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Zeit bestätigt! ✅", description: "Der Einsatz ist jetzt für die Abrechnung freigegeben." });
+      fetchBookings();
+    }
+    setUpdating(false);
+  };
+
+  const formatDuration = (start: string | null | undefined, end: string | null | undefined) => {
+    if (!start || !end) return "–";
+    const s = new Date(start);
+    const e = new Date(end);
+    const diffMs = e.getTime() - s.getTime();
+    const hours = Math.floor(diffMs / 3600000);
+    const mins = Math.floor((diffMs % 3600000) / 60000);
+    return `${hours}h ${mins}min`;
+  };
+
   const fmt = (t: string) => t.slice(0, 5);
 
   const pending = bookings.filter((b) => b.status === "pending");
   const confirmed = bookings.filter((b) => b.status === "confirmed");
+  const awaitingConfirmation = bookings.filter((b) => b.status === "completed" && !b.sitter_confirmed_at);
 
   if (loading) {
     return (
@@ -333,6 +363,51 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
                   </button>
                 </div>
               </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Awaiting Sitter Confirmation */}
+      {awaitingConfirmation.length > 0 && (
+        <div className="space-y-4 pt-4">
+          <div className="flex items-center gap-2 px-1">
+            <div className="w-2 h-2 rounded-full bg-amber-500" />
+            <h3 className="text-[13px] font-black text-slate-400 uppercase tracking-widest">Zeit bestätigen</h3>
+          </div>
+
+          <div className="space-y-3">
+            {awaitingConfirmation.map((b) => (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                key={b.id}
+                className="bg-amber-50/50 border border-amber-100 rounded-2xl p-4"
+              >
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="font-bold text-slate-700">{b.parent_name}</p>
+                    <p className="text-xs text-slate-400 font-medium mt-0.5">
+                      {DAYS[b.day_of_week]}, {fmt(b.start_time)} – {fmt(b.end_time)}
+                    </p>
+                    {b.actual_start && b.actual_end && (
+                      <p className="text-xs font-bold text-amber-600 mt-1">
+                        Tatsächliche Dauer: {formatDuration(b.actual_start, b.actual_end)}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <Button
+                    size="sm"
+                    onClick={() => handleConfirmTime(b.id)}
+                    disabled={updating}
+                    className="bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl text-xs"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Zeit bestätigen
+                  </Button>
+                </div>
+              </motion.div>
             ))}
           </div>
         </div>
