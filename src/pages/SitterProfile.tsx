@@ -55,6 +55,7 @@ import { Pen } from "lucide-react";
 import CompletedBookingsList from "@/components/CompletedBookingsList";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SPECIAL_SKILLS_OPTIONS } from "@/lib/matchingCatalog";
 
 // Typen & Konstanten
 type TimeSlotValue = "vormittags" | "nachmittags" | "abends";
@@ -126,6 +127,7 @@ const SitterProfile = () => {
   const [careCompetencies, setCareCompetencies] = useState<CareNeedType[]>([]);
   const [timeSlots, setTimeSlots] = useState<{ day: number; slot: TimeSlotValue }[]>([]);
   const [educations, setEducations] = useState<{ id: string; education_type: string; label: string }[]>([]);
+  const [specialSkills, setSpecialSkills] = useState<string[]>([]);
   const [selectedUploadEducation, setSelectedUploadEducation] = useState<string>("");
 
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
