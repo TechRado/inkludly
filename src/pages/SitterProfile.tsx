@@ -843,14 +843,6 @@ const SitterProfile = () => {
                 <CompletedBookingsList role="sitter" id={sitterProfile?.id || ""} />
               </CollapsibleContent>
             </Collapsible>
-
-            <Button
-              onClick={handleSaveAll}
-              disabled={saving}
-              className="w-full py-6 lg:py-8 text-base lg:text-lg rounded-[1.5rem] bg-slate-900 hover:bg-slate-800 text-white font-bold shadow-md active:scale-[0.98] transition-all"
-            >
-              {saving ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : "Profil & Kalender speichern"}
-            </Button>
           </div>
 
           {/* SIDEBAR */}
