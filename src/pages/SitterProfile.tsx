@@ -293,7 +293,7 @@ const SitterProfile = () => {
       await supabase
         .from("profiles")
         .update({ full_name: fullName, bio, city, postal_code: postalCode })
-        .eq("id", user.id);
+        .eq("user_id", user.id);
 
       const updateData: any = {
         experience_years: experienceYears,
