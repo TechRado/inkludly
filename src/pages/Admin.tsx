@@ -426,6 +426,14 @@ const Admin = () => {
               <TabsTrigger value="users" className="gap-2">
                 <Users className="w-4 h-4" /> Nutzer
               </TabsTrigger>
+              <TabsTrigger value="verifications" className="gap-2">
+                <Brain className="w-4 h-4" /> KI-Verifizierungen
+                {verifications.filter(v => v.status === "ai_checked").length > 0 && (
+                  <Badge variant="secondary" className="ml-1 text-xs px-1.5 py-0">
+                    {verifications.filter(v => v.status === "ai_checked").length}
+                  </Badge>
+                )}
+              </TabsTrigger>
             </TabsList>
 
             {/* Documents Tab */}
