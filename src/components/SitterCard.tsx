@@ -78,17 +78,7 @@ export default function SitterCard({ sitter, matchScore, matchedNeeds, isFavorit
         )}
 
         {/* Trust + Match badges top right */}
-        <div className="absolute top-3 right-3 flex items-center gap-1.5 z-10">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="flex items-center gap-1 px-2 py-1 rounded-xl text-[11px] font-semibold bg-muted text-muted-foreground cursor-help">
-                Trust {trustScore}
-              </span>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">
-              <p className="text-xs">Vertrauensscore basierend auf Verifizierung und Erfahrung</p>
-            </TooltipContent>
-          </Tooltip>
+        <div className="absolute top-3 right-3 flex flex-col items-end gap-1 z-10">
           {matchScore > 0 && (
             <Tooltip>
               <TooltipTrigger asChild>
@@ -101,38 +91,50 @@ export default function SitterCard({ sitter, matchScore, matchedNeeds, isFavorit
               </TooltipContent>
             </Tooltip>
           )}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="flex items-center gap-1 px-2 py-1 rounded-xl text-[11px] font-semibold bg-muted text-muted-foreground cursor-help">
+                Trust {trustScore}
+              </span>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              <p className="text-xs">Vertrauensscore basierend auf Verifizierung und Erfahrung</p>
+            </TooltipContent>
+          </Tooltip>
         </div>
 
         <div className="flex items-start gap-3">
           {/* Avatar */}
-          <div className="w-14 h-14 flex-shrink-0 rounded-2xl overflow-hidden bg-muted ring-2 ring-white shadow">
-            <img
-              src={sitter.profiles?.avatar_url || "/placeholder.svg"}
-              alt={sitter.profiles?.full_name}
-              className="w-full h-full object-cover"
-            />
+          <div className="relative w-14 h-14 flex-shrink-0">
+            <div className="w-14 h-14 rounded-2xl overflow-hidden bg-muted ring-2 ring-white shadow">
+              <img
+                src={sitter.profiles?.avatar_url || "/placeholder.svg"}
+                alt={sitter.profiles?.full_name}
+                className="w-full h-full object-cover"
+              />
+            </div>
+            {isVerified && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="absolute -bottom-1 -right-1 inline-flex bg-white rounded-full p-[1px] shadow">
+                    <BadgeCheck
+                      className="w-4 h-4 text-primary drop-shadow-[0_0_4px_hsl(var(--primary)/0.4)]"
+                      fill="currentColor"
+                      stroke="white"
+                      strokeWidth={1.5}
+                    />
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  <p className="text-xs">Verifizierte Fachkraft</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
           </div>
 
           <div className="flex-1 min-w-0 pr-24">
-            <h3 className="font-bold text-foreground text-sm truncate flex items-center gap-1">
+            <h3 className="font-bold text-foreground text-sm truncate">
               {sitter.profiles?.full_name || "Unbekannt"}
-              {isVerified && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span className="inline-flex flex-shrink-0">
-                      <BadgeCheck
-                        className="w-4 h-4 text-primary drop-shadow-[0_0_4px_hsl(var(--primary)/0.4)]"
-                        fill="currentColor"
-                        stroke="white"
-                        strokeWidth={1.5}
-                      />
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom">
-                    <p className="text-xs">Verifizierte Fachkraft</p>
-                  </TooltipContent>
-                </Tooltip>
-              )}
             </h3>
             <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
               <MapPin className="w-3 h-3" /> {sitter.profiles?.city || "Ort unbekannt"}
