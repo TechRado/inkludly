@@ -46,18 +46,13 @@ export function useChildMatching() {
     const fetchAll = async () => {
       setLoading(true);
 
-      const [childrenRes, careNeedsRes, sittersRes, plzRes, availRes] = await Promise.all([
+      const [childrenRes, careNeedsRes, sittersRes, plzRes] = await Promise.all([
         supabase.from("children").select("id, first_name, parent_id, diagnoses").eq("parent_id", user.id),
         supabase.from("child_care_needs").select("child_id, care_need_type"),
         supabase
           .from("sitter_profiles")
           .select(`*, profiles:profile_id (full_name, avatar_url, city, bio, postal_code, user_id), sitter_care_competencies (care_need_type), sitter_educations (education_type, label)`),
         supabase.from("plz_geodata").select("plz, lat, lon"),
-        supabase
-          .from("sitter_availability_slots")
-          .select("sitter_profile_id, day_date")
-          .gte("day_date", new Date().toISOString().split("T")[0])
-          .lte("day_date", new Date(Date.now() + 7 * 86400000).toISOString().split("T")[0]),
       ]);
 
       // Build PLZ lookup
@@ -66,13 +61,6 @@ export function useChildMatching() {
         plzMap[row.plz] = { lat: Number(row.lat), lon: Number(row.lon) };
       }
       setPlzData(plzMap);
-
-      // Build availability count per sitter
-      const avMap: Record<string, number> = {};
-      for (const slot of availRes.data || []) {
-        avMap[slot.sitter_profile_id] = (avMap[slot.sitter_profile_id] || 0) + 1;
-      }
-      setAvailabilityMap(avMap);
 
       // Build care needs per child
       const needsByChild: Record<string, string[]> = {};
