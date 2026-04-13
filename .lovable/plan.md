@@ -1,28 +1,42 @@
 
 
-# Entfernung von "Benötigte Qualifikation" und "Benötigte Skills" aus Eltern-Sicht
+# Diagnose-UI synchronisieren & Spezial-Skills entfernen
+
+## Problem
+- **Sitter "Erfahrungen"** nutzt `CareNeedsSelector` mit 19 `care_need_type`-Werten in 5 Kategorien (Neurodivergenz, Kognition, Körper, Medizin, Sinne)
+- **Kind "Diagnosen"** nutzt ein komplett anderes UI: 6 `diagnosis_type` Chips (Autismus, ADHS, Down-Syndrom...) mit Sub-Chips — diese Daten fließen NICHT ins Matching ein
+- Das Matching läuft auf `child_care_needs` (`care_need_type`) — aber die Eltern sehen dieses Feld nicht prominent
+- Die **Spezial-Skills** Sektion im Sitter-Profil soll entfernt werden
 
 ## Änderungen
 
-### 1. `src/pages/KindDetail.tsx`
-- **UI entfernen**: Die beiden `SectionCard`-Sektionen "Benötigte Qualifikation" (Zeilen 487-507) und "Benötigte Spezial-Skills" (Zeilen 509-529) komplett löschen
-- **State entfernen**: `editRequiredQuals` und `editRequiredSkills` useState-Hooks (Zeilen 171-172)
-- **Laden entfernen**: Supabase-Queries für `child_required_qualifications` und `child_required_skills` (Zeilen 187-188), sowie die zugehörigen setState-Aufrufe (Zeilen 216-221)
-- **Speichern entfernen**: Die Delete/Insert-Blöcke für beide Tabellen in der Save-Funktion (Zeilen 254-265)
-- **Import bereinigen**: `QUALIFICATION_OPTIONS, SPECIAL_SKILLS_OPTIONS` Import und `ShieldCheck` Icon entfernen
+### 1. `src/pages/KindDetail.tsx` — Diagnosen-Sektion ersetzen
+- Die alte "Diagnosen" `SectionCard` (DIAGNOSIS_CATEGORIES mit Chip-Cloud + Sub-Chips) **entfernen**
+- Stattdessen die `CareNeedsSelector`-Komponente einbauen — gleiche UI wie beim Sitter
+- Label: "Diagnosen & Bedürfnisse"
+- Speichert in `child_care_needs` (wie bisher über `editCareNeeds`)
+- Die alten States `editDiagnoses`, `editDiagnosisSubChips` und die `DIAGNOSIS_CATEGORIES` Konstante entfernen
+- Die "Pflege- & Assistenzbedarf" Sektion und `ASSISTANCE_GROUPS` ebenfalls entfernen, da alles durch `CareNeedsSelector` abgedeckt wird (Rollstuhl, PEG, UK etc. sind dort bereits enthalten)
+- `diagnosis_type` Import und zugehörige Logik bereinigen
 
-### 2. `src/hooks/useChildMatching.ts`
-- `required_qualifications` und `required_skills` aus dem `ChildWithNeeds` Interface entfernen
-- Supabase-Queries für `child_required_skills` und `child_required_qualifications` entfernen
-- Die Maps `skillsByChild` und `qualsByChild` entfernen
-- **Matching-Logik vereinfachen**: Prio 1 (Hard Match) basiert nicht mehr auf Kind-Anforderungen. Stattdessen:
-  - Sitter-Qualifikationen und Spezial-Skills fließen als Bonus ein (Sitter mit mehr Skills = höherer Score)
-  - Die Gewichtung verschiebt sich: Diagnose-Erfahrung wird zur Hauptkomponente
-  - Neues Schema: **Diagnose (50%)** + **Standort (25%)** + **Verfügbarkeit (15%)** + **Qualifikations-Bonus (10%)**
+### 2. `src/pages/KindDetail.tsx` — Save-Logik vereinfachen
+- `diagnoses` Array wird nicht mehr ins `children`-Update geschrieben (oder leer gelassen)
+- `physical_medical_needs` wird nicht mehr aus Sub-Chips/Assistance zusammengebaut
+- Nur noch `child_care_needs` wird gespeichert (bereits implementiert)
 
-### 3. `src/components/SitterCard.tsx`
-- `matchedQualifications` und `matchedSkills` Anzeige entfernen (die "✓ Qualifikation:..." und "✓ Kann..." Badges)
+### 3. `src/pages/SitterProfile.tsx` — Spezial-Skills Sektion entfernen
+- Die gesamte "Spezial-Skills" Collapsible (Zeilen 719-753) löschen
+- State `specialSkills` und zugehörige Load/Save-Logik für `sitter_special_skills` entfernen
+- Import von `SPECIAL_SKILLS_OPTIONS` aus `matchingCatalog` entfernen
 
-### Keine DB-Änderungen
-Die Tabellen `child_required_qualifications` und `child_required_skills` bleiben bestehen (kein Datenverlust), werden aber nicht mehr genutzt.
+### 4. `src/hooks/useChildMatching.ts` — Matching vereinfachen
+- `sitter_special_skills` Query entfernen
+- Qualifikations-Bonus nur noch auf `sitter_care_competencies` + `sitter_educations` basieren
+- Scoring bleibt: Diagnose (50%) + Standort (25%) + Verfügbarkeit (15%) + Qualifikations-Bonus (10%)
+
+### Keine DB-Änderungen nötig
+Die Tabellen bleiben bestehen, werden nur nicht mehr im UI genutzt.
+
+## Ergebnis
+Eltern und Sitter nutzen exakt dieselbe Checkbox-Liste (`CareNeedsSelector`). Eltern wählen "Was hat mein Kind?", Sitter wählen "Womit habe ich Erfahrung?" — das Matching vergleicht direkt die Schnittmenge.
 
