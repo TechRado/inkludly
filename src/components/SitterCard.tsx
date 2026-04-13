@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MapPin, CheckCircle2, Heart, Shield } from "lucide-react";
+import { MapPin, CheckCircle2, Heart } from "lucide-react";
 import { motion } from "framer-motion";
 
 interface SitterCardProps {
@@ -71,7 +71,7 @@ export default function SitterCard({ sitter, matchScore, matchedNeeds, isFavorit
       {/* Trust + Match badges top right */}
       <div className="absolute top-3 right-3 flex items-center gap-1.5 z-10">
         <span className="flex items-center gap-1 px-2 py-1 rounded-xl text-[11px] font-semibold bg-muted text-muted-foreground">
-          <Shield className="w-3 h-3 text-primary/70" /> {trustScore}
+          {trustScore}
         </span>
         {matchScore > 0 && (
           <span className={`px-2.5 py-1 rounded-xl text-[11px] font-bold ${getMatchColor(matchScore)}`}>
@@ -113,7 +113,7 @@ export default function SitterCard({ sitter, matchScore, matchedNeeds, isFavorit
         <div className="flex flex-wrap gap-1.5 mt-3">
           {educations.map((edu, i) => (
             <Badge key={i} variant="secondary" className="text-[10px] px-2 py-0.5 rounded-lg">
-              🎓 {edu.label}
+              {edu.label}
             </Badge>
           ))}
         </div>
