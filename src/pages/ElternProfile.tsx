@@ -101,6 +101,7 @@ const ElternProfile = () => {
       setBioChanged(false);
       setEditExternalSpent(String((p as any).external_spent ?? 0));
       setBoostActive((p as any).budget_boost_active ?? false);
+      setSelectedLanguages((p as any).languages ?? []);
     }
     if (childrenRes.data) setChildren(childrenRes.data);
     if (bookingsRes.data) {
