@@ -14,6 +14,9 @@ interface SitterCardProps {
   sitter: any;
   matchScore: number;
   matchedNeeds: string[];
+  isFullMatch?: boolean;
+  radiusOk?: boolean;
+  skillsOk?: boolean;
   isFavorite?: boolean;
   onToggleFavorite?: (sitterProfileId: string) => void;
   showFavorite?: boolean;
@@ -48,7 +51,7 @@ function getMatchColor(score: number) {
   return "bg-muted text-muted-foreground";
 }
 
-export default function SitterCard({ sitter, matchScore, matchedNeeds, isFavorite = false, onToggleFavorite, showFavorite = true }: SitterCardProps) {
+export default function SitterCard({ sitter, matchScore, matchedNeeds, isFullMatch = false, radiusOk = false, skillsOk = false, isFavorite = false, onToggleFavorite, showFavorite = true }: SitterCardProps) {
   const navigate = useNavigate();
   const trustScore = 70 + (sitter.is_verified ? 20 : 0) + (sitter.experience_years ? Math.min(sitter.experience_years, 10) : 0);
   const educations: { label: string; education_type: string }[] = sitter.sitter_educations || [];
@@ -79,15 +82,15 @@ export default function SitterCard({ sitter, matchScore, matchedNeeds, isFavorit
 
         {/* Trust + Match badges top right */}
         <div className="absolute top-3 right-3 flex flex-col items-end gap-1 z-10">
-          {matchScore > 0 && (
+          {isFullMatch && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <span className={`px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-help ${getMatchColor(matchScore)}`}>
-                  {matchScore >= 90 ? "🔥 " : ""}{matchScore}% Match
+                <span className="px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-help bg-emerald-500 text-white shadow-sm">
+                  🛡️ 100% Match
                 </span>
               </TooltipTrigger>
               <TooltipContent side="bottom">
-                <p className="text-xs">Übereinstimmung mit den Bedürfnissen deines Kindes</p>
+                <p className="text-xs">Dieser Sitter deckt alle Anforderungen deines Kindes ab und ist in Reichweite</p>
               </TooltipContent>
             </Tooltip>
           )}

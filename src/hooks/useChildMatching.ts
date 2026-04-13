@@ -15,6 +15,9 @@ export interface MatchedSitter {
   sitter: any;
   score: number;
   matchedNeeds: string[];
+  radiusOk: boolean;
+  skillsOk: boolean;
+  isFullMatch: boolean;
 }
 
 function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -92,51 +95,50 @@ export function useChildMatching() {
     fetchAll();
   }, [user, profile]);
 
-  // Calculate matches for selected child
-  // Scoring: Diagnosis (70%) + Location (30%)
+  // Binary matching: Radius (binary) + Skills coverage (binary)
+  // 100% Match = both conditions TRUE
   const matchedSitters = useMemo((): MatchedSitter[] => {
     const child = children.find((c) => c.id === selectedChildId);
     if (!child || sitters.length === 0) return [];
 
     const parentGeo = child.parentPostalCode ? plzData[child.parentPostalCode] : null;
+    const childNeeds = child.care_needs;
 
     return sitters
       .map((sitter) => {
         const competencies: string[] =
           sitter.sitter_care_competencies?.map((c: any) => c.care_need_type) || [];
 
-        // --- Diagnosis match (70%) ---
-        const childNeeds = child.care_needs;
-        const matchedNeeds: string[] = [];
-        if (childNeeds.length > 0) {
-          for (const need of childNeeds) {
-            if (competencies.includes(need)) matchedNeeds.push(need);
-          }
-        }
-        const diagnosisScore =
-          childNeeds.length > 0
-            ? (matchedNeeds.length / childNeeds.length) * 70
-            : competencies.length > 0
-            ? 30
-            : 0;
-
-        // --- Location (30%) ---
-        let locationScore = 5;
+        // --- Radius check (binary) ---
+        let radiusOk = false;
         if (parentGeo) {
           const sitterPLZ = sitter.profiles?.postal_code;
           const sitterGeo = sitterPLZ ? plzData[sitterPLZ] : null;
           if (sitterGeo) {
             const dist = haversineKm(parentGeo.lat, parentGeo.lon, sitterGeo.lat, sitterGeo.lon);
-            if (dist < 5) locationScore = 30;
-            else if (dist < 15) locationScore = 22;
-            else if (dist < 30) locationScore = 12;
-            else locationScore = 3;
+            const travelRadius = sitter.max_radius_km ?? 10;
+            radiusOk = dist <= travelRadius;
           }
         }
 
-        const score = Math.round(diagnosisScore + locationScore);
+        // --- Skills coverage check (binary) ---
+        const matchedNeeds: string[] = [];
+        for (const need of childNeeds) {
+          if (competencies.includes(need)) matchedNeeds.push(need);
+        }
+        // Skills OK if sitter covers ALL child needs (or child has no needs)
+        const skillsOk = childNeeds.length === 0 || matchedNeeds.length === childNeeds.length;
 
-        return { sitter, score: Math.min(score, 100), matchedNeeds };
+        const isFullMatch = radiusOk && skillsOk;
+
+        // Score for sorting: full match first, then partial
+        let score = 0;
+        if (isFullMatch) score = 100;
+        else if (skillsOk) score = 70;
+        else if (radiusOk) score = 50;
+        else if (childNeeds.length > 0) score = Math.round((matchedNeeds.length / childNeeds.length) * 40);
+
+        return { sitter, score, matchedNeeds, radiusOk, skillsOk, isFullMatch };
       })
       .sort((a, b) => b.score - a.score);
   }, [children, selectedChildId, sitters, plzData]);
