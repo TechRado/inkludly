@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { CalendarDays, CheckCircle2, XCircle, Clock, Loader2, Ban, AlertTriangle } from "lucide-react";
+import { CalendarDays, CheckCircle2, XCircle, Clock, Loader2, Ban, AlertTriangle, Play, Square } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,10 +15,19 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 
-type BookingStatus = "pending" | "confirmed" | "rejected" | "completed" | "cancelled" | "no_show";
+type BookingStatus = "pending" | "confirmed" | "rejected" | "completed" | "cancelled" | "no_show" | "active";
 
 interface Booking {
   id: string;
@@ -30,6 +39,9 @@ interface Booking {
   response_note: string | null;
   created_at: string;
   sitter_name?: string;
+  actual_start?: string | null;
+  actual_end?: string | null;
+  billing_type?: string | null;
 }
 
 interface MyBookingsListProps {
@@ -41,6 +53,8 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
+  const [billingDialogBookingId, setBillingDialogBookingId] = useState<string | null>(null);
+  const [billingType, setBillingType] = useState<string>("verhinderungspflege");
 
   useEffect(() => {
     fetchBookings();
@@ -50,7 +64,7 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
     setLoading(true);
     const { data } = await supabase
       .from("bookings")
-      .select("id, sitter_profile_id, day_of_week, start_time, end_time, status, response_note, created_at")
+      .select("id, sitter_profile_id, day_of_week, start_time, end_time, status, response_note, created_at, actual_start, actual_end, billing_type")
       .eq("parent_id", parentId)
       .order("created_at", { ascending: false });
 
@@ -109,11 +123,72 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
     setUpdating(false);
   };
 
+  const handleStartSession = async (bookingId: string) => {
+    setUpdating(true);
+    const { error } = await supabase
+      .from("bookings")
+      .update({ status: "active" as any, actual_start: new Date().toISOString() } as any)
+      .eq("id", bookingId);
+
+    if (error) {
+      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Einsatz gestartet! ⏱️", description: "Die Zeit wird jetzt erfasst." });
+      fetchBookings();
+    }
+    setUpdating(false);
+  };
+
+  const handleEndSession = async (bookingId: string) => {
+    setUpdating(true);
+    const { error } = await supabase
+      .from("bookings")
+      .update({ status: "completed" as any, actual_end: new Date().toISOString() } as any)
+      .eq("id", bookingId);
+
+    if (error) {
+      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Einsatz beendet! ✅" });
+      setBillingDialogBookingId(bookingId);
+    }
+    setUpdating(false);
+  };
+
+  const handleSaveBillingType = async () => {
+    if (!billingDialogBookingId) return;
+    setUpdating(true);
+    const { error } = await supabase
+      .from("bookings")
+      .update({ billing_type: billingType } as any)
+      .eq("id", billingDialogBookingId);
+
+    if (error) {
+      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Abrechnungsart gespeichert." });
+      setBillingDialogBookingId(null);
+      fetchBookings();
+    }
+    setUpdating(false);
+  };
+
   const fmt = (t: string) => t.slice(0, 5);
+
+  const formatDuration = (start: string | null | undefined, end: string | null | undefined) => {
+    if (!start) return null;
+    const s = new Date(start);
+    const e = end ? new Date(end) : new Date();
+    const diffMs = e.getTime() - s.getTime();
+    const hours = Math.floor(diffMs / 3600000);
+    const mins = Math.floor((diffMs % 3600000) / 60000);
+    return `${hours}h ${mins}min`;
+  };
 
   const statusBadge: Record<BookingStatus, { text: string; class: string; icon: typeof CheckCircle2 | null }> = {
     pending: { text: "Ausstehend", class: "text-yellow-600 bg-yellow-50", icon: null },
     confirmed: { text: "Bestätigt", class: "text-sage bg-sage/10", icon: CheckCircle2 },
+    active: { text: "Laufend", class: "text-blue-600 bg-blue-50", icon: Play },
     rejected: { text: "Abgelehnt", class: "text-destructive bg-destructive/10", icon: XCircle },
     completed: { text: "Abgeschlossen", class: "text-primary bg-primary/10", icon: CheckCircle2 },
     cancelled: { text: "Storniert", class: "text-muted-foreground bg-muted", icon: Ban },
@@ -154,6 +229,16 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
                     <Clock className="w-3 h-3" />
                     {DAYS[b.day_of_week]} {fmt(b.start_time)} – {fmt(b.end_time)}
                   </p>
+                  {b.status === "active" && b.actual_start && (
+                    <p className="text-xs text-blue-600 font-medium mt-0.5">
+                      ⏱️ Läuft seit: {formatDuration(b.actual_start, null)}
+                    </p>
+                  )}
+                  {b.status === "completed" && b.actual_start && b.actual_end && (
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Tatsächlich: {formatDuration(b.actual_start, b.actual_end)}
+                    </p>
+                  )}
                 </div>
                 <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${badge.class}`}>
                   {Icon && <Icon className="w-3 h-3 inline mr-1" />}
@@ -165,7 +250,8 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
                   {b.response_note}
                 </p>
               )}
-              {/* Action buttons for pending bookings */}
+
+              {/* Pending: Stornieren */}
               {b.status === "pending" && (
                 <div className="mt-2">
                   <Button size="sm" variant="outline" onClick={() => handleCancel(b.id)} disabled={updating} className="text-xs">
@@ -173,9 +259,18 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
                   </Button>
                 </div>
               )}
-              {/* Action buttons for confirmed bookings */}
+
+              {/* Confirmed: Einsatz starten + Stornieren + Nicht erschienen */}
               {b.status === "confirmed" && (
-                <div className="mt-2 flex gap-2">
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    onClick={() => handleStartSession(b.id)}
+                    disabled={updating}
+                    className="text-xs bg-blue-500 hover:bg-blue-600 text-white"
+                  >
+                    <Play className="w-3 h-3 mr-1" /> Einsatz starten
+                  </Button>
                   <Button size="sm" variant="outline" onClick={() => handleCancel(b.id)} disabled={updating} className="text-xs">
                     <Ban className="w-3 h-3 mr-1" /> Stornieren
                   </Button>
@@ -202,10 +297,53 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
                   </AlertDialog>
                 </div>
               )}
+
+              {/* Active: Einsatz beenden */}
+              {b.status === "active" && (
+                <div className="mt-2">
+                  <Button
+                    size="sm"
+                    onClick={() => handleEndSession(b.id)}
+                    disabled={updating}
+                    className="text-xs bg-emerald-500 hover:bg-emerald-600 text-white"
+                  >
+                    <Square className="w-3 h-3 mr-1" /> Einsatz beenden
+                  </Button>
+                </div>
+              )}
             </div>
           );
         })}
       </div>
+
+      {/* Billing Type Dialog */}
+      <Dialog open={!!billingDialogBookingId} onOpenChange={(open) => { if (!open) { setBillingDialogBookingId(null); fetchBookings(); } }}>
+        <DialogContent className="rounded-2xl max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Abrechnungsart wählen</DialogTitle>
+            <DialogDescription>Wie soll dieser Einsatz abgerechnet werden?</DialogDescription>
+          </DialogHeader>
+          <RadioGroup value={billingType} onValueChange={setBillingType} className="space-y-3">
+            <div className="flex items-start space-x-3 p-3 rounded-lg border border-border hover:bg-accent/50 cursor-pointer">
+              <RadioGroupItem value="verhinderungspflege" id="vhp" className="mt-0.5" />
+              <Label htmlFor="vhp" className="cursor-pointer">
+                <p className="font-medium text-sm">Verhinderungspflege</p>
+                <p className="text-xs text-muted-foreground">Abrechnung über § 39 SGB XI</p>
+              </Label>
+            </div>
+            <div className="flex items-start space-x-3 p-3 rounded-lg border border-border hover:bg-accent/50 cursor-pointer">
+              <RadioGroupItem value="privat" id="privat" className="mt-0.5" />
+              <Label htmlFor="privat" className="cursor-pointer">
+                <p className="font-medium text-sm">Privat gezahlt</p>
+                <p className="text-xs text-muted-foreground">Keine Einreichung bei der Kasse</p>
+              </Label>
+            </div>
+          </RadioGroup>
+          <Button onClick={handleSaveBillingType} disabled={updating} className="w-full mt-2">
+            Speichern
+          </Button>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
