@@ -160,10 +160,37 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
     setUpdating(false);
   };
 
+  const handleConfirmTime = async (bookingId: string) => {
+    setUpdating(true);
+    const { error } = await supabase
+      .from("bookings")
+      .update({ sitter_confirmed_at: new Date().toISOString() } as any)
+      .eq("id", bookingId);
+
+    if (error) {
+      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Zeit bestätigt! ✅", description: "Der Einsatz ist jetzt für die Abrechnung freigegeben." });
+      fetchBookings();
+    }
+    setUpdating(false);
+  };
+
+  const formatDuration = (start: string | null | undefined, end: string | null | undefined) => {
+    if (!start || !end) return "–";
+    const s = new Date(start);
+    const e = new Date(end);
+    const diffMs = e.getTime() - s.getTime();
+    const hours = Math.floor(diffMs / 3600000);
+    const mins = Math.floor((diffMs % 3600000) / 60000);
+    return `${hours}h ${mins}min`;
+  };
+
   const fmt = (t: string) => t.slice(0, 5);
 
   const pending = bookings.filter((b) => b.status === "pending");
   const confirmed = bookings.filter((b) => b.status === "confirmed");
+  const awaitingConfirmation = bookings.filter((b) => b.status === "completed" && !b.sitter_confirmed_at);
 
   if (loading) {
     return (
