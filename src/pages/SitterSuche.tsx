@@ -267,14 +267,13 @@ const SitterSearch = () => {
 
             {!matchLoading && (
               <AnimatePresence>
-                {displaySitters.map(({ sitter, score, matchedNeeds, matchedQualifications, matchedSkills }) => (
+                {displaySitters.map(({ sitter, score, matchedNeeds }) => (
                   <SitterCard
                     key={sitter.id}
                     sitter={sitter}
                     matchScore={score}
                     matchedNeeds={matchedNeeds}
-                    matchedQualifications={matchedQualifications}
-                    matchedSkills={matchedSkills}
+
                     isFavorite={isFavorite(sitter.id)}
                     onToggleFavorite={toggleFavorite}
                   />
