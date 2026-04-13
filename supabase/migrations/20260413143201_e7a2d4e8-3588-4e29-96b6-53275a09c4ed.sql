@@ -1,0 +1,1 @@
+ALTER TABLE public.profiles ADD COLUMN languages text[] NOT NULL DEFAULT '{}'::text[];

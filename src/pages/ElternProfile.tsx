@@ -7,6 +7,9 @@ import {
   Plus,
   ChevronDown,
   ChevronUp,
+  Languages,
+  Search,
+  Check,
   LogOut,
   Wallet,
   PawPrint,
@@ -26,6 +29,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import confetti from "canvas-confetti";
 import type { Database } from "@/integrations/supabase/types";
@@ -33,6 +37,14 @@ import { encryptField } from "@/lib/encryption";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type Child = Database["public"]["Tables"]["children"]["Row"];
+
+const COMMON_LANGUAGES = [
+  "Deutsch", "Englisch", "Französisch", "Spanisch", "Italienisch", "Türkisch",
+  "Arabisch", "Polnisch", "Russisch", "Portugiesisch", "Niederländisch", "Griechisch",
+  "Rumänisch", "Bulgarisch", "Kroatisch", "Serbisch", "Albanisch", "Kurdisch",
+  "Persisch (Farsi)", "Ukrainisch", "Chinesisch", "Vietnamesisch", "Japanisch",
+  "Gebärdensprache", "Leichte Sprache",
+];
 
 const CHILD_AVATARS = ["🦊", "🐻", "🐰", "🐱", "🐶", "🦁", "🐸", "🐧", "🦄", "🐼", "🐨", "🐯", "🦋", "🐢", "🐙", "🦖"];
 
@@ -42,8 +54,11 @@ const ElternProfile = () => {
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [children, setChildren] = useState<Child[]>([]);
-  const [expandedSection, setExpandedSection] = useState<string | null>("familie");
+  const [expandedSection, setExpandedSection] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
+  const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
+  const [langSearch, setLangSearch] = useState("");
+  const [langPopoverOpen, setLangPopoverOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [showBoostModal, setShowBoostModal] = useState(false);
 
@@ -86,6 +101,7 @@ const ElternProfile = () => {
       setBioChanged(false);
       setEditExternalSpent(String((p as any).external_spent ?? 0));
       setBoostActive((p as any).budget_boost_active ?? false);
+      setSelectedLanguages((p as any).languages ?? []);
     }
     if (childrenRes.data) setChildren(childrenRes.data);
     if (bookingsRes.data) {
@@ -105,6 +121,7 @@ const ElternProfile = () => {
         bio: editBio,
         external_spent: extSpent,
         budget_boost_active: boostActive,
+        languages: selectedLanguages,
       } as any)
       .eq("user_id", user.id);
     if (error) {
@@ -330,6 +347,71 @@ const ElternProfile = () => {
                 active={profile?.is_smoker ?? false}
                 onToggle={() => handleToggle("is_smoker", profile?.is_smoker ?? false)}
               />
+            </div>
+
+            {/* Sprachen */}
+            <div>
+              <label className="text-[10px] font-black uppercase text-slate-400 ml-2 flex items-center gap-1">
+                <Languages className="w-3 h-3" /> Sprachen
+              </label>
+              <div className="flex flex-wrap gap-2 mt-1">
+                {selectedLanguages.map((lang) => (
+                  <span
+                    key={lang}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-slate-900 text-white rounded-xl text-xs font-bold"
+                  >
+                    {lang}
+                    <button onClick={() => setSelectedLanguages((prev) => prev.filter((l) => l !== lang))}>
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                ))}
+                <Popover open={langPopoverOpen} onOpenChange={setLangPopoverOpen}>
+                  <PopoverTrigger asChild>
+                    <button className="inline-flex items-center gap-1 px-3 py-1.5 bg-slate-100 text-slate-500 rounded-xl text-xs font-bold hover:bg-slate-200 transition-colors">
+                      <Plus className="w-3 h-3" /> Hinzufügen
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-64 p-2" align="start">
+                    <div className="flex items-center gap-2 px-2 py-1 border-b border-slate-100 mb-1">
+                      <Search className="w-3 h-3 text-slate-400" />
+                      <input
+                        value={langSearch}
+                        onChange={(e) => setLangSearch(e.target.value)}
+                        className="w-full text-sm outline-none bg-transparent"
+                        placeholder="Suchen…"
+                        autoFocus
+                      />
+                    </div>
+                    <div className="max-h-[250px] overflow-y-auto p-1">
+                      {COMMON_LANGUAGES.filter((l) => l.toLowerCase().includes(langSearch.toLowerCase())).map(
+                        (lang) => (
+                          <div
+                            key={lang}
+                            onClick={() => {
+                              setSelectedLanguages((prev) =>
+                                prev.includes(lang) ? prev.filter((l) => l !== lang) : [...prev, lang]
+                              );
+                            }}
+                            className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-50 cursor-pointer text-sm"
+                          >
+                            <div
+                              className={`w-4 h-4 rounded border-2 flex items-center justify-center ${
+                                selectedLanguages.includes(lang)
+                                  ? "bg-slate-900 border-slate-900"
+                                  : "border-slate-300"
+                              }`}
+                            >
+                              {selectedLanguages.includes(lang) && <Check className="w-3 h-3 text-white" />}
+                            </div>
+                            {lang}
+                          </div>
+                        )
+                      )}
+                    </div>
+                  </PopoverContent>
+                </Popover>
+              </div>
             </div>
 
             <div>
