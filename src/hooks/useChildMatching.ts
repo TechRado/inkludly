@@ -32,7 +32,6 @@ export function useChildMatching() {
   const [children, setChildren] = useState<ChildWithNeeds[]>([]);
   const [sitters, setSitters] = useState<any[]>([]);
   const [plzData, setPlzData] = useState<Record<string, { lat: number; lon: number }>>({});
-  const [availabilityMap, setAvailabilityMap] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
 
