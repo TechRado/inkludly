@@ -111,12 +111,11 @@ const SitterDetail = () => {
       <div className="px-4 pt-4 pb-6 space-y-5">
         {/* Profile header */}
         <div className="flex items-center gap-4">
-          <div className="w-20 h-20 rounded-2xl overflow-hidden border-2 border-border">
-            <img src={sitter.profiles?.avatar_url || "/placeholder.svg"} alt={sitter.profiles?.full_name} className="w-full h-full object-cover" />
-          </div>
-          <div className="flex-1">
-            <div className="flex items-center gap-1.5">
-              <h1 className="text-xl font-extrabold text-foreground">{sitter.profiles?.full_name}</h1>
+          <div className="relative w-20 h-20 flex-shrink-0">
+            <div className="w-full h-full rounded-2xl overflow-hidden border-2 border-border">
+              <img src={sitter.profiles?.avatar_url || "/placeholder.svg"} alt={sitter.profiles?.full_name} className="w-full h-full object-cover" />
+            </div>
+            <div className="absolute -bottom-1 -right-1">
               <VerifiedBadge
                 trustScore={trustScore}
                 isVerified={sitter.is_verified}
@@ -124,6 +123,11 @@ const SitterDetail = () => {
                 experienceYears={sitter.experience_years}
                 size="md"
               />
+            </div>
+          </div>
+          <div className="flex-1">
+            <div className="flex items-center gap-1.5">
+              <h1 className="text-xl font-extrabold text-foreground">{sitter.profiles?.full_name}</h1>
               {/* Favorite heart */}
               {user && id && (
                 <button
