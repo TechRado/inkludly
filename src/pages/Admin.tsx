@@ -864,7 +864,25 @@ const Admin = () => {
                   <p className="text-muted-foreground">Ausstellungsdatum</p>
                   <p className="font-medium">{reviewVerification.issue_date || "–"}</p>
                 </div>
+                <div>
+                  <p className="text-muted-foreground">Dokumenttyp</p>
+                  <Badge variant="secondary" className="text-xs mt-0.5">
+                    {reviewVerification.document_category === "informal" ? "Arbeitszeugnis/Beurteilung" : "Diplom/Zertifikat"}
+                  </Badge>
+                </div>
               </div>
+              {reviewVerification.skills_summary && (
+                <div>
+                  <p className="text-sm text-muted-foreground mb-1.5">Erkannte Fachkompetenzen</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {reviewVerification.skills_summary.split(",").map((skill, i) => (
+                      <Badge key={i} variant="outline" className="text-xs">
+                        {skill.trim()}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="flex items-center gap-2">
                 <span className="text-sm text-muted-foreground">Confidence-Score:</span>
                 <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold border ${getConfidenceColor(reviewVerification.confidence_score)}`}>
