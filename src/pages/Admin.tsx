@@ -174,6 +174,7 @@ const Admin = () => {
         ...v,
         sitter_name: sitterToName[v.sitter_profile_id] || "Unbekannt",
         file_path: docIdToPath[v.document_id] || "",
+        education_label: docIdToEducation[v.document_id] || null,
       }))
     );
 
