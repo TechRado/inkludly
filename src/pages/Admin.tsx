@@ -68,6 +68,7 @@ interface VerificationRow {
   verified_by: string | null;
   sitter_name?: string;
   file_path?: string;
+  education_label?: string | null;
 }
 
 const statusColor: Record<DocumentStatus, string> = {
