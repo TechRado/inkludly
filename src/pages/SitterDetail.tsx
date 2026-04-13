@@ -1,23 +1,56 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useFavorites } from "@/hooks/useFavorites";
+import { useChildMatching } from "@/hooks/useChildMatching";
 import AppShell from "@/components/AppShell";
-import { MapPin, Languages, PawPrint, CigaretteOff, Clock, Calendar, Star, Briefcase, MessageCircle, Loader2, Heart } from "lucide-react";
+import { MapPin, Languages, PawPrint, CigaretteOff, Clock, Calendar, Star, Briefcase, MessageCircle, Loader2, Heart, Sparkles, CheckCircle2, Navigation, CalendarCheck } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import TrustScore from "@/components/TrustScore";
 import { toast } from "sonner";
+import { motion } from "framer-motion";
 
 const DAY_LABELS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+
+const CARE_NEED_LABELS: Record<string, string> = {
+  autismus_spektrum: "Autismus",
+  adhs_ads: "ADHS",
+  trisomie_21: "Down-Syndrom",
+  cerebralparese: "Cerebralparese",
+  rollstuhl_nutzer: "Rollstuhl",
+  epilepsie: "Epilepsie",
+  geistige_behinderung: "Geist. Behinderung",
+  hoerschaedigung_gehoerlosigkeit: "Hörschädigung",
+  sehbehinderung_blindheit: "Sehbehinderung",
+  unterstuetzte_kommunikation: "UK",
+  diabetes_typ1: "Diabetes Typ 1",
+  chronische_erkrankungen: "Chronisch",
+  schwere_allergien: "Allergien",
+  muskelerkrankungen: "Muskelerkrankung",
+  sozial_emotionale_stoerungen: "Sozial-emotional",
+  globale_entwicklungsverzoegerung: "Entwicklungsverzögerung",
+  spina_bifida: "Spina bifida",
+  fehlbildungen_dysmelien: "Dysmelien",
+  lernbehinderungen: "Lernbehinderung",
+};
 
 const SitterDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
   const { isFavorite, toggleFavorite } = useFavorites();
+
+  const { children, selectedChildId, matchedSitters, isParentWithChildren } = useChildMatching();
+
+  const currentMatch = useMemo(() => {
+    if (!id || !isParentWithChildren) return null;
+    return matchedSitters.find((m) => m.sitter.id === id) || null;
+  }, [id, matchedSitters, isParentWithChildren]);
+
+  const selectedChild = children.find((c) => c.id === selectedChildId);
 
   const [sitter, setSitter] = useState<any>(null);
   const [reviews, setReviews] = useState<any[]>([]);
@@ -149,7 +182,77 @@ const SitterDetail = () => {
           </div>
         </div>
 
-        {/* CTA */}
+        {/* Match Score Card */}
+        {currentMatch && selectedChild && (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="bg-gradient-to-br from-primary/10 via-primary/5 to-transparent rounded-2xl border border-primary/15 p-4 space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-primary" />
+                <span className="text-sm font-bold text-foreground">
+                  Match für {selectedChild.first_name}
+                </span>
+              </div>
+              <span className={`text-sm font-extrabold px-2.5 py-1 rounded-xl ${
+                currentMatch.score >= 90 ? "bg-emerald-500 text-white" :
+                currentMatch.score >= 75 ? "bg-sky-500 text-white" :
+                currentMatch.score >= 50 ? "bg-amber-500 text-white" :
+                "bg-muted text-muted-foreground"
+              }`}>
+                {currentMatch.score >= 90 ? "🔥 " : ""}{currentMatch.score}% Match
+              </span>
+            </div>
+
+            {/* Why it matches */}
+            <div className="space-y-2">
+              {currentMatch.matchedNeeds.length > 0 && (
+                <div className="flex items-start gap-2">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="text-xs font-semibold text-foreground">Passende Fachkompetenz</p>
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {currentMatch.matchedNeeds.map((need) => (
+                        <Badge key={need} variant="secondary" className="text-[10px] rounded-lg bg-emerald-50 text-emerald-700 border-emerald-200">
+                          {CARE_NEED_LABELS[need] || need}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {currentMatch.matchedNeeds.length === 0 && selectedChild.care_needs.length > 0 && (
+                <div className="flex items-start gap-2">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-muted-foreground mt-0.5 flex-shrink-0" />
+                  <p className="text-xs text-muted-foreground">Keine direkten Fachkompetenz-Übereinstimmungen</p>
+                </div>
+              )}
+
+              <div className="flex items-start gap-2">
+                <Navigation className="w-3.5 h-3.5 text-sky-500 mt-0.5 flex-shrink-0" />
+                <p className="text-xs text-foreground">
+                  <span className="font-semibold">Standort:</span>{" "}
+                  {sitter.profiles?.city || "Unbekannt"}
+                  {selectedChild.parentPostalCode && sitter.profiles?.postal_code
+                    ? " – Distanz fließt ins Matching ein"
+                    : " – PLZ-Daten unvollständig"}
+                </p>
+              </div>
+
+              <div className="flex items-start gap-2">
+                <CalendarCheck className="w-3.5 h-3.5 text-violet-500 mt-0.5 flex-shrink-0" />
+                <p className="text-xs text-foreground">
+                  <span className="font-semibold">Verfügbarkeit:</span>{" "}
+                  {availability.length > 0 ? "Hat freie Zeiten eingetragen" : "Keine Zeiten hinterlegt"}
+                </p>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
         <Button
           onClick={handleContact}
           disabled={contactLoading}
