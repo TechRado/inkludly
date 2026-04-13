@@ -65,6 +65,7 @@ interface VerificationRow {
   skills_summary: string | null;
   document_category: string | null;
   ai_recommendation: string | null;
+  verified_by: string | null;
   sitter_name?: string;
   file_path?: string;
 }
