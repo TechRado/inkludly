@@ -117,8 +117,8 @@ export function useChildMatching() {
       .map((sitter) => {
         const competencies: string[] =
           sitter.sitter_care_competencies?.map((c: any) => c.care_need_type) || [];
-        const sitterSkills: string[] =
-          sitter.sitter_special_skills?.map((s: any) => s.skill_key) || [];
+        const sitterEducations: string[] =
+          sitter.sitter_educations?.map((e: any) => e.education_type) || [];
 
         // --- Diagnosis match (50%) ---
         const childNeeds = child.care_needs;

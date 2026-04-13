@@ -265,86 +265,26 @@ const KindDetail = () => {
           </div>
         </SectionCard>
 
-        {/* Diagnosen – Chip-Cloud mit Sub-Chips */}
-        <SectionCard label="Diagnosen" icon={<Heart className="w-5 h-5" />} iconColor="text-rose-500" expanded={expandedSection === "diagnosen"} onToggle={() => toggleSection("diagnosen")}>
-          <div className="p-5 space-y-4">
-            <div className="flex flex-wrap gap-2">
-              {DIAGNOSIS_CATEGORIES.map((cat) => {
-                const active = editDiagnoses.includes(cat.mappedDiagnosis);
-                return (
-                  <button
-                    key={cat.key}
-                    onClick={() => toggleDiagnosis(cat.mappedDiagnosis)}
-                    disabled={!isEditing}
-                    className={`px-4 py-2 rounded-2xl text-sm font-black transition-all border-2 disabled:cursor-default ${
-                      active
-                        ? `${cat.activeBg} ${cat.activeBorder} text-white shadow-md`
-                        : `bg-white border-slate-100 text-slate-500 ${isEditing ? cat.hoverBorder : ""}`
-                    }`}
-                  >
-                    {cat.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <AnimatePresence>
-              {DIAGNOSIS_CATEGORIES.filter(cat => editDiagnoses.includes(cat.mappedDiagnosis)).map((cat) => (
-                <motion.div key={cat.key} initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                  <div className="p-4 bg-slate-50 rounded-2xl space-y-2">
-                    <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">{cat.label} – Spezifizierung</p>
-                    <div className="flex flex-wrap gap-2">
-                      {cat.subChips.map((sub) => {
-                        const subActive = editDiagnosisSubChips.includes(sub);
-                        return (
-                          <button key={sub} onClick={() => toggleSubChip(sub)} disabled={!isEditing}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border-2 disabled:cursor-default ${
-                              subActive
-                                ? `${cat.activeBg} ${cat.activeBorder} text-white`
-                                : `bg-white border-slate-100 text-slate-500 ${isEditing ? "hover:border-slate-300" : ""}`
-                            }`}
-                          >{sub}</button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
-            </AnimatePresence>
-          </div>
-        </SectionCard>
-
-        {/* Pflege- & Assistenzbedarf */}
-        <SectionCard label="Pflege- & Assistenzbedarf" icon={<Accessibility className="w-5 h-5" />} iconColor="text-emerald-500" expanded={expandedSection === "pflege"} onToggle={() => toggleSection("pflege")}>
-          <div className="p-5 space-y-5">
-            {ASSISTANCE_GROUPS.map((group) => {
-              const GroupIcon = group.icon;
-              return (
-                <div key={group.key} className="space-y-2">
-                  <div className="flex items-center gap-2 ml-1">
-                    <GroupIcon className={`w-4 h-4 ${group.color}`} />
-                    <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">{group.label}</p>
-                  </div>
+        {/* Diagnosen & Bedürfnisse */}
+        <SectionCard label="Diagnosen & Bedürfnisse" icon={<Heart className="w-5 h-5" />} iconColor="text-rose-500" expanded={expandedSection === "diagnosen"} onToggle={() => toggleSection("diagnosen")}>
+          <div className="p-5">
+            {isEditing ? (
+              <CareNeedsSelector selected={editCareNeeds} onChange={setEditCareNeeds} />
+            ) : (
+              <div className="space-y-2">
+                {editCareNeeds.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Noch keine Diagnosen hinterlegt.</p>
+                ) : (
                   <div className="flex flex-wrap gap-2">
-                    {group.items.map((item) => {
-                      const active = editAssistanceNeeds.includes(item.id);
-                      return (
-                        <button key={item.id} onClick={() => toggleAssistance(item.id)} disabled={!isEditing}
-                          className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-bold transition-all border-2 disabled:cursor-default ${
-                            active
-                              ? `${group.activeBg} border-transparent text-white shadow-md`
-                              : `bg-white border-slate-100 text-slate-500 ${isEditing ? "hover:border-slate-300" : ""}`
-                          }`}
-                        >
-                          <GroupIcon className="w-4 h-4" />
-                          {item.label}
-                        </button>
-                      );
-                    })}
+                    {editCareNeeds.map((need) => (
+                      <span key={need} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-primary/10 text-primary border border-primary/20">
+                        {need.replace(/_/g, " ")}
+                      </span>
+                    ))}
                   </div>
-                </div>
-              );
-            })}
+                )}
+              </div>
+            )}
           </div>
         </SectionCard>
 
