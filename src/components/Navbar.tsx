@@ -250,6 +250,15 @@ const Navbar = () => {
               </span>
             </Link>
           )}
+          {user && (
+            <button
+              onClick={signOut}
+              className="w-10 h-10 rounded-full bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-200/50 flex items-center justify-center shadow-sm active:scale-95 transition-transform"
+              aria-label="Abmelden"
+            >
+              <LogOut className="w-5 h-5 text-slate-400" strokeWidth={1.5} />
+            </button>
+          )}
           <button
             className="w-10 h-10 rounded-full bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-200/50 flex items-center justify-center shadow-sm active:scale-95 transition-transform"
             onClick={() => setMobileOpen(!mobileOpen)}

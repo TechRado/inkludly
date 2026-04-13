@@ -843,6 +843,27 @@ const SitterProfile = () => {
                 <CompletedBookingsList role="sitter" id={sitterProfile?.id || ""} />
               </CollapsibleContent>
             </Collapsible>
+
+            <button
+              onClick={() => navigate("/abrechnung")}
+              className="w-full p-4 bg-white rounded-[1.5rem] border border-slate-100 flex items-center justify-between hover:bg-slate-50 transition-colors shadow-sm"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-rose-50 to-amber-50 flex items-center justify-center">
+                  <Euro className="w-5 h-5 text-rose-500" />
+                </div>
+                <span className="font-bold text-lg text-slate-900">Einnahmen & Abrechnung</span>
+              </div>
+              <ChevronRight className="w-5 h-5 text-slate-400" />
+            </button>
+
+            <Button
+              onClick={handleSaveAll}
+              disabled={saving}
+              className="w-full py-6 lg:py-8 text-base lg:text-lg rounded-[1.5rem] bg-slate-900 hover:bg-slate-800 text-white font-bold shadow-md active:scale-[0.98] transition-all"
+            >
+              {saving ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : "Profil & Kalender speichern"}
+            </Button>
           </div>
 
           {/* SIDEBAR */}
@@ -893,25 +914,6 @@ const SitterProfile = () => {
             </div>
           </div>
         </div>
-        <button
-          onClick={() => navigate("/abrechnung")}
-          className="w-full p-4 bg-white rounded-[1.5rem] border border-slate-100 flex items-center justify-between hover:bg-slate-50 transition-colors shadow-sm mt-6"
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-rose-50 to-amber-50 flex items-center justify-center">
-              <Euro className="w-5 h-5 text-rose-500" />
-            </div>
-            <span className="font-bold text-lg text-slate-900">Einnahmen & Abrechnung</span>
-          </div>
-          <ChevronRight className="w-5 h-5 text-slate-400" />
-        </button>
-        <Button
-          onClick={handleSaveAll}
-          disabled={saving}
-          className="w-full py-6 lg:py-8 text-base lg:text-lg rounded-[1.5rem] bg-slate-900 hover:bg-slate-800 text-white font-bold shadow-md active:scale-[0.98] transition-all mt-6"
-        >
-          {saving ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : "Profil & Kalender speichern"}
-        </Button>
       </div>
     </AppShell>
   );
