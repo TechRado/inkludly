@@ -105,7 +105,7 @@ const SitterSearch = () => {
           <motion.div
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mb-4"
+            className="mb-4 space-y-3"
           >
             <div className="bg-gradient-to-br from-primary/10 via-primary/5 to-transparent rounded-2xl p-4 border border-primary/15">
               <div className="flex items-start gap-2.5">
@@ -141,6 +141,28 @@ const SitterSearch = () => {
                 </div>
               )}
             </div>
+
+            {/* Hint when selected child has no care needs */}
+            {selectedChild && selectedChild.care_needs.length === 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-start gap-2.5"
+              >
+                <span className="text-amber-500 text-base mt-0.5">⚠️</span>
+                <div>
+                  <p className="text-xs font-semibold text-amber-800">
+                    Keine Bedürfnisse für {selectedChild.first_name} hinterlegt
+                  </p>
+                  <p className="text-xs text-amber-700 mt-0.5 leading-relaxed">
+                    Vervollständige das Profil, damit wir passendere Fachkräfte empfehlen können.
+                  </p>
+                  <a href="/eltern/profil" className="text-xs font-semibold text-primary hover:underline mt-1 inline-block">
+                    Profil bearbeiten →
+                  </a>
+                </div>
+              </motion.div>
+            )}
           </motion.div>
         )}
 
