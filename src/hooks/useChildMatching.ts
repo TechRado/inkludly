@@ -52,7 +52,7 @@ export function useChildMatching() {
         supabase.from("child_care_needs").select("child_id, care_need_type"),
         supabase
           .from("sitter_profiles")
-          .select(`*, profiles:profile_id (full_name, avatar_url, city, bio, postal_code, user_id), sitter_care_competencies (care_need_type), sitter_educations (education_type)`),
+          .select(`*, profiles:profile_id (full_name, avatar_url, city, bio, postal_code, user_id), sitter_care_competencies (care_need_type), sitter_educations (education_type, label)`),
         supabase.from("plz_geodata").select("plz, lat, lon"),
         supabase
           .from("sitter_availability_slots")
