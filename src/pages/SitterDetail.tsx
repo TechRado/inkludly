@@ -43,6 +43,15 @@ const SitterDetail = () => {
   const { user } = useAuth();
   const { isFavorite, toggleFavorite } = useFavorites();
 
+  const { children, selectedChildId, matchedSitters, isParentWithChildren } = useChildMatching();
+
+  const currentMatch = useMemo(() => {
+    if (!id || !isParentWithChildren) return null;
+    return matchedSitters.find((m) => m.sitter.id === id) || null;
+  }, [id, matchedSitters, isParentWithChildren]);
+
+  const selectedChild = children.find((c) => c.id === selectedChildId);
+
   const [sitter, setSitter] = useState<any>(null);
   const [reviews, setReviews] = useState<any[]>([]);
   const [availability, setAvailability] = useState<any[]>([]);
