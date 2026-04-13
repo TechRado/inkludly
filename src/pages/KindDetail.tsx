@@ -181,9 +181,11 @@ const KindDetail = () => {
   const fetchChild = async () => {
     if (!id || !user) return;
     setLoading(true);
-    const [childRes, needsRes] = await Promise.all([
+    const [childRes, needsRes, qualsRes, skillsRes] = await Promise.all([
       supabase.from("children").select("*").eq("id", id).eq("parent_id", user.id).single(),
       supabase.from("child_care_needs").select("care_need_type").eq("child_id", id),
+      supabase.from("child_required_qualifications").select("qualification_key").eq("child_id", id),
+      supabase.from("child_required_skills").select("skill_key").eq("child_id", id),
     ]);
     if (childRes.data) {
       const c = childRes.data as ChildData;
@@ -210,6 +212,12 @@ const KindDetail = () => {
     }
     if (needsRes.data) {
       setEditCareNeeds(needsRes.data.map((n) => n.care_need_type) as CareNeedType[]);
+    }
+    if (qualsRes.data) {
+      setEditRequiredQuals(qualsRes.data.map((q) => q.qualification_key));
+    }
+    if (skillsRes.data) {
+      setEditRequiredSkills(skillsRes.data.map((s) => s.skill_key));
     }
     setLoading(false);
   };
