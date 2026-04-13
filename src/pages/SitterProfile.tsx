@@ -716,7 +716,42 @@ const SitterProfile = () => {
               </CollapsibleContent>
             </Collapsible>
 
-            {/* DOKUMENTE */}
+            {/* SPEZIAL-SKILLS */}
+            <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden">
+              <CollapsibleTrigger className="flex items-center justify-between w-full p-4 lg:p-6 hover:bg-slate-50 group">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-violet-50 flex items-center justify-center text-violet-500">
+                    <Sparkles className="w-5 h-5" />
+                  </div>
+                  <h2 className="font-bold text-slate-800 text-lg">Spezial-Skills</h2>
+                </div>
+                <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
+              </CollapsibleTrigger>
+              <CollapsibleContent className="px-4 lg:px-6 pb-4 lg:pb-6 space-y-3">
+                {SPECIAL_SKILLS_OPTIONS.map((skill) => {
+                  const isSelected = specialSkills.includes(skill.key);
+                  return (
+                    <label
+                      key={skill.key}
+                      className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${isSelected ? "bg-violet-50 border-violet-200" : "bg-slate-50 border-slate-100 opacity-80"}`}
+                    >
+                      <Checkbox
+                        checked={isSelected}
+                        onCheckedChange={() => {
+                          if (isSelected) {
+                            setSpecialSkills(specialSkills.filter((s) => s !== skill.key));
+                          } else {
+                            setSpecialSkills([...specialSkills, skill.key]);
+                          }
+                        }}
+                      />
+                      <span className="text-sm font-bold text-slate-700">{skill.label}</span>
+                    </label>
+                  );
+                })}
+              </CollapsibleContent>
+            </Collapsible>
+
             <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden">
                 <CollapsibleTrigger className="flex items-center justify-between w-full p-4 lg:p-6 hover:bg-slate-50 group">
                 <div className="flex items-center gap-3">
