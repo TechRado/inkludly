@@ -41,6 +41,9 @@ interface Booking {
   response_note: string | null;
   created_at: string;
   parent_name?: string;
+  actual_start?: string | null;
+  actual_end?: string | null;
+  sitter_confirmed_at?: string | null;
 }
 
 interface BookingManagerProps {
