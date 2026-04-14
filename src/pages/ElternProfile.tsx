@@ -1,4 +1,5 @@
 import DsgvoNotice from "@/components/DsgvoNotice";
+import HealthDataConsentDialog from "@/components/HealthDataConsentDialog";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -81,6 +82,8 @@ const ElternProfile = () => {
   const [completedTotal, setCompletedTotal] = useState(0);
   const [editExternalSpent, setEditExternalSpent] = useState("");
   const [boostActive, setBoostActive] = useState(false);
+  const [hasHealthConsent, setHasHealthConsent] = useState(false);
+  const [showConsentDialog, setShowConsentDialog] = useState(false);
 
   useEffect(() => {
     if (user) fetchData();
@@ -109,6 +112,15 @@ const ElternProfile = () => {
       setChildren(childrenRes.data);
       // Lazy-migrate: encrypt any unencrypted child fields in background
       migrateChildEncryption(user.id).catch(() => {});
+      // Check health data consent
+      supabase.from("health_data_consents")
+        .select("revoked_at")
+        .eq("user_id", user.id)
+        .eq("consent_type", "health_data_processing")
+        .maybeSingle()
+        .then(({ data }) => {
+          setHasHealthConsent(!!data && !data.revoked_at);
+        });
     }
     if (bookingsRes.data) {
       setCompletedTotal(bookingsRes.data.reduce((sum, b) => sum + (b.total_price || 0), 0));
@@ -507,9 +519,29 @@ const ElternProfile = () => {
               </div>
             ))}
 
+            {/* Consent dialog for health data */}
+            <HealthDataConsentDialog
+              open={showConsentDialog}
+              userId={user?.id || ""}
+              onConsent={() => {
+                setShowConsentDialog(false);
+                setHasHealthConsent(true);
+                setShowAddChild(true);
+              }}
+              onCancel={() => setShowConsentDialog(false)}
+            />
+
             <Dialog open={showAddChild} onOpenChange={setShowAddChild}>
               <DialogTrigger asChild>
-                <button className="w-full flex items-center justify-center gap-2 p-4 border-2 border-dashed border-slate-200 rounded-2xl text-slate-400 font-bold text-sm hover:border-slate-400 hover:text-slate-600 transition-all">
+                <button
+                  onClick={(e) => {
+                    if (!hasHealthConsent && children.length === 0) {
+                      e.preventDefault();
+                      setShowConsentDialog(true);
+                    }
+                  }}
+                  className="w-full flex items-center justify-center gap-2 p-4 border-2 border-dashed border-slate-200 rounded-2xl text-slate-400 font-bold text-sm hover:border-slate-400 hover:text-slate-600 transition-all"
+                >
                   <Plus className="w-4 h-4" /> Kind hinzufügen
                 </button>
               </DialogTrigger>
@@ -588,7 +620,22 @@ const ElternProfile = () => {
           </div>
         </Section>
 
+        {/* DSGVO Notice + Widerruf */}
         <DsgvoNotice />
+        {hasHealthConsent && (
+          <button
+            onClick={async () => {
+              if (!user) return;
+              await supabase.from("health_data_consents").update({ revoked_at: new Date().toISOString() })
+                .eq("user_id", user.id).eq("consent_type", "health_data_processing");
+              setHasHealthConsent(false);
+              toast.success("Einwilligung widerrufen. Gesundheitsdaten werden nicht mehr verarbeitet.");
+            }}
+            className="w-full text-xs text-rose-500 font-bold py-2 hover:text-rose-700 transition-colors"
+          >
+            Einwilligung zur Verarbeitung von Gesundheitsdaten widerrufen
+          </button>
+        )}
 
         {/* SEKTION: ABRECHNUNGSTOOL */}
         <Section

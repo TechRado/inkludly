@@ -403,6 +403,36 @@ export type Database = {
           },
         ]
       }
+      health_data_consents: {
+        Row: {
+          consent_type: string
+          consented_at: string
+          created_at: string
+          id: string
+          ip_address: string | null
+          revoked_at: string | null
+          user_id: string
+        }
+        Insert: {
+          consent_type?: string
+          consented_at?: string
+          created_at?: string
+          id?: string
+          ip_address?: string | null
+          revoked_at?: string | null
+          user_id: string
+        }
+        Update: {
+          consent_type?: string
+          consented_at?: string
+          created_at?: string
+          id?: string
+          ip_address?: string | null
+          revoked_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       messages: {
         Row: {
           content: string
