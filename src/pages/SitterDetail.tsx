@@ -58,6 +58,7 @@ const SitterDetail = () => {
   const [specializations, setSpecializations] = useState<any[]>([]);
   const [educations, setEducations] = useState<any[]>([]);
   const [verifications, setVerifications] = useState<any[]>([]);
+  const [competencies, setCompetencies] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [contactLoading, setContactLoading] = useState(false);
