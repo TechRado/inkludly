@@ -587,6 +587,7 @@ const ElternProfile = () => {
           </div>
         </Section>
 
+        <DsgvoNotice />
 
         {/* SEKTION: ABRECHNUNGSTOOL */}
         <Section

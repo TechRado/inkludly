@@ -456,6 +456,8 @@ const SitterProfile = () => {
             </Collapsible>
 
 
+            <DsgvoNotice />
+
             {/* PERSÖNLICHE DATEN */}
             <Collapsible
               className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden"
