@@ -77,18 +77,20 @@ const SitterDetail = () => {
       if (sitterErr) throw sitterErr;
       setSitter(sitterData);
 
-      const [revRes, availRes, specRes, eduRes, verifRes] = await Promise.all([
+      const [revRes, availRes, specRes, eduRes, verifRes, compRes] = await Promise.all([
         supabase.from("reviews").select("rating, comment, created_at").eq("sitter_profile_id", id!),
         supabase.from("availability_slots").select("day_of_week, start_time, end_time").eq("sitter_profile_id", id!),
         supabase.from("sitter_profile_specializations").select("specialization").eq("sitter_profile_id", id!),
         supabase.from("sitter_educations").select("education_type, label").eq("sitter_profile_id", id!),
         supabase.from("sitter_verifications").select("verification_source, skills_summary, qualification_type, status").eq("sitter_profile_id", id!),
+        supabase.from("sitter_care_competencies").select("care_need_type, is_ai_verified").eq("sitter_profile_id", id!),
       ]);
       setReviews(revRes.data || []);
       setAvailability(availRes.data || []);
       setSpecializations(specRes.data || []);
       setEducations(eduRes.data || []);
       setVerifications(verifRes.data || []);
+      setCompetencies(compRes.data || []);
     } catch (e: any) {
       console.error(e);
       setError("Profil konnte nicht geladen werden.");
