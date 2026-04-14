@@ -7,6 +7,44 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+// Map of keywords to care_need_type values for automatic skill suggestion
+const SKILL_KEYWORD_MAP: Record<string, string[]> = {
+  autismus_spektrum: ["autismus", "autist", "ass", "asperger", "teacch", "aba", "autismus-spektrum"],
+  adhs_ads: ["adhs", "ads", "aufmerksamkeitsdefizit", "hyperaktiv"],
+  sozial_emotionale_stoerungen: ["sozial-emotional", "verhaltensauffällig", "deeskalation", "krisenintervention"],
+  trisomie_21: ["trisomie", "down-syndrom", "down syndrom"],
+  geistige_behinderung: ["geistige behinderung", "kognitive beeinträchtigung", "intellektuelle behinderung"],
+  globale_entwicklungsverzoegerung: ["entwicklungsverzögerung", "entwicklungsrückstand"],
+  lernbehinderungen: ["lernbehinderung", "lernschwäche", "lernstörung"],
+  cerebralparese: ["cerebralparese", "zerebralparese", "cp", "spastik", "spastisch"],
+  rollstuhl_nutzer: ["rollstuhl", "wheelchair", "transfer", "lagerung"],
+  spina_bifida: ["spina bifida"],
+  fehlbildungen_dysmelien: ["dysmelie", "fehlbildung", "gliedmaßen"],
+  muskelerkrankungen: ["muskelerkrankung", "muskeldystrophie", "muskelatrophie", "sma"],
+  epilepsie: ["epilepsie", "anfallsleiden", "notfallmedikation", "diazepam"],
+  diabetes_typ1: ["diabetes", "insulin", "blutzucker"],
+  chronische_erkrankungen: ["asthma", "herzfehler", "chronisch", "mukoviszidose", "tracheostoma"],
+  schwere_allergien: ["anaphylaxie", "allergie", "epipen", "notfallset"],
+  hoerschaedigung_gehoerlosigkeit: ["hörschädigung", "gehörlos", "cochlea", "hörgerät", "gebärdensprache", "dgs"],
+  sehbehinderung_blindheit: ["sehbehinderung", "blind", "sehrest", "braille"],
+  unterstuetzte_kommunikation: ["unterstützte kommunikation", "uk", "talker", "gebärden", "metacom", "pecs"],
+};
+
+function mapSkillsToCompetencies(skillsSummary: string): string[] {
+  if (!skillsSummary) return [];
+  const lower = skillsSummary.toLowerCase();
+  const matched = new Set<string>();
+  for (const [careType, keywords] of Object.entries(SKILL_KEYWORD_MAP)) {
+    for (const kw of keywords) {
+      if (lower.includes(kw)) {
+        matched.add(careType);
+        break;
+      }
+    }
+  }
+  return Array.from(matched);
+}
+
 function getSystemPrompt(documentType: string): string {
   if (documentType === "arbeitszeugnis") {
     return `Du bist ein Experte für die Analyse von Arbeitszeugnissen im Bereich Kinderbetreuung und Pflege.
@@ -36,7 +74,6 @@ Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und 
 - 0-49: Kaum lesbar oder verdächtig`;
   }
 
-  // Default for qualification, erste_hilfe_kind, spezial_zertifikat
   return `Du bist ein Experte für die Verifizierung von Qualifikationsdokumenten im Bereich Kinderbetreuung und Pflege.
 Analysiere das hochgeladene Dokument und extrahiere die relevanten Informationen.
 
@@ -361,10 +398,52 @@ serve(async (req) => {
         .eq("id", sitter_profile_id);
     }
 
+    // --- Skill suggestion logic ---
+    const suggestedCompetencies = mapSkillsToCompetencies(extracted.skills_summary || "");
+
+    if (suggestedCompetencies.length > 0) {
+      // Check which competencies the sitter already has
+      const { data: existingComps } = await supabase
+        .from("sitter_care_competencies")
+        .select("care_need_type, is_ai_verified")
+        .eq("sitter_profile_id", sitter_profile_id);
+
+      const existingTypes = new Set((existingComps || []).map((c: any) => c.care_need_type));
+      const needsUpgrade = (existingComps || [])
+        .filter((c: any) => suggestedCompetencies.includes(c.care_need_type) && !c.is_ai_verified)
+        .map((c: any) => c.care_need_type);
+
+      // Upgrade existing competencies to ai_verified
+      for (const ct of needsUpgrade) {
+        await supabase
+          .from("sitter_care_competencies")
+          .update({ is_ai_verified: true })
+          .eq("sitter_profile_id", sitter_profile_id)
+          .eq("care_need_type", ct);
+      }
+
+      // Create suggestions for competencies the sitter doesn't have yet
+      const newSuggestions = suggestedCompetencies.filter((ct) => !existingTypes.has(ct));
+      if (newSuggestions.length > 0) {
+        for (const ct of newSuggestions) {
+          await supabase.from("ai_skill_suggestions").upsert(
+            {
+              sitter_profile_id,
+              care_need_type: ct,
+              source_document_id: document_id,
+              accepted: false,
+            },
+            { onConflict: "sitter_profile_id,care_need_type" }
+          );
+        }
+      }
+    }
+
     return new Response(
       JSON.stringify({
         success: true,
         data: extracted,
+        suggested_competencies: suggestedCompetencies,
       }),
       {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
