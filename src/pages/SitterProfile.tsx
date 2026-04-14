@@ -292,10 +292,18 @@ const SitterProfile = () => {
           console.error("AI verification error:", error);
           toast({ title: "KI-Analyse fehlgeschlagen", variant: "destructive" });
         } else if (data?.success) {
-          toast({
-            title: "KI-Analyse abgeschlossen",
-            description: `Qualifikation: ${data.data?.qualification_type || "–"} (Confidence: ${data.data?.confidence_score || 0}%)`,
-          });
+          const sugCount = data.suggested_competencies?.length || 0;
+          if (sugCount > 0) {
+            toast({
+              title: "Hokus Pokus! ✨",
+              description: `${sugCount} Kompetenz${sugCount !== 1 ? "en" : ""} in deinem Zeugnis gefunden. Schau im Erfahrungen-Bereich nach!`,
+            });
+          } else {
+            toast({
+              title: "KI-Analyse abgeschlossen",
+              description: `Qualifikation: ${data.data?.qualification_type || "–"} (Confidence: ${data.data?.confidence_score || 0}%)`,
+            });
+          }
           fetchData();
         }
       });
