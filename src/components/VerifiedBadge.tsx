@@ -9,29 +9,28 @@ import {
 import { CheckCircle2, XCircle } from "lucide-react";
 
 interface VerifiedBadgeProps {
-  trustScore: number;
   isVerified?: boolean | null;
   fullName?: string | null;
   experienceYears?: number | null;
   size?: "sm" | "md";
+  /** @deprecated No longer used — badge shows based on isVerified */
+  trustScore?: number;
 }
 
 export default function VerifiedBadge({
-  trustScore,
   isVerified,
   fullName,
   experienceYears,
   size = "md",
 }: VerifiedBadgeProps) {
   const criteria = [
-    { label: "Trust-Score ≥ 80", met: trustScore >= 80 },
     { label: "Geprüfte Dokumente", met: !!isVerified },
     { label: "Name hinterlegt", met: !!fullName },
     { label: "Erfahrung angegeben", met: (experienceYears ?? 0) > 0 },
   ];
 
-  const allMet = criteria.every((c) => c.met);
-  if (!allMet) return null;
+  // Badge shows when verified — the central trust indicator
+  if (!isVerified) return null;
 
   const iconSize = size === "sm" ? "w-4 h-4" : "w-5 h-5";
 
@@ -53,8 +52,8 @@ export default function VerifiedBadge({
             />
           </motion.span>
         </TooltipTrigger>
-        <TooltipContent side="bottom" className="max-w-[220px]">
-          <p className="font-bold text-xs mb-1.5">✓ Alle Dokumente durch KI-Check und Admin fachlich verifiziert.</p>
+        <TooltipContent side="bottom" className="max-w-[240px]">
+          <p className="font-bold text-xs mb-1.5">✓ Identität und Fachzeugnisse durch inkludly-KI und Administration erfolgreich geprüft.</p>
           <ul className="space-y-0.5">
             {criteria.map((c) => (
               <li key={c.label} className="flex items-center gap-1.5 text-[11px]">

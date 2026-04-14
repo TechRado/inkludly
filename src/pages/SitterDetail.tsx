@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useChildMatching } from "@/hooks/useChildMatching";
 import AppShell from "@/components/AppShell";
-import { MapPin, Languages, PawPrint, CigaretteOff, Clock, Calendar, Star, Briefcase, MessageCircle, Loader2, Heart, Sparkles, CheckCircle2, Navigation, ShieldCheck } from "lucide-react";
+import { MapPin, Languages, PawPrint, CigaretteOff, Clock, Calendar, Star, Briefcase, MessageCircle, Loader2, Heart, Sparkles, CheckCircle2, Navigation, ShieldCheck, Cross } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -79,13 +79,11 @@ const SitterDetail = () => {
         supabase.from("reviews").select("rating, comment, created_at").eq("sitter_profile_id", id!),
         supabase.from("sitter_time_slots").select("day_of_week, time_slot").eq("sitter_profile_id", id!),
         supabase.from("sitter_educations").select("education_type, label").eq("sitter_profile_id", id!),
-        supabase.from("sitter_educations").select("education_type, label").eq("sitter_profile_id", id!),
         supabase.from("sitter_verifications").select("verification_source, skills_summary, qualification_type, status").eq("sitter_profile_id", id!),
         supabase.from("sitter_care_competencies").select("care_need_type, is_ai_verified").eq("sitter_profile_id", id!),
       ]);
       setReviews(revRes.data || []);
       setTimeSlots((tsRes.data || []).map((s: any) => ({ day_of_week: s.day_of_week, time_slot: s.time_slot })));
-      setEducations(eduRes.data || []);
       setEducations(eduRes.data || []);
       setVerifications(verifRes.data || []);
       setCompetencies(compRes.data || []);
@@ -120,9 +118,10 @@ const SitterDetail = () => {
     ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
     : null;
 
-  const trustScore = sitter
-    ? Math.min(100, 50 + (sitter.is_verified ? 25 : 0) + (reviews.length > 0 ? 15 : 0) + (sitter.experience_years || 0) * 2)
-    : 0;
+  // Check for "Erste Hilfe" competency that is AI-verified
+  const hasErsteHilfe = competencies.some(
+    (c: any) => c.care_need_type === "erste_hilfe_kind" && c.is_ai_verified
+  );
 
   if (loading) {
     return (
@@ -152,12 +151,11 @@ const SitterDetail = () => {
         {/* Profile header */}
         <div className="flex items-center gap-4">
           <div className="relative w-20 h-20 flex-shrink-0">
-            <div className="w-full h-full rounded-2xl overflow-hidden border-2 border-border">
+            <div className="w-full h-full rounded-[1.25rem] overflow-hidden border-2 border-border">
               <img src={sitter.profiles?.avatar_url || "/placeholder.svg"} alt={sitter.profiles?.full_name} className="w-full h-full object-cover" />
             </div>
             <div className="absolute -bottom-1 -right-1">
               <VerifiedBadge
-                trustScore={trustScore}
                 isVerified={sitter.is_verified}
                 fullName={sitter.profiles?.full_name}
                 experienceYears={sitter.experience_years}
@@ -172,12 +170,19 @@ const SitterDetail = () => {
               {user && id && (
                 <button
                   onClick={() => toggleFavorite(id)}
-                  className="ml-auto w-10 h-10 rounded-2xl bg-white shadow-sm flex items-center justify-center hover:scale-110 transition-transform"
+                  className="ml-auto w-10 h-10 rounded-[1.25rem] bg-white shadow-sm flex items-center justify-center hover:scale-110 transition-transform"
                 >
                   <Heart className={`w-5 h-5 transition-colors ${favActive ? "fill-rose-500 text-rose-500" : "text-slate-300"}`} />
                 </button>
               )}
             </div>
+            {/* Erste Hilfe highlight */}
+            {hasErsteHilfe && (
+              <div className="flex items-center gap-1 mt-1">
+                <Cross className="w-3.5 h-3.5 text-red-500 fill-red-500" />
+                <span className="text-xs font-semibold text-red-600">✓ Erste Hilfe aktuell</span>
+              </div>
+            )}
             <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
               <MapPin className="w-3.5 h-3.5" /> {sitter.profiles?.city || "Ort unbekannt"}
               {sitter.experience_years ? ` · ${sitter.experience_years}J Erfahrung` : ""}
@@ -193,7 +198,7 @@ const SitterDetail = () => {
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-gradient-to-br from-primary/10 via-primary/5 to-transparent rounded-2xl border border-primary/15 p-4 space-y-3"
+            className="bg-gradient-to-br from-primary/10 via-primary/5 to-transparent rounded-[1.25rem] border border-primary/15 p-4 space-y-3 shadow-[0_2px_12px_rgba(0,0,0,0.04)]"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -273,7 +278,7 @@ const SitterDetail = () => {
         <Button
           onClick={handleContact}
           disabled={contactLoading}
-          className="w-full py-6 rounded-2xl font-bold text-base"
+          className="w-full py-6 rounded-[1.25rem] font-bold text-base"
         >
           {contactLoading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <MessageCircle className="w-5 h-5 mr-2" />}
           Jetzt anfragen
@@ -281,7 +286,7 @@ const SitterDetail = () => {
 
         {/* Bio */}
         {sitter.profiles?.bio && (
-          <div className="bg-card rounded-2xl border border-border p-4">
+          <div className="bg-card rounded-[1.25rem] border border-border p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
             <h2 className="font-bold text-foreground text-sm flex items-center gap-2 mb-2">
               <Clock className="w-4 h-4 text-primary" /> Über mich
             </h2>
@@ -291,17 +296,20 @@ const SitterDetail = () => {
 
         {/* Qualifikationen & Erfahrung */}
         {(educations.length > 0 || verifications.length > 0) && (
-          <div className="bg-card rounded-2xl border border-border p-4 space-y-3">
+          <div className="bg-gradient-to-br from-sky-50/60 to-card rounded-[1.25rem] border border-sky-100 p-4 space-y-3 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
             <h2 className="font-bold text-foreground text-sm flex items-center gap-2 mb-2">
-              <Briefcase className="w-4 h-4 text-primary" /> Qualifikationen & Erfahrung
+              <Briefcase className="w-4 h-4 text-sky-500" /> Qualifikationen {"&"} Erfahrung
             </h2>
             {sitter.experience_years > 0 && (
-              <p className="text-sm text-muted-foreground">{sitter.experience_years} Jahre Erfahrung</p>
+              <div className="flex items-baseline gap-2">
+                <span className="text-2xl font-extrabold text-sky-600">{sitter.experience_years}</span>
+                <span className="text-sm text-muted-foreground font-medium">Jahre Praxiserfahrung</span>
+              </div>
             )}
             {educations.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {educations.map((edu: any, i: number) => (
-                  <Badge key={i} variant="secondary" className="text-xs rounded-lg">{edu.label}</Badge>
+                  <Badge key={i} variant="secondary" className="text-xs rounded-lg bg-sky-50 text-sky-700 border-sky-200">{edu.label}</Badge>
                 ))}
               </div>
             )}
@@ -327,23 +335,35 @@ const SitterDetail = () => {
           </div>
         )}
 
-        {/* Kompetenzen */}
+        {/* Fachkompetenzen */}
         {competencies.length > 0 && (
-          <div className="bg-card rounded-2xl border border-border p-4 space-y-2">
+          <div className="bg-gradient-to-br from-emerald-50/60 to-card rounded-[1.25rem] border border-emerald-100 p-4 space-y-2 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
             <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Fachkompetenzen</p>
             <div className="flex flex-wrap gap-1.5">
               {competencies.map((c: any, i: number) => (
-                <Badge key={i} variant="secondary" className={`text-xs rounded-lg flex items-center gap-1 ${c.is_ai_verified ? "bg-emerald-50 text-emerald-700 border-emerald-200" : ""}`}>
-                  {c.is_ai_verified ? <ShieldCheck className="w-3 h-3" /> : <CheckCircle2 className="w-3 h-3 opacity-50" />}
+                <Badge
+                  key={i}
+                  variant="secondary"
+                  className={`text-xs rounded-lg flex items-center gap-1 ${
+                    c.is_ai_verified
+                      ? "bg-sky-50 text-sky-700 border-sky-200"
+                      : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  }`}
+                >
+                  {c.is_ai_verified ? (
+                    <ShieldCheck className="w-3 h-3 text-sky-500" />
+                  ) : (
+                    <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                  )}
                   {CARE_NEED_LABELS[c.care_need_type] || c.care_need_type}
-                  {c.is_ai_verified && <span className="text-[9px] opacity-70 ml-0.5">Geprüft</span>}
+                  {c.is_ai_verified && <span className="text-[9px] opacity-70 ml-0.5">🛡️</span>}
                 </Badge>
               ))}
             </div>
           </div>
         )}
 
-        <div className="bg-card rounded-2xl border border-border p-4 space-y-3">
+        <div className="bg-gradient-to-br from-rose-50/40 to-card rounded-[1.25rem] border border-rose-100/50 p-4 space-y-3 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
           <div>
             <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Sprachen</p>
             <div className="flex flex-wrap gap-1.5">
@@ -364,7 +384,7 @@ const SitterDetail = () => {
           </div>
         </div>
 
-        <div className="bg-card rounded-2xl border border-border p-4">
+        <div className="bg-card rounded-[1.25rem] border border-border p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
           <h2 className="font-bold text-foreground text-sm flex items-center gap-2 mb-3">
             <Calendar className="w-4 h-4 text-primary" /> Verfügbarkeit
           </h2>
@@ -376,7 +396,7 @@ const SitterDetail = () => {
         </div>
 
         {/* Reviews */}
-        <div className="bg-card rounded-2xl border border-border p-4">
+        <div className="bg-card rounded-[1.25rem] border border-border p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
           <h2 className="font-bold text-foreground text-sm flex items-center gap-2 mb-3">
             <Star className="w-4 h-4 text-amber-400" /> Bewertungen
             {avgRating && <span className="text-amber-500 font-extrabold">{avgRating} ★</span>}
