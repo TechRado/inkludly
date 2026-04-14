@@ -206,14 +206,17 @@ const ElternProfile = () => {
   const handleAddChild = async () => {
     if (!user || !newChildName.trim()) return;
     // Encrypt insurance_number before saving
-    const encInsNr = newChildInsuranceNumber ? await encryptField(newChildInsuranceNumber, user.id) : null;
+    const [encInsNr, encInsurance] = await Promise.all([
+      newChildInsuranceNumber ? encryptField(newChildInsuranceNumber, user.id) : Promise.resolve(null),
+      newChildHealthInsurance ? encryptField(newChildHealthInsurance, user.id) : Promise.resolve(null),
+    ]);
     const { error } = await supabase.from("children").insert({
       parent_id: user.id,
       first_name: newChildName.trim(),
       birth_year: newChildBirthYear ? parseInt(newChildBirthYear) : null,
       care_level: newChildCareLevel ? parseInt(newChildCareLevel) : null,
       insurance_number: encInsNr,
-      health_insurance: newChildHealthInsurance || null,
+      health_insurance: encInsurance,
       avatar_url: newChildAvatar,
     });
     if (error) {

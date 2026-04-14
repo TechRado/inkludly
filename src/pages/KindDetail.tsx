@@ -82,9 +82,20 @@ const KindDetail = () => {
       const c = childRes.data as ChildData;
       // Decrypt insurance_number if encrypted
       const rawInsNr = c.insurance_number ?? "";
-      if (isEncrypted(rawInsNr)) setDecrypting(true);
-      const decInsNr = rawInsNr && user ? await decryptField(rawInsNr, user.id) : rawInsNr;
-      const decChild = { ...c, insurance_number: decInsNr ?? "🔒 Gesichert" };
+      const rawInsurance = c.health_insurance ?? "";
+      const rawNotes = c.notes ?? "";
+      if (isEncrypted(rawInsNr) || isEncrypted(rawInsurance) || isEncrypted(rawNotes)) setDecrypting(true);
+      const [decInsNr, decInsurance, decNotes] = await Promise.all([
+        rawInsNr && user ? decryptField(rawInsNr, user.id) : Promise.resolve(rawInsNr),
+        rawInsurance && user ? decryptField(rawInsurance, user.id) : Promise.resolve(rawInsurance),
+        rawNotes && user ? decryptField(rawNotes, user.id) : Promise.resolve(rawNotes),
+      ]);
+      const decChild = {
+        ...c,
+        insurance_number: decInsNr ?? "🔒 Gesichert",
+        health_insurance: decInsurance ?? "🔒 Gesichert",
+        notes: decNotes ?? "🔒 Gesichert",
+      };
       setChild(decChild);
       setEditName(decChild.first_name);
       setEditBirthYear(decChild.birth_year?.toString() || "");
@@ -105,17 +116,21 @@ const KindDetail = () => {
   const handleSave = async () => {
     if (!child || !user || !id) return;
     setSaving(true);
-    const encInsNr = editInsuranceNr && user ? await encryptField(editInsuranceNr, user.id) : editInsuranceNr || null;
+    const [encInsNr, encInsurance, encNotes] = await Promise.all([
+      editInsuranceNr && user ? encryptField(editInsuranceNr, user.id) : Promise.resolve(editInsuranceNr || null),
+      editInsurance && user ? encryptField(editInsurance, user.id) : Promise.resolve(editInsurance || null),
+      editNotes && user ? encryptField(editNotes, user.id) : Promise.resolve(editNotes || null),
+    ]);
     const { error } = await supabase
       .from("children")
       .update({
         first_name: editName.trim() || child.first_name,
         birth_year: editBirthYear ? parseInt(editBirthYear) : null,
         care_level: editCareLevel ? parseInt(editCareLevel) : null,
-        health_insurance: editInsurance || null,
+        health_insurance: encInsurance,
         insurance_number: encInsNr,
         communication_methods: editComm,
-        notes: editNotes || null,
+        notes: encNotes,
         avatar_url: editAvatar,
       })
       .eq("id", id)
