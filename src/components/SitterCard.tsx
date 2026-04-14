@@ -20,6 +20,7 @@ interface SitterCardProps {
   isFavorite?: boolean;
   onToggleFavorite?: (sitterProfileId: string) => void;
   showFavorite?: boolean;
+  hasReferenceVerification?: boolean;
 }
 
 const CARE_NEED_LABELS: Record<string, string> = {
@@ -51,13 +52,15 @@ function getMatchColor(score: number) {
   return "bg-muted text-muted-foreground";
 }
 
-export default function SitterCard({ sitter, matchScore, matchedNeeds, isFullMatch = false, radiusOk = false, skillsOk = false, isFavorite = false, onToggleFavorite, showFavorite = true }: SitterCardProps) {
+export default function SitterCard({ sitter, matchScore, matchedNeeds, isFullMatch = false, radiusOk = false, skillsOk = false, isFavorite = false, onToggleFavorite, showFavorite = true, hasReferenceVerification = false }: SitterCardProps) {
   const navigate = useNavigate();
   const trustScore = 70 + (sitter.is_verified ? 20 : 0) + (sitter.experience_years ? Math.min(sitter.experience_years, 10) : 0);
   const educations: { label: string; education_type: string }[] = sitter.sitter_educations || [];
   const validEducations = educations.filter((edu) => edu.label);
   const hasMatchReasons = matchedNeeds.length > 0;
   const isVerified = sitter.is_verified === true;
+  const isCareerChanger = sitter.is_career_changer === true;
+  const expYears = sitter.experience_years || 0;
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -172,6 +175,32 @@ export default function SitterCard({ sitter, matchScore, matchedNeeds, isFullMat
                 {edu.label}
               </Badge>
             ))}
+          </div>
+        )}
+
+        {/* Praxiserfahrung / Quereinsteiger Badges */}
+        {(expYears >= 3 || isCareerChanger || hasReferenceVerification) && (
+          <div className="flex flex-wrap gap-1.5 mt-2">
+            {isCareerChanger && expYears >= 3 && (
+              <Badge className="text-[10px] px-2 py-0.5 rounded-lg bg-amber-50 text-amber-700 border-amber-200">
+                💪 Erfahrene/r Quereinsteiger/in
+              </Badge>
+            )}
+            {!isCareerChanger && expYears >= 3 && validEducations.length === 0 && (
+              <Badge className="text-[10px] px-2 py-0.5 rounded-lg bg-sky-50 text-sky-700 border-sky-200">
+                Expertise: {expYears} Jahre Praxis
+              </Badge>
+            )}
+            {expYears > 3 && hasMatchReasons && (
+              <Badge className="text-[10px] px-2 py-0.5 rounded-lg bg-violet-50 text-violet-700 border-violet-200">
+                ⭐ Hohe Praxiserfahrung
+              </Badge>
+            )}
+            {hasReferenceVerification && (
+              <Badge className="text-[10px] px-2 py-0.5 rounded-lg bg-rose-50 text-rose-600 border-rose-200 flex items-center gap-1">
+                <Heart className="w-3 h-3 fill-rose-400" /> Durch Referenz verifiziert
+              </Badge>
+            )}
           </div>
         )}
 

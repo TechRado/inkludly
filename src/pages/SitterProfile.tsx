@@ -130,6 +130,7 @@ const SitterProfile = () => {
   const [educations, setEducations] = useState<{ id: string; education_type: string; label: string }[]>([]);
   
   const [selectedUploadEducation, setSelectedUploadEducation] = useState<string>("");
+  const [isCareerChanger, setIsCareerChanger] = useState(false);
 
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
   const [settingPreference, setSettingPreference] = useState<string[]>([]);
@@ -175,6 +176,7 @@ const SitterProfile = () => {
       setSettingPreference(sitterData.setting_preference || []);
       setIsSmoker(sitterData.is_smoker ? "yes" : "no");
       setIsPetFriendly(sitterData.has_pets ? "yes" : "no");
+      setIsCareerChanger(sitterData.is_career_changer ?? false);
 
       const { data: slots } = await supabase
         .from("sitter_time_slots")
@@ -216,14 +218,26 @@ const SitterProfile = () => {
     }
   };
 
+  // Extra document types (not education-linked)
+  const EXTRA_DOC_TYPES = [
+    { value: "erste_hilfe_kind", label: "Erste Hilfe am Kind" },
+    { value: "spezial_zertifikat", label: "Spezial-Zertifikat (PEG, UK, Autismus)" },
+    { value: "fuehrungszeugnis", label: "Erweitertes Führungszeugnis" },
+    { value: "arbeitszeugnis", label: "Arbeitszeugnis / Referenz" },
+  ];
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files?.[0] || !user || !sitterProfile) return;
     if (!selectedUploadEducation) {
-      toast({ title: "Bitte wähle zuerst eine Ausbildung aus", variant: "destructive" });
+      toast({ title: "Bitte wähle zuerst einen Dokumenttyp aus", variant: "destructive" });
       return;
     }
+
+    // Determine if it's an education or extra doc type
     const selectedEdu = educations.find((ed) => ed.id === selectedUploadEducation);
-    if (!selectedEdu) return;
+    const selectedExtra = EXTRA_DOC_TYPES.find((d) => d.value === selectedUploadEducation);
+
+    if (!selectedEdu && !selectedExtra) return;
 
     const file = e.target.files[0];
     setUploadingDoc(true);
@@ -234,26 +248,31 @@ const SitterProfile = () => {
       setUploadingDoc(false);
       return;
     }
+
+    const docType = selectedExtra ? selectedExtra.value : "qualification";
+    const docLabel = selectedExtra ? selectedExtra.label : selectedEdu!.label;
+
     const { data: docData } = await supabase
       .from("sitter_documents")
       .insert({
         sitter_profile_id: sitterProfile.id,
         file_path: filePath,
-        document_type: "qualification",
-        education_id: selectedEdu.id,
-        education_label: selectedEdu.label,
+        document_type: docType,
+        education_id: selectedEdu?.id || null,
+        education_label: docLabel,
       })
       .select("id")
       .single();
 
     if (docData) {
-      toast({ title: "KI analysiert Zertifikat…", description: "Die Analyse läuft im Hintergrund." });
+      toast({ title: "KI analysiert Dokument…", description: "Die Analyse läuft im Hintergrund." });
       supabase.functions.invoke("verify-certificate", {
         body: {
           document_id: docData.id,
           file_path: filePath,
           sitter_profile_id: sitterProfile.id,
-          education_label: selectedEdu.label,
+          education_label: docLabel,
+          document_type: docType,
         },
       }).then(({ data, error }) => {
         if (error) {
@@ -307,6 +326,7 @@ const SitterProfile = () => {
         is_smoker: isSmoker === "yes",
         has_pets: isPetFriendly === "yes",
         max_radius_km: maxRadius,
+        is_career_changer: isCareerChanger,
       };
 
       await supabase.from("sitter_profiles").update(updateData).eq("id", sitterProfile.id);
@@ -666,8 +686,18 @@ const SitterProfile = () => {
                 </div>
                 <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
               </CollapsibleTrigger>
-              <CollapsibleContent className="px-4 lg:px-6 pb-4 lg:pb-6">
+              <CollapsibleContent className="px-4 lg:px-6 pb-4 lg:pb-6 space-y-4">
                 <CareNeedsSelector selected={careCompetencies} onChange={setCareCompetencies} />
+                <label className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${isCareerChanger ? "bg-amber-50 border-amber-200" : "bg-slate-50 border-slate-100"}`}>
+                  <Checkbox
+                    checked={isCareerChanger}
+                    onCheckedChange={(checked) => setIsCareerChanger(!!checked)}
+                  />
+                  <div>
+                    <span className="text-sm font-bold text-slate-700">Ich bin Quereinsteiger/in mit viel Praxiserfahrung</span>
+                    <p className="text-[11px] text-slate-400 mt-0.5">Wird im Matching positiv berücksichtigt</p>
+                  </div>
+                </label>
               </CollapsibleContent>
             </Collapsible>
 
@@ -751,21 +781,25 @@ const SitterProfile = () => {
                   </div>
                 ))}
 
-                {educations.length === 0 ? (
-                  <div className="p-6 text-center text-slate-400 text-sm">
-                    <p className="font-semibold">Bitte gib zuerst deine Ausbildung(en) oben an,</p>
-                    <p>bevor du Zertifikate hochladen kannst.</p>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
+                <div className="space-y-3">
                     <Select value={selectedUploadEducation} onValueChange={setSelectedUploadEducation}>
                       <SelectTrigger className="rounded-xl bg-slate-50/50">
-                        <SelectValue placeholder="Wofür ist dieses Zertifikat?" />
+                        <SelectValue placeholder="Welches Dokument möchtest du hochladen?" />
                       </SelectTrigger>
                       <SelectContent className="rounded-xl">
-                        {educations.map((edu) => (
-                          <SelectItem key={edu.id} value={edu.id}>{edu.label}</SelectItem>
-                        ))}
+                        {educations.length > 0 && (
+                          <>
+                            <SelectItem value="__header_edu" disabled className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Ausbildungsnachweise</SelectItem>
+                            {educations.map((edu) => (
+                              <SelectItem key={edu.id} value={edu.id}>{edu.label}</SelectItem>
+                            ))}
+                          </>
+                        )}
+                        <SelectItem value="__header_extra" disabled className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-2">Weitere Dokumente</SelectItem>
+                        <SelectItem value="erste_hilfe_kind">Erste Hilfe am Kind</SelectItem>
+                        <SelectItem value="spezial_zertifikat">Spezial-Zertifikat (PEG, UK, Autismus)</SelectItem>
+                        <SelectItem value="fuehrungszeugnis">Erweitertes Führungszeugnis</SelectItem>
+                        <SelectItem value="arbeitszeugnis">Arbeitszeugnis / Referenz</SelectItem>
                       </SelectContent>
                     </Select>
                     <label className={`flex flex-col items-center justify-center gap-3 p-8 border-2 border-dashed rounded-[1.5rem] cursor-pointer group ${selectedUploadEducation ? "border-slate-200 bg-slate-50/50 hover:bg-slate-50" : "border-slate-100 bg-slate-50/30 opacity-50 cursor-not-allowed"}`}>
@@ -776,11 +810,10 @@ const SitterProfile = () => {
                           <Upload className="w-5 h-5 text-indigo-500" />
                         )}
                       </div>
-                      <span className="text-[15px] font-semibold text-slate-600">Urkunde hochladen (PDF, JPG)</span>
+                      <span className="text-[15px] font-semibold text-slate-600">Dokument hochladen (PDF, JPG)</span>
                       <input type="file" className="hidden" onChange={handleFileUpload} disabled={!selectedUploadEducation} />
                     </label>
                   </div>
-                )}
               </CollapsibleContent>
             </Collapsible>
 

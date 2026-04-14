@@ -80,7 +80,8 @@ const SitterSearch = () => {
         }
         case "match":
         default:
-          return b.score - a.score;
+          if (b.score !== a.score) return b.score - a.score;
+          return (b.sitter.experience_years || 0) - (a.sitter.experience_years || 0);
       }
     });
 

@@ -7,13 +7,129 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+function getSystemPrompt(documentType: string): string {
+  if (documentType === "arbeitszeugnis") {
+    return `Du bist ein Experte für die Analyse von Arbeitszeugnissen im Bereich Kinderbetreuung und Pflege.
+Fokussiere dich auf die Extraktion von:
+- Praxiserfahrungen mit spezifischen Behinderungsbildern
+- Dauer der Tätigkeit und genannte Diagnosen
+- Konkrete pflegerische/pädagogische Tätigkeiten
+Setze document_category immer auf "informal".
+Bei Arbeitszeugnissen: Lies den gesamten Text sorgfältig und extrahiere ALLE erwähnten Fachkompetenzen, Behinderungsbilder und Praxiserfahrungen als kommagetrennte Stichpunkte für skills_summary.
+Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und lesbar ist:
+- 80-100: Klar lesbar, sieht authentisch aus
+- 50-79: Teilweise lesbar oder unsicher
+- 0-49: Kaum lesbar oder verdächtig`;
+  }
+
+  if (documentType === "fuehrungszeugnis") {
+    return `Du bist ein Experte für die Prüfung von erweiterten Führungszeugnissen.
+Prüfe nur:
+- Ob das Dokument ein gültiges erweitertes Führungszeugnis ist
+- Ausstellungsdatum und Gültigkeit
+- Name der Person
+Setze document_category auf "formal". skills_summary kann leer bleiben.
+Kein Skills-Matching nötig. Fokus auf Gültigkeit.
+Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und lesbar ist:
+- 80-100: Klar lesbar, sieht authentisch aus
+- 50-79: Teilweise lesbar oder unsicher
+- 0-49: Kaum lesbar oder verdächtig`;
+  }
+
+  // Default for qualification, erste_hilfe_kind, spezial_zertifikat
+  return `Du bist ein Experte für die Verifizierung von Qualifikationsdokumenten im Bereich Kinderbetreuung und Pflege.
+Analysiere das hochgeladene Dokument und extrahiere die relevanten Informationen.
+
+Dokumentkategorie:
+- "formal": Staatliche Urkunden, Diplome, IHK-Zertifikate, Berufsabschlüsse
+- "informal": Arbeitszeugnisse, Beurteilungen, Fortbildungsnachweise, Teilnahmebescheinigungen
+
+Bei informellen Dokumenten: Lies den gesamten Text sorgfältig und extrahiere ALLE erwähnten Fachkompetenzen, Behinderungsbilder und Praxiserfahrungen als kommagetrennte Stichpunkte für skills_summary.
+Bei formalen Dokumenten: skills_summary kann leer bleiben oder die Fachrichtung enthalten.
+
+Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und lesbar ist:
+- 80-100: Klar lesbar, sieht authentisch aus
+- 50-79: Teilweise lesbar oder unsicher
+- 0-49: Kaum lesbar oder verdächtig`;
+}
+
+function getUserPrompt(documentType: string, educationLabel?: string): string {
+  const typeLabels: Record<string, string> = {
+    arbeitszeugnis: "Arbeitszeugnis / Referenz",
+    fuehrungszeugnis: "Erweitertes Führungszeugnis",
+    erste_hilfe_kind: "Erste Hilfe am Kind",
+    spezial_zertifikat: "Spezial-Zertifikat",
+    qualification: "Qualifikationsdokument",
+  };
+
+  const docLabel = typeLabels[documentType] || "Qualifikationsdokument";
+
+  if (documentType === "arbeitszeugnis") {
+    return `Analysiere dieses Arbeitszeugnis/Referenzschreiben einer Fachkraft für Kinderbetreuung.
+
+Fokus:
+1. Extrahiere den Namen, die ausstellende Institution und das Datum.
+2. Analysiere die genannten Tätigkeiten und extrahiere alle Diagnosen/Behinderungsbilder, mit denen die Person gearbeitet hat.
+3. Extrahiere die Tätigkeitsdauer und den Umfang der Erfahrung.
+4. Schreibe alle gefundenen Fachkompetenzen in skills_summary.
+5. Setze document_category auf "informal".
+6. KI-Empfehlung: Für welche konkreten Betreuungsszenarien ist diese Fachkraft besonders geeignet?
+7. education_match: true (bei Arbeitszeugnissen immer true).
+
+Rufe die Funktion "extract_certificate_data" mit den extrahierten Daten auf.`;
+  }
+
+  if (documentType === "fuehrungszeugnis") {
+    return `Analysiere dieses erweiterte Führungszeugnis.
+
+1. Prüfe ob es sich um ein gültiges erweitertes Führungszeugnis handelt.
+2. Extrahiere Name, Ausstellungsdatum, ausstellende Behörde.
+3. confidence_score: Bewerte die Lesbarkeit und Echtheit.
+4. skills_summary: leer lassen.
+5. ai_recommendation: Kurze Angabe zur Gültigkeit.
+6. education_match: true.
+7. document_category: "formal".
+
+Rufe die Funktion "extract_certificate_data" mit den extrahierten Daten auf.`;
+  }
+
+  return `Analysiere dieses Dokument (${docLabel} einer Fachkraft für Kinderbetreuung).
+
+${educationLabel ? `WICHTIG: Der/die Fachkraft gibt an, dieses Dokument belege die Ausbildung: "${educationLabel}". Prüfe ob der Dokumentinhalt tatsächlich mit dieser Angabe übereinstimmt und setze education_match entsprechend.` : ""}
+
+1. Bestimme zuerst die Dokumentkategorie:
+   - "formal": Staatliches Diplom, IHK-Zertifikat, Berufsabschluss-Urkunde, Approbation
+   - "informal": Arbeitszeugnis, Beurteilung, Fortbildungsnachweis, Teilnahmebescheinigung, Praktikumszeugnis
+
+2. Extrahiere die Basisdaten (Name, Qualifikation, Datum, Institution).
+
+3. Deep Analysis – Suche gezielt nach Praxiserfahrungen mit spezifischen Behinderungsbildern und Fachkompetenzen:
+   - Autismus-Spektrum, Down-Syndrom/Trisomie 21, ADHS/ADS
+   - Cerebralparese, Epilepsie, Spina bifida
+   - Magensonden-/PEG-Erfahrung, Tracheostoma-Versorgung
+   - Gebärdensprache (DGS), Unterstützte Kommunikation (UK), Talker
+   - Deeskalationstraining, Krisenintervention
+   - Integrationshilfe, Schulbegleitung, Verhinderungspflege
+   - Rollstuhlversorgung, Lagerung/Transfer
+   - Basale Stimulation, Snoezelen, TEACCH, ABA
+   Schreibe alle gefundenen Schwerpunkte als kommagetrennte Stichpunkte in skills_summary.
+
+4. Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und lesbar ist (0-100).
+
+5. KI-Empfehlung: Basierend auf Qualifikation UND erkannten Fachkompetenzen, formuliere eine kurze Empfehlung (1-2 Sätze).
+
+6. education_match: Stimmt der Dokumentinhalt mit der angegebenen Ausbildung "${educationLabel || "nicht angegeben"}" überein? true/false.
+
+Rufe die Funktion "extract_certificate_data" mit den extrahierten Daten auf.`;
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { document_id, file_path, sitter_profile_id, education_label } = await req.json();
+    const { document_id, file_path, sitter_profile_id, education_label, document_type } = await req.json();
 
     if (!document_id || !file_path || !sitter_profile_id) {
       return new Response(JSON.stringify({ error: "Missing required fields" }), {
@@ -21,6 +137,8 @@ serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    const docType = document_type || "qualification";
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
@@ -49,34 +167,7 @@ serve(async (req) => {
     const userContent: any[] = [
       {
         type: "text",
-        text: `Analysiere dieses Dokument (Zertifikat/Urkunde/Arbeitszeugnis einer Fachkraft für Kinderbetreuung).
-
-${education_label ? `WICHTIG: Der/die Fachkraft gibt an, dieses Dokument belege die Ausbildung: "${education_label}". Prüfe ob der Dokumentinhalt tatsächlich mit dieser Angabe übereinstimmt und setze education_match entsprechend.` : ""}
-
-1. Bestimme zuerst die Dokumentkategorie:
-   - "formal": Staatliches Diplom, IHK-Zertifikat, Berufsabschluss-Urkunde, Approbation
-   - "informal": Arbeitszeugnis, Beurteilung, Fortbildungsnachweis, Teilnahmebescheinigung, Praktikumszeugnis
-
-2. Extrahiere die Basisdaten (Name, Qualifikation, Datum, Institution).
-
-3. Deep Analysis – Suche gezielt nach Praxiserfahrungen mit spezifischen Behinderungsbildern und Fachkompetenzen:
-   - Autismus-Spektrum, Down-Syndrom/Trisomie 21, ADHS/ADS
-   - Cerebralparese, Epilepsie, Spina bifida
-   - Magensonden-/PEG-Erfahrung, Tracheostoma-Versorgung
-   - Gebärdensprache (DGS), Unterstützte Kommunikation (UK), Talker
-   - Deeskalationstraining, Krisenintervention
-   - Integrationshilfe, Schulbegleitung, Verhinderungspflege
-   - Rollstuhlversorgung, Lagerung/Transfer
-   - Basale Stimulation, Snoezelen, TEACCH, ABA
-   Schreibe alle gefundenen Schwerpunkte als kommagetrennte Stichpunkte in skills_summary.
-
-4. Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und lesbar ist (0-100).
-
-5. KI-Empfehlung: Basierend auf Qualifikation UND erkannten Fachkompetenzen, formuliere eine kurze Empfehlung (1-2 Sätze), für welche konkreten Betreuungsszenarien diese Fachkraft besonders geeignet ist.
-
-6. education_match: Stimmt der Dokumentinhalt mit der angegebenen Ausbildung "${education_label || "nicht angegeben"}" überein? true/false.
-
-Rufe die Funktion "extract_certificate_data" mit den extrahierten Daten auf.`,
+        text: getUserPrompt(docType, education_label),
       },
     ];
 
@@ -109,20 +200,7 @@ Rufe die Funktion "extract_certificate_data" mit den extrahierten Daten auf.`,
         messages: [
           {
             role: "system",
-            content: `Du bist ein Experte für die Verifizierung von Qualifikationsdokumenten im Bereich Kinderbetreuung und Pflege.
-Analysiere das hochgeladene Dokument und extrahiere die relevanten Informationen.
-
-Dokumentkategorie:
-- "formal": Staatliche Urkunden, Diplome, IHK-Zertifikate, Berufsabschlüsse
-- "informal": Arbeitszeugnisse, Beurteilungen, Fortbildungsnachweise, Teilnahmebescheinigungen
-
-Bei informellen Dokumenten: Lies den gesamten Text sorgfältig und extrahiere ALLE erwähnten Fachkompetenzen, Behinderungsbilder und Praxiserfahrungen als kommagetrennte Stichpunkte für skills_summary.
-Bei formalen Dokumenten: skills_summary kann leer bleiben oder die Fachrichtung enthalten.
-
-Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und lesbar ist:
-- 80-100: Klar lesbar, sieht authentisch aus
-- 50-79: Teilweise lesbar oder unsicher
-- 0-49: Kaum lesbar oder verdächtig`,
+            content: getSystemPrompt(docType),
           },
           {
             role: "user",
@@ -165,15 +243,15 @@ Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und 
                   },
                   skills_summary: {
                     type: "string",
-                    description: "Kommagetrennte Stichpunkte der erkannten Fachkompetenzen und Praxiserfahrungen (z.B. 'Autismus-Spektrum, Gebärdensprache, Deeskalationstraining, Schulbegleitung'). Bei formalen Dokumenten kann dies die Fachrichtung sein.",
+                    description: "Kommagetrennte Stichpunkte der erkannten Fachkompetenzen und Praxiserfahrungen",
                   },
                   ai_recommendation: {
                     type: "string",
-                    description: "1-2 Sätze Empfehlung, für welche konkreten Betreuungsszenarien die Fachkraft besonders geeignet ist, basierend auf Qualifikation und erkannten Skills.",
+                    description: "1-2 Sätze Empfehlung, für welche konkreten Betreuungsszenarien die Fachkraft besonders geeignet ist.",
                   },
                   education_match: {
                     type: "boolean",
-                    description: "true wenn der Dokumentinhalt mit der angegebenen Ausbildung übereinstimmt, false wenn nicht. Bei fehlender Angabe: true.",
+                    description: "true wenn der Dokumentinhalt mit der angegebenen Ausbildung übereinstimmt, false wenn nicht.",
                   },
                 },
                 required: [
@@ -228,8 +306,8 @@ Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und 
     let confidenceScore = extracted.confidence_score ?? 0;
     const educationMatch = extracted.education_match !== false;
 
-    // Penalize mismatch: lower confidence by 20 points
-    if (!educationMatch && education_label) {
+    // Penalize mismatch: lower confidence by 20 points (only for qualification docs)
+    if (!educationMatch && education_label && docType === "qualification") {
       confidenceScore = Math.max(0, confidenceScore - 20);
     }
 
@@ -243,6 +321,9 @@ Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und 
       verificationStatus = "rejected";
       documentStatus = "rejected";
     }
+
+    // Determine verification_source based on document type
+    const verificationSource = docType === "arbeitszeugnis" ? "referenz" : "formal";
 
     // Save to sitter_verifications
     const { error: insertError } = await supabase.from("sitter_verifications").insert({
@@ -258,6 +339,7 @@ Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und 
       ai_recommendation: extracted.ai_recommendation || null,
       education_match: educationMatch,
       status: verificationStatus,
+      verification_source: verificationSource,
     });
 
     if (insertError) {
