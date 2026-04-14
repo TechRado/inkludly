@@ -1,31 +1,27 @@
 
 
-# Diagnosen & Bestandsdaten beim Speichern verschlüsseln
+# DSGVO-Hinweis-Banner auf Profil-Seiten
 
-## Aktueller Stand
-
-Nur `insurance_number` wird verschlüsselt. Folgende Art. 9 DSGVO-relevante Felder sind noch unverschlüsselt:
-- `health_insurance` (Krankenkasse)
-- `notes` (Besondere Hinweise)
-- `diagnoses[]` (Diagnosen-Array — bereits auf `text[]` migriert)
+## Ziel
+Eltern und Sitter sehen einen dezenten Hinweis, dass ihre sensiblen Daten verschlüsselt und DSGVO-konform gespeichert werden.
 
 ## Umsetzung
 
-### KindDetail.tsx — Speichern & Laden erweitern
+### 1. Neue Komponente `DsgvoNotice.tsx`
+Kleine, wiederverwendbare Info-Box mit Shield-Icon:
+> 🛡️ Alle sensiblen Daten werden AES-256 verschlüsselt gespeichert und DSGVO-konform verarbeitet. [Mehr erfahren →](/datenschutz)
 
-**Beim Speichern** (`handleSave`): Zusätzlich `health_insurance` und `notes` mit `encryptField()` verschlüsseln.
+Styling: `bg-emerald-50 border-emerald-200 text-emerald-800`, kompakt, rounded.
 
-**Beim Laden** (`fetchChild`): Zusätzlich `health_insurance` und `notes` mit `decryptField()` entschlüsseln (analog zu `insurance_number`).
+### 2. Einbinden in drei Seiten
 
-### ElternProfile.tsx — Kind-Erstellen erweitern
-
-**`handleAddChild`**: `health_insurance` vor dem Insert verschlüsseln (analog zu `insurance_number`).
-
-### useChildMatching.ts — Diagnosen bereits entschlüsselt ✅
-
-Bereits implementiert — keine Änderung nötig.
+- **`ElternProfile.tsx`** — unter dem Kinder-Bereich (dort wo Gesundheitsdaten sichtbar sind)
+- **`KindDetail.tsx`** — oben unter dem Header (hier werden Diagnosen, Versicherung etc. verwaltet)
+- **`SitterProfile.tsx`** — im persönlichen Bereich (Steuer-ID, Adresse)
 
 ### Dateien
-- `src/pages/KindDetail.tsx` — encrypt/decrypt für `health_insurance`, `notes`
-- `src/pages/ElternProfile.tsx` — encrypt `health_insurance` beim Erstellen
+- `src/components/DsgvoNotice.tsx` — neue Komponente erstellen
+- `src/pages/ElternProfile.tsx` — Notice einbinden
+- `src/pages/KindDetail.tsx` — Notice einbinden
+- `src/pages/SitterProfile.tsx` — Notice einbinden
 
