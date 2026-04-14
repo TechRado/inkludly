@@ -315,6 +315,8 @@ const KindDetail = () => {
           </div>
         </SectionCard>
 
+        <DsgvoNotice />
+
         {/* Save button */}
         <AnimatePresence>
           {isEditing && (

@@ -805,6 +805,8 @@ const SitterProfile = () => {
             >
               {saving ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : "Profil & Kalender speichern"}
             </Button>
+
+            <DsgvoNotice />
           </div>
 
           {/* SIDEBAR */}
