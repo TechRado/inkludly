@@ -201,6 +201,7 @@ const Navbar = () => {
 
         {/* Desktop Actions */}
         <div className="hidden md:flex items-center gap-3">
+          {user && <NotificationBell />}
           {user ? (
             <Button
               variant="ghost"
@@ -240,7 +241,8 @@ const Navbar = () => {
         </div>
 
         {/* Mobile Navigation Icons */}
-        <div className="md:hidden flex items-center gap-3">
+        <div className="md:hidden flex items-center gap-2">
+          {user && <NotificationBell />}
           {user && unreadCount > 0 && (
             <Link to="/nachrichten" className="relative p-1 group">
               <div className="w-10 h-10 rounded-full bg-gradient-to-br from-sky-50 to-blue-50 border border-sky-100/50 flex items-center justify-center shadow-sm">
