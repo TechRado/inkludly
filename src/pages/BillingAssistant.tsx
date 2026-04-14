@@ -41,6 +41,9 @@ import confetti from "canvas-confetti";
 import { toast as sonnerToast } from "sonner";
 import { decryptField, isEncrypted } from "@/lib/encryption";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Pen } from "lucide-react";
+import SignaturePad from "@/components/SignaturePad";
+import CompletedBookingsList from "@/components/CompletedBookingsList";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const DAYS_FULL = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
@@ -668,6 +671,61 @@ function SitterView() {
                 </div>
               ))
             )}
+          </div>
+        </Section>
+
+        {/* UNTERSCHRIFT */}
+        <Section
+          label="Digitale Unterschrift"
+          icon={<Pen className="w-5 h-5" />}
+          iconColor="text-indigo-500"
+          expanded={expandedSection === "unterschrift"}
+          onToggle={() => toggleSection("unterschrift")}
+        >
+          <div className="p-6">
+            {profile?.signature_data ? (
+              <div className="space-y-3">
+                <p className="text-sm font-bold text-slate-600">Deine gespeicherte Unterschrift:</p>
+                <div className="bg-white border-2 border-slate-100 rounded-xl p-4 inline-block">
+                  <img src={profile.signature_data} alt="Unterschrift" className="max-h-[80px]" />
+                </div>
+                <button
+                  onClick={async () => {
+                    if (!user) return;
+                    const { error } = await supabase.from("profiles").update({ signature_data: null } as any).eq("user_id", user.id);
+                    if (!error) toast({ title: "Unterschrift gelöscht" });
+                  }}
+                  className="block text-sm font-black text-indigo-500 hover:text-indigo-600"
+                >
+                  Unterschrift ändern
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <p className="text-sm text-slate-500">Zeichne deine Unterschrift. Sie wird beim Abschluss von Einsätzen automatisch verwendet.</p>
+                <SignaturePad
+                  onSave={async (base64) => {
+                    if (!user) return;
+                    const { error } = await supabase.from("profiles").update({ signature_data: base64 } as any).eq("user_id", user.id);
+                    if (error) toast({ title: "Fehler", variant: "destructive" });
+                    else toast({ title: "Unterschrift gespeichert ✍️" });
+                  }}
+                />
+              </div>
+            )}
+          </div>
+        </Section>
+
+        {/* ARCHIV */}
+        <Section
+          label="Einsatz-Archiv"
+          icon={<Archive className="w-5 h-5" />}
+          iconColor="text-slate-500"
+          expanded={expandedSection === "archiv"}
+          onToggle={() => toggleSection("archiv")}
+        >
+          <div className="p-6">
+            <CompletedBookingsList role="sitter" id={sitterProfile?.id || ""} />
           </div>
         </Section>
 
