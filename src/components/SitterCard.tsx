@@ -20,6 +20,7 @@ interface SitterCardProps {
   isFavorite?: boolean;
   onToggleFavorite?: (sitterProfileId: string) => void;
   showFavorite?: boolean;
+  hasReferenceVerification?: boolean;
 }
 
 const CARE_NEED_LABELS: Record<string, string> = {
@@ -51,13 +52,15 @@ function getMatchColor(score: number) {
   return "bg-muted text-muted-foreground";
 }
 
-export default function SitterCard({ sitter, matchScore, matchedNeeds, isFullMatch = false, radiusOk = false, skillsOk = false, isFavorite = false, onToggleFavorite, showFavorite = true }: SitterCardProps) {
+export default function SitterCard({ sitter, matchScore, matchedNeeds, isFullMatch = false, radiusOk = false, skillsOk = false, isFavorite = false, onToggleFavorite, showFavorite = true, hasReferenceVerification = false }: SitterCardProps) {
   const navigate = useNavigate();
   const trustScore = 70 + (sitter.is_verified ? 20 : 0) + (sitter.experience_years ? Math.min(sitter.experience_years, 10) : 0);
   const educations: { label: string; education_type: string }[] = sitter.sitter_educations || [];
   const validEducations = educations.filter((edu) => edu.label);
   const hasMatchReasons = matchedNeeds.length > 0;
   const isVerified = sitter.is_verified === true;
+  const isCareerChanger = sitter.is_career_changer === true;
+  const expYears = sitter.experience_years || 0;
 
   return (
     <TooltipProvider delayDuration={200}>
