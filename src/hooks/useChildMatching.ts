@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { decryptField } from "@/lib/encryption";
 
 interface ChildWithNeeds {
   id: string;
@@ -50,14 +51,22 @@ export function useChildMatching() {
 
       const parentPLZ = profile?.postal_code || null;
 
-      const childrenWithNeeds: ChildWithNeeds[] = (childrenRes.data || []).map((c) => ({
-        id: c.id,
-        first_name: c.first_name,
-        parent_id: c.parent_id,
-        diagnoses: (c.diagnoses as string[]) || [],
-        care_needs: needsByChild[c.id] || [],
-        parentPostalCode: parentPLZ,
-      }));
+      const childrenWithNeeds: ChildWithNeeds[] = await Promise.all(
+        (childrenRes.data || []).map(async (c) => {
+          const rawDiagnoses = (c.diagnoses as string[]) || [];
+          const decryptedDiagnoses = await Promise.all(
+            rawDiagnoses.map((d) => decryptField(d, user.id).then((v) => v ?? d))
+          );
+          return {
+            id: c.id,
+            first_name: c.first_name,
+            parent_id: c.parent_id,
+            diagnoses: decryptedDiagnoses,
+            care_needs: needsByChild[c.id] || [],
+            parentPostalCode: parentPLZ,
+          };
+        })
+      );
 
       setChildren(childrenWithNeeds);
       if (childrenWithNeeds.length > 0 && !selectedChildId) {

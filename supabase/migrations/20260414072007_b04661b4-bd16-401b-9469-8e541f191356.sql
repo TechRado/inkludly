@@ -1,0 +1,1 @@
+ALTER TABLE children ALTER COLUMN diagnoses TYPE text[] USING diagnoses::text[];
