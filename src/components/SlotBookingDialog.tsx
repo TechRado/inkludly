@@ -87,6 +87,18 @@ const SlotBookingDialog = ({
         // Chat message is optional — don't block booking
       }
 
+      // 3. In-App notification for sitter
+      try {
+        await supabase.from("notifications" as any).insert({
+          user_id: sitterUserId,
+          title: "Neue Buchungsanfrage",
+          body: `Neue Anfrage für ${DAY_LABELS[dayOfWeek]}, ${startTime}–${endTime} Uhr`,
+          link: "/dashboard",
+        });
+      } catch {
+        // Notification is optional
+      }
+
       toast.success("Anfrage gesendet!");
       onOpenChange(false);
       setMessage("");
