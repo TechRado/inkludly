@@ -52,8 +52,8 @@ const SitterDetail = () => {
 
   const [sitter, setSitter] = useState<any>(null);
   const [reviews, setReviews] = useState<any[]>([]);
-  const [availability, setAvailability] = useState<any[]>([]);
-  const [specializations, setSpecializations] = useState<any[]>([]);
+  const [timeSlots, setTimeSlots] = useState<TimeSlotEntry[]>([]);
+  
   const [educations, setEducations] = useState<any[]>([]);
   const [verifications, setVerifications] = useState<any[]>([]);
   const [competencies, setCompetencies] = useState<any[]>([]);
@@ -75,17 +75,17 @@ const SitterDetail = () => {
       if (sitterErr) throw sitterErr;
       setSitter(sitterData);
 
-      const [revRes, availRes, specRes, eduRes, verifRes, compRes] = await Promise.all([
+      const [revRes, tsRes, eduRes, verifRes, compRes] = await Promise.all([
         supabase.from("reviews").select("rating, comment, created_at").eq("sitter_profile_id", id!),
-        supabase.from("availability_slots").select("day_of_week, start_time, end_time").eq("sitter_profile_id", id!),
-        supabase.from("sitter_profile_specializations").select("specialization").eq("sitter_profile_id", id!),
+        supabase.from("sitter_time_slots").select("day_of_week, time_slot").eq("sitter_profile_id", id!),
+        supabase.from("sitter_educations").select("education_type, label").eq("sitter_profile_id", id!),
         supabase.from("sitter_educations").select("education_type, label").eq("sitter_profile_id", id!),
         supabase.from("sitter_verifications").select("verification_source, skills_summary, qualification_type, status").eq("sitter_profile_id", id!),
         supabase.from("sitter_care_competencies").select("care_need_type, is_ai_verified").eq("sitter_profile_id", id!),
       ]);
       setReviews(revRes.data || []);
-      setAvailability(availRes.data || []);
-      setSpecializations(specRes.data || []);
+      setTimeSlots((tsRes.data || []).map((s: any) => ({ day_of_week: s.day_of_week, time_slot: s.time_slot })));
+      setEducations(eduRes.data || []);
       setEducations(eduRes.data || []);
       setVerifications(verifRes.data || []);
       setCompetencies(compRes.data || []);
