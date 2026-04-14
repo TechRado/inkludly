@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Home, Search, MessageSquare, User, LayoutDashboard, ArrowLeft, Heart, Shield, LogOut } from "lucide-react";
 import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
+import { useUnreadCount } from "@/hooks/useUnreadCount";
 import { cn } from "@/lib/utils";
 
 interface AppShellProps {
@@ -19,6 +20,7 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
   const location = useLocation();
   const navigate = useNavigate();
   const { user, roles, signOut } = useAuth();
+  const unreadCount = useUnreadCount();
 
   const isEltern = roles.includes("eltern");
   const isFachkraft = roles.includes("fachkraft");
@@ -133,8 +135,14 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
                   <motion.div
                     whileTap={{ scale: 0.85 }}
                     transition={{ duration: 0.1 }}
+                    className="relative"
                   >
                     <tab.icon className={cn("w-5 h-5", active && "stroke-[2.5]")} />
+                    {tab.href === "/nachrichten" && unreadCount > 0 && (
+                      <span className="absolute -top-1.5 -right-2.5 bg-destructive text-destructive-foreground text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1">
+                        {unreadCount > 99 ? "99+" : unreadCount}
+                      </span>
+                    )}
                   </motion.div>
                   <span className="text-[10px] font-medium">{tab.label}</span>
                 </Link>
