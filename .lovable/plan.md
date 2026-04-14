@@ -1,17 +1,36 @@
 
 
-# KI-Vorschläge Design-Upgrade
+# SitterDetail Synchronisierung mit Matching-Logik
 
-## Änderungen an `src/components/AiSkillSuggestions.tsx`
+## Änderungen
 
-### Visuelles Upgrade
-- **Container**: Stärkerer Gradient mit subtiler Glow-Border via `shadow-[0_0_20px_rgba(139,92,246,0.12)]`. Etwas mehr Padding (`p-5`).
-- **Wand-Icon**: Größer (`w-10 h-10` Container, `w-5 h-5` Icon) mit animiertem Pulse-Effekt via framer-motion.
-- **Badges**: Größer (`px-4 py-2`, `text-[13px]`), stärkerer Glow (`shadow-[0_0_12px_rgba(139,92,246,0.25)]`), weicherer Hover mit Scale-Transition (`hover:scale-105`).
-- **Sparkles-Animation**: Dezente Rotation via framer-motion `animate={{ rotate: [0, 15, -15, 0] }}` auf dem Sparkles-Icon.
-- **Stagger-Animation**: Badges erscheinen nacheinander mit `transition={{ delay: index * 0.08 }}` statt alle gleichzeitig.
-- **"Alle übernehmen"-Button**: Gradient-Hintergrund (violett→indigo) statt Outline, weiße Schrift, `rounded-xl`.
+### 1. Header: Trust Score entfernen, Verified-Hover anpassen
+- **Zeile 189**: `TrustScore`-Komponente entfernen
+- **VerifiedBadge**: Tooltip-Text ändern zu "✓ Alle Dokumente durch KI-Check und Admin fachlich verifiziert."
+- Import von `TrustScore` entfernen
 
-### Dateien
-- `src/components/AiSkillSuggestions.tsx` — einzige Datei
+### 2. Qualifikationen: Freitext entfernen
+- **Zeile 301-303**: `sitter.qualifications` Freitext-Anzeige entfernen
+- **Zeile 296**: Bedingung anpassen (kein `sitter.qualifications` mehr)
+- Nur `educations`-Badges + `experience_years` + Referenz-Verifizierungen bleiben
+
+### 3. Fachkompetenzen: Bereits implementiert
+- Die ShieldCheck-Logik mit `is_ai_verified` existiert schon (Zeile 339-343) — keine Änderung nötig
+
+### 4. Besonderes: Spezialisierungen entfernen
+- **Zeile 364**: `specializations.map(...)` entfernen — zeigt aktuell Dinge wie "autismus buddy", "gebaerdensprache"
+- Nur `has_pets` und `is_smoker` Badges bleiben
+- State `specializations` und zugehöriger Fetch können entfernt werden
+
+### 5. Verfügbarkeit: TimeSlotGrid statt Uhrzeiten
+- **Zeile 80-82**: Statt `availability_slots` die `sitter_time_slots`-Tabelle abfragen (`day_of_week`, `time_slot`)
+- **Zeile 369-393**: Verfügbarkeits-Sektion ersetzen durch `TimeSlotGrid` im `readOnly`-Modus
+- Import `TimeSlotGrid` hinzufügen
+
+## Dateien
+
+| Datei | Änderung |
+|---|---|
+| `src/pages/SitterDetail.tsx` | TrustScore entfernen, Qualifikationen-Freitext weg, Spezialisierungen weg, TimeSlotGrid für Verfügbarkeit |
+| `src/components/VerifiedBadge.tsx` | Tooltip-Text anpassen |
 
