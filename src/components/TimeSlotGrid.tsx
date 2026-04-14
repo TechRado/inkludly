@@ -31,6 +31,7 @@ interface TimeSlotGridProps {
   compact?: boolean;
   title?: string;
   readOnly?: boolean;
+  onSlotClick?: (day: number, slot: TimeSlotType) => void;
 }
 
 const TimeSlotGrid = ({ selected, onChange, compact = false, title, readOnly = false }: TimeSlotGridProps) => {
