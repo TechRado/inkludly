@@ -1,25 +1,22 @@
 
 
-# Ungelesene Nachrichten Badge im Tab-Bar
+# Unterschrift & Archiv in "Einnahmen & Abrechnung" verschieben
 
 ## Änderung
 
-Einen roten Badge mit der Anzahl ungelesener Nachrichten auf dem "Nachrichten"-Tab in der Bottom-Navigation anzeigen.
+Die Sektionen **Digitale Unterschrift** (Zeilen 785–828) und **Einsatz-Archiv** (Zeilen 830–844) aus dem Sitter-Profil entfernen und stattdessen in die Seite **Einnahmen & Abrechnung** (`src/pages/BillingAssistant.tsx`) integrieren.
 
-### Umsetzung
+### SitterProfile.tsx
+- Zeilen 785–844 (Unterschrift + Archiv Collapsibles) entfernen
+- "Einnahmen & Abrechnung"-Button bleibt bestehen
 
-**1. Neuer Hook `useUnreadCount.ts`**
-- Abfrage: Alle `messages` wo `sender_id != user.id` UND `read_at IS NULL`, JOIN über `conversations` (wo user parent oder sitter ist)
-- Realtime-Subscription auf `messages` INSERT-Events für Live-Updates
-- Gibt `unreadCount: number` zurück
-
-**2. AppShell.tsx anpassen**
-- `useUnreadCount()` importieren und aufrufen
-- Beim "Nachrichten"-Tab: roten Badge-Kreis mit Zahl anzeigen (z.B. `bg-red-500 text-white text-[10px] rounded-full min-w-[18px] h-[18px]`)
-- Badge nur anzeigen wenn `unreadCount > 0`
-- Position: oben-rechts am Icon
+### BillingAssistant.tsx
+- Zwei neue Collapsible-Sektionen am Ende hinzufügen:
+  1. **Digitale Unterschrift** — gleicher Code wie bisher (SignaturePad, gespeicherte Unterschrift anzeigen/ändern)
+  2. **Einsatz-Archiv** — `<CompletedBookingsList role="sitter" />` einbetten
+- Imports ergänzen: `SignaturePad`, `CompletedBookingsList`, `Pen`, `ClipboardList`, `Collapsible`-Komponenten
 
 ### Dateien
-- `src/hooks/useUnreadCount.ts` — neuer Hook
-- `src/components/AppShell.tsx` — Badge-Anzeige beim Nachrichten-Tab
+- `src/pages/SitterProfile.tsx` — Sektionen entfernen
+- `src/pages/BillingAssistant.tsx` — Sektionen einfügen
 
