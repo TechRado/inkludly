@@ -289,13 +289,41 @@ const SitterDetail = () => {
           </div>
         )}
 
-        {/* Qualifikationen */}
-        {sitter.qualifications && (
-          <div className="bg-card rounded-2xl border border-border p-4">
+        {/* Qualifikationen & Erfahrung */}
+        {(sitter.qualifications || educations.length > 0 || verifications.length > 0) && (
+          <div className="bg-card rounded-2xl border border-border p-4 space-y-3">
             <h2 className="font-bold text-foreground text-sm flex items-center gap-2 mb-2">
-              <Briefcase className="w-4 h-4 text-primary" /> Qualifikationen
+              <Briefcase className="w-4 h-4 text-primary" /> Qualifikationen & Erfahrung
             </h2>
-            <p className="text-sm text-muted-foreground">{sitter.qualifications}</p>
+            {sitter.qualifications && (
+              <p className="text-sm text-muted-foreground">{sitter.qualifications}</p>
+            )}
+            {educations.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {educations.map((edu: any, i: number) => (
+                  <Badge key={i} variant="secondary" className="text-xs rounded-lg">{edu.label}</Badge>
+                ))}
+              </div>
+            )}
+            {verifications.filter((v: any) => v.verification_source === "referenz" && v.status !== "rejected").length > 0 && (
+              <div className="space-y-1.5 mt-2">
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Durch Referenz verifiziert</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {verifications
+                    .filter((v: any) => v.verification_source === "referenz" && v.status !== "rejected")
+                    .map((v: any, i: number) => (
+                      <Badge key={i} className="text-[10px] rounded-lg bg-rose-50 text-rose-600 border-rose-200">
+                        ❤️ {v.skills_summary ? v.skills_summary.split(",")[0].trim() : v.qualification_type || "Praxiserfahrung"}
+                      </Badge>
+                    ))}
+                </div>
+              </div>
+            )}
+            {sitter.is_career_changer && (
+              <Badge className="text-xs rounded-lg bg-amber-50 text-amber-700 border-amber-200 mt-1">
+                💪 Quereinsteiger/in mit Praxiserfahrung
+              </Badge>
+            )}
           </div>
         )}
 
