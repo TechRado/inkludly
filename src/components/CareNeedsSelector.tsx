@@ -1,6 +1,12 @@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { Brain, BookOpen, Accessibility, Stethoscope, Eye } from "lucide-react";
+import { Brain, BookOpen, Accessibility, Stethoscope, Eye, ShieldCheck } from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 export type CareNeedType =
   | "autismus_spektrum" | "adhs_ads" | "sozial_emotionale_stoerungen"
@@ -53,9 +59,10 @@ interface CareNeedsSelectorProps {
   selected: CareNeedType[];
   onChange: (selected: CareNeedType[]) => void;
   title?: string;
+  verifiedSkills?: Set<string>;
 }
 
-const CareNeedsSelector = ({ selected, onChange, title }: CareNeedsSelectorProps) => {
+const CareNeedsSelector = ({ selected, onChange, title, verifiedSkills }: CareNeedsSelectorProps) => {
   const toggle = (need: CareNeedType) => {
     onChange(
       selected.includes(need) ? selected.filter((n) => n !== need) : [...selected, need]
@@ -63,38 +70,53 @@ const CareNeedsSelector = ({ selected, onChange, title }: CareNeedsSelectorProps
   };
 
   return (
-    <div className="space-y-5">
-      {title && <Label className="text-base font-semibold text-foreground block">{title}</Label>}
-      {CATEGORY_META.map(({ key, label, icon: Icon }) => {
-        const items = CARE_NEEDS_CATALOG.filter((c) => c.category === key);
-        return (
-          <div key={key}>
-            <Label className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
-              <Icon className="w-4 h-4 text-primary" />
-              {label}
-            </Label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
-              {items.map((item) => (
-                <label
-                  key={item.need_type}
-                  className={`flex items-center gap-2 p-2.5 rounded-lg border cursor-pointer text-sm transition-colors ${
-                    selected.includes(item.need_type)
-                      ? "border-primary bg-primary/5 text-foreground"
-                      : "border-border hover:border-primary/30 text-muted-foreground"
-                  }`}
-                >
-                  <Checkbox
-                    checked={selected.includes(item.need_type)}
-                    onCheckedChange={() => toggle(item.need_type)}
-                  />
-                  {item.label}
-                </label>
-              ))}
+    <TooltipProvider delayDuration={200}>
+      <div className="space-y-5">
+        {title && <Label className="text-base font-semibold text-foreground block">{title}</Label>}
+        {CATEGORY_META.map(({ key, label, icon: Icon }) => {
+          const items = CARE_NEEDS_CATALOG.filter((c) => c.category === key);
+          return (
+            <div key={key}>
+              <Label className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
+                <Icon className="w-4 h-4 text-primary" />
+                {label}
+              </Label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
+                {items.map((item) => {
+                  const isVerified = verifiedSkills?.has(item.need_type);
+                  return (
+                    <label
+                      key={item.need_type}
+                      className={`flex items-center gap-2 p-2.5 rounded-lg border cursor-pointer text-sm transition-colors ${
+                        selected.includes(item.need_type)
+                          ? "border-primary bg-primary/5 text-foreground"
+                          : "border-border hover:border-primary/30 text-muted-foreground"
+                      }`}
+                    >
+                      <Checkbox
+                        checked={selected.includes(item.need_type)}
+                        onCheckedChange={() => toggle(item.need_type)}
+                      />
+                      {item.label}
+                      {isVerified && selected.includes(item.need_type) && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 ml-auto flex-shrink-0" />
+                          </TooltipTrigger>
+                          <TooltipContent side="top">
+                            <p className="text-xs">Durch KI-Dokumentenanalyse bestätigt</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      )}
+                    </label>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        );
-      })}
-    </div>
+          );
+        })}
+      </div>
+    </TooltipProvider>
   );
 };
 
