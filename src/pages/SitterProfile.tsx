@@ -176,6 +176,7 @@ const SitterProfile = () => {
       setSettingPreference(sitterData.setting_preference || []);
       setIsSmoker(sitterData.is_smoker ? "yes" : "no");
       setIsPetFriendly(sitterData.has_pets ? "yes" : "no");
+      setIsCareerChanger(sitterData.is_career_changer ?? false);
 
       const { data: slots } = await supabase
         .from("sitter_time_slots")
