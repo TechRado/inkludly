@@ -314,6 +314,32 @@ const SitterProfile = () => {
     setSelectedUploadEducation("");
   };
 
+  const handleAcceptSuggestion = async (skill: CareNeedType) => {
+    if (!sitterProfile) return;
+    if (!careCompetencies.includes(skill)) {
+      setCareCompetencies([...careCompetencies, skill]);
+    }
+    setVerifiedCompetencies((prev) => new Set([...prev, skill]));
+    setAiSuggestions((prev) => prev.filter((s) => s !== skill));
+    await supabase.from("ai_skill_suggestions").update({ accepted: true })
+      .eq("sitter_profile_id", sitterProfile.id).eq("care_need_type", skill);
+  };
+
+  const handleAcceptAllSuggestions = async () => {
+    if (!sitterProfile) return;
+    const newComps = [...careCompetencies];
+    const newVerified = new Set(verifiedCompetencies);
+    for (const skill of aiSuggestions) {
+      if (!newComps.includes(skill)) newComps.push(skill);
+      newVerified.add(skill);
+    }
+    setCareCompetencies(newComps);
+    setVerifiedCompetencies(newVerified);
+    setAiSuggestions([]);
+    await supabase.from("ai_skill_suggestions").update({ accepted: true })
+      .eq("sitter_profile_id", sitterProfile.id).eq("accepted", false);
+  };
+
   const handleToggleEducation = async (eduType: string, label: string) => {
     if (!sitterProfile) return;
     const existing = educations.find((e) => e.education_type === eduType);
