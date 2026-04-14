@@ -130,6 +130,7 @@ const SitterProfile = () => {
   const [educations, setEducations] = useState<{ id: string; education_type: string; label: string }[]>([]);
   
   const [selectedUploadEducation, setSelectedUploadEducation] = useState<string>("");
+  const [isCareerChanger, setIsCareerChanger] = useState(false);
 
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
   const [settingPreference, setSettingPreference] = useState<string[]>([]);
