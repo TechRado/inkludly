@@ -444,8 +444,22 @@ const SitterDetail = () => {
 
         <p className="text-[10px] text-muted-foreground text-center">Anfrage ist kostenlos {"&"} unverbindlich.</p>
       </div>
+
+      {bookingSlot && (
+        <SlotBookingDialog
+          open={bookingDialogOpen}
+          onOpenChange={setBookingDialogOpen}
+          dayOfWeek={bookingSlot.day}
+          timeSlot={bookingSlot.slot}
+          sitterProfileId={id!}
+          sitterName={sitter.profiles?.full_name || "Sitter"}
+          sitterUserId={sitter.profiles?.user_id || ""}
+        />
+      )}
     </AppShell>
   );
 };
+
+export default SitterDetail;
 
 export default SitterDetail;
