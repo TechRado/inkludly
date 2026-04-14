@@ -686,8 +686,18 @@ const SitterProfile = () => {
                 </div>
                 <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
               </CollapsibleTrigger>
-              <CollapsibleContent className="px-4 lg:px-6 pb-4 lg:pb-6">
+              <CollapsibleContent className="px-4 lg:px-6 pb-4 lg:pb-6 space-y-4">
                 <CareNeedsSelector selected={careCompetencies} onChange={setCareCompetencies} />
+                <label className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${isCareerChanger ? "bg-amber-50 border-amber-200" : "bg-slate-50 border-slate-100"}`}>
+                  <Checkbox
+                    checked={isCareerChanger}
+                    onCheckedChange={(checked) => setIsCareerChanger(!!checked)}
+                  />
+                  <div>
+                    <span className="text-sm font-bold text-slate-700">Ich bin Quereinsteiger/in mit viel Praxiserfahrung</span>
+                    <p className="text-[11px] text-slate-400 mt-0.5">Wird im Matching positiv berücksichtigt</p>
+                  </div>
+                </label>
               </CollapsibleContent>
             </Collapsible>
 
