@@ -461,5 +461,3 @@ const SitterDetail = () => {
 };
 
 export default SitterDetail;
-
-export default SitterDetail;
