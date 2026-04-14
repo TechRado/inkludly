@@ -34,6 +34,7 @@ import { Switch } from "@/components/ui/switch";
 import confetti from "canvas-confetti";
 import type { Database } from "@/integrations/supabase/types";
 import { encryptField } from "@/lib/encryption";
+import { migrateChildEncryption } from "@/lib/encryptionMigration";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type Child = Database["public"]["Tables"]["children"]["Row"];
