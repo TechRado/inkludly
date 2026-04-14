@@ -119,7 +119,7 @@ export function useChildMatching() {
           ? supabase.from("sitter_educations").select("sitter_profile_id, education_type, label").in("sitter_profile_id", sitterIds)
           : Promise.resolve({ data: [] }),
         sitterIds.length > 0
-          ? supabase.from("sitter_care_competencies").select("sitter_profile_id, care_need_type").in("sitter_profile_id", sitterIds)
+          ? supabase.from("sitter_care_competencies").select("sitter_profile_id, care_need_type, is_ai_verified").in("sitter_profile_id", sitterIds)
           : Promise.resolve({ data: [] }),
       ]);
 
