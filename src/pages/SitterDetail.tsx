@@ -9,11 +9,9 @@ import { MapPin, Languages, PawPrint, CigaretteOff, Clock, Calendar, Star, Brief
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import TrustScore from "@/components/TrustScore";
+import TimeSlotGrid, { type TimeSlotEntry } from "@/components/TimeSlotGrid";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
-
-const DAY_LABELS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 
 const CARE_NEED_LABELS: Record<string, string> = {
   autismus_spektrum: "Autismus",
@@ -54,8 +52,8 @@ const SitterDetail = () => {
 
   const [sitter, setSitter] = useState<any>(null);
   const [reviews, setReviews] = useState<any[]>([]);
-  const [availability, setAvailability] = useState<any[]>([]);
-  const [specializations, setSpecializations] = useState<any[]>([]);
+  const [timeSlots, setTimeSlots] = useState<TimeSlotEntry[]>([]);
+  
   const [educations, setEducations] = useState<any[]>([]);
   const [verifications, setVerifications] = useState<any[]>([]);
   const [competencies, setCompetencies] = useState<any[]>([]);
@@ -77,17 +75,17 @@ const SitterDetail = () => {
       if (sitterErr) throw sitterErr;
       setSitter(sitterData);
 
-      const [revRes, availRes, specRes, eduRes, verifRes, compRes] = await Promise.all([
+      const [revRes, tsRes, eduRes, verifRes, compRes] = await Promise.all([
         supabase.from("reviews").select("rating, comment, created_at").eq("sitter_profile_id", id!),
-        supabase.from("availability_slots").select("day_of_week, start_time, end_time").eq("sitter_profile_id", id!),
-        supabase.from("sitter_profile_specializations").select("specialization").eq("sitter_profile_id", id!),
+        supabase.from("sitter_time_slots").select("day_of_week, time_slot").eq("sitter_profile_id", id!),
+        supabase.from("sitter_educations").select("education_type, label").eq("sitter_profile_id", id!),
         supabase.from("sitter_educations").select("education_type, label").eq("sitter_profile_id", id!),
         supabase.from("sitter_verifications").select("verification_source, skills_summary, qualification_type, status").eq("sitter_profile_id", id!),
         supabase.from("sitter_care_competencies").select("care_need_type, is_ai_verified").eq("sitter_profile_id", id!),
       ]);
       setReviews(revRes.data || []);
-      setAvailability(availRes.data || []);
-      setSpecializations(specRes.data || []);
+      setTimeSlots((tsRes.data || []).map((s: any) => ({ day_of_week: s.day_of_week, time_slot: s.time_slot })));
+      setEducations(eduRes.data || []);
       setEducations(eduRes.data || []);
       setVerifications(verifRes.data || []);
       setCompetencies(compRes.data || []);
@@ -186,7 +184,7 @@ const SitterDetail = () => {
             </p>
             <div className="flex items-center gap-3 mt-2">
               <span className="text-xl font-extrabold text-foreground">{sitter.hourly_rate || "–"}€<span className="text-xs text-muted-foreground font-normal">/Std.</span></span>
-              <TrustScore score={trustScore} size="sm" />
+            </div>
             </div>
           </div>
         </div>
@@ -293,13 +291,13 @@ const SitterDetail = () => {
         )}
 
         {/* Qualifikationen & Erfahrung */}
-        {(sitter.qualifications || educations.length > 0 || verifications.length > 0) && (
+        {(educations.length > 0 || verifications.length > 0) && (
           <div className="bg-card rounded-2xl border border-border p-4 space-y-3">
             <h2 className="font-bold text-foreground text-sm flex items-center gap-2 mb-2">
               <Briefcase className="w-4 h-4 text-primary" /> Qualifikationen & Erfahrung
             </h2>
-            {sitter.qualifications && (
-              <p className="text-sm text-muted-foreground">{sitter.qualifications}</p>
+            {sitter.experience_years > 0 && (
+              <p className="text-sm text-muted-foreground">{sitter.experience_years} Jahre Erfahrung</p>
             )}
             {educations.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
@@ -360,33 +358,19 @@ const SitterDetail = () => {
             <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Besonderes</p>
             <div className="flex flex-wrap gap-1.5">
               {sitter.has_pets && <Badge variant="secondary" className="text-xs rounded-lg"><PawPrint className="w-3 h-3 mr-1" /> Tierlieb</Badge>}
+              {sitter.has_pets === false && <Badge variant="secondary" className="text-xs rounded-lg"><PawPrint className="w-3 h-3 mr-1 opacity-50" /> Keine Haustiere</Badge>}
               {!sitter.is_smoker && <Badge variant="secondary" className="text-xs rounded-lg"><CigaretteOff className="w-3 h-3 mr-1" /> NR</Badge>}
-              {specializations.map((s) => <Badge key={s.specialization} variant="secondary" className="text-xs rounded-lg">{s.specialization.replace(/_/g, " ")}</Badge>)}
+              {sitter.is_smoker && <Badge variant="secondary" className="text-xs rounded-lg">Raucher</Badge>}
             </div>
           </div>
         </div>
 
-        {/* Availability */}
         <div className="bg-card rounded-2xl border border-border p-4">
           <h2 className="font-bold text-foreground text-sm flex items-center gap-2 mb-3">
             <Calendar className="w-4 h-4 text-primary" /> Verfügbarkeit
           </h2>
-          {availability.length > 0 ? (
-            <div className="grid grid-cols-7 gap-1.5">
-              {DAY_LABELS.map((day, i) => {
-                const slots = availability.filter((s) => s.day_of_week === i);
-                return (
-                  <div key={day} className="text-center">
-                    <p className="text-[10px] font-bold text-muted-foreground mb-1">{day}</p>
-                    {slots.length > 0 ? slots.map((slot, j) => (
-                      <div key={j} className="bg-primary/10 text-primary text-[9px] font-bold rounded-md px-0.5 py-0.5 mb-0.5">
-                        {slot.start_time?.slice(0, 5)}–{slot.end_time?.slice(0, 5)}
-                      </div>
-                    )) : <div className="text-muted-foreground/30 text-[10px]">—</div>}
-                  </div>
-                );
-              })}
-            </div>
+          {timeSlots.length > 0 ? (
+            <TimeSlotGrid selected={timeSlots} onChange={() => {}} readOnly />
           ) : (
             <p className="text-sm text-muted-foreground text-center py-4">Keine Verfügbarkeiten eingetragen.</p>
           )}
