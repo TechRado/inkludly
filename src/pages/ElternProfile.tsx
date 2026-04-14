@@ -781,6 +781,22 @@ const ElternProfile = () => {
             </button>
           </DialogContent>
         </Dialog>
+        {/* DSGVO Notice + Widerruf */}
+        <DsgvoNotice />
+        {hasHealthConsent && (
+          <button
+            onClick={async () => {
+              if (!user) return;
+              await supabase.from("health_data_consents").update({ revoked_at: new Date().toISOString() })
+                .eq("user_id", user.id).eq("consent_type", "health_data_processing");
+              setHasHealthConsent(false);
+              toast.success("Einwilligung widerrufen. Gesundheitsdaten werden nicht mehr verarbeitet.");
+            }}
+            className="w-full text-xs text-rose-500 font-bold py-2 hover:text-rose-700 transition-colors"
+          >
+            Einwilligung zur Verarbeitung von Gesundheitsdaten widerrufen
+          </button>
+        )}
       </div>
     </AppShell>
   );
