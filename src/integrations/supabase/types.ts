@@ -300,7 +300,7 @@ export type Database = {
           care_level: number | null
           communication_methods: Database["public"]["Enums"]["communication_type"][]
           created_at: string
-          diagnoses: Database["public"]["Enums"]["diagnosis_type"][]
+          diagnoses: string[]
           first_name: string
           health_insurance: string | null
           id: string
@@ -318,7 +318,7 @@ export type Database = {
           care_level?: number | null
           communication_methods?: Database["public"]["Enums"]["communication_type"][]
           created_at?: string
-          diagnoses?: Database["public"]["Enums"]["diagnosis_type"][]
+          diagnoses?: string[]
           first_name: string
           health_insurance?: string | null
           id?: string
@@ -336,7 +336,7 @@ export type Database = {
           care_level?: number | null
           communication_methods?: Database["public"]["Enums"]["communication_type"][]
           created_at?: string
-          diagnoses?: Database["public"]["Enums"]["diagnosis_type"][]
+          diagnoses?: string[]
           first_name?: string
           health_insurance?: string | null
           id?: string
