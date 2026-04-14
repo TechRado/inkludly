@@ -330,7 +330,22 @@ const SitterDetail = () => {
           </div>
         )}
 
-        {/* Details */}
+        {/* Kompetenzen */}
+        {competencies.length > 0 && (
+          <div className="bg-card rounded-2xl border border-border p-4 space-y-2">
+            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Fachkompetenzen</p>
+            <div className="flex flex-wrap gap-1.5">
+              {competencies.map((c: any, i: number) => (
+                <Badge key={i} variant="secondary" className={`text-xs rounded-lg flex items-center gap-1 ${c.is_ai_verified ? "bg-emerald-50 text-emerald-700 border-emerald-200" : ""}`}>
+                  {c.is_ai_verified ? <ShieldCheck className="w-3 h-3" /> : <CheckCircle2 className="w-3 h-3 opacity-50" />}
+                  {CARE_NEED_LABELS[c.care_need_type] || c.care_need_type}
+                  {c.is_ai_verified && <span className="text-[9px] opacity-70 ml-0.5">Geprüft</span>}
+                </Badge>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="bg-card rounded-2xl border border-border p-4 space-y-3">
           <div>
             <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Sprachen</p>
