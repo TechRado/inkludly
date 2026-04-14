@@ -9,11 +9,9 @@ import { MapPin, Languages, PawPrint, CigaretteOff, Clock, Calendar, Star, Brief
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import TrustScore from "@/components/TrustScore";
+import TimeSlotGrid, { type TimeSlotEntry } from "@/components/TimeSlotGrid";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
-
-const DAY_LABELS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 
 const CARE_NEED_LABELS: Record<string, string> = {
   autismus_spektrum: "Autismus",

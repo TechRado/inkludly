@@ -54,7 +54,7 @@ export default function VerifiedBadge({
           </motion.span>
         </TooltipTrigger>
         <TooltipContent side="bottom" className="max-w-[220px]">
-          <p className="font-bold text-xs mb-1.5">Verifizierte Fachkraft</p>
+          <p className="font-bold text-xs mb-1.5">✓ Alle Dokumente durch KI-Check und Admin fachlich verifiziert.</p>
           <ul className="space-y-0.5">
             {criteria.map((c) => (
               <li key={c.label} className="flex items-center gap-1.5 text-[11px]">
