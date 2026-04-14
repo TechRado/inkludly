@@ -14,6 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_skill_suggestions: {
+        Row: {
+          accepted: boolean
+          care_need_type: Database["public"]["Enums"]["care_need_type"]
+          created_at: string
+          id: string
+          sitter_profile_id: string
+          source_document_id: string | null
+        }
+        Insert: {
+          accepted?: boolean
+          care_need_type: Database["public"]["Enums"]["care_need_type"]
+          created_at?: string
+          id?: string
+          sitter_profile_id: string
+          source_document_id?: string | null
+        }
+        Update: {
+          accepted?: boolean
+          care_need_type?: Database["public"]["Enums"]["care_need_type"]
+          created_at?: string
+          id?: string
+          sitter_profile_id?: string
+          source_document_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_skill_suggestions_sitter_profile_id_fkey"
+            columns: ["sitter_profile_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_skill_suggestions_source_document_id_fkey"
+            columns: ["source_document_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       availability_slots: {
         Row: {
           created_at: string
@@ -640,18 +682,21 @@ export type Database = {
           care_need_type: Database["public"]["Enums"]["care_need_type"]
           created_at: string
           id: string
+          is_ai_verified: boolean
           sitter_profile_id: string
         }
         Insert: {
           care_need_type: Database["public"]["Enums"]["care_need_type"]
           created_at?: string
           id?: string
+          is_ai_verified?: boolean
           sitter_profile_id: string
         }
         Update: {
           care_need_type?: Database["public"]["Enums"]["care_need_type"]
           created_at?: string
           id?: string
+          is_ai_verified?: boolean
           sitter_profile_id?: string
         }
         Relationships: [
