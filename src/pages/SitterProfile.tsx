@@ -366,7 +366,11 @@ const SitterProfile = () => {
       if (careCompetencies.length > 0) {
         await supabase
           .from("sitter_care_competencies")
-          .insert(careCompetencies.map((c) => ({ sitter_profile_id: sitterProfile.id, care_need_type: c })));
+          .insert(careCompetencies.map((c) => ({
+            sitter_profile_id: sitterProfile.id,
+            care_need_type: c,
+            is_ai_verified: verifiedCompetencies.has(c),
+          })));
       }
 
 
