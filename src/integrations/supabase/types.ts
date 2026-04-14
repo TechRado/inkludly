@@ -791,6 +791,7 @@ export type Database = {
           highlight_expires_at: string | null
           hourly_rate: number | null
           id: string
+          is_career_changer: boolean
           is_highlighted: boolean
           is_smoker: boolean | null
           is_verified: boolean | null
@@ -810,6 +811,7 @@ export type Database = {
           highlight_expires_at?: string | null
           hourly_rate?: number | null
           id?: string
+          is_career_changer?: boolean
           is_highlighted?: boolean
           is_smoker?: boolean | null
           is_verified?: boolean | null
@@ -829,6 +831,7 @@ export type Database = {
           highlight_expires_at?: string | null
           hourly_rate?: number | null
           id?: string
+          is_career_changer?: boolean
           is_highlighted?: boolean
           is_smoker?: boolean | null
           is_verified?: boolean | null
@@ -928,6 +931,7 @@ export type Database = {
           sitter_profile_id: string
           skills_summary: string | null
           status: string
+          verification_source: string
           verified_at: string | null
           verified_by: string | null
         }
@@ -947,6 +951,7 @@ export type Database = {
           sitter_profile_id: string
           skills_summary?: string | null
           status?: string
+          verification_source?: string
           verified_at?: string | null
           verified_by?: string | null
         }
@@ -966,6 +971,7 @@ export type Database = {
           sitter_profile_id?: string
           skills_summary?: string | null
           status?: string
+          verification_source?: string
           verified_at?: string | null
           verified_by?: string | null
         }
