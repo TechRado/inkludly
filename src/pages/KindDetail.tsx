@@ -221,7 +221,6 @@ const KindDetail = () => {
           )}
         </AnimatePresence>
 
-        <DsgvoNotice />
 
         {/* Stammdaten */}
         <SectionCard label="Stammdaten" icon={<Baby className="w-5 h-5" />} iconColor="text-blue-500" expanded={expandedSection === "stammdaten"} onToggle={() => toggleSection("stammdaten")}>
