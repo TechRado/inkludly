@@ -404,7 +404,7 @@ const SitterDetail = () => {
           )}
         </div>
 
-        <p className="text-[10px] text-muted-foreground text-center">Anfrage ist kostenlos & unverbindlich.</p>
+        <p className="text-[10px] text-muted-foreground text-center">Anfrage ist kostenlos {"&"} unverbindlich.</p>
       </div>
     </AppShell>
   );
