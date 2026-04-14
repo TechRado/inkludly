@@ -81,6 +81,7 @@ const ElternProfile = () => {
   const [avatarPickerChildId, setAvatarPickerChildId] = useState<string | null>(null);
   const [completedTotal, setCompletedTotal] = useState(0);
   const [editExternalSpent, setEditExternalSpent] = useState("");
+  const [boostActive, setBoostActive] = useState(false);
   const [hasHealthConsent, setHasHealthConsent] = useState(false);
   const [showConsentDialog, setShowConsentDialog] = useState(false);
 
