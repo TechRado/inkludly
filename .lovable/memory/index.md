@@ -9,6 +9,6 @@ Art. 9 DSGVO für Gesundheitsdaten. RLS required.
 ## Memories
 - [Design tokens](mem://design/tokens) — Blau/Salbeigrün palette, trust/sage/warm semantic tokens
 - [Feature scope](mem://features/scope) — V3/V4 feature breakdown, roles, trust engine, payments
-- [Matching](mem://features/matching) — Binary matching: radius + skills = 100% Match
-- [Pricing](mem://features/pricing) — Fair-Pay pricing model
-- [Document Upload](mem://features/document-upload) — Extended doc types, AI type-specific analysis, career changer, reference verification
+- [Document upload](mem://features/document-upload) — Extended doc types, AI analysis, career changer, reference verification
+- [AI skill suggestions](mem://features/matching) — KI-Kompetenz-Vorschläge, is_ai_verified, shield icons, AiSkillSuggestions component
+- [Pricing](mem://features/pricing) — Fair-Pay pricing model details
