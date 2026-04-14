@@ -17,7 +17,7 @@ export async function migrateChildEncryption(userId: string): Promise<number> {
   let migrated = 0;
 
   for (const child of children) {
-    const updates: Record<string, string | null> = {};
+    const updates: Partial<{ health_insurance: string; insurance_number: string; notes: string }> = {};
 
     if (child.health_insurance && !isEncrypted(child.health_insurance)) {
       updates.health_insurance = await encryptField(child.health_insurance, userId);
