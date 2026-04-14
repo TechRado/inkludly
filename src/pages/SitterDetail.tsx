@@ -280,11 +280,14 @@ const SitterDetail = () => {
         )}
 
         <Button
-          onClick={handleContact}
-          disabled={contactLoading}
+          onClick={() => {
+            if (!user) { toast.error("Bitte melde dich an."); navigate("/auth"); return; }
+            verfuegbarkeitRef.current?.scrollIntoView({ behavior: "smooth" });
+            toast("Wähle einen freien Slot im Kalender aus, um " + (sitter.profiles?.full_name || "den Sitter") + " anzufragen.", { duration: 4000 });
+          }}
           className="w-full py-6 rounded-[1.25rem] font-bold text-base"
         >
-          {contactLoading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <MessageCircle className="w-5 h-5 mr-2" />}
+          <Calendar className="w-5 h-5 mr-2" />
           Jetzt anfragen
         </Button>
 
@@ -388,12 +391,24 @@ const SitterDetail = () => {
           </div>
         </div>
 
-        <div className="bg-card rounded-[1.25rem] border border-border p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+        <div ref={verfuegbarkeitRef} id="verfuegbarkeit" className="bg-card rounded-[1.25rem] border border-border p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
           <h2 className="font-bold text-foreground text-sm flex items-center gap-2 mb-3">
             <Calendar className="w-4 h-4 text-primary" /> Verfügbarkeit
           </h2>
           {timeSlots.length > 0 ? (
-            <TimeSlotGrid selected={timeSlots} onChange={() => {}} readOnly />
+            <>
+              <p className="text-[10px] text-muted-foreground mb-2">Tippe auf einen grünen Block, um eine Anfrage zu senden.</p>
+              <TimeSlotGrid
+                selected={timeSlots}
+                onChange={() => {}}
+                readOnly
+                onSlotClick={(day, slot) => {
+                  if (!user) { toast.error("Bitte melde dich an."); navigate("/auth"); return; }
+                  setBookingSlot({ day, slot });
+                  setBookingDialogOpen(true);
+                }}
+              />
+            </>
           ) : (
             <p className="text-sm text-muted-foreground text-center py-4">Keine Verfügbarkeiten eingetragen.</p>
           )}
