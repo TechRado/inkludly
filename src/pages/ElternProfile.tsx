@@ -104,7 +104,11 @@ const ElternProfile = () => {
       setBoostActive((p as any).budget_boost_active ?? false);
       setSelectedLanguages((p as any).languages ?? []);
     }
-    if (childrenRes.data) setChildren(childrenRes.data);
+    if (childrenRes.data) {
+      setChildren(childrenRes.data);
+      // Lazy-migrate: encrypt any unencrypted child fields in background
+      migrateChildEncryption(user.id).catch(() => {});
+    }
     if (bookingsRes.data) {
       setCompletedTotal(bookingsRes.data.reduce((sum, b) => sum + (b.total_price || 0), 0));
     }
