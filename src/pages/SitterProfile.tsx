@@ -56,6 +56,7 @@ import { Pen } from "lucide-react";
 import CompletedBookingsList from "@/components/CompletedBookingsList";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import AiSkillSuggestions from "@/components/AiSkillSuggestions";
 
 
 // Typen & Konstanten
@@ -126,6 +127,8 @@ const SitterProfile = () => {
   const [sitterProfile, setSitterProfile] = useState<any>(null);
   const [documents, setDocuments] = useState<any[]>([]);
   const [careCompetencies, setCareCompetencies] = useState<CareNeedType[]>([]);
+  const [verifiedCompetencies, setVerifiedCompetencies] = useState<Set<string>>(new Set());
+  const [aiSuggestions, setAiSuggestions] = useState<CareNeedType[]>([]);
   const [timeSlots, setTimeSlots] = useState<{ day: number; slot: TimeSlotValue }[]>([]);
   const [educations, setEducations] = useState<{ id: string; education_type: string; label: string }[]>([]);
   
@@ -190,9 +193,19 @@ const SitterProfile = () => {
 
       const { data: comps } = await supabase
         .from("sitter_care_competencies")
-        .select("care_need_type")
+        .select("care_need_type, is_ai_verified")
         .eq("sitter_profile_id", sp.id);
-      if (comps) setCareCompetencies(comps.map((c) => c.care_need_type as CareNeedType));
+      if (comps) {
+        setCareCompetencies(comps.map((c) => c.care_need_type as CareNeedType));
+        setVerifiedCompetencies(new Set(comps.filter((c: any) => c.is_ai_verified).map((c) => c.care_need_type)));
+      }
+
+      const { data: suggestions } = await supabase
+        .from("ai_skill_suggestions")
+        .select("care_need_type")
+        .eq("sitter_profile_id", sp.id)
+        .eq("accepted", false);
+      if (suggestions) setAiSuggestions(suggestions.map((s: any) => s.care_need_type as CareNeedType));
 
       const { data: edus } = await supabase
         .from("sitter_educations")
@@ -279,10 +292,18 @@ const SitterProfile = () => {
           console.error("AI verification error:", error);
           toast({ title: "KI-Analyse fehlgeschlagen", variant: "destructive" });
         } else if (data?.success) {
-          toast({
-            title: "KI-Analyse abgeschlossen",
-            description: `Qualifikation: ${data.data?.qualification_type || "–"} (Confidence: ${data.data?.confidence_score || 0}%)`,
-          });
+          const sugCount = data.suggested_competencies?.length || 0;
+          if (sugCount > 0) {
+            toast({
+              title: "Hokus Pokus! ✨",
+              description: `${sugCount} Kompetenz${sugCount !== 1 ? "en" : ""} in deinem Zeugnis gefunden. Schau im Erfahrungen-Bereich nach!`,
+            });
+          } else {
+            toast({
+              title: "KI-Analyse abgeschlossen",
+              description: `Qualifikation: ${data.data?.qualification_type || "–"} (Confidence: ${data.data?.confidence_score || 0}%)`,
+            });
+          }
           fetchData();
         }
       });
@@ -291,6 +312,32 @@ const SitterProfile = () => {
     fetchData();
     setUploadingDoc(false);
     setSelectedUploadEducation("");
+  };
+
+  const handleAcceptSuggestion = async (skill: CareNeedType) => {
+    if (!sitterProfile) return;
+    if (!careCompetencies.includes(skill)) {
+      setCareCompetencies([...careCompetencies, skill]);
+    }
+    setVerifiedCompetencies((prev) => new Set([...prev, skill]));
+    setAiSuggestions((prev) => prev.filter((s) => s !== skill));
+    await supabase.from("ai_skill_suggestions").update({ accepted: true })
+      .eq("sitter_profile_id", sitterProfile.id).eq("care_need_type", skill);
+  };
+
+  const handleAcceptAllSuggestions = async () => {
+    if (!sitterProfile) return;
+    const newComps = [...careCompetencies];
+    const newVerified = new Set(verifiedCompetencies);
+    for (const skill of aiSuggestions) {
+      if (!newComps.includes(skill)) newComps.push(skill);
+      newVerified.add(skill);
+    }
+    setCareCompetencies(newComps);
+    setVerifiedCompetencies(newVerified);
+    setAiSuggestions([]);
+    await supabase.from("ai_skill_suggestions").update({ accepted: true })
+      .eq("sitter_profile_id", sitterProfile.id).eq("accepted", false);
   };
 
   const handleToggleEducation = async (eduType: string, label: string) => {
@@ -345,7 +392,11 @@ const SitterProfile = () => {
       if (careCompetencies.length > 0) {
         await supabase
           .from("sitter_care_competencies")
-          .insert(careCompetencies.map((c) => ({ sitter_profile_id: sitterProfile.id, care_need_type: c })));
+          .insert(careCompetencies.map((c) => ({
+            sitter_profile_id: sitterProfile.id,
+            care_need_type: c,
+            is_ai_verified: verifiedCompetencies.has(c),
+          })));
       }
 
 
@@ -687,7 +738,16 @@ const SitterProfile = () => {
                 <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
               </CollapsibleTrigger>
               <CollapsibleContent className="px-4 lg:px-6 pb-4 lg:pb-6 space-y-4">
-                <CareNeedsSelector selected={careCompetencies} onChange={setCareCompetencies} />
+                <AnimatePresence>
+                  {aiSuggestions.length > 0 && (
+                    <AiSkillSuggestions
+                      suggestions={aiSuggestions}
+                      onAccept={handleAcceptSuggestion}
+                      onAcceptAll={handleAcceptAllSuggestions}
+                    />
+                  )}
+                </AnimatePresence>
+                <CareNeedsSelector selected={careCompetencies} onChange={setCareCompetencies} verifiedSkills={verifiedCompetencies} />
                 <label className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${isCareerChanger ? "bg-amber-50 border-amber-200" : "bg-slate-50 border-slate-100"}`}>
                   <Checkbox
                     checked={isCareerChanger}

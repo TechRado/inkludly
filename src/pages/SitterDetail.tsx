@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useChildMatching } from "@/hooks/useChildMatching";
 import AppShell from "@/components/AppShell";
-import { MapPin, Languages, PawPrint, CigaretteOff, Clock, Calendar, Star, Briefcase, MessageCircle, Loader2, Heart, Sparkles, CheckCircle2, Navigation } from "lucide-react";
+import { MapPin, Languages, PawPrint, CigaretteOff, Clock, Calendar, Star, Briefcase, MessageCircle, Loader2, Heart, Sparkles, CheckCircle2, Navigation, ShieldCheck } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -58,6 +58,7 @@ const SitterDetail = () => {
   const [specializations, setSpecializations] = useState<any[]>([]);
   const [educations, setEducations] = useState<any[]>([]);
   const [verifications, setVerifications] = useState<any[]>([]);
+  const [competencies, setCompetencies] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [contactLoading, setContactLoading] = useState(false);
@@ -76,18 +77,20 @@ const SitterDetail = () => {
       if (sitterErr) throw sitterErr;
       setSitter(sitterData);
 
-      const [revRes, availRes, specRes, eduRes, verifRes] = await Promise.all([
+      const [revRes, availRes, specRes, eduRes, verifRes, compRes] = await Promise.all([
         supabase.from("reviews").select("rating, comment, created_at").eq("sitter_profile_id", id!),
         supabase.from("availability_slots").select("day_of_week, start_time, end_time").eq("sitter_profile_id", id!),
         supabase.from("sitter_profile_specializations").select("specialization").eq("sitter_profile_id", id!),
         supabase.from("sitter_educations").select("education_type, label").eq("sitter_profile_id", id!),
         supabase.from("sitter_verifications").select("verification_source, skills_summary, qualification_type, status").eq("sitter_profile_id", id!),
+        supabase.from("sitter_care_competencies").select("care_need_type, is_ai_verified").eq("sitter_profile_id", id!),
       ]);
       setReviews(revRes.data || []);
       setAvailability(availRes.data || []);
       setSpecializations(specRes.data || []);
       setEducations(eduRes.data || []);
       setVerifications(verifRes.data || []);
+      setCompetencies(compRes.data || []);
     } catch (e: any) {
       console.error(e);
       setError("Profil konnte nicht geladen werden.");
@@ -327,7 +330,22 @@ const SitterDetail = () => {
           </div>
         )}
 
-        {/* Details */}
+        {/* Kompetenzen */}
+        {competencies.length > 0 && (
+          <div className="bg-card rounded-2xl border border-border p-4 space-y-2">
+            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Fachkompetenzen</p>
+            <div className="flex flex-wrap gap-1.5">
+              {competencies.map((c: any, i: number) => (
+                <Badge key={i} variant="secondary" className={`text-xs rounded-lg flex items-center gap-1 ${c.is_ai_verified ? "bg-emerald-50 text-emerald-700 border-emerald-200" : ""}`}>
+                  {c.is_ai_verified ? <ShieldCheck className="w-3 h-3" /> : <CheckCircle2 className="w-3 h-3 opacity-50" />}
+                  {CARE_NEED_LABELS[c.care_need_type] || c.care_need_type}
+                  {c.is_ai_verified && <span className="text-[9px] opacity-70 ml-0.5">Geprüft</span>}
+                </Badge>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="bg-card rounded-2xl border border-border p-4 space-y-3">
           <div>
             <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Sprachen</p>

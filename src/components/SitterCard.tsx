@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MapPin, CheckCircle2, Heart, BadgeCheck } from "lucide-react";
+import { MapPin, CheckCircle2, Heart, BadgeCheck, ShieldCheck } from "lucide-react";
 import { motion } from "framer-motion";
 import {
   Tooltip,
@@ -207,12 +207,25 @@ export default function SitterCard({ sitter, matchScore, matchedNeeds, isFullMat
         {/* Diagnose-Match */}
         {hasMatchReasons && matchScore > 0 && (
           <div className="flex flex-wrap gap-1.5 mt-2">
-            {matchedNeeds.map((n) => (
-              <Badge key={n} className="text-[10px] px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border-emerald-200 flex items-center gap-1">
-                <CheckCircle2 className="w-3 h-3" />
-                {CARE_NEED_LABELS[n] || n}
-              </Badge>
-            ))}
+            {matchedNeeds.map((n) => {
+              const comp = (sitter.sitter_care_competencies || []).find((c: any) => c.care_need_type === n);
+              const isVerified = comp?.is_ai_verified === true;
+              return (
+                <Tooltip key={n}>
+                  <TooltipTrigger asChild>
+                    <div>
+                      <Badge className={`text-[10px] px-2 py-0.5 rounded-lg flex items-center gap-1 ${isVerified ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-emerald-50/60 text-emerald-600 border-emerald-100"}`}>
+                        {isVerified ? <ShieldCheck className="w-3 h-3" /> : <CheckCircle2 className="w-3 h-3" />}
+                        {CARE_NEED_LABELS[n] || n}
+                      </Badge>
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">
+                    <p className="text-xs">{isVerified ? "🛡️ Fachlich geprüft" : "Selbstangabe"}</p>
+                  </TooltipContent>
+                </Tooltip>
+              );
+            })}
           </div>
         )}
 
