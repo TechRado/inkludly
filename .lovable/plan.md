@@ -1,36 +1,49 @@
 
 
-# SitterDetail Synchronisierung mit Matching-Logik
+# SitterDetail Überarbeitung — Daten-Synchronisierung & Design
+
+## Probleme im aktuellen Code
+
+1. **Kritischer Fetch-Bug**: `Promise.all` hat 6 Einträge aber nur 5 Variablen in der Destrukturierung. `sitter_care_competencies` wird nie korrekt zugewiesen.
+2. **Doppelte Query**: `sitter_educations` wird zweimal abgefragt (Zeile 81+82), `setEducations` zweimal aufgerufen (Zeile 88+89).
+3. **VerifiedBadge** blendet sich aus wenn `trustScore < 80` — muss unabhängig vom Score funktionieren.
 
 ## Änderungen
 
-### 1. Header: Trust Score entfernen, Verified-Hover anpassen
-- **Zeile 189**: `TrustScore`-Komponente entfernen
-- **VerifiedBadge**: Tooltip-Text ändern zu "✓ Alle Dokumente durch KI-Check und Admin fachlich verifiziert."
-- Import von `TrustScore` entfernen
+### Datei 1: `src/pages/SitterDetail.tsx`
 
-### 2. Qualifikationen: Freitext entfernen
-- **Zeile 301-303**: `sitter.qualifications` Freitext-Anzeige entfernen
-- **Zeile 296**: Bedingung anpassen (kein `sitter.qualifications` mehr)
-- Nur `educations`-Badges + `experience_years` + Referenz-Verifizierungen bleiben
+**Fetch-Fix (Zeile 78-91)**:
+- Entferne die doppelte `sitter_educations`-Query
+- Korrigiere die Destrukturierung auf 5 Einträge: `revRes, tsRes, eduRes, verifRes, compRes`
+- Korrekte Zuordnung: `compRes` → `sitter_care_competencies`
 
-### 3. Fachkompetenzen: Bereits implementiert
-- Die ShieldCheck-Logik mit `is_ai_verified` existiert schon (Zeile 339-343) — keine Änderung nötig
+**Header — "Erste Hilfe" Highlight (nach Zeile 170)**:
+- Prüfe ob `competencies` einen Eintrag mit `care_need_type` enthält, der "erste_hilfe" o.ä. entspricht UND `is_ai_verified === true`
+- Falls ja: Zeige neben dem Namen ein kleines rotes Kreuz-Icon (`Cross` aus lucide-react oder ein `Plus` in Rot) mit Text "✓ Erste Hilfe aktuell"
 
-### 4. Besonderes: Spezialisierungen entfernen
-- **Zeile 364**: `specializations.map(...)` entfernen — zeigt aktuell Dinge wie "autismus buddy", "gebaerdensprache"
-- Nur `has_pets` und `is_smoker` Badges bleiben
-- State `specializations` und zugehöriger Fetch können entfernt werden
+**Qualifikationen (Zeile 292-328)**: Bereits sauber — nur `educations`-Badges und `experience_years`. Keine Freitext-Anzeige mehr. Bleibt.
 
-### 5. Verfügbarkeit: TimeSlotGrid statt Uhrzeiten
-- **Zeile 80-82**: Statt `availability_slots` die `sitter_time_slots`-Tabelle abfragen (`day_of_week`, `time_slot`)
-- **Zeile 369-393**: Verfügbarkeits-Sektion ersetzen durch `TimeSlotGrid` im `readOnly`-Modus
-- Import `TimeSlotGrid` hinzufügen
+**Fachkompetenzen (Zeile 330-343)**: Bereits korrekt implementiert — `ShieldCheck` für `is_ai_verified`, normaler Haken sonst. Bleibt, aber Badge-Farben verfeinern: verifizierte = blau statt grün (Sky-Blue für 🛡️).
 
-## Dateien
+**Besonderes (Zeile 356-364)**: Bereits sauber — nur `has_pets` und `is_smoker`. Bleibt.
+
+**Verfügbarkeit (Zeile 367-376)**: Bereits `TimeSlotGrid` im `readOnly`-Modus. Bleibt.
+
+**Design-Update für alle Karten**:
+- `rounded-2xl` → `rounded-[1.25rem]` (etwas weicher)
+- Schatten hinzufügen: `shadow-[0_2px_12px_rgba(0,0,0,0.04)]`
+- Farbliche Akzente: Mint/Sky-Blue/Pastell-Rose für die verschiedenen Sektionen
+
+### Datei 2: `src/components/VerifiedBadge.tsx`
+
+**Tooltip-Text ändern**: "✓ Identität und Fachzeugnisse durch inkludly-KI und Administration erfolgreich geprüft."
+
+**Kriterien anpassen**: Trust-Score-Bedingung (`≥ 80`) entfernen. Badge zeigt sich wenn `isVerified === true` — das ist der zentrale Vertrauensbeweis.
+
+## Betroffene Dateien
 
 | Datei | Änderung |
 |---|---|
-| `src/pages/SitterDetail.tsx` | TrustScore entfernen, Qualifikationen-Freitext weg, Spezialisierungen weg, TimeSlotGrid für Verfügbarkeit |
-| `src/components/VerifiedBadge.tsx` | Tooltip-Text anpassen |
+| `src/pages/SitterDetail.tsx` | Fetch-Bug fixen, "Erste Hilfe"-Highlight, Design-Polish, verifizierte Badges blau |
+| `src/components/VerifiedBadge.tsx` | Tooltip-Text, Trust-Score-Bedingung entfernen |
 
