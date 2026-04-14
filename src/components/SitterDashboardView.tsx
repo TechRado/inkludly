@@ -118,6 +118,19 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
     } else {
       toast.success(status === "confirmed" ? "Termin bestätigt! ✨" : "Anfrage abgelehnt.");
 
+      // Notify parent
+      try {
+        const booking = pending.find((b) => b.id === bookingId);
+        const emoji = status === "confirmed" ? "✅" : "❌";
+        const statusText = status === "confirmed" ? "angenommen" : "abgelehnt";
+        await supabase.from("notifications").insert({
+          user_id: parentId,
+          title: `Buchungsanfrage ${statusText}`,
+          body: `${emoji} Deine Anfrage${booking ? ` für ${DAYS[booking.day_of_week]}, ${fmt(booking.start_time)}–${fmt(booking.end_time)} Uhr` : ""} wurde ${statusText}.${responseNote ? ` Nachricht: "${responseNote}"` : ""}`,
+          link: "/buchungen",
+        });
+      } catch { /* non-critical */ }
+
       // Send chat notification
       if (user) {
         try {
