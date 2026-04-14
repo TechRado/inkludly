@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   User,
@@ -34,6 +34,7 @@ import { Switch } from "@/components/ui/switch";
 import confetti from "canvas-confetti";
 import type { Database } from "@/integrations/supabase/types";
 import { encryptField } from "@/lib/encryption";
+import { migrateChildEncryption } from "@/lib/encryptionMigration";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type Child = Database["public"]["Tables"]["children"]["Row"];
@@ -103,7 +104,11 @@ const ElternProfile = () => {
       setBoostActive((p as any).budget_boost_active ?? false);
       setSelectedLanguages((p as any).languages ?? []);
     }
-    if (childrenRes.data) setChildren(childrenRes.data);
+    if (childrenRes.data) {
+      setChildren(childrenRes.data);
+      // Lazy-migrate: encrypt any unencrypted child fields in background
+      migrateChildEncryption(user.id).catch(() => {});
+    }
     if (bookingsRes.data) {
       setCompletedTotal(bookingsRes.data.reduce((sum, b) => sum + (b.total_price || 0), 0));
     }
