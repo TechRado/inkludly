@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -9,7 +9,8 @@ import { MapPin, Languages, PawPrint, CigaretteOff, Clock, Calendar, Star, Brief
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import TimeSlotGrid, { type TimeSlotEntry } from "@/components/TimeSlotGrid";
+import TimeSlotGrid, { type TimeSlotEntry, type TimeSlotType } from "@/components/TimeSlotGrid";
+import SlotBookingDialog from "@/components/SlotBookingDialog";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 
@@ -60,6 +61,9 @@ const SitterDetail = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [contactLoading, setContactLoading] = useState(false);
+  const [bookingSlot, setBookingSlot] = useState<{ day: number; slot: TimeSlotType } | null>(null);
+  const [bookingDialogOpen, setBookingDialogOpen] = useState(false);
+  const verfuegbarkeitRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { if (id) fetchAll(); }, [id]);
 
@@ -276,11 +280,14 @@ const SitterDetail = () => {
         )}
 
         <Button
-          onClick={handleContact}
-          disabled={contactLoading}
+          onClick={() => {
+            if (!user) { toast.error("Bitte melde dich an."); navigate("/auth"); return; }
+            verfuegbarkeitRef.current?.scrollIntoView({ behavior: "smooth" });
+            toast("Wähle einen freien Slot im Kalender aus, um " + (sitter.profiles?.full_name || "den Sitter") + " anzufragen.", { duration: 4000 });
+          }}
           className="w-full py-6 rounded-[1.25rem] font-bold text-base"
         >
-          {contactLoading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <MessageCircle className="w-5 h-5 mr-2" />}
+          <Calendar className="w-5 h-5 mr-2" />
           Jetzt anfragen
         </Button>
 
@@ -384,12 +391,24 @@ const SitterDetail = () => {
           </div>
         </div>
 
-        <div className="bg-card rounded-[1.25rem] border border-border p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+        <div ref={verfuegbarkeitRef} id="verfuegbarkeit" className="bg-card rounded-[1.25rem] border border-border p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
           <h2 className="font-bold text-foreground text-sm flex items-center gap-2 mb-3">
             <Calendar className="w-4 h-4 text-primary" /> Verfügbarkeit
           </h2>
           {timeSlots.length > 0 ? (
-            <TimeSlotGrid selected={timeSlots} onChange={() => {}} readOnly />
+            <>
+              <p className="text-[10px] text-muted-foreground mb-2">Tippe auf einen grünen Block, um eine Anfrage zu senden.</p>
+              <TimeSlotGrid
+                selected={timeSlots}
+                onChange={() => {}}
+                readOnly
+                onSlotClick={(day, slot) => {
+                  if (!user) { toast.error("Bitte melde dich an."); navigate("/auth"); return; }
+                  setBookingSlot({ day, slot });
+                  setBookingDialogOpen(true);
+                }}
+              />
+            </>
           ) : (
             <p className="text-sm text-muted-foreground text-center py-4">Keine Verfügbarkeiten eingetragen.</p>
           )}
@@ -425,6 +444,18 @@ const SitterDetail = () => {
 
         <p className="text-[10px] text-muted-foreground text-center">Anfrage ist kostenlos {"&"} unverbindlich.</p>
       </div>
+
+      {bookingSlot && (
+        <SlotBookingDialog
+          open={bookingDialogOpen}
+          onOpenChange={setBookingDialogOpen}
+          dayOfWeek={bookingSlot.day}
+          timeSlot={bookingSlot.slot}
+          sitterProfileId={id!}
+          sitterName={sitter.profiles?.full_name || "Sitter"}
+          sitterUserId={sitter.profiles?.user_id || ""}
+        />
+      )}
     </AppShell>
   );
 };

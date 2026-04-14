@@ -1,0 +1,174 @@
+import { useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Loader2, CalendarCheck } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
+import type { TimeSlotType } from "@/components/TimeSlotGrid";
+
+const DAY_LABELS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+
+const SLOT_BOUNDS: Record<TimeSlotType, { min: string; max: string; label: string }> = {
+  vormittags: { min: "08:00", max: "12:00", label: "Vormittags (08–12 Uhr)" },
+  nachmittags: { min: "12:00", max: "18:00", label: "Nachmittags (12–18 Uhr)" },
+  abends: { min: "18:00", max: "23:00", label: "Abends (18–23 Uhr)" },
+};
+
+interface SlotBookingDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  dayOfWeek: number;
+  timeSlot: TimeSlotType;
+  sitterProfileId: string;
+  sitterName: string;
+  sitterUserId: string;
+}
+
+const SlotBookingDialog = ({
+  open, onOpenChange, dayOfWeek, timeSlot,
+  sitterProfileId, sitterName, sitterUserId,
+}: SlotBookingDialogProps) => {
+  const { user } = useAuth();
+  const bounds = SLOT_BOUNDS[timeSlot];
+
+  const [startTime, setStartTime] = useState(bounds.min);
+  const [endTime, setEndTime] = useState(bounds.max);
+  const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const isValid = startTime >= bounds.min && endTime <= bounds.max && startTime < endTime;
+
+  const handleSubmit = async () => {
+    if (!user) { toast.error("Bitte melde dich an."); return; }
+    if (!isValid) { toast.error("Bitte gültige Zeiten innerhalb des Blocks wählen."); return; }
+
+    setSubmitting(true);
+    try {
+      // 1. Insert booking
+      const { error: bookErr } = await supabase.from("bookings").insert({
+        parent_id: user.id,
+        sitter_profile_id: sitterProfileId,
+        day_of_week: dayOfWeek,
+        start_time: startTime,
+        end_time: endTime,
+        message: message.trim() || null,
+        status: "pending" as const,
+      });
+      if (bookErr) throw bookErr;
+
+      // 2. Auto chat message
+      try {
+        let convId: string | null = null;
+        const { data: existing } = await supabase
+          .from("conversations").select("id")
+          .eq("parent_id", user.id).eq("sitter_user_id", sitterUserId)
+          .maybeSingle();
+
+        if (existing) {
+          convId = existing.id;
+        } else {
+          const { data: newConv, error: convErr } = await supabase
+            .from("conversations").insert({ parent_id: user.id, sitter_user_id: sitterUserId })
+            .select("id").single();
+          if (!convErr && newConv) convId = newConv.id;
+        }
+
+        if (convId) {
+          await supabase.from("messages").insert({
+            conversation_id: convId,
+            sender_id: user.id,
+            content: `📅 Terminanfrage: ${DAY_LABELS[dayOfWeek]}, ${startTime}–${endTime} Uhr`,
+          });
+        }
+      } catch {
+        // Chat message is optional — don't block booking
+      }
+
+      toast.success("Anfrage gesendet!");
+      onOpenChange(false);
+      setMessage("");
+      setStartTime(bounds.min);
+      setEndTime(bounds.max);
+    } catch (e: any) {
+      console.error(e);
+      toast.error("Anfrage konnte nicht gesendet werden.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="rounded-[1.25rem] max-w-sm">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <CalendarCheck className="w-5 h-5 text-primary" />
+            Terminanfrage senden
+          </DialogTitle>
+          <DialogDescription>
+            {DAY_LABELS[dayOfWeek]}, {bounds.label}
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4 pt-2">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label className="text-xs text-muted-foreground">Start</Label>
+              <input
+                type="time"
+                value={startTime}
+                min={bounds.min}
+                max={bounds.max}
+                onChange={(e) => setStartTime(e.target.value)}
+                className="w-full mt-1 rounded-lg border border-input bg-background px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground">Ende</Label>
+              <input
+                type="time"
+                value={endTime}
+                min={bounds.min}
+                max={bounds.max}
+                onChange={(e) => setEndTime(e.target.value)}
+                className="w-full mt-1 rounded-lg border border-input bg-background px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+
+          {!isValid && startTime && endTime && (
+            <p className="text-xs text-destructive">
+              Bitte wähle Zeiten zwischen {bounds.min} und {bounds.max} Uhr (Start vor Ende).
+            </p>
+          )}
+
+          <div>
+            <Label className="text-xs text-muted-foreground">Nachricht an {sitterName} (optional)</Label>
+            <Textarea
+              value={message}
+              onChange={(e) => setMessage(e.target.value.slice(0, 500))}
+              placeholder="z.B. Besondere Hinweise zum Kind..."
+              className="mt-1 rounded-lg text-sm"
+              rows={3}
+            />
+            <p className="text-[10px] text-muted-foreground text-right mt-1">{message.length}/500</p>
+          </div>
+
+          <Button
+            onClick={handleSubmit}
+            disabled={submitting || !isValid}
+            className="w-full py-5 rounded-xl font-bold"
+          >
+            {submitting && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
+            Verbindliche Anfrage senden
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+export default SlotBookingDialog;

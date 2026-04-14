@@ -31,9 +31,10 @@ interface TimeSlotGridProps {
   compact?: boolean;
   title?: string;
   readOnly?: boolean;
+  onSlotClick?: (day: number, slot: TimeSlotType) => void;
 }
 
-const TimeSlotGrid = ({ selected, onChange, compact = false, title, readOnly = false }: TimeSlotGridProps) => {
+const TimeSlotGrid = ({ selected, onChange, compact = false, title, readOnly = false, onSlotClick }: TimeSlotGridProps) => {
   const isSelected = (day: number, slot: TimeSlotType) =>
     selected.some((s) => s.day_of_week === day && s.time_slot === slot);
 
@@ -78,13 +79,19 @@ const TimeSlotGrid = ({ selected, onChange, compact = false, title, readOnly = f
                   <td key={day.value} className="p-0.5 text-center">
                     <button
                       type="button"
-                      onClick={() => !readOnly && toggle(day.value, slot.value)}
-                      disabled={readOnly}
+                      onClick={() => {
+                        if (readOnly && onSlotClick && isSelected(day.value, slot.value)) {
+                          onSlotClick(day.value, slot.value);
+                        } else if (!readOnly) {
+                          toggle(day.value, slot.value);
+                        }
+                      }}
+                      disabled={readOnly && !(onSlotClick && isSelected(day.value, slot.value))}
                       className={`w-full aspect-square max-w-[36px] rounded-md border text-[10px] font-medium transition-colors ${
                         isSelected(day.value, slot.value)
                           ? "border-primary bg-primary text-primary-foreground"
                           : "border-border text-muted-foreground/40 bg-background"
-                      } ${readOnly ? "cursor-default" : "hover:border-primary/30"}`}
+                      } ${readOnly && onSlotClick && isSelected(day.value, slot.value) ? "cursor-pointer hover:ring-2 hover:ring-primary/40" : ""} ${readOnly && !(onSlotClick && isSelected(day.value, slot.value)) ? "cursor-default" : !readOnly ? "hover:border-primary/30" : ""}`}
                     >
                       {isSelected(day.value, slot.value) ? "✓" : ""}
                     </button>
