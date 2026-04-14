@@ -218,14 +218,26 @@ const SitterProfile = () => {
     }
   };
 
+  // Extra document types (not education-linked)
+  const EXTRA_DOC_TYPES = [
+    { value: "erste_hilfe_kind", label: "Erste Hilfe am Kind" },
+    { value: "spezial_zertifikat", label: "Spezial-Zertifikat (PEG, UK, Autismus)" },
+    { value: "fuehrungszeugnis", label: "Erweitertes Führungszeugnis" },
+    { value: "arbeitszeugnis", label: "Arbeitszeugnis / Referenz" },
+  ];
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files?.[0] || !user || !sitterProfile) return;
     if (!selectedUploadEducation) {
-      toast({ title: "Bitte wähle zuerst eine Ausbildung aus", variant: "destructive" });
+      toast({ title: "Bitte wähle zuerst einen Dokumenttyp aus", variant: "destructive" });
       return;
     }
+
+    // Determine if it's an education or extra doc type
     const selectedEdu = educations.find((ed) => ed.id === selectedUploadEducation);
-    if (!selectedEdu) return;
+    const selectedExtra = EXTRA_DOC_TYPES.find((d) => d.value === selectedUploadEducation);
+
+    if (!selectedEdu && !selectedExtra) return;
 
     const file = e.target.files[0];
     setUploadingDoc(true);
@@ -236,26 +248,31 @@ const SitterProfile = () => {
       setUploadingDoc(false);
       return;
     }
+
+    const docType = selectedExtra ? selectedExtra.value : "qualification";
+    const docLabel = selectedExtra ? selectedExtra.label : selectedEdu!.label;
+
     const { data: docData } = await supabase
       .from("sitter_documents")
       .insert({
         sitter_profile_id: sitterProfile.id,
         file_path: filePath,
-        document_type: "qualification",
-        education_id: selectedEdu.id,
-        education_label: selectedEdu.label,
+        document_type: docType,
+        education_id: selectedEdu?.id || null,
+        education_label: docLabel,
       })
       .select("id")
       .single();
 
     if (docData) {
-      toast({ title: "KI analysiert Zertifikat…", description: "Die Analyse läuft im Hintergrund." });
+      toast({ title: "KI analysiert Dokument…", description: "Die Analyse läuft im Hintergrund." });
       supabase.functions.invoke("verify-certificate", {
         body: {
           document_id: docData.id,
           file_path: filePath,
           sitter_profile_id: sitterProfile.id,
-          education_label: selectedEdu.label,
+          education_label: docLabel,
+          document_type: docType,
         },
       }).then(({ data, error }) => {
         if (error) {
@@ -309,6 +326,7 @@ const SitterProfile = () => {
         is_smoker: isSmoker === "yes",
         has_pets: isPetFriendly === "yes",
         max_radius_km: maxRadius,
+        is_career_changer: isCareerChanger,
       };
 
       await supabase.from("sitter_profiles").update(updateData).eq("id", sitterProfile.id);
