@@ -162,6 +162,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
 
   const handleConfirmTime = async (bookingId: string) => {
     setUpdating(true);
+    const booking = bookings.find((b) => b.id === bookingId);
     const { error } = await supabase
       .from("bookings")
       .update({ sitter_confirmed_at: new Date().toISOString() } as any)
@@ -171,6 +172,40 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
       toast({ title: "Fehler", description: error.message, variant: "destructive" });
     } else {
       toast({ title: "Zeit bestätigt! ✅", description: "Der Einsatz ist jetzt für die Abrechnung freigegeben." });
+      // Send notification message to parent
+      if (user && booking) {
+        try {
+          // Find or create conversation
+          const { data: existing } = await supabase
+            .from("conversations")
+            .select("id")
+            .eq("parent_id", booking.parent_id)
+            .eq("sitter_user_id", user.id)
+            .maybeSingle();
+
+          let convId = existing?.id;
+          if (!convId) {
+            const { data: created } = await supabase
+              .from("conversations")
+              .insert({ parent_id: booking.parent_id, sitter_user_id: user.id })
+              .select("id")
+              .single();
+            convId = created?.id;
+          }
+
+          if (convId) {
+            const day = DAYS[booking.day_of_week];
+            const time = `${fmt(booking.start_time)} – ${fmt(booking.end_time)}`;
+            await supabase.from("messages").insert({
+              conversation_id: convId,
+              sender_id: user.id,
+              content: `✅ Ich habe die Zeit für den Einsatz am ${day} (${time}) bestätigt. Der Einsatz ist jetzt für deine Abrechnung freigegeben.`,
+            });
+          }
+        } catch (e) {
+          // Non-critical, don't block the flow
+        }
+      }
       fetchBookings();
     }
     setUpdating(false);
