@@ -193,9 +193,19 @@ const SitterProfile = () => {
 
       const { data: comps } = await supabase
         .from("sitter_care_competencies")
-        .select("care_need_type")
+        .select("care_need_type, is_ai_verified")
         .eq("sitter_profile_id", sp.id);
-      if (comps) setCareCompetencies(comps.map((c) => c.care_need_type as CareNeedType));
+      if (comps) {
+        setCareCompetencies(comps.map((c) => c.care_need_type as CareNeedType));
+        setVerifiedCompetencies(new Set(comps.filter((c: any) => c.is_ai_verified).map((c) => c.care_need_type)));
+      }
+
+      const { data: suggestions } = await supabase
+        .from("ai_skill_suggestions")
+        .select("care_need_type")
+        .eq("sitter_profile_id", sp.id)
+        .eq("accepted", false);
+      if (suggestions) setAiSuggestions(suggestions.map((s: any) => s.care_need_type as CareNeedType));
 
       const { data: edus } = await supabase
         .from("sitter_educations")
