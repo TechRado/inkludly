@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -9,7 +9,8 @@ import { MapPin, Languages, PawPrint, CigaretteOff, Clock, Calendar, Star, Brief
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import TimeSlotGrid, { type TimeSlotEntry } from "@/components/TimeSlotGrid";
+import TimeSlotGrid, { type TimeSlotEntry, type TimeSlotType } from "@/components/TimeSlotGrid";
+import SlotBookingDialog from "@/components/SlotBookingDialog";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 
@@ -60,6 +61,9 @@ const SitterDetail = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [contactLoading, setContactLoading] = useState(false);
+  const [bookingSlot, setBookingSlot] = useState<{ day: number; slot: TimeSlotType } | null>(null);
+  const [bookingDialogOpen, setBookingDialogOpen] = useState(false);
+  const verfuegbarkeitRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { if (id) fetchAll(); }, [id]);
 
