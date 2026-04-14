@@ -18,19 +18,29 @@ const AiSkillSuggestions = ({ suggestions, onAccept, onAcceptAll }: AiSkillSugge
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: -8, scale: 0.98 }}
+      initial={{ opacity: 0, y: -10, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -8, scale: 0.98 }}
-      transition={{ duration: 0.4, ease: "easeOut" }}
-      className="rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50/80 via-white to-indigo-50/50 p-4 space-y-3 shadow-sm"
+      exit={{ opacity: 0, y: -10, scale: 0.97 }}
+      transition={{ duration: 0.5, ease: "easeOut" }}
+      className="rounded-2xl border border-violet-200/80 bg-gradient-to-br from-violet-50/90 via-white to-indigo-50/60 p-5 space-y-4 shadow-[0_0_20px_rgba(139,92,246,0.12)]"
     >
-      <div className="flex items-center gap-2">
-        <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-500 flex items-center justify-center shadow-sm">
-          <Wand2 className="w-4 h-4 text-white" />
-        </div>
+      <div className="flex items-center gap-3">
+        <motion.div
+          animate={{ scale: [1, 1.08, 1] }}
+          transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
+          className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-500 flex items-center justify-center shadow-md shadow-violet-300/40"
+        >
+          <Wand2 className="w-5 h-5 text-white" />
+        </motion.div>
         <div>
           <h3 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-            Hokus Pokus! <Sparkles className="w-3.5 h-3.5 text-violet-500" />
+            Hokus Pokus!{" "}
+            <motion.span
+              animate={{ rotate: [0, 15, -15, 0] }}
+              transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+            >
+              <Sparkles className="w-4 h-4 text-violet-500" />
+            </motion.span>
           </h3>
           <p className="text-[11px] text-slate-500">
             {suggestions.length} Kompetenz{suggestions.length !== 1 ? "en" : ""} in deinem Dokument erkannt
@@ -38,26 +48,26 @@ const AiSkillSuggestions = ({ suggestions, onAccept, onAcceptAll }: AiSkillSugge
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2.5">
         <AnimatePresence mode="popLayout">
-          {suggestions.map((skill) => (
+          {suggestions.map((skill, index) => (
             <motion.button
               key={skill}
               layout
-              initial={{ opacity: 0, scale: 0.8 }}
+              initial={{ opacity: 0, scale: 0.7 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.8 }}
-              transition={{ duration: 0.2 }}
+              exit={{ opacity: 0, scale: 0.7 }}
+              transition={{ duration: 0.25, delay: index * 0.08 }}
               onClick={() => onAccept(skill)}
-              className="group flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold
-                bg-violet-100/80 text-violet-700 border border-violet-200/60
-                hover:bg-violet-200 hover:border-violet-300 hover:shadow-sm
-                transition-all cursor-pointer
-                shadow-[0_0_8px_rgba(139,92,246,0.15)]"
+              className="group flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-semibold
+                bg-violet-100/90 text-violet-700 border border-violet-200/70
+                hover:bg-violet-200 hover:border-violet-300 hover:scale-105
+                transition-all duration-200 cursor-pointer
+                shadow-[0_0_12px_rgba(139,92,246,0.25)]"
             >
-              <ShieldCheck className="w-3 h-3 text-violet-500" />
+              <ShieldCheck className="w-3.5 h-3.5 text-violet-500" />
               {getLabel(skill)}
-              <Check className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity text-violet-600" />
+              <Check className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-violet-600" />
             </motion.button>
           ))}
         </AnimatePresence>
@@ -66,9 +76,8 @@ const AiSkillSuggestions = ({ suggestions, onAccept, onAcceptAll }: AiSkillSugge
       {suggestions.length > 1 && (
         <Button
           onClick={onAcceptAll}
-          variant="outline"
           size="sm"
-          className="w-full rounded-xl border-violet-200 text-violet-700 hover:bg-violet-50 text-xs font-bold"
+          className="w-full rounded-xl bg-gradient-to-r from-violet-500 to-indigo-500 hover:from-violet-600 hover:to-indigo-600 text-white text-xs font-bold shadow-md shadow-violet-300/30 border-0"
         >
           <Wand2 className="w-3.5 h-3.5 mr-1.5" />
           Alle {suggestions.length} übernehmen
