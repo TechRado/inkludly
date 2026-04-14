@@ -56,6 +56,8 @@ import { Pen } from "lucide-react";
 import CompletedBookingsList from "@/components/CompletedBookingsList";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import AiSkillSuggestions from "@/components/AiSkillSuggestions";
+import { AnimatePresence } from "framer-motion";
 
 
 // Typen & Konstanten
