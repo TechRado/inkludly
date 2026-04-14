@@ -81,7 +81,8 @@ const ElternProfile = () => {
   const [avatarPickerChildId, setAvatarPickerChildId] = useState<string | null>(null);
   const [completedTotal, setCompletedTotal] = useState(0);
   const [editExternalSpent, setEditExternalSpent] = useState("");
-  const [boostActive, setBoostActive] = useState(false);
+  const [hasHealthConsent, setHasHealthConsent] = useState(false);
+  const [showConsentDialog, setShowConsentDialog] = useState(false);
 
   useEffect(() => {
     if (user) fetchData();
@@ -110,6 +111,15 @@ const ElternProfile = () => {
       setChildren(childrenRes.data);
       // Lazy-migrate: encrypt any unencrypted child fields in background
       migrateChildEncryption(user.id).catch(() => {});
+      // Check health data consent
+      supabase.from("health_data_consents")
+        .select("revoked_at")
+        .eq("user_id", user.id)
+        .eq("consent_type", "health_data_processing")
+        .maybeSingle()
+        .then(({ data }) => {
+          setHasHealthConsent(!!data && !data.revoked_at);
+        });
     }
     if (bookingsRes.data) {
       setCompletedTotal(bookingsRes.data.reduce((sum, b) => sum + (b.total_price || 0), 0));
