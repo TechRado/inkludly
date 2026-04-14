@@ -1,4 +1,5 @@
 import DsgvoNotice from "@/components/DsgvoNotice";
+import HealthDataConsentDialog from "@/components/HealthDataConsentDialog";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
