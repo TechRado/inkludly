@@ -178,6 +178,32 @@ export default function SitterCard({ sitter, matchScore, matchedNeeds, isFullMat
           </div>
         )}
 
+        {/* Praxiserfahrung / Quereinsteiger Badges */}
+        {(expYears >= 3 || isCareerChanger || hasReferenceVerification) && (
+          <div className="flex flex-wrap gap-1.5 mt-2">
+            {isCareerChanger && expYears >= 3 && (
+              <Badge className="text-[10px] px-2 py-0.5 rounded-lg bg-amber-50 text-amber-700 border-amber-200">
+                💪 Erfahrene/r Quereinsteiger/in
+              </Badge>
+            )}
+            {!isCareerChanger && expYears >= 3 && validEducations.length === 0 && (
+              <Badge className="text-[10px] px-2 py-0.5 rounded-lg bg-sky-50 text-sky-700 border-sky-200">
+                Expertise: {expYears} Jahre Praxis
+              </Badge>
+            )}
+            {expYears > 3 && hasMatchReasons && (
+              <Badge className="text-[10px] px-2 py-0.5 rounded-lg bg-violet-50 text-violet-700 border-violet-200">
+                ⭐ Hohe Praxiserfahrung
+              </Badge>
+            )}
+            {hasReferenceVerification && (
+              <Badge className="text-[10px] px-2 py-0.5 rounded-lg bg-rose-50 text-rose-600 border-rose-200 flex items-center gap-1">
+                <Heart className="w-3 h-3 fill-rose-400" /> Durch Referenz verifiziert
+              </Badge>
+            )}
+          </div>
+        )}
+
         {/* Diagnose-Match */}
         {hasMatchReasons && matchScore > 0 && (
           <div className="flex flex-wrap gap-1.5 mt-2">
