@@ -781,21 +781,25 @@ const SitterProfile = () => {
                   </div>
                 ))}
 
-                {educations.length === 0 ? (
-                  <div className="p-6 text-center text-slate-400 text-sm">
-                    <p className="font-semibold">Bitte gib zuerst deine Ausbildung(en) oben an,</p>
-                    <p>bevor du Zertifikate hochladen kannst.</p>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
+                <div className="space-y-3">
                     <Select value={selectedUploadEducation} onValueChange={setSelectedUploadEducation}>
                       <SelectTrigger className="rounded-xl bg-slate-50/50">
-                        <SelectValue placeholder="Wofür ist dieses Zertifikat?" />
+                        <SelectValue placeholder="Welches Dokument möchtest du hochladen?" />
                       </SelectTrigger>
                       <SelectContent className="rounded-xl">
-                        {educations.map((edu) => (
-                          <SelectItem key={edu.id} value={edu.id}>{edu.label}</SelectItem>
-                        ))}
+                        {educations.length > 0 && (
+                          <>
+                            <SelectItem value="__header_edu" disabled className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Ausbildungsnachweise</SelectItem>
+                            {educations.map((edu) => (
+                              <SelectItem key={edu.id} value={edu.id}>{edu.label}</SelectItem>
+                            ))}
+                          </>
+                        )}
+                        <SelectItem value="__header_extra" disabled className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-2">Weitere Dokumente</SelectItem>
+                        <SelectItem value="erste_hilfe_kind">Erste Hilfe am Kind</SelectItem>
+                        <SelectItem value="spezial_zertifikat">Spezial-Zertifikat (PEG, UK, Autismus)</SelectItem>
+                        <SelectItem value="fuehrungszeugnis">Erweitertes Führungszeugnis</SelectItem>
+                        <SelectItem value="arbeitszeugnis">Arbeitszeugnis / Referenz</SelectItem>
                       </SelectContent>
                     </Select>
                     <label className={`flex flex-col items-center justify-center gap-3 p-8 border-2 border-dashed rounded-[1.5rem] cursor-pointer group ${selectedUploadEducation ? "border-slate-200 bg-slate-50/50 hover:bg-slate-50" : "border-slate-100 bg-slate-50/30 opacity-50 cursor-not-allowed"}`}>
@@ -806,11 +810,10 @@ const SitterProfile = () => {
                           <Upload className="w-5 h-5 text-indigo-500" />
                         )}
                       </div>
-                      <span className="text-[15px] font-semibold text-slate-600">Urkunde hochladen (PDF, JPG)</span>
+                      <span className="text-[15px] font-semibold text-slate-600">Dokument hochladen (PDF, JPG)</span>
                       <input type="file" className="hidden" onChange={handleFileUpload} disabled={!selectedUploadEducation} />
                     </label>
                   </div>
-                )}
               </CollapsibleContent>
             </Collapsible>
 
