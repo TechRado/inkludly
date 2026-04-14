@@ -185,7 +185,6 @@ const SitterDetail = () => {
             <div className="flex items-center gap-3 mt-2">
               <span className="text-xl font-extrabold text-foreground">{sitter.hourly_rate || "–"}€<span className="text-xs text-muted-foreground font-normal">/Std.</span></span>
             </div>
-            </div>
           </div>
         </div>
 
