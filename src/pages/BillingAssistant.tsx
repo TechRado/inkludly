@@ -41,6 +41,9 @@ import confetti from "canvas-confetti";
 import { toast as sonnerToast } from "sonner";
 import { decryptField, isEncrypted } from "@/lib/encryption";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Pen } from "lucide-react";
+import SignaturePad from "@/components/SignaturePad";
+import CompletedBookingsList from "@/components/CompletedBookingsList";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const DAYS_FULL = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
