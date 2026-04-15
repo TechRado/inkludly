@@ -1,62 +1,68 @@
 
 
-# Pionier-Phase: Pre-Launch Kommunikation
+# Gründer-Storytelling, Feedback-Kanal, Pionier-Badge & Community-Fußzeile
 
 ## Übersicht
-Kommuniziere die kostenlose Pionier-Phase an allen relevanten Stellen der App. Bestehende Verschlüsselung und Logik bleiben unberührt.
+Persönliche Gründer-Story authentisch kommunizieren, direkten Feedback-Kanal einrichten, Pionier-Badge im Profil anzeigen und Community-Fußzeile auf allen Seiten ergänzen. Bestehende Verschlüsselung und Logik bleiben unberührt.
 
 ## 1. Datenbank-Migration
 
-Neue Spalte `billing_status` auf `profiles`-Tabelle (nicht neue Tabelle — `profiles` ist bereits das zentrale User-Profil):
-
+Neue Spalten auf `profiles`:
 ```sql
-ALTER TABLE profiles ADD COLUMN billing_status text NOT NULL DEFAULT 'pioneer_free';
+ALTER TABLE profiles ADD COLUMN is_pioneer boolean NOT NULL DEFAULT true;
+ALTER TABLE profiles ADD COLUMN pioneer_status text NOT NULL DEFAULT 'Pionier der ersten Stunde';
 ```
 
-Keine RLS-Änderung nötig — bestehende Profile-Policies decken das ab.
+## 2. Dashboard Welcome-Card (`Dashboard.tsx`)
 
-## 2. Pionier-Badge im Header (`AppShell.tsx`)
+Die bestehende Pionier-Info-Card (Zeile 99-126) wird durch die neue, ausführlichere Gründer-Story ersetzt:
+- Gleicher Gradient-Hintergrund, gleiche Schließ-Logik (`pioneer_card_dismissed`)
+- Neuer Text: die vollständige persönliche Geschichte (wie im Prompt)
+- Button "Feedback direkt an mich" am Ende der Card, öffnet einen Feedback-Dialog
 
-- Neben dem Logo-Text "inkludly." ein kleines Badge einfügen: `Pionier · Kostenlos`
-- Styling: `text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700`
-- Nur sichtbar wenn User eingeloggt ist
+## 3. Neue Komponente: `FeedbackDialog.tsx`
 
-## 3. Pionier-Info-Card im Dashboard (`Dashboard.tsx`)
+- Dialog mit Textarea "Dein Feedback, deine Idee, deine Kritik..."
+- Absenden: Insert in `notifications`-Tabelle mit `user_id` = Admin-User (wird per Env/Hardcode als bekannte Admin-ID gesetzt) + `title: "Feedback von [Username]"` + `body: [Nachricht]`
+- Alternativ auch per `messages`-System: Insert in bestehende Admin-Konversation
+- Toast-Bestätigung: "Danke! Dein Feedback ist angekommen."
+- Styling: warme Pastelltöne, abgerundete Ecken (rounded-3xl)
 
-- Neue Card oberhalb der "Nächste Termine" Sektion
-- Gradient-Hintergrund (rose → amber, passend zum Branding)
-- Sparkles-Icon + Text: "Willkommen bei inkludly! Als Pionier-Nutzer ist die App für dich aktuell komplett kostenlos. Hilf uns mit deinem Feedback, die Pflege-Abrechnung zu revolutionieren."
-- Schließbar mit LocalStorage-Key `pioneer_card_dismissed`
+## 4. Sitter-Dashboard (`SitterDashboardView.tsx`)
 
-## 4. Pionier-Info-Card im Sitter-Dashboard (`SitterDashboardView.tsx`)
+- Gleiche Welcome-Card mit Gründer-Story und Feedback-Button (eigener localStorage-Key `pioneer_card_sitter_dismissed`)
 
-- Gleiche Info-Card wie für Eltern, angepasster Text für Fachkräfte
+## 5. Pionier-Badge im Profil
 
-## 5. Onboarding: Neuer Pionier-Step (`Onboarding.tsx`)
+**Eltern-Profil (`ElternProfile.tsx`):**
+- Neben dem Namen/Avatar ein kleines Badge anzeigen: 🛡️ "Pionier der ersten Stunde"
+- Nur wenn `profile?.is_pioneer === true`
+- Styling: `bg-amber-50 text-amber-700 border border-amber-200 rounded-full px-3 py-1 text-xs font-bold`
 
-- Neuer 5. Step am Ende der Onboarding-Slides hinzufügen:
-  - Icon: Sparkles, iconBg: `from-amber-200 to-yellow-200`
-  - Title: "Du bist Pionier!"
-  - Subtitle: "Alles kostenlos — für immer als Danke."
-  - Body: "Wir starten gerade erst. Als Pionier-Nutzer ist inkludly für dich komplett kostenlos. Hilf uns mit deinem Feedback, die beste Plattform für besondere Familien zu bauen."
+**Sitter-Profil (`SitterProfile.tsx`):**
+- Gleiches Badge, analog positioniert
 
-## 6. Pre-Marketing unter PDF-Export (`BillingAssistant.tsx`)
+## 6. Community-Fußzeile (`AppShell.tsx`)
 
-- Nach dem PDF-Download/Share-Bereich eine dezente Info-Sektion einfügen
-- Styling: `bg-gradient-to-r from-violet-50 to-indigo-50 rounded-2xl p-4`
-- Text: "Zukünftig wird dieser Service Teil unseres Premium-Pakets sein. Als Pionier sicherst du dir bereits jetzt exklusive Rabatte für den späteren offiziellen Start."
-- Kleines Gift/Star-Icon
+Dezente Zeile oberhalb der Bottom-Tab-Bar (nur auf eingeloggten Seiten, nicht im Tab-Bereich selbst):
+- Text: "Von einem Vater entwickelt, für unsere Community gemacht. Danke, dass du Teil davon bist. 💛"
+- Styling: `text-[11px] text-muted-foreground/50 text-center py-3`
+- Position: Am Ende des `<main>`-Bereichs, vor dem Tab-Bar
+
+Auch im `Footer.tsx` (Landing Page): Zusätzliche Zeile vor dem Copyright.
 
 ## Betroffene Dateien
 
 | Datei | Änderung |
 |---|---|
-| Migration | `billing_status` Spalte auf `profiles` |
-| `src/components/AppShell.tsx` | Pionier-Badge neben Logo |
-| `src/pages/Dashboard.tsx` | Pionier-Info-Card |
-| `src/components/SitterDashboardView.tsx` | Pionier-Info-Card |
-| `src/pages/Onboarding.tsx` | Neuer Pionier-Step |
-| `src/pages/BillingAssistant.tsx` | Pre-Marketing Sektion unter PDF |
+| Migration | `is_pioneer`, `pioneer_status` auf `profiles` |
+| `src/components/FeedbackDialog.tsx` | NEU: Feedback-Dialog |
+| `src/pages/Dashboard.tsx` | Welcome-Card mit Gründer-Story + Feedback-Button |
+| `src/components/SitterDashboardView.tsx` | Welcome-Card + Feedback-Button |
+| `src/pages/ElternProfile.tsx` | Pionier-Badge |
+| `src/pages/SitterProfile.tsx` | Pionier-Badge |
+| `src/components/AppShell.tsx` | Community-Fußzeile |
+| `src/components/Footer.tsx` | Community-Zeile |
 
-Bestehende Field-Level-Encryption, Supabase-Anbindung und alle bisherige Logik bleiben unverändert.
+Bestehende Field-Level-Encryption und alle Supabase-Logik bleiben unverändert.
 
