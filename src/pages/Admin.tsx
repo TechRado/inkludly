@@ -305,6 +305,9 @@ const Admin = () => {
     return true;
   });
 
+  const filteredDocs = docs.filter((d) => docFilter === "all" || d.validation_status === docFilter);
+  const filteredVerifications = verifications.filter((v) => verFilter === "all" || v.status === verFilter);
+
   const docStatusBadge = (status: string) => {
     if (status === "validated") return <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200">✅ Validiert</Badge>;
     if (status === "rejected") return <Badge className="bg-rose-100 text-rose-800 border-rose-200">❌ Abgelehnt</Badge>;
