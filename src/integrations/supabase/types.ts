@@ -637,9 +637,11 @@ export type Database = {
           id: string
           insurance_number: string | null
           is_blocked: boolean
+          is_pioneer: boolean
           is_smoker: boolean | null
           languages: string[]
           native_languages: string[]
+          pioneer_status: string
           postal_code: string | null
           signature_data: string | null
           updated_at: string
@@ -661,9 +663,11 @@ export type Database = {
           id?: string
           insurance_number?: string | null
           is_blocked?: boolean
+          is_pioneer?: boolean
           is_smoker?: boolean | null
           languages?: string[]
           native_languages?: string[]
+          pioneer_status?: string
           postal_code?: string | null
           signature_data?: string | null
           updated_at?: string
@@ -685,9 +689,11 @@ export type Database = {
           id?: string
           insurance_number?: string | null
           is_blocked?: boolean
+          is_pioneer?: boolean
           is_smoker?: boolean | null
           languages?: string[]
           native_languages?: string[]
+          pioneer_status?: string
           postal_code?: string | null
           signature_data?: string | null
           updated_at?: string

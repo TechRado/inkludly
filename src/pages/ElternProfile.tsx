@@ -300,6 +300,11 @@ const ElternProfile = () => {
             <div>
               <h2 className="text-2xl font-black text-slate-800 tracking-tight">Familienprofil</h2>
               <p className="text-sm text-slate-400 font-medium">{profile?.full_name || "Name nicht gesetzt"}</p>
+              {(profile as any)?.is_pioneer && (
+                <span className="inline-flex items-center gap-1 mt-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-full px-3 py-1 text-xs font-bold">
+                  🛡️ Pionier der ersten Stunde
+                </span>
+              )}
             </div>
           </div>
           <button

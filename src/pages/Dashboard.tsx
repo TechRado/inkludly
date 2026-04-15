@@ -8,6 +8,7 @@ import AppShell from "@/components/AppShell";
 import { motion } from "framer-motion";
 import ManualTrackingDialog from "@/components/ManualTrackingDialog";
 import PendingTrackingsList from "@/components/PendingTrackingsList";
+import FeedbackDialog from "@/components/FeedbackDialog";
 
 const DAYS: Record<number, string> = { 0: "So", 1: "Mo", 2: "Di", 3: "Mi", 4: "Do", 5: "Fr", 6: "Sa" };
 
@@ -29,6 +30,7 @@ const Dashboard = () => {
   const [showTrackingDialog, setShowTrackingDialog] = useState(false);
   const [trackingKey, setTrackingKey] = useState(0);
   const [pioneerDismissed, setPioneerDismissed] = useState(() => localStorage.getItem("pioneer_card_dismissed") === "true");
+  const [showFeedback, setShowFeedback] = useState(false);
 
   useEffect(() => {
     if (authLoading) return;
@@ -96,13 +98,13 @@ const Dashboard = () => {
           <p className="text-sm text-muted-foreground font-medium mt-0.5">Schön, dass du da bist.</p>
         </div>
 
-        {/* Pionier Info Card */}
+        {/* Gründer-Story Card */}
         {!pioneerDismissed && (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
-            className="p-5 bg-gradient-to-r from-rose-50 to-amber-50 rounded-[2rem] border-2 border-amber-100 relative"
+            className="p-5 bg-gradient-to-r from-rose-50 to-amber-50 rounded-3xl border-2 border-amber-100 relative"
           >
             <button
               onClick={() => { localStorage.setItem("pioneer_card_dismissed", "true"); setPioneerDismissed(true); }}
@@ -114,16 +116,24 @@ const Dashboard = () => {
               <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
                 <Sparkles className="w-5 h-5 text-amber-600" />
               </div>
-              <div>
-                <p className="text-sm font-black text-foreground">Willkommen bei inkludly! 🎉</p>
-                <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                  Als Pionier-Nutzer ist die App für dich aktuell komplett kostenlos. Hilf uns mit deinem Feedback, die Pflege-Abrechnung zu revolutionieren.
+              <div className="space-y-2">
+                <p className="text-sm font-black text-foreground">Schön, dass du da bist! 🎉</p>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Ich bin selbst pflegender Papa und kenne die täglichen Herausforderungen, vor denen wir alle stehen. inkludly ist kein Projekt eines Großkonzerns, sondern meine Herzensidee – von einem Elternteil für Eltern entwickelt.
                 </p>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Als einer unserer allerersten Pioniere ist die Plattform für dich aktuell komplett kostenlos. Im Gegenzug brauche ich dich: Dein Feedback ist mein wichtigster Kompass. Egal ob eine Fehlermeldung, eine Kritik oder eine neue Idee – schreib mir einfach alles. Nur gemeinsam können wir inkludly zu einer echten Stütze für unsere besonderen Kinder machen.
+                </p>
+                <button
+                  onClick={() => setShowFeedback(true)}
+                  className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-amber-500 text-white text-xs font-bold hover:bg-amber-600 transition-colors"
+                >
+                  💌 Feedback direkt an mich
+                </button>
               </div>
             </div>
           </motion.div>
-        )
-        }
+        )}
 
         {/* Upcoming Bookings */}
         <motion.div
@@ -207,6 +217,7 @@ const Dashboard = () => {
           onOpenChange={setShowTrackingDialog}
           onCreated={() => setTrackingKey(k => k + 1)}
         />
+        <FeedbackDialog open={showFeedback} onOpenChange={setShowFeedback} />
       </div>
     </AppShell>
   );
