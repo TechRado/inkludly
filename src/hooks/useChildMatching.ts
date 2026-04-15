@@ -140,38 +140,69 @@ export function useChildMatching() {
         compBySitter[c.sitter_profile_id].push(c);
       }
 
+      // Get child's languages for matching
+      const childNative = selectedChild?.care_needs ? (selectedChild as any).nativeLanguages || [] : [];
+      const childLangs = selectedChild?.care_needs ? (selectedChild as any).languages || [] : [];
+      // Actually get from the child object
+      const childAllLangs: string[] = [
+        ...(selectedChild?.nativeLanguages || []),
+        ...(selectedChild?.languages || []),
+      ];
+      const childNativeLangs: string[] = selectedChild?.nativeLanguages || [];
+
       // Reshape RPC results to match existing consumer expectations
-      const results: MatchedSitter[] = (rpcData || []).map((r: any) => ({
-        sitter: {
-          id: r.sitter_profile_id,
-          profile_id: r.profile_id,
-          experience_years: r.experience_years,
-          hourly_rate: r.hourly_rate,
-          max_radius_km: r.max_radius_km,
-          is_verified: r.is_verified,
-          is_highlighted: r.is_highlighted,
-          highlight_expires_at: r.highlight_expires_at,
-          has_pets: r.has_pets,
-          is_smoker: r.is_smoker,
-          languages: r.languages,
-          setting_preference: r.setting_preference,
-          profiles: {
-            full_name: r.full_name,
-            avatar_url: r.avatar_url,
-            city: r.city,
-            bio: r.bio,
-            postal_code: r.postal_code,
-            user_id: r.user_id,
+      const results: MatchedSitter[] = (rpcData || []).map((r: any) => {
+        const sitterAllLangs: string[] = [
+          ...(r.native_languages || []),
+          ...(r.languages || []),
+        ];
+        const sitterNativeLangs: string[] = r.native_languages || [];
+
+        const sharedLanguages = sitterAllLangs.filter((l: string) =>
+          childAllLangs.some((cl) => cl.toLowerCase() === l.toLowerCase())
+        );
+        const sharedNative = sitterNativeLangs.filter((l: string) =>
+          childNativeLangs.some((cl) => cl.toLowerCase() === l.toLowerCase())
+        );
+
+        return {
+          sitter: {
+            id: r.sitter_profile_id,
+            profile_id: r.profile_id,
+            experience_years: r.experience_years,
+            hourly_rate: r.hourly_rate,
+            max_radius_km: r.max_radius_km,
+            is_verified: r.is_verified,
+            is_highlighted: r.is_highlighted,
+            highlight_expires_at: r.highlight_expires_at,
+            has_pets: r.has_pets,
+            is_smoker: r.is_smoker,
+            languages: r.languages,
+            native_languages: r.native_languages,
+            setting_preference: r.setting_preference,
+            profiles: {
+              full_name: r.full_name,
+              avatar_url: r.avatar_url,
+              city: r.city,
+              bio: r.bio,
+              postal_code: r.postal_code,
+              user_id: r.user_id,
+            },
+            sitter_educations: eduBySitter[r.sitter_profile_id] || [],
+            sitter_care_competencies: compBySitter[r.sitter_profile_id] || [],
           },
-          sitter_educations: eduBySitter[r.sitter_profile_id] || [],
-          sitter_care_competencies: compBySitter[r.sitter_profile_id] || [],
-        },
-        score: r.match_score,
-        matchedNeeds: r.matched_needs || [],
-        radiusOk: r.radius_ok,
-        skillsOk: r.skills_ok,
-        isFullMatch: r.is_full_match,
-      }));
+          score: r.match_score,
+          matchedNeeds: r.matched_needs || [],
+          radiusOk: r.radius_ok,
+          skillsOk: r.skills_ok,
+          isFullMatch: r.is_full_match,
+          languageMatch: {
+            sharedLanguages: [...new Set(sharedLanguages)],
+            sharedNative: [...new Set(sharedNative)],
+            hasMatch: sharedLanguages.length > 0,
+          },
+        };
+      });
 
       setMatchedSitters(results);
       setLoading(false);
