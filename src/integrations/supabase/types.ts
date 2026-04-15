@@ -481,6 +481,62 @@ export type Database = {
         }
         Relationships: []
       }
+      manual_trackings: {
+        Row: {
+          confirmed_at: string | null
+          created_at: string
+          created_by: string
+          date: string
+          end_time: string
+          id: string
+          notes: string | null
+          parent_confirmed_at: string | null
+          parent_id: string
+          sitter_confirmed_at: string | null
+          sitter_profile_id: string
+          start_time: string
+          status: string
+        }
+        Insert: {
+          confirmed_at?: string | null
+          created_at?: string
+          created_by: string
+          date: string
+          end_time: string
+          id?: string
+          notes?: string | null
+          parent_confirmed_at?: string | null
+          parent_id: string
+          sitter_confirmed_at?: string | null
+          sitter_profile_id: string
+          start_time: string
+          status?: string
+        }
+        Update: {
+          confirmed_at?: string | null
+          created_at?: string
+          created_by?: string
+          date?: string
+          end_time?: string
+          id?: string
+          notes?: string | null
+          parent_confirmed_at?: string | null
+          parent_id?: string
+          sitter_confirmed_at?: string | null
+          sitter_profile_id?: string
+          start_time?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manual_trackings_sitter_profile_id_fkey"
+            columns: ["sitter_profile_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messages: {
         Row: {
           content: string
