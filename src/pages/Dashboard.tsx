@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, CalendarCheck, ChevronRight, Receipt, Sparkles, X, MessageCircle, Play } from "lucide-react";
+import { Loader2, CalendarCheck, ChevronRight, Receipt, Sparkles, X, MessageCircle, Play, Square, Clock } from "lucide-react";
 import SitterDashboardView from "@/components/SitterDashboardView";
 import AppShell from "@/components/AppShell";
 import { motion } from "framer-motion";
 import FeedbackDialog from "@/components/FeedbackDialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import LiveTimer from "@/components/LiveTimer";
 
 const DAYS: Record<number, string> = { 0: "So", 1: "Mo", 2: "Di", 3: "Mi", 4: "Do", 5: "Fr", 6: "Sa" };
 
@@ -24,6 +25,14 @@ interface UpcomingBooking {
   sitter_started_at: string | null;
 }
 
+interface ActiveBooking {
+  id: string;
+  sitter_name: string;
+  actual_start: string;
+  parent_ended_at: string | null;
+  sitter_ended_at: string | null;
+}
+
 const Dashboard = () => {
   const { user, profile, roles, loading: authLoading } = useAuth();
   const navigate = useNavigate();
@@ -32,6 +41,8 @@ const Dashboard = () => {
   const [pioneerDismissed, setPioneerDismissed] = useState(() => localStorage.getItem("pioneer_card_dismissed") === "true");
   const [showFeedback, setShowFeedback] = useState(false);
   const [startingId, setStartingId] = useState<string | null>(null);
+  const [activeBooking, setActiveBooking] = useState<ActiveBooking | null>(null);
+  const [endingSession, setEndingSession] = useState(false);
 
   useEffect(() => {
     if (authLoading) return;
@@ -50,30 +61,45 @@ const Dashboard = () => {
     const { data: bk } = await supabase
       .from("bookings")
       .select(`
-        id, day_of_week, start_time, end_time, created_at, status, parent_started_at, sitter_started_at,
+        id, day_of_week, start_time, end_time, created_at, status, parent_started_at, sitter_started_at, actual_start, parent_ended_at, sitter_ended_at,
         sitter_profiles!bookings_sitter_profile_id_fkey (
           profiles!sitter_profiles_profile_id_fkey ( full_name )
         )
       `)
       .eq("parent_id", user.id)
-      .in("status", ["pending", "confirmed"])
+      .in("status", ["pending", "confirmed", "active"])
       .order("created_at", { ascending: false })
-      .limit(5);
+      .limit(10);
 
     if (bk) {
+      const getName = (b: any) => b.sitter_profiles?.profiles?.full_name ?? "Fachkraft";
+
       setUpcomingBookings(
-        bk.map((b: any) => ({
+        bk.filter((b: any) => b.status !== "active").map((b: any) => ({
           id: b.id,
           day_of_week: b.day_of_week,
           start_time: b.start_time,
           end_time: b.end_time,
           created_at: b.created_at,
           status: b.status,
-          sitter_name: b.sitter_profiles?.profiles?.full_name ?? "Fachkraft",
+          sitter_name: getName(b),
           parent_started_at: b.parent_started_at,
           sitter_started_at: b.sitter_started_at,
         }))
       );
+
+      const active = bk.find((b: any) => b.status === "active");
+      if (active && active.actual_start) {
+        setActiveBooking({
+          id: active.id,
+          sitter_name: getName(active),
+          actual_start: active.actual_start,
+          parent_ended_at: active.parent_ended_at,
+          sitter_ended_at: active.sitter_ended_at,
+        });
+      } else {
+        setActiveBooking(null);
+      }
     }
     setLoading(false);
   };
@@ -115,6 +141,39 @@ const Dashboard = () => {
     }
     setStartingId(null);
   };
+  const handleParentEnd = async (bookingId: string) => {
+    if (!user) return;
+    setEndingSession(true);
+    const { data: freshBooking } = await supabase
+      .from("bookings")
+      .select("sitter_ended_at")
+      .eq("id", bookingId)
+      .single();
+
+    const sitterAlreadyEnded = !!(freshBooking as any)?.sitter_ended_at;
+    const updateData: any = { parent_ended_at: new Date().toISOString() };
+    if (sitterAlreadyEnded) {
+      updateData.status = "completed";
+      updateData.actual_end = new Date().toISOString();
+    }
+
+    const { error } = await supabase
+      .from("bookings")
+      .update(updateData)
+      .eq("id", bookingId);
+
+    if (error) {
+      toast.error("Fehler: " + error.message);
+    } else {
+      if (sitterAlreadyEnded) {
+        toast.success("Einsatz abgeschlossen! ✅ Bereit zur Abrechnung.");
+      } else {
+        toast.success("Ende bestätigt ✓ — Warte auf Bestätigung der Fachkraft.");
+      }
+      fetchUpcoming();
+    }
+    setEndingSession(false);
+  };
 
   if (roles.includes("fachkraft")) {
     return <SitterDashboardView fullName={profile?.full_name || ""} />;
@@ -130,6 +189,42 @@ const Dashboard = () => {
           </h1>
           <p className="text-sm text-muted-foreground font-medium mt-0.5">Schön, dass du da bist.</p>
         </div>
+
+        {/* Active Session Timer */}
+        {activeBooking && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="p-6 bg-gradient-to-br from-emerald-500 to-emerald-400 rounded-[2.5rem] text-white shadow-lg relative overflow-hidden"
+          >
+            <div className="absolute -top-16 -right-16 w-48 h-48 bg-white/10 rounded-full blur-2xl" />
+            <div className="relative z-10">
+              <div className="flex items-center gap-2 mb-2 text-white/70 text-[10px] font-black uppercase tracking-widest">
+                <Clock className="w-3.5 h-3.5 animate-pulse" /> Einsatz läuft
+              </div>
+              <h2 className="text-lg font-black">{activeBooking.sitter_name}</h2>
+              <LiveTimer startTime={activeBooking.actual_start} className="text-white mt-2" />
+
+              {activeBooking.sitter_ended_at && !activeBooking.parent_ended_at && (
+                <p className="text-white/80 text-xs font-bold mt-2">✅ Fachkraft hat beendet — jetzt du!</p>
+              )}
+              {activeBooking.parent_ended_at && !activeBooking.sitter_ended_at && (
+                <p className="text-white/80 text-xs font-bold mt-2">⏳ Warte auf Bestätigung der Fachkraft…</p>
+              )}
+
+              {!activeBooking.parent_ended_at && (
+                <Button
+                  size="sm"
+                  onClick={() => handleParentEnd(activeBooking.id)}
+                  disabled={endingSession}
+                  className="mt-4 rounded-2xl font-black bg-white/20 hover:bg-white/30 text-white border-0 backdrop-blur-sm"
+                >
+                  <Square className="w-3.5 h-3.5 mr-1" /> Einsatz beenden
+                </Button>
+              )}
+            </div>
+          </motion.div>
+        )}
 
         {/* Gründer-Story Card */}
         {!pioneerDismissed && (

@@ -18,7 +18,9 @@ import {
   ChevronRight,
   Play,
   Inbox,
+  Square,
 } from "lucide-react";
+import LiveTimer from "@/components/LiveTimer";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import AppShell from "@/components/AppShell";
@@ -49,6 +51,14 @@ interface ConfirmedBooking {
   sitter_earnings: number | null;
 }
 
+interface ActiveBooking {
+  id: string;
+  parent_name: string;
+  actual_start: string;
+  parent_ended_at: string | null;
+  sitter_ended_at: string | null;
+}
+
 interface SitterDashboardViewProps {
   fullName: string;
 }
@@ -70,6 +80,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
   const [sitterProfileId, setSitterProfileId] = useState<string | null>(null);
   const [showFeedback, setShowFeedback] = useState(false);
   const [monthlyEarnings, setMonthlyEarnings] = useState(0);
+  const [activeBooking, setActiveBooking] = useState<ActiveBooking | null>(null);
 
   useEffect(() => {
     if (user) fetchBookings();
@@ -88,9 +99,9 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
 
     const { data } = await supabase
       .from("bookings")
-      .select("id, parent_id, day_of_week, start_time, end_time, message, created_at, status, sitter_earnings, parent_started_at, sitter_started_at")
+      .select("id, parent_id, day_of_week, start_time, end_time, message, created_at, status, sitter_earnings, parent_started_at, sitter_started_at, actual_start, parent_ended_at, sitter_ended_at")
       .eq("sitter_profile_id", spId)
-      .in("status", ["pending", "confirmed"])
+      .in("status", ["pending", "confirmed", "active"])
       .order("created_at", { ascending: false });
 
     if (data) {
@@ -114,6 +125,20 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
           sitter_earnings: b.sitter_earnings,
         })),
       );
+
+      // Active booking with timer
+      const active = data.find((b) => b.status === "active");
+      if (active && active.actual_start) {
+        setActiveBooking({
+          id: active.id,
+          parent_name: getName(active.parent_id),
+          actual_start: active.actual_start,
+          parent_ended_at: active.parent_ended_at,
+          sitter_ended_at: active.sitter_ended_at,
+        });
+      } else {
+        setActiveBooking(null);
+      }
 
       // Calculate monthly earnings from confirmed bookings
       const total = confirmedBookings.reduce((sum, b) => sum + (b.sitter_earnings ?? 0), 0);
@@ -232,6 +257,40 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
     setUpdating(false);
   };
 
+  const handleEndSession = async (bookingId: string) => {
+    if (!sitterProfileId) return;
+    setUpdating(true);
+    const { data: freshBooking } = await supabase
+      .from("bookings")
+      .select("parent_ended_at")
+      .eq("id", bookingId)
+      .single();
+
+    const parentAlreadyEnded = !!(freshBooking as any)?.parent_ended_at;
+    const updateData: any = { sitter_ended_at: new Date().toISOString() };
+    if (parentAlreadyEnded) {
+      updateData.status = "completed";
+      updateData.actual_end = new Date().toISOString();
+    }
+
+    const { error } = await supabase
+      .from("bookings")
+      .update(updateData)
+      .eq("id", bookingId);
+
+    if (error) {
+      toast.error("Fehler: " + error.message);
+    } else {
+      if (parentAlreadyEnded) {
+        toast.success("Einsatz abgeschlossen! ✅ Bereit zur Abrechnung.");
+      } else {
+        toast.success("Ende bestätigt ✓ — Warte auf Bestätigung der Eltern.");
+      }
+      fetchBookings();
+    }
+    setUpdating(false);
+  };
+
   return (
     <AppShell>
       <div className="px-4 pt-6 pb-8 max-w-lg mx-auto space-y-5">
@@ -242,6 +301,42 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
           </h1>
           <p className="text-sm text-muted-foreground font-medium mt-0.5">Schön, dass du da bist.</p>
         </motion.div>
+
+        {/* Active Session Timer */}
+        {activeBooking && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="rounded-[2.5rem] bg-gradient-to-br from-emerald-500 to-emerald-400 p-6 text-white shadow-lg relative overflow-hidden"
+          >
+            <div className="absolute -top-16 -right-16 w-48 h-48 bg-white/10 rounded-full blur-2xl" />
+            <div className="relative z-10">
+              <div className="flex items-center gap-2 mb-2 text-white/70 text-[10px] font-black uppercase tracking-widest">
+                <Clock className="w-3.5 h-3.5 animate-pulse" /> Einsatz läuft
+              </div>
+              <h2 className="text-lg font-black">{activeBooking.parent_name}</h2>
+              <LiveTimer startTime={activeBooking.actual_start} className="text-white mt-2" />
+
+              {activeBooking.parent_ended_at && !activeBooking.sitter_ended_at && (
+                <p className="text-white/80 text-xs font-bold mt-2">✅ Eltern haben beendet — jetzt du!</p>
+              )}
+              {activeBooking.sitter_ended_at && !activeBooking.parent_ended_at && (
+                <p className="text-white/80 text-xs font-bold mt-2">⏳ Warte auf Bestätigung der Eltern…</p>
+              )}
+
+              {!activeBooking.sitter_ended_at && (
+                <Button
+                  size="sm"
+                  onClick={() => handleEndSession(activeBooking.id)}
+                  disabled={updating}
+                  className="mt-4 rounded-2xl font-black bg-white/20 hover:bg-white/30 text-white border-0 backdrop-blur-sm"
+                >
+                  <Square className="w-3.5 h-3.5 mr-1" /> Einsatz beenden
+                </Button>
+              )}
+            </div>
+          </motion.div>
+        )}
 
         {/* Pioneer Card — Glassmorphism */}
         <AnimatePresence>
