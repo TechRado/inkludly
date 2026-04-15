@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MapPin, CheckCircle2, Heart, BadgeCheck, ShieldCheck } from "lucide-react";
+import { MapPin, CheckCircle2, Heart, BadgeCheck, ShieldCheck, Languages } from "lucide-react";
 import { motion } from "framer-motion";
 import {
   Tooltip,
@@ -21,6 +21,11 @@ interface SitterCardProps {
   onToggleFavorite?: (sitterProfileId: string) => void;
   showFavorite?: boolean;
   hasReferenceVerification?: boolean;
+  languageMatch?: {
+    sharedLanguages: string[];
+    sharedNative: string[];
+    hasMatch: boolean;
+  };
 }
 
 const CARE_NEED_LABELS: Record<string, string> = {
@@ -52,7 +57,7 @@ function getMatchColor(score: number) {
   return "bg-muted text-muted-foreground";
 }
 
-export default function SitterCard({ sitter, matchScore, matchedNeeds, isFullMatch = false, radiusOk = false, skillsOk = false, isFavorite = false, onToggleFavorite, showFavorite = true, hasReferenceVerification = false }: SitterCardProps) {
+export default function SitterCard({ sitter, matchScore, matchedNeeds, isFullMatch = false, radiusOk = false, skillsOk = false, isFavorite = false, onToggleFavorite, showFavorite = true, hasReferenceVerification = false, languageMatch }: SitterCardProps) {
   const navigate = useNavigate();
   const trustScore = 70 + (sitter.is_verified ? 20 : 0) + (sitter.experience_years ? Math.min(sitter.experience_years, 10) : 0);
   const educations: { label: string; education_type: string }[] = sitter.sitter_educations || [];
