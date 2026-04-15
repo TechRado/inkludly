@@ -973,23 +973,14 @@ const SitterProfile = () => {
 
       {/* ─── STICKY ACTION BAR ─── */}
       <div className="fixed bottom-16 left-0 right-0 z-40 bg-white/80 backdrop-blur-xl border-t border-white/50 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
-        <div className="max-w-5xl mx-auto px-4 lg:px-6 py-3 flex items-center justify-between gap-3">
-          <Button
-            variant="ghost"
-            onClick={() => navigate("/abrechnung")}
-            className="text-slate-600 hover:text-slate-900 font-semibold gap-2"
-          >
-            <Euro className="w-4 h-4" />
-            <span className="hidden sm:inline">Einnahmen & Abrechnung</span>
-            <span className="sm:hidden">Abrechnung</span>
-          </Button>
+        <div className="max-w-5xl mx-auto px-4 lg:px-6 py-3 flex items-center justify-center">
           <Button
             onClick={handleSaveAll}
             disabled={saving}
-            className="px-6 py-5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold shadow-md active:scale-[0.98] transition-all"
+            className="w-full sm:w-auto px-8 py-5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold shadow-md active:scale-[0.98] transition-all"
           >
             {saving ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : null}
-            {saving ? "Speichert…" : "Profil & Kalender speichern"}
+            {saving ? "Speichert…" : "Persönliche Daten speichern"}
           </Button>
         </div>
       </div>
