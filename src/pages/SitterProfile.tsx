@@ -404,7 +404,7 @@ const SitterProfile = () => {
     }
   };
 
-
+  const handleSaveAll = async () => {
     if (!user || !sitterProfile) return;
     setSaving(true);
     try {
