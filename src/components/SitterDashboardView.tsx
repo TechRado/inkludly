@@ -15,6 +15,7 @@ import {
   Loader2,
   MessageSquare,
   ClipboardEdit,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -54,6 +55,8 @@ interface SitterDashboardViewProps {
 const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
   const firstName = fullName?.split(" ")[0] || "dort";
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const [pioneerDismissed, setPioneerDismissed] = useState(() => localStorage.getItem("pioneer_card_sitter_dismissed") === "true");
   const navigate = useNavigate();
 
   const [pending, setPending] = useState<PendingBooking[]>([]);
@@ -188,6 +191,34 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
             <p className="text-muted-foreground text-[15px] mt-1">Schön, dass du da bist.</p>
           </div>
         </motion.div>
+
+        {/* Pionier Info Card */}
+        {!pioneerDismissed && (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.05 }}
+            className="p-5 bg-gradient-to-r from-rose-50 to-amber-50 rounded-[2rem] border-2 border-amber-100 relative"
+          >
+            <button
+              onClick={() => { localStorage.setItem("pioneer_card_sitter_dismissed", "true"); setPioneerDismissed(true); }}
+              className="absolute top-3 right-3 w-6 h-6 rounded-full bg-white/60 flex items-center justify-center hover:bg-white transition-colors"
+            >
+              <X className="w-3.5 h-3.5 text-muted-foreground" />
+            </button>
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
+                <Sparkles className="w-5 h-5 text-amber-600" />
+              </div>
+              <div>
+                <p className="text-sm font-black text-foreground">Willkommen bei inkludly! 🎉</p>
+                <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                  Als Pionier-Fachkraft ist die Plattform für dich komplett kostenlos. Dein Feedback hilft uns, inkludly zur besten Vermittlung für besondere Kinder zu machen.
+                </p>
+              </div>
+            </div>
+          </motion.div>
+        )}
 
         <div className="grid gap-6 md:grid-cols-2">
           {/* Nächster Einsatz */}
