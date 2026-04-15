@@ -87,11 +87,11 @@ const TimeSlotGrid = ({ selected, onChange, compact = false, title, readOnly = f
                         }
                       }}
                       disabled={readOnly && !(onSlotClick && isSelected(day.value, slot.value))}
-                      className={`w-full aspect-square max-w-[36px] rounded-md border text-[10px] font-medium transition-colors ${
+                      className={`w-9 h-9 rounded-md border text-[10px] font-medium transition-colors ${
                         isSelected(day.value, slot.value)
-                          ? "border-primary bg-primary text-primary-foreground"
+                          ? "border-emerald-500 bg-emerald-500 text-white"
                           : "border-border text-muted-foreground/40 bg-background"
-                      } ${readOnly && onSlotClick && isSelected(day.value, slot.value) ? "cursor-pointer hover:ring-2 hover:ring-primary/40" : ""} ${readOnly && !(onSlotClick && isSelected(day.value, slot.value)) ? "cursor-default" : !readOnly ? "hover:border-primary/30" : ""}`}
+                      } ${readOnly && onSlotClick && isSelected(day.value, slot.value) ? "cursor-pointer hover:ring-2 hover:ring-emerald-400/40" : ""} ${readOnly && !(onSlotClick && isSelected(day.value, slot.value)) ? "cursor-default" : !readOnly ? "hover:border-emerald-400/30" : ""}`}
                     >
                       {isSelected(day.value, slot.value) ? "✓" : ""}
                     </button>
