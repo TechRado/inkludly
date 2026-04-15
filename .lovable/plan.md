@@ -1,43 +1,59 @@
 
 
-# Feedback-Button, Gründer-Text & Einsatz-Nacherfassung umstrukturieren
+# Admin-Dashboard: Vollständige Wiederherstellung & Erweiterung
 
-## Übersicht
-3 Änderungen: (1) Separater Feedback-Button im Eltern- und Sitter-Dashboard, (2) Gründer-Story bleibt in beiden Dashboards, (3) Einsatz-Nacherfassung aus dem Dashboard entfernen und ins Sitter-Profil unter "Management" verschieben.
+## Problem
+Die Admin-Seite hat aktuell nur Platzhalter-Kommentare statt funktionierendem Code:
+- Dokumente-Tab ist leer (`{/* ... */}`)
+- KI-Check-Tab ist leer
+- Nutzer sperren/löschen Buttons fehlen (leerer Kommentar in Zeile 319)
+- "Als gelesen markieren" im Feedback-Tab hat keine Funktion
+- Kein Filter für Sitter vs. Eltern
+- Kein Verified-Status in der Nutzerliste
 
-## Änderungen
+## Änderungen in `src/pages/Admin.tsx`
 
-### 1. Separater Feedback-Button im Eltern-Dashboard (`Dashboard.tsx`)
-- Neuen eigenständigen CTA-Button hinzufügen (neben den bestehenden Buttons "Einsatz abrechnen" etc.)
-- Design: `✉️ Feedback direkt an mich` — ähnlich wie die anderen CTA-Buttons (rounded pill, outline-Stil)
-- Öffnet den bestehenden `FeedbackDialog`
-- Der Feedback-Button in der Gründer-Story-Card bleibt ebenfalls erhalten
+### 1. Nutzer sperren & löschen (Aktionen-Spalte)
+- **Sperren**: Button mit `Ban`-Icon → setzt `profiles.is_blocked = true/false` via Supabase update
+- **Löschen**: Button mit `Trash2`-Icon → Bestätigungsdialog, dann `profiles` löschen (Cascade löscht zugehörige Daten)
+- Zugehörige State-Variablen: `blockingUser`, `deletingUser`, `confirmDeleteDialog`
 
-### 2. Separater Feedback-Button im Sitter-Dashboard (`SitterDashboardView.tsx`)
-- Gleicher eigenständiger Feedback-Button unterhalb der bestehenden Sektionen
+### 2. Nutzer-Filter: Sitter / Eltern / Alle
+- Filter-Buttons über der Tabelle: "Alle", "Sitter", "Eltern"
+- State `userFilter: 'all' | 'sitter' | 'parent'`
+- Sitter = hat `sitter_profile_id`, Eltern = hat Rolle "parent" oder kein sitter_profile_id
+- `is_verified` aus `sitter_profiles` in fetchData laden und in UserRow ergänzen
 
-### 3. Einsatz-Nacherfassung aus Eltern-Dashboard entfernen (`Dashboard.tsx`)
-- Den "Einsatz manuell nacherfassen" Button (Zeile 203-216) entfernen
-- Den `ManualTrackingDialog` und `PendingTrackingsList` aus dem Eltern-Dashboard entfernen
-- Zugehörige State-Variablen und Imports aufräumen
+### 3. Verified-Status in Nutzerliste
+- Neue Spalte "Verifiziert" in der Tabelle
+- `sitter_profiles.is_verified` abfragen (bereits in fetchData geladen, muss nur `is_verified` hinzugefügt werden)
+- Badge: ✅ Verifiziert / ⏳ Offen / — (kein Sitter)
 
-### 4. Einsatz-Nacherfassung aus Sitter-Dashboard entfernen (`SitterDashboardView.tsx`)
-- Die "Einsatz-Nacherfassungen"-Sektion (Zeile 449-470) entfernen
-- `ManualTrackingDialog` und zugehörige States aufräumen
+### 4. Dokumente-Tab (TabsContent `documents`)
+- Tabelle mit allen `sitter_documents`: Sitter-Name, Typ, Status, Datum
+- Buttons: Ansehen (Datei-URL öffnen), Validieren, Ablehnen
+- Dialog zum Validieren/Ablehnen mit Notiz-Feld
+- Status-Badge: pending (gelb), validated (grün), rejected (rot)
 
-### 5. Einsatz-Nacherfassung ins Sitter-Profil (`SitterProfile.tsx`)
-- Neue `SectionCollapsible` unter "Management" (Zeile 540-558) hinzufügen: "Einsatz-Nacherfassungen"
-- Icon: `ClipboardEdit`, `bg-indigo-500`
-- Inhalt: `PendingTrackingsList` + Button "Einsatz manuell nacherfassen" → öffnet `ManualTrackingDialog`
-- Imports für `ManualTrackingDialog`, `PendingTrackingsList`, `ClipboardEdit` hinzufügen
+### 5. KI-Check Tab (TabsContent `verifications`)
+- Tabelle mit `sitter_verifications`: Sitter, Confidence, KI-Empfehlung, Status
+- Confidence-Score als farbiger Badge (>80 grün, 50-80 gelb, <50 rot)
+- KI-Empfehlung und Skills-Summary anzeigbar per Expand/Dialog
+- Admin-Bestätigung: Button "Bestätigen" → setzt `status = 'admin_confirmed'`, `verified_by`, `verified_at`
+
+### 6. Feedback "Als gelesen markieren"
+- onClick → `supabase.from('feedback').update({ status: 'read' }).eq('id', f.id)`
+- Nach Update: `fetchData()` neu laden
+
+### 7. fetchData erweitern
+- `sitter_profiles` Query um `is_verified` ergänzen
+- Sitter-Name-Mapping für Dokumente/Verifications (Join über sitterMap → profilesMap)
 
 ## Betroffene Dateien
 
 | Datei | Änderung |
 |---|---|
-| `src/pages/Dashboard.tsx` | Tracking entfernen, Feedback-Button als eigenen CTA hinzufügen |
-| `src/components/SitterDashboardView.tsx` | Tracking-Sektion entfernen, Feedback-Button hinzufügen |
-| `src/pages/SitterProfile.tsx` | Tracking-Sektion unter Management hinzufügen |
+| `src/pages/Admin.tsx` | Kompletter Rebuild aller fehlenden Tabs + Aktionen |
 
-Keine DB-Änderungen nötig. Gründer-Text bleibt unverändert.
+Keine DB-Migration nötig — alle benötigten Spalten und Tabellen existieren bereits.
 
