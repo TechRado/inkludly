@@ -374,11 +374,18 @@ const SitterDetail = () => {
         <div className="bg-gradient-to-br from-rose-50/40 to-card rounded-[1.25rem] border border-rose-100/50 p-4 space-y-3 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
           <div>
             <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Sprachen</p>
+            {(sitter.native_languages || []).length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mb-1.5">
+                {(sitter.native_languages as string[]).map((lang: string) => (
+                  <Badge key={lang} className="text-xs rounded-lg bg-emerald-50 text-emerald-700 border-emerald-200">🏠 {lang}</Badge>
+                ))}
+              </div>
+            )}
             <div className="flex flex-wrap gap-1.5">
               {(sitter.languages || []).map((lang: string) => (
                 <Badge key={lang} variant="secondary" className="text-xs rounded-lg">{lang}</Badge>
               ))}
-              {(!sitter.languages || sitter.languages.length === 0) && <span className="text-xs text-muted-foreground">Keine Angabe</span>}
+              {(!sitter.languages || sitter.languages.length === 0) && (!sitter.native_languages || sitter.native_languages.length === 0) && <span className="text-xs text-muted-foreground">Keine Angabe</span>}
             </div>
           </div>
           <div>

@@ -14,6 +14,7 @@ import type { Database } from "@/integrations/supabase/types";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 import { encryptField, decryptField, isEncrypted } from "@/lib/encryption";
 import { Skeleton } from "@/components/ui/skeleton";
+import LanguagePicker from "@/components/LanguagePicker";
 
 
 type CommunicationType = Database["public"]["Enums"]["communication_type"];
@@ -64,6 +65,8 @@ const KindDetail = () => {
   const [editAvatar, setEditAvatar] = useState("");
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [editCareNeeds, setEditCareNeeds] = useState<CareNeedType[]>([]);
+  const [editNativeLanguages, setEditNativeLanguages] = useState<string[]>([]);
+  const [editLanguages, setEditLanguages] = useState<string[]>([]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -106,6 +109,8 @@ const KindDetail = () => {
       setEditComm(decChild.communication_methods || []);
       setEditNotes(decChild.notes || "");
       setEditAvatar(decChild.avatar_url || "🐻");
+      setEditNativeLanguages((decChild as any).native_languages || []);
+      setEditLanguages((decChild as any).languages || []);
       setDecrypting(false);
     }
     if (needsRes.data) {
@@ -133,7 +138,9 @@ const KindDetail = () => {
         communication_methods: editComm,
         notes: encNotes,
         avatar_url: editAvatar,
-      })
+        native_languages: editNativeLanguages,
+        languages: editLanguages,
+      } as any)
       .eq("id", id)
       .eq("parent_id", user.id);
     if (error) { toast.error("Fehler beim Speichern"); setSaving(false); return; }
@@ -301,7 +308,25 @@ const KindDetail = () => {
           </div>
         </SectionCard>
 
-        {/* Notizen */}
+        {/* Sprachen */}
+        <SectionCard label="Sprachen" icon={<MessageCircle className="w-5 h-5" />} iconColor="text-emerald-500" expanded={expandedSection === "sprachen"} onToggle={() => toggleSection("sprachen")}>
+          <div className="p-5 space-y-3">
+            <LanguagePicker
+              label="Muttersprache(n)"
+              selected={editNativeLanguages}
+              onChange={setEditNativeLanguages}
+              badgeClassName="bg-emerald-500 text-white"
+              disabled={!isEditing}
+            />
+            <LanguagePicker
+              label="Weitere Sprachen"
+              selected={editLanguages}
+              onChange={setEditLanguages}
+              disabled={!isEditing}
+            />
+          </div>
+        </SectionCard>
+
         <SectionCard label="Notizen" icon={<StickyNote className="w-5 h-5" />} iconColor="text-sky-500" expanded={expandedSection === "notizen"} onToggle={() => toggleSection("notizen")}>
           <div className="p-5">
             <textarea

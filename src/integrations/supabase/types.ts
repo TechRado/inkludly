@@ -347,8 +347,10 @@ export type Database = {
           health_insurance: string | null
           id: string
           insurance_number: string | null
+          languages: string[]
           last_billing_generated_at: string | null
           mental_cognitive_needs: string[]
+          native_languages: string[]
           notes: string | null
           parent_id: string
           physical_medical_needs: string[]
@@ -365,8 +367,10 @@ export type Database = {
           health_insurance?: string | null
           id?: string
           insurance_number?: string | null
+          languages?: string[]
           last_billing_generated_at?: string | null
           mental_cognitive_needs?: string[]
+          native_languages?: string[]
           notes?: string | null
           parent_id: string
           physical_medical_needs?: string[]
@@ -383,8 +387,10 @@ export type Database = {
           health_insurance?: string | null
           id?: string
           insurance_number?: string | null
+          languages?: string[]
           last_billing_generated_at?: string | null
           mental_cognitive_needs?: string[]
+          native_languages?: string[]
           notes?: string | null
           parent_id?: string
           physical_medical_needs?: string[]
@@ -576,6 +582,7 @@ export type Database = {
           is_blocked: boolean
           is_smoker: boolean | null
           languages: string[]
+          native_languages: string[]
           postal_code: string | null
           signature_data: string | null
           updated_at: string
@@ -598,6 +605,7 @@ export type Database = {
           is_blocked?: boolean
           is_smoker?: boolean | null
           languages?: string[]
+          native_languages?: string[]
           postal_code?: string | null
           signature_data?: string | null
           updated_at?: string
@@ -620,6 +628,7 @@ export type Database = {
           is_blocked?: boolean
           is_smoker?: boolean | null
           languages?: string[]
+          native_languages?: string[]
           postal_code?: string | null
           signature_data?: string | null
           updated_at?: string
@@ -872,6 +881,7 @@ export type Database = {
           is_verified: boolean | null
           languages: string[] | null
           max_radius_km: number
+          native_languages: string[]
           profile_id: string
           qualifications: string | null
           setting_preference: string[] | null
@@ -892,6 +902,7 @@ export type Database = {
           is_verified?: boolean | null
           languages?: string[] | null
           max_radius_km?: number
+          native_languages?: string[]
           profile_id: string
           qualifications?: string | null
           setting_preference?: string[] | null
@@ -912,6 +923,7 @@ export type Database = {
           is_verified?: boolean | null
           languages?: string[] | null
           max_radius_km?: number
+          native_languages?: string[]
           profile_id?: string
           qualifications?: string | null
           setting_preference?: string[] | null
