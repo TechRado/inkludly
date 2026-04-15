@@ -20,9 +20,9 @@ const DAYS = [
 ];
 
 const SLOTS: { value: TimeSlotType; label: string; time: string }[] = [
-  { value: "vormittags", label: "Vormittags", time: "08–12" },
-  { value: "nachmittags", label: "Nachmittags", time: "12–18" },
-  { value: "abends", label: "Abends", time: "18+" },
+  { value: "vormittags", label: "Vormittags", time: "07:00–12:00" },
+  { value: "nachmittags", label: "Nachmittags", time: "12:00–17:00" },
+  { value: "abends", label: "Abends", time: "17:00–23:00" },
 ];
 
 interface TimeSlotGridProps {
@@ -69,11 +69,11 @@ const TimeSlotGrid = ({ selected, onChange, compact = false, title, readOnly = f
           <tbody>
             {SLOTS.map((slot) => (
               <tr key={slot.value}>
-                <td className="text-xs text-muted-foreground p-1 whitespace-nowrap">
-                  {compact ? slot.time : slot.label}
-                  {!compact && (
-                    <span className="text-muted-foreground/60 ml-1">({slot.time})</span>
-                  )}
+                <td className="text-xs text-muted-foreground p-1 whitespace-nowrap text-center align-middle">
+                  <div className="flex flex-col items-center leading-tight">
+                    <span className="font-medium">{slot.label}</span>
+                    <span className="text-[10px] text-muted-foreground/60">{slot.time}</span>
+                  </div>
                 </td>
                 {DAYS.map((day) => (
                   <td key={day.value} className="p-0.5 text-center">
@@ -102,6 +102,9 @@ const TimeSlotGrid = ({ selected, onChange, compact = false, title, readOnly = f
           </tbody>
         </table>
       </div>
+      <p className="text-xs text-muted-foreground/70 italic mt-1">
+        Die genauen Uhrzeiten werden individuell zwischen Sitter und Eltern abgesprochen.
+      </p>
     </div>
   );
 };
