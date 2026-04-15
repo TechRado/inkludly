@@ -257,6 +257,40 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
     setUpdating(false);
   };
 
+  const handleEndSession = async (bookingId: string) => {
+    if (!sitterProfileId) return;
+    setUpdating(true);
+    const { data: freshBooking } = await supabase
+      .from("bookings")
+      .select("parent_ended_at")
+      .eq("id", bookingId)
+      .single();
+
+    const parentAlreadyEnded = !!(freshBooking as any)?.parent_ended_at;
+    const updateData: any = { sitter_ended_at: new Date().toISOString() };
+    if (parentAlreadyEnded) {
+      updateData.status = "completed";
+      updateData.actual_end = new Date().toISOString();
+    }
+
+    const { error } = await supabase
+      .from("bookings")
+      .update(updateData)
+      .eq("id", bookingId);
+
+    if (error) {
+      toast.error("Fehler: " + error.message);
+    } else {
+      if (parentAlreadyEnded) {
+        toast.success("Einsatz abgeschlossen! ✅ Bereit zur Abrechnung.");
+      } else {
+        toast.success("Ende bestätigt ✓ — Warte auf Bestätigung der Eltern.");
+      }
+      fetchBookings();
+    }
+    setUpdating(false);
+  };
+
   return (
     <AppShell>
       <div className="px-4 pt-6 pb-8 max-w-lg mx-auto space-y-5">
