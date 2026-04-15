@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { Heart, Users, Calendar, Star, ArrowRight, Sparkles } from "lucide-react";
+import { Heart, Users, Calendar, Star, ArrowRight, Sparkles, Gift } from "lucide-react";
 
 interface OnboardingStep {
   icon: typeof Heart;
@@ -45,6 +45,14 @@ const steps: OnboardingStep[] = [
     subtitle: "Bis zu 1.612 € pro Jahr von der Pflegekasse.",
     body: "Mit der Verhinderungspflege (§ 39 SGB XI) übernimmt die Pflegekasse die Kosten. Wir helfen dir beim Antrag und bei der Abrechnung – damit du dich auf das Wichtige konzentrieren kannst: eure Familie.",
     accent: "hsl(var(--rainbow-blue))",
+  },
+  {
+    icon: Gift,
+    iconBg: "from-amber-200 to-yellow-200",
+    title: "Du bist Pionier!",
+    subtitle: "Alles kostenlos — für immer als Danke.",
+    body: "Wir starten gerade erst. Als Pionier-Nutzer ist inkludly für dich komplett kostenlos. Hilf uns mit deinem Feedback, die beste Plattform für besondere Familien zu bauen.",
+    accent: "hsl(var(--rainbow-orange))",
   },
 ];
 
