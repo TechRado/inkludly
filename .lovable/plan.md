@@ -1,41 +1,43 @@
 
 
-# Gründer-Story Update: Neuer Text, warmes Design & Footer-Anpassung
+# Feedback-Button, Gründer-Text & Einsatz-Nacherfassung umstrukturieren
 
 ## Übersicht
-Die bestehende Pionier-Card im Dashboard und Sitter-Dashboard wird mit dem neuen, ausführlicheren Text aktualisiert. Footer-Text wird angepasst. Bestehende Verschlüsselung, Feedback-Dialog und alle Logik bleiben unverändert.
-
-## Keine DB-Änderung nötig
-`is_pioneer`, `pioneer_status` und `billing_status` existieren bereits auf `profiles`.
+3 Änderungen: (1) Separater Feedback-Button im Eltern- und Sitter-Dashboard, (2) Gründer-Story bleibt in beiden Dashboards, (3) Einsatz-Nacherfassung aus dem Dashboard entfernen und ins Sitter-Profil unter "Management" verschieben.
 
 ## Änderungen
 
-### 1. Dashboard Welcome-Card (`Dashboard.tsx`, Zeile 101-136)
-Aktueller Text wird durch den neuen, längeren Gründer-Text ersetzt:
-- "Schön, dass du da bist! 🎉" bleibt als Titel
-- Drei Absätze mit dem vollständigen neuen Text (Mental Load, Herzensprojekt, Pionier-Aufruf)
-- Gradient wird auf `from-emerald-50/60 to-rose-50/40` (Mint/Rose) angepasst, Border `border-emerald-100`
-- Icon-Hintergrund: `bg-emerald-100`, Icon-Farbe: `text-emerald-600`
-- Feedback-Button bleibt identisch
+### 1. Separater Feedback-Button im Eltern-Dashboard (`Dashboard.tsx`)
+- Neuen eigenständigen CTA-Button hinzufügen (neben den bestehenden Buttons "Einsatz abrechnen" etc.)
+- Design: `✉️ Feedback direkt an mich` — ähnlich wie die anderen CTA-Buttons (rounded pill, outline-Stil)
+- Öffnet den bestehenden `FeedbackDialog`
+- Der Feedback-Button in der Gründer-Story-Card bleibt ebenfalls erhalten
 
-### 2. Sitter-Dashboard Welcome-Card (`SitterDashboardView.tsx`, Zeile 212-249)
-- Gleicher neuer Text, leicht für Fachkräfte angepasst
-- Gleicher Gradient-Wechsel zu Mint/Rose
+### 2. Separater Feedback-Button im Sitter-Dashboard (`SitterDashboardView.tsx`)
+- Gleicher eigenständiger Feedback-Button unterhalb der bestehenden Sektionen
 
-### 3. Community-Fußzeile (`AppShell.tsx`, Zeile 112-114)
-- Text ändern zu: "Von einem Papa für unsere Community. Gemeinsam für unsere besonderen Kinder. 💛"
+### 3. Einsatz-Nacherfassung aus Eltern-Dashboard entfernen (`Dashboard.tsx`)
+- Den "Einsatz manuell nacherfassen" Button (Zeile 203-216) entfernen
+- Den `ManualTrackingDialog` und `PendingTrackingsList` aus dem Eltern-Dashboard entfernen
+- Zugehörige State-Variablen und Imports aufräumen
 
-### 4. Landing-Page Footer (`Footer.tsx`, Zeile 38)
-- Gleicher neuer Text in der Community-Zeile
+### 4. Einsatz-Nacherfassung aus Sitter-Dashboard entfernen (`SitterDashboardView.tsx`)
+- Die "Einsatz-Nacherfassungen"-Sektion (Zeile 449-470) entfernen
+- `ManualTrackingDialog` und zugehörige States aufräumen
+
+### 5. Einsatz-Nacherfassung ins Sitter-Profil (`SitterProfile.tsx`)
+- Neue `SectionCollapsible` unter "Management" (Zeile 540-558) hinzufügen: "Einsatz-Nacherfassungen"
+- Icon: `ClipboardEdit`, `bg-indigo-500`
+- Inhalt: `PendingTrackingsList` + Button "Einsatz manuell nacherfassen" → öffnet `ManualTrackingDialog`
+- Imports für `ManualTrackingDialog`, `PendingTrackingsList`, `ClipboardEdit` hinzufügen
 
 ## Betroffene Dateien
 
 | Datei | Änderung |
 |---|---|
-| `src/pages/Dashboard.tsx` | Welcome-Card Text + Farben aktualisieren |
-| `src/components/SitterDashboardView.tsx` | Welcome-Card Text + Farben aktualisieren |
-| `src/components/AppShell.tsx` | Footer-Text anpassen |
-| `src/components/Footer.tsx` | Footer-Text anpassen |
+| `src/pages/Dashboard.tsx` | Tracking entfernen, Feedback-Button als eigenen CTA hinzufügen |
+| `src/components/SitterDashboardView.tsx` | Tracking-Sektion entfernen, Feedback-Button hinzufügen |
+| `src/pages/SitterProfile.tsx` | Tracking-Sektion unter Management hinzufügen |
 
-Bestehende Field-Level-Encryption, FeedbackDialog, Pionier-Badge und alle Supabase-Logik bleiben unverändert.
+Keine DB-Änderungen nötig. Gründer-Text bleibt unverändert.
 
