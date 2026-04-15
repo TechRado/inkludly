@@ -21,7 +21,17 @@ const FeedbackDialog = ({ open, onOpenChange }: FeedbackDialogProps) => {
     if (!message.trim() || !user) return;
     setSending(true);
 
-    // Find admin user to send notification to
+    const userName = profile?.full_name || "Nutzer";
+
+    // Insert into feedback table
+    await supabase.from("feedback").insert({
+      user_id: user.id,
+      user_name: userName,
+      message: message.trim(),
+      status: "unread",
+    });
+
+    // Also notify admin
     const { data: adminRoles } = await supabase
       .from("user_roles")
       .select("user_id")
@@ -29,11 +39,10 @@ const FeedbackDialog = ({ open, onOpenChange }: FeedbackDialogProps) => {
       .limit(1);
 
     const adminUserId = adminRoles?.[0]?.user_id;
-
     if (adminUserId) {
       await supabase.from("notifications").insert({
         user_id: adminUserId,
-        title: `Feedback von ${profile?.full_name || "Nutzer"}`,
+        title: `Feedback von ${userName}`,
         body: message.trim(),
         link: "/admin",
       });
