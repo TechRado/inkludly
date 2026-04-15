@@ -101,6 +101,16 @@ interface FeedbackRow {
   message: string;
   created_at: string;
   status: "unread" | "read" | "resolved";
+  created_at: string;
+}
+
+interface FeedbackRow {
+  id: string;
+  user_id: string;
+  user_name: string;
+  message: string;
+  created_at: string;
+  status: "unread" | "read" | "resolved";
 }
 
 const Admin = () => {
