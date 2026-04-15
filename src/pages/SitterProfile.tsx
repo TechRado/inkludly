@@ -480,7 +480,7 @@ const SitterProfile = () => {
                   sectionBg="bg-slate-50/60"
                   title="Einsatz-Archiv"
                 >
-                  <CompletedBookingsList sitterProfileId={sitterProfile?.id} />
+                  <CompletedBookingsList role="sitter" id={sitterProfile?.id} />
                 </SectionCollapsible>
               </div>
             </div>
