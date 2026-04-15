@@ -65,6 +65,11 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
             <span className="font-heading font-extrabold text-lg text-foreground leading-none tracking-tight">
               inkludly<span className="text-rose-500">.</span>
             </span>
+            {user && (
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 ml-1.5">
+                Pionier · Kostenlos
+              </span>
+            )}
           </Link>
         )}
 

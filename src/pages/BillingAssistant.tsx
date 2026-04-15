@@ -1955,6 +1955,21 @@ ${parentName}
               <li>• Eingereichte Einsätze werden automatisch archiviert</li>
             </ul>
           </div>
+
+          {/* Pre-Marketing Pionier */}
+          <div className="p-5 bg-gradient-to-r from-violet-50 to-indigo-50 rounded-[2rem] border-2 border-violet-100">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-full bg-violet-100 flex items-center justify-center shrink-0">
+                <Heart className="w-4.5 h-4.5 text-violet-500" />
+              </div>
+              <div>
+                <p className="text-sm font-black text-foreground">Pionier-Vorteil</p>
+                <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                  Zukünftig wird dieser Service Teil unseres Premium-Pakets sein. Als Pionier sicherst du dir bereits jetzt exklusive Rabatte für den späteren offiziellen Start.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </AppShell>
 

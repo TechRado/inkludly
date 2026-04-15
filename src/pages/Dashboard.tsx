@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, CalendarCheck, ChevronRight, Receipt, ClipboardEdit } from "lucide-react";
+import { Loader2, CalendarCheck, ChevronRight, Receipt, ClipboardEdit, Sparkles, X } from "lucide-react";
 import SitterDashboardView from "@/components/SitterDashboardView";
 import AppShell from "@/components/AppShell";
 import { motion } from "framer-motion";
@@ -28,6 +28,7 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [showTrackingDialog, setShowTrackingDialog] = useState(false);
   const [trackingKey, setTrackingKey] = useState(0);
+  const [pioneerDismissed, setPioneerDismissed] = useState(() => localStorage.getItem("pioneer_card_dismissed") === "true");
 
   useEffect(() => {
     if (authLoading) return;
@@ -92,8 +93,37 @@ const Dashboard = () => {
           <h1 className="text-xl font-black text-slate-800 tracking-tight">
             Hallo{profile?.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}! 🌈
           </h1>
-          <p className="text-sm text-slate-400 font-medium mt-0.5">Schön, dass du da bist.</p>
+          <p className="text-sm text-muted-foreground font-medium mt-0.5">Schön, dass du da bist.</p>
         </div>
+
+        {/* Pionier Info Card */}
+        {!pioneerDismissed && (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+            className="p-5 bg-gradient-to-r from-rose-50 to-amber-50 rounded-[2rem] border-2 border-amber-100 relative"
+          >
+            <button
+              onClick={() => { localStorage.setItem("pioneer_card_dismissed", "true"); setPioneerDismissed(true); }}
+              className="absolute top-3 right-3 w-6 h-6 rounded-full bg-white/60 flex items-center justify-center hover:bg-white transition-colors"
+            >
+              <X className="w-3.5 h-3.5 text-muted-foreground" />
+            </button>
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
+                <Sparkles className="w-5 h-5 text-amber-600" />
+              </div>
+              <div>
+                <p className="text-sm font-black text-foreground">Willkommen bei inkludly! 🎉</p>
+                <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                  Als Pionier-Nutzer ist die App für dich aktuell komplett kostenlos. Hilf uns mit deinem Feedback, die Pflege-Abrechnung zu revolutionieren.
+                </p>
+              </div>
+            </div>
+          </motion.div>
+        )
+        }
 
         {/* Upcoming Bookings */}
         <motion.div

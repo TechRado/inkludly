@@ -623,6 +623,7 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          billing_status: string
           bio: string | null
           budget_boost_active: boolean | null
           care_level: number | null
@@ -646,6 +647,7 @@ export type Database = {
         }
         Insert: {
           avatar_url?: string | null
+          billing_status?: string
           bio?: string | null
           budget_boost_active?: boolean | null
           care_level?: number | null
@@ -669,6 +671,7 @@ export type Database = {
         }
         Update: {
           avatar_url?: string | null
+          billing_status?: string
           bio?: string | null
           budget_boost_active?: boolean | null
           care_level?: number | null
