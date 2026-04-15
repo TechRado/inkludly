@@ -41,7 +41,7 @@ const Footer = () => (
       </div>
       <div className="mt-8 pt-6 border-t border-border">
         <p className="text-[11px] text-muted-foreground/50 text-center mb-3">
-          Von einem Vater entwickelt, für unsere Community gemacht. Danke, dass du Teil davon bist. 💛
+          Von einem Papa für unsere Community. Gemeinsam für unsere besonderen Kinder. 💛
         </p>
         <p className="text-[11px] text-muted-foreground/60 text-center max-w-2xl mx-auto mb-4">
           Inklusions-Match ist reiner Vermittler. Die Vergütung erfolgt im Rahmen einer Privatvereinbarung direkt zwischen Eltern und Fachkraft. Gesundheitsdaten werden nur mit Einwilligung verarbeitet.
