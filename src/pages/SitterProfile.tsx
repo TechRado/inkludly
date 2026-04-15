@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import AppShell from "@/components/AppShell";
 import TrustScore from "@/components/TrustScore";
@@ -45,6 +46,8 @@ import {
   Smile,
   Euro,
   ChevronRight,
+  Archive,
+  Pen,
 } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -52,7 +55,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import type { Database } from "@/integrations/supabase/types";
 import BookingManager from "@/components/BookingManager";
 import SignaturePad from "@/components/SignaturePad";
-import { Pen } from "lucide-react";
 import CompletedBookingsList from "@/components/CompletedBookingsList";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -86,31 +88,11 @@ const HOURS: { label: string; range: string; value: TimeSlotValue }[] = [
 ];
 
 const COMMON_LANGUAGES = [
-  "Deutsch",
-  "Englisch",
-  "Französisch",
-  "Spanisch",
-  "Italienisch",
-  "Türkisch",
-  "Arabisch",
-  "Polnisch",
-  "Russisch",
-  "Portugiesisch",
-  "Niederländisch",
-  "Griechisch",
-  "Rumänisch",
-  "Bulgarisch",
-  "Kroatisch",
-  "Serbisch",
-  "Albanisch",
-  "Kurdisch",
-  "Persisch (Farsi)",
-  "Ukrainisch",
-  "Chinesisch",
-  "Vietnamesisch",
-  "Japanisch",
-  "Gebärdensprache",
-  "Leichte Sprache",
+  "Deutsch", "Englisch", "Französisch", "Spanisch", "Italienisch", "Türkisch",
+  "Arabisch", "Polnisch", "Russisch", "Portugiesisch", "Niederländisch",
+  "Griechisch", "Rumänisch", "Bulgarisch", "Kroatisch", "Serbisch", "Albanisch",
+  "Kurdisch", "Persisch (Farsi)", "Ukrainisch", "Chinesisch", "Vietnamesisch",
+  "Japanisch", "Gebärdensprache", "Leichte Sprache",
 ].sort();
 
 const SETTING_OPTIONS = [
@@ -118,6 +100,41 @@ const SETTING_OPTIONS = [
   { value: "escort", label: "Begleitung zu Terminen", icon: <MapPin className="w-5 h-5" /> },
   { value: "leisure", label: "Freizeit & Ausflüge", icon: <Smile className="w-5 h-5" /> },
 ];
+
+// Collapsible section wrapper with soft bg, icon bubble, and hover animation
+interface SectionCollapsibleProps {
+  icon: React.ReactNode;
+  iconBg: string;
+  sectionBg: string;
+  title: string;
+  subtitle?: string;
+  children: React.ReactNode;
+  defaultOpen?: boolean;
+}
+
+const SectionCollapsible = ({ icon, iconBg, sectionBg, title, subtitle, children, defaultOpen }: SectionCollapsibleProps) => (
+  <Collapsible defaultOpen={defaultOpen} className={`rounded-2xl overflow-hidden border-0 ${sectionBg}`}>
+    <motion.div whileHover={{ y: -2 }} transition={{ duration: 0.2 }}>
+      <CollapsibleTrigger className="flex items-center justify-between w-full p-4 lg:p-5 transition-colors group cursor-pointer">
+        <div className="flex items-center gap-3">
+          <div className={`w-10 h-10 rounded-xl flex items-center justify-center shadow-sm ${iconBg}`}>
+            {icon}
+          </div>
+          <div className="text-left">
+            <h2 className="font-bold text-slate-800 text-base lg:text-lg">{title}</h2>
+            {subtitle && (
+              <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest">{subtitle}</p>
+            )}
+          </div>
+        </div>
+        <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
+      </CollapsibleTrigger>
+    </motion.div>
+    <CollapsibleContent className="px-4 lg:px-5 pb-4 lg:pb-5">
+      {children}
+    </CollapsibleContent>
+  </Collapsible>
+);
 
 
 const SitterProfile = () => {
@@ -193,7 +210,6 @@ const SitterProfile = () => {
       const { data: docs } = await supabase.from("sitter_documents").select("*").eq("sitter_profile_id", sp.id);
       if (docs) setDocuments(docs);
 
-
       const { data: comps } = await supabase
         .from("sitter_care_competencies")
         .select("care_need_type, is_ai_verified")
@@ -215,7 +231,6 @@ const SitterProfile = () => {
         .select("id, education_type, label")
         .eq("sitter_profile_id", sp.id);
       if (edus) setEducations(edus);
-
     }
 
     setFullName(profile.full_name || "");
@@ -234,7 +249,6 @@ const SitterProfile = () => {
     }
   };
 
-  // Extra document types (not education-linked)
   const EXTRA_DOC_TYPES = [
     { value: "erste_hilfe_kind", label: "Erste Hilfe am Kind" },
     { value: "spezial_zertifikat", label: "Spezial-Zertifikat (PEG, UK, Autismus)" },
@@ -249,7 +263,6 @@ const SitterProfile = () => {
       return;
     }
 
-    // Determine if it's an education or extra doc type
     const selectedEdu = educations.find((ed) => ed.id === selectedUploadEducation);
     const selectedExtra = EXTRA_DOC_TYPES.find((d) => d.value === selectedUploadEducation);
 
@@ -391,7 +404,6 @@ const SitterProfile = () => {
           );
       }
 
-
       await supabase.from("sitter_care_competencies").delete().eq("sitter_profile_id", sitterProfile.id);
       if (careCompetencies.length > 0) {
         await supabase
@@ -402,7 +414,6 @@ const SitterProfile = () => {
             is_ai_verified: verifiedCompetencies.has(c),
           })));
       }
-
 
       toast({ title: "Alles sicher gespeichert! ✨" });
     } catch (e) {
@@ -432,9 +443,10 @@ const SitterProfile = () => {
 
   return (
     <AppShell>
-      <div className="px-4 lg:px-6 pt-4 pb-6 max-w-5xl mx-auto">
+      <div className="px-4 lg:px-6 pt-4 pb-24 max-w-5xl mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
-          <div className="lg:col-span-2 space-y-6">
+          {/* MAIN CONTENT */}
+          <div className="lg:col-span-2 space-y-8">
             {/* AVATAR & NAME */}
             <div className="flex flex-col items-center py-4 text-center">
               <div className="relative w-32 h-32 lg:w-48 lg:h-48">
@@ -449,474 +461,442 @@ const SitterProfile = () => {
               <h2 className="text-2xl lg:text-3xl font-black text-slate-800 mt-4 lg:mt-6 tracking-tight">{fullName || "Dein Name"}</h2>
             </div>
 
-            {/* TERMINANFRAGEN */}
-            <Collapsible
-              className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden"
-            >
-              <CollapsibleTrigger className="flex items-center justify-between w-full p-4 lg:p-6 hover:bg-slate-50 transition-colors group">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center text-orange-500">
-                    <CalendarCheck className="w-5 h-5" />
-                  </div>
-                  <h2 className="font-bold text-slate-800 text-lg">Offene Terminanfragen</h2>
-                </div>
-                <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
-              </CollapsibleTrigger>
-              <CollapsibleContent className="px-4 lg:px-6 pb-4 lg:pb-6">
-                <BookingManager sitterProfileId={sitterProfile?.id} />
-              </CollapsibleContent>
-            </Collapsible>
+            {/* ─── SEKTION: MANAGEMENT ─── */}
+            <div className="space-y-3">
+              <h3 className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] px-1">Management</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <SectionCollapsible
+                  icon={<CalendarCheck className="w-5 h-5 text-white" />}
+                  iconBg="bg-orange-500"
+                  sectionBg="bg-orange-50/40"
+                  title="Offene Anfragen"
+                >
+                  <BookingManager sitterProfileId={sitterProfile?.id} />
+                </SectionCollapsible>
 
-            {/* VERFÜGBARKEIT */}
-            <Collapsible
-              className="bg-white rounded-[1.5rem] lg:rounded-[2rem] border border-slate-100 shadow-sm overflow-hidden"
-            >
-              <CollapsibleTrigger className="flex items-center justify-between w-full p-4 lg:p-6 bg-slate-50/50 hover:bg-slate-100 transition-colors group">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-sm">
-                    <CalendarDays className="w-5 h-5" />
-                  </div>
-                  <div className="text-left">
-                    <h2 className="font-bold text-slate-800 text-lg">Meine Verfügbarkeit</h2>
-                    <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest">
-                      Wann bist du bereit?
-                    </p>
-                  </div>
-                </div>
-                <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
-              </CollapsibleTrigger>
-              <CollapsibleContent>
+                <SectionCollapsible
+                  icon={<Archive className="w-5 h-5 text-white" />}
+                  iconBg="bg-slate-500"
+                  sectionBg="bg-slate-50/60"
+                  title="Einsatz-Archiv"
+                >
+                  <CompletedBookingsList role="sitter" id={sitterProfile?.id} />
+                </SectionCollapsible>
+              </div>
+            </div>
+
+            {/* ─── SEKTION: DEIN ÖFFENTLICHES PROFIL ─── */}
+            <div className="space-y-4">
+              <h3 className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] px-1">Dein öffentliches Profil</h3>
+
+              {/* Verfügbarkeit */}
+              <SectionCollapsible
+                icon={<CalendarDays className="w-5 h-5 text-white" />}
+                iconBg="bg-emerald-500"
+                sectionBg="bg-emerald-50/40"
+                title="Meine Verfügbarkeit"
+                subtitle="Wann bist du bereit?"
+              >
                 <div className="-mx-4 lg:mx-0 overflow-x-auto">
-                  <div className="px-4 lg:p-6 py-4">
+                  <div className="px-4 lg:p-0 py-2">
                     <div className="min-w-[500px]">
-                    <div className="grid grid-cols-8 mb-4">
-                      <div className="h-8"></div>
-                      {DAYS.map((d) => (
-                        <div key={d} className="text-center text-[11px] font-black text-slate-400 uppercase">
-                          {d}
+                      <div className="grid grid-cols-8 mb-4">
+                        <div className="h-8"></div>
+                        {DAYS.map((d) => (
+                          <div key={d} className="text-center text-[11px] font-black text-slate-400 uppercase">
+                            {d}
+                          </div>
+                        ))}
+                      </div>
+                      {HOURS.map((hour) => (
+                        <div key={hour.value} className="grid grid-cols-8 h-16 border-t border-slate-100/50 first:border-0">
+                          <div className="flex flex-col justify-center items-center text-center">
+                            <span className="text-[11px] font-bold text-slate-400">{hour.label}</span>
+                            <span className="text-[9px] text-slate-300 font-medium whitespace-nowrap">{hour.range}</span>
+                          </div>
+                          {[0, 1, 2, 3, 4, 5, 6].map((dayIndex) => {
+                            const active = timeSlots.some((s) => s.day === dayIndex && s.slot === hour.value);
+                            return (
+                              <div
+                                key={`${dayIndex}-${hour.value}`}
+                                onClick={() => {
+                                  if (active)
+                                    setTimeSlots(timeSlots.filter((s) => !(s.day === dayIndex && s.slot === hour.value)));
+                                  else setTimeSlots([...timeSlots, { day: dayIndex, slot: hour.value }]);
+                                }}
+                                className={`border-l border-slate-100/50 relative cursor-pointer transition-all hover:bg-slate-50/80 ${active ? "bg-emerald-50/50" : ""}`}
+                              >
+                                {active && (
+                                  <div className="absolute inset-2 rounded-xl bg-emerald-500 shadow-sm flex items-center justify-center text-white scale-100 animate-in zoom-in-75">
+                                    <Check className="w-4 h-4" strokeWidth={4} />
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
                         </div>
                       ))}
                     </div>
-                    {HOURS.map((hour) => (
-                      <div key={hour.value} className="grid grid-cols-8 h-16 border-t border-slate-50 first:border-0">
-                        <div className="flex flex-col justify-center pr-4">
-                          <span className="text-[11px] font-bold text-slate-400">{hour.label}</span>
-                          <span className="text-[9px] text-slate-300 font-medium whitespace-nowrap">{hour.range}</span>
-                        </div>
-                        {[0, 1, 2, 3, 4, 5, 6].map((dayIndex) => {
-                          const active = timeSlots.some((s) => s.day === dayIndex && s.slot === hour.value);
-                          return (
-                            <div
-                              key={`${dayIndex}-${hour.value}`}
-                              onClick={() => {
-                                if (active)
-                                  setTimeSlots(timeSlots.filter((s) => !(s.day === dayIndex && s.slot === hour.value)));
-                                else setTimeSlots([...timeSlots, { day: dayIndex, slot: hour.value }]);
-                              }}
-                              className={`border-l border-slate-50 relative cursor-pointer transition-all hover:bg-slate-50/80 ${active ? "bg-emerald-50/50" : ""}`}
-                            >
-                              {active && (
-                                <div className="absolute inset-2 rounded-xl bg-emerald-500 shadow-sm flex items-center justify-center text-white scale-100 animate-in zoom-in-75">
-                                  <Check className="w-4 h-4" strokeWidth={4} />
-                                </div>
-                              )}
+                    <p className="text-xs text-muted-foreground mt-3 text-center">
+                      Die genauen Uhrzeiten werden individuell zwischen Sitter und Eltern abgesprochen.
+                    </p>
+                  </div>
+                </div>
+              </SectionCollapsible>
+
+              {/* Persönliche Daten */}
+              <SectionCollapsible
+                icon={<FileText className="w-5 h-5 text-white" />}
+                iconBg="bg-sky-500"
+                sectionBg="bg-sky-50/40"
+                title="Persönliche Daten"
+              >
+                <div className="space-y-6">
+                  <div className="grid sm:grid-cols-2 gap-5">
+                    <div className="space-y-2">
+                      <Label>Name</Label>
+                      <Input value={fullName} onChange={(e) => setFullName(e.target.value)} className="rounded-xl bg-white/70" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Stadt</Label>
+                      <Input value={city} onChange={(e) => setCity(e.target.value)} className="rounded-xl bg-white/70" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-2 font-bold text-slate-700">
+                        <MapPin className="w-4 h-4 text-rose-500" /> Max. Fahrradius
+                      </Label>
+                      <Select value={String(maxRadius)} onValueChange={(v) => setMaxRadius(Number(v))}>
+                        <SelectTrigger className="rounded-xl bg-white/70"><SelectValue /></SelectTrigger>
+                        <SelectContent className="rounded-xl">
+                          <SelectItem value="5">5 km</SelectItem>
+                          <SelectItem value="10">10 km</SelectItem>
+                          <SelectItem value="20">20 km</SelectItem>
+                          <SelectItem value="50">50 km</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Stundensatz (€)</Label>
+                      <Input type="number" step="0.50" value={hourlyRate} onChange={(e) => setHourlyRate(e.target.value)} className="rounded-xl bg-white/70" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Erfahrung (Jahre)</Label>
+                      <Input type="number" value={experienceYears} onChange={(e) => setExperienceYears(parseInt(e.target.value) || 0)} className="rounded-xl bg-white/70" />
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <Label className="flex items-center gap-2 font-bold text-slate-700">
+                      <Languages className="w-4 h-4 text-sky-500" /> Sprachen
+                    </Label>
+                    <LanguagePicker label="Muttersprache(n)" selected={selectedNativeLanguages} onChange={setSelectedNativeLanguages} badgeClassName="bg-emerald-500 text-white" />
+                    <LanguagePicker label="Weitere Sprachen" selected={selectedLanguages} onChange={setSelectedLanguages} badgeClassName="bg-sky-50 text-sky-700 border border-sky-100" />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-2 font-bold text-slate-700">
+                        <Cigarette className="w-4 h-4 text-slate-400" /> Raucher?
+                      </Label>
+                      <Select value={isSmoker} onValueChange={setIsSmoker}>
+                        <SelectTrigger className="rounded-xl bg-white/70"><SelectValue /></SelectTrigger>
+                        <SelectContent className="rounded-xl">
+                          <SelectItem value="no">Nichtraucher</SelectItem>
+                          <SelectItem value="yes">Raucher</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-2 font-bold text-slate-700">
+                        <PawPrint className="w-4 h-4 text-emerald-500" /> Tierlieb?
+                      </Label>
+                      <Select value={isPetFriendly} onValueChange={setIsPetFriendly}>
+                        <SelectTrigger className="rounded-xl bg-white/70"><SelectValue /></SelectTrigger>
+                        <SelectContent className="rounded-xl">
+                          <SelectItem value="yes">Haustiere sind okay</SelectItem>
+                          <SelectItem value="no">Lieber keine Haustiere</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <Label className="flex items-center gap-2 font-bold text-slate-700">
+                      <Sparkles className="w-4 h-4 text-rose-500" /> Einsatzbereiche
+                    </Label>
+                    <div className="grid gap-2">
+                      {SETTING_OPTIONS.map((opt) => (
+                        <label
+                          key={opt.value}
+                          className={`flex items-center justify-between p-3 rounded-xl border-2 cursor-pointer transition-all ${settingPreference.includes(opt.value) ? "border-rose-200 bg-rose-50/30" : "border-transparent bg-white/60 opacity-70"}`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`p-2 rounded-lg ${settingPreference.includes(opt.value) ? "bg-rose-500 text-white" : "bg-white text-slate-400"}`}>
+                              {opt.icon}
                             </div>
-                          );
-                        })}
-                      </div>
-                    ))}
-                    </div>
-                  </div>
-                </div>
-              </CollapsibleContent>
-            </Collapsible>
-
-
-
-            {/* PERSÖNLICHE DATEN */}
-            <Collapsible
-              className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden"
-            >
-              <CollapsibleTrigger className="flex items-center justify-between w-full p-4 lg:p-6 hover:bg-slate-50 transition-colors group">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-sky-50 flex items-center justify-center text-sky-500">
-                    <FileText className="w-5 h-5" />
-                  </div>
-                  <h2 className="font-bold text-slate-800 text-lg">Persönliche Daten</h2>
-                </div>
-                <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
-              </CollapsibleTrigger>
-              <CollapsibleContent className="px-4 lg:px-6 pb-4 lg:pb-6 space-y-6">
-                <div className="grid sm:grid-cols-2 gap-5">
-                  <div className="space-y-2">
-                    <Label>Name</Label>
-                    <Input
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      className="rounded-xl bg-slate-50/50"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Stadt</Label>
-                    <Input
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      className="rounded-xl bg-slate-50/50"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="flex items-center gap-2 font-bold text-slate-700">
-                      <MapPin className="w-4 h-4 text-rose-500" /> Max. Fahrradius
-                    </Label>
-                    <Select value={String(maxRadius)} onValueChange={(v) => setMaxRadius(Number(v))}>
-                      <SelectTrigger className="rounded-xl bg-slate-50/50">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="rounded-xl">
-                        <SelectItem value="5">5 km</SelectItem>
-                        <SelectItem value="10">10 km</SelectItem>
-                        <SelectItem value="20">20 km</SelectItem>
-                        <SelectItem value="50">50 km</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Stundensatz (€)</Label>
-                    <Input
-                      type="number"
-                      step="0.50"
-                      value={hourlyRate}
-                      onChange={(e) => setHourlyRate(e.target.value)}
-                      className="rounded-xl bg-slate-50/50"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Erfahrung (Jahre)</Label>
-                    <Input
-                      type="number"
-                      value={experienceYears}
-                      onChange={(e) => setExperienceYears(parseInt(e.target.value) || 0)}
-                      className="rounded-xl bg-slate-50/50"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-4">
-                  <Label className="flex items-center gap-2 font-bold text-slate-700">
-                    <Languages className="w-4 h-4 text-sky-500" /> Sprachen
-                  </Label>
-                  <LanguagePicker
-                    label="Muttersprache(n)"
-                    selected={selectedNativeLanguages}
-                    onChange={setSelectedNativeLanguages}
-                    badgeClassName="bg-emerald-500 text-white"
-                  />
-                  <LanguagePicker
-                    label="Weitere Sprachen"
-                    selected={selectedLanguages}
-                    onChange={setSelectedLanguages}
-                    badgeClassName="bg-sky-50 text-sky-700 border border-sky-100"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="flex items-center gap-2 font-bold text-slate-700">
-                      <Cigarette className="w-4 h-4 text-slate-400" /> Raucher?
-                    </Label>
-                    <Select value={isSmoker} onValueChange={setIsSmoker}>
-                      <SelectTrigger className="rounded-xl bg-slate-50/50">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="rounded-xl">
-                        <SelectItem value="no">Nichtraucher</SelectItem>
-                        <SelectItem value="yes">Raucher</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="flex items-center gap-2 font-bold text-slate-700">
-                      <PawPrint className="w-4 h-4 text-emerald-500" /> Tierlieb?
-                    </Label>
-                    <Select value={isPetFriendly} onValueChange={setIsPetFriendly}>
-                      <SelectTrigger className="rounded-xl bg-slate-50/50">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="rounded-xl">
-                        <SelectItem value="yes">Haustiere sind okay</SelectItem>
-                        <SelectItem value="no">Lieber keine Haustiere</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  <Label className="flex items-center gap-2 font-bold text-slate-700">
-                    <Sparkles className="w-4 h-4 text-rose-500" /> Einsatzbereiche
-                  </Label>
-                  <div className="grid gap-2">
-                    {SETTING_OPTIONS.map((opt) => (
-                      <label
-                        key={opt.value}
-                        className={`flex items-center justify-between p-3 rounded-xl border-2 cursor-pointer transition-all ${settingPreference.includes(opt.value) ? "border-rose-200 bg-rose-50/30" : "border-slate-50 bg-slate-50/50 opacity-70"}`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <div
-                            className={`p-2 rounded-lg ${settingPreference.includes(opt.value) ? "bg-rose-500 text-white" : "bg-white text-slate-400"}`}
-                          >
-                            {opt.icon}
+                            <span className="font-bold text-slate-700 text-sm">{opt.label}</span>
                           </div>
-                          <span className="font-bold text-slate-700 text-sm">{opt.label}</span>
-                        </div>
-                        <Checkbox
-                          checked={settingPreference.includes(opt.value)}
-                          onCheckedChange={(checked) => {
-                            if (checked) setSettingPreference([...settingPreference, opt.value]);
-                            else setSettingPreference(settingPreference.filter((v) => v !== opt.value));
-                          }}
-                        />
-                      </label>
-                    ))}
+                          <Checkbox
+                            checked={settingPreference.includes(opt.value)}
+                            onCheckedChange={(checked) => {
+                              if (checked) setSettingPreference([...settingPreference, opt.value]);
+                              else setSettingPreference(settingPreference.filter((v) => v !== opt.value));
+                            }}
+                          />
+                        </label>
+                      ))}
+                    </div>
                   </div>
-                </div>
-                <div className="pt-2">
-                  <Label className="font-bold text-slate-700">Über mich</Label>
-                  <Textarea
-                    value={bio}
-                    onChange={(e) => setBio(e.target.value)}
-                    rows={6}
-                    placeholder="Erzähl was über dich. Wieso liegt dir Inklusion am Herzen?"
-                    className="rounded-xl bg-slate-50/50 resize-none mt-2 leading-relaxed"
-                  />
-                </div>
-              </CollapsibleContent>
-            </Collapsible>
-
-            {/* ERFAHRUNGEN */}
-            <Collapsible
-              className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden"
-            >
-              <CollapsibleTrigger className="flex items-center justify-between w-full p-4 lg:p-6 hover:bg-slate-50 group">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center text-amber-500">
-                    <Heart className="w-5 h-5" />
-                  </div>
-                  <h2 className="font-bold text-slate-800 text-lg">Erfahrungen</h2>
-                </div>
-                <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
-              </CollapsibleTrigger>
-              <CollapsibleContent className="px-4 lg:px-6 pb-4 lg:pb-6 space-y-4">
-                <AnimatePresence>
-                  {aiSuggestions.length > 0 && (
-                    <AiSkillSuggestions
-                      suggestions={aiSuggestions}
-                      onAccept={handleAcceptSuggestion}
-                      onAcceptAll={handleAcceptAllSuggestions}
+                  <div className="pt-2">
+                    <Label className="font-bold text-slate-700">Über mich</Label>
+                    <Textarea
+                      value={bio}
+                      onChange={(e) => setBio(e.target.value)}
+                      rows={6}
+                      placeholder="Erzähl was über dich. Wieso liegt dir Inklusion am Herzen?"
+                      className="rounded-xl bg-white/70 resize-none mt-2 leading-relaxed"
                     />
-                  )}
-                </AnimatePresence>
-                <CareNeedsSelector selected={careCompetencies} onChange={setCareCompetencies} verifiedSkills={verifiedCompetencies} />
-                <label className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${isCareerChanger ? "bg-amber-50 border-amber-200" : "bg-slate-50 border-slate-100"}`}>
-                  <Checkbox
-                    checked={isCareerChanger}
-                    onCheckedChange={(checked) => setIsCareerChanger(!!checked)}
-                  />
-                  <div>
-                    <span className="text-sm font-bold text-slate-700">Ich bin Quereinsteiger/in mit viel Praxiserfahrung</span>
-                    <p className="text-[11px] text-slate-400 mt-0.5">Wird im Matching positiv berücksichtigt</p>
-                  </div>
-                </label>
-              </CollapsibleContent>
-            </Collapsible>
-
-            {/* AUSBILDUNG */}
-            <Collapsible
-              className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden"
-            >
-              <CollapsibleTrigger className="flex items-center justify-between w-full p-4 lg:p-6 hover:bg-slate-50 group">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-teal-50 flex items-center justify-center text-teal-500">
-                    <Award className="w-5 h-5" />
-                  </div>
-                  <div className="text-left">
-                    <h2 className="font-bold text-slate-800 text-lg">Ausbildung</h2>
-                    <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest">Welche Qualifikationen hast du?</p>
                   </div>
                 </div>
-                <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
-              </CollapsibleTrigger>
-              <CollapsibleContent className="px-4 lg:px-6 pb-4 lg:pb-6 space-y-3">
-                {EDUCATION_OPTIONS.map((edu) => {
-                  const isSelected = educations.some((e) => e.education_type === edu.value);
-                  return (
-                    <label
-                      key={edu.value}
-                      className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${isSelected ? "bg-teal-50 border-teal-200" : "bg-slate-50 border-slate-100 opacity-80"}`}
-                    >
-                      <Checkbox
-                        checked={isSelected}
-                        onCheckedChange={() => handleToggleEducation(edu.value, edu.label)}
+              </SectionCollapsible>
+
+              {/* Erfahrungen */}
+              <SectionCollapsible
+                icon={<Heart className="w-5 h-5 text-white" />}
+                iconBg="bg-amber-500"
+                sectionBg="bg-amber-50/40"
+                title="Erfahrungen"
+              >
+                <div className="space-y-4">
+                  <AnimatePresence>
+                    {aiSuggestions.length > 0 && (
+                      <AiSkillSuggestions
+                        suggestions={aiSuggestions}
+                        onAccept={handleAcceptSuggestion}
+                        onAcceptAll={handleAcceptAllSuggestions}
                       />
-                      <span className="text-sm font-bold text-slate-700">{edu.label}</span>
-                    </label>
-                  );
-                })}
-              </CollapsibleContent>
-            </Collapsible>
+                    )}
+                  </AnimatePresence>
+                  <CareNeedsSelector selected={careCompetencies} onChange={setCareCompetencies} verifiedSkills={verifiedCompetencies} />
 
-
-            <Collapsible className="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm overflow-hidden">
-                <CollapsibleTrigger className="flex items-center justify-between w-full p-4 lg:p-6 hover:bg-slate-50 group">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-500">
-                    <FileBadge className="w-5 h-5" />
-                  </div>
-                  <h2 className="font-bold text-slate-800 text-lg">Zertifikate</h2>
-                </div>
-                <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
-              </CollapsibleTrigger>
-              <CollapsibleContent className="px-4 lg:px-6 pb-4 lg:pb-6">
-                {documents.map((doc) => (
-                  <div
-                    key={doc.id}
-                    className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100 mb-3"
+                  {/* Career Changer Info-Card */}
+                  <motion.div
+                    className={`flex items-center gap-4 p-4 rounded-2xl transition-all ${isCareerChanger ? "bg-gradient-to-r from-amber-50 to-orange-50 shadow-sm" : "bg-white/60"}`}
+                    whileHover={{ scale: 1.01 }}
+                    transition={{ duration: 0.2 }}
                   >
-                    <div className="flex items-center gap-3">
-                      <FileText className="w-4 h-4 text-slate-400" />
-                      <span className="text-[14px] font-semibold text-slate-700">
-                        {(doc as any).education_label || doc.file_path.split("/").pop()}
-                      </span>
+                    <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${isCareerChanger ? "bg-amber-500 shadow-md shadow-amber-200/50" : "bg-slate-100"}`}>
+                      <Heart className={`w-5 h-5 ${isCareerChanger ? "text-white" : "text-slate-400"}`} />
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`text-[11px] font-bold px-3 py-1.5 rounded-full ${doc.validation_status === "validated" ? "bg-emerald-100 text-emerald-700" : doc.validation_status === "rejected" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"}`}
-                      >
-                        {doc.validation_status === "validated" ? "Geprüft ✓" : doc.validation_status === "rejected" ? "Abgelehnt" : "In Prüfung"}
-                      </span>
-                      <button
-                        onClick={async () => {
-                          await supabase.storage.from("sitter-documents").remove([doc.file_path]);
-                          await supabase.from("sitter_documents").delete().eq("id", doc.id);
-                          setDocuments(documents.filter((d) => d.id !== doc.id));
-                          toast({ title: "Zertifikat gelöscht" });
-                        }}
-                        className="p-1.5 rounded-lg hover:bg-red-50 text-slate-300 hover:text-red-500 transition-colors"
-                        title="Zertifikat löschen"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-bold text-slate-700">Quereinsteiger/in mit Herz</p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">Praxiserfahrung zählt — wird im Matching positiv berücksichtigt</p>
                     </div>
-                  </div>
-                ))}
-
-                <div className="space-y-3">
-                    <Select value={selectedUploadEducation} onValueChange={setSelectedUploadEducation}>
-                      <SelectTrigger className="rounded-xl bg-slate-50/50">
-                        <SelectValue placeholder="Welches Dokument möchtest du hochladen?" />
-                      </SelectTrigger>
-                      <SelectContent className="rounded-xl">
-                        {educations.length > 0 && (
-                          <>
-                            <SelectItem value="__header_edu" disabled className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Ausbildungsnachweise</SelectItem>
-                            {educations.map((edu) => (
-                              <SelectItem key={edu.id} value={edu.id}>{edu.label}</SelectItem>
-                            ))}
-                          </>
-                        )}
-                        <SelectItem value="__header_extra" disabled className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-2">Weitere Dokumente</SelectItem>
-                        <SelectItem value="erste_hilfe_kind">Erste Hilfe am Kind</SelectItem>
-                        <SelectItem value="spezial_zertifikat">Spezial-Zertifikat (PEG, UK, Autismus)</SelectItem>
-                        <SelectItem value="fuehrungszeugnis">Erweitertes Führungszeugnis</SelectItem>
-                        <SelectItem value="arbeitszeugnis">Arbeitszeugnis / Referenz</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <label className={`flex flex-col items-center justify-center gap-3 p-8 border-2 border-dashed rounded-[1.5rem] cursor-pointer group ${selectedUploadEducation ? "border-slate-200 bg-slate-50/50 hover:bg-slate-50" : "border-slate-100 bg-slate-50/30 opacity-50 cursor-not-allowed"}`}>
-                      <div className="w-12 h-12 rounded-full bg-white shadow-sm flex items-center justify-center group-hover:scale-110 transition-transform">
-                        {uploadingDoc ? (
-                          <Loader2 className="w-5 h-5 animate-spin text-indigo-500" />
-                        ) : (
-                          <Upload className="w-5 h-5 text-indigo-500" />
-                        )}
-                      </div>
-                      <span className="text-[15px] font-semibold text-slate-600">Dokument hochladen (PDF, JPG)</span>
-                      <input type="file" className="hidden" onChange={handleFileUpload} disabled={!selectedUploadEducation} />
-                    </label>
-                  </div>
-              </CollapsibleContent>
-            </Collapsible>
-
-
-            <button
-              onClick={() => navigate("/abrechnung")}
-              className="w-full p-4 bg-white rounded-[1.5rem] border border-slate-100 flex items-center justify-between hover:bg-slate-50 transition-colors shadow-sm"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-rose-50 to-amber-50 flex items-center justify-center">
-                  <Euro className="w-5 h-5 text-rose-500" />
+                    <Switch
+                      checked={isCareerChanger}
+                      onCheckedChange={setIsCareerChanger}
+                    />
+                  </motion.div>
                 </div>
-                <span className="font-bold text-lg text-slate-900">Einnahmen & Abrechnung</span>
-              </div>
-              <ChevronRight className="w-5 h-5 text-slate-400" />
-            </button>
+              </SectionCollapsible>
 
-            <Button
-              onClick={handleSaveAll}
-              disabled={saving}
-              className="w-full py-6 lg:py-8 text-base lg:text-lg rounded-[1.5rem] bg-slate-900 hover:bg-slate-800 text-white font-bold shadow-md active:scale-[0.98] transition-all"
-            >
-              {saving ? <Loader2 className="w-6 h-6 animate-spin mr-2" /> : "Profil & Kalender speichern"}
-            </Button>
+              {/* Ausbildung */}
+              <SectionCollapsible
+                icon={<Award className="w-5 h-5 text-white" />}
+                iconBg="bg-teal-500"
+                sectionBg="bg-teal-50/40"
+                title="Ausbildung"
+                subtitle="Welche Qualifikationen hast du?"
+              >
+                <div className="space-y-3">
+                  {EDUCATION_OPTIONS.map((edu) => {
+                    const isSelected = educations.some((e) => e.education_type === edu.value);
+                    return (
+                      <label
+                        key={edu.value}
+                        className={`flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all ${isSelected ? "bg-teal-100/60 border border-teal-200" : "bg-white/60 border border-transparent opacity-80"}`}
+                      >
+                        <Checkbox checked={isSelected} onCheckedChange={() => handleToggleEducation(edu.value, edu.label)} />
+                        <span className="text-sm font-bold text-slate-700">{edu.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </SectionCollapsible>
+            </div>
+
+            {/* ─── SEKTION: NACHWEISE ─── */}
+            <div className="space-y-4">
+              <h3 className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] px-1">Nachweise</h3>
+
+              {/* Zertifikate */}
+              <SectionCollapsible
+                icon={<FileBadge className="w-5 h-5 text-white" />}
+                iconBg="bg-indigo-500"
+                sectionBg="bg-indigo-50/40"
+                title="Zertifikate"
+              >
+                <div className="space-y-3">
+                  {documents.map((doc) => (
+                    <div
+                      key={doc.id}
+                      className="flex items-center justify-between p-4 bg-white/70 rounded-2xl mb-1"
+                    >
+                      <div className="flex items-center gap-3">
+                        <FileText className="w-4 h-4 text-slate-400" />
+                        <span className="text-[14px] font-semibold text-slate-700">
+                          {(doc as any).education_label || doc.file_path.split("/").pop()}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`text-[11px] font-bold px-3 py-1.5 rounded-full ${doc.validation_status === "validated" ? "bg-emerald-100 text-emerald-700" : doc.validation_status === "rejected" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"}`}
+                        >
+                          {doc.validation_status === "validated" ? "Geprüft ✓" : doc.validation_status === "rejected" ? "Abgelehnt" : "In Prüfung"}
+                        </span>
+                        <button
+                          onClick={async () => {
+                            await supabase.storage.from("sitter-documents").remove([doc.file_path]);
+                            await supabase.from("sitter_documents").delete().eq("id", doc.id);
+                            setDocuments(documents.filter((d) => d.id !== doc.id));
+                            toast({ title: "Zertifikat gelöscht" });
+                          }}
+                          className="p-1.5 rounded-lg hover:bg-red-50 text-slate-300 hover:text-red-500 transition-colors"
+                          title="Zertifikat löschen"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+
+                  <Select value={selectedUploadEducation} onValueChange={setSelectedUploadEducation}>
+                    <SelectTrigger className="rounded-xl bg-white/70">
+                      <SelectValue placeholder="Welches Dokument möchtest du hochladen?" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl">
+                      {educations.length > 0 && (
+                        <>
+                          <SelectItem value="__header_edu" disabled className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Ausbildungsnachweise</SelectItem>
+                          {educations.map((edu) => (
+                            <SelectItem key={edu.id} value={edu.id}>{edu.label}</SelectItem>
+                          ))}
+                        </>
+                      )}
+                      <SelectItem value="__header_extra" disabled className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-2">Weitere Dokumente</SelectItem>
+                      <SelectItem value="erste_hilfe_kind">Erste Hilfe am Kind</SelectItem>
+                      <SelectItem value="spezial_zertifikat">Spezial-Zertifikat (PEG, UK, Autismus)</SelectItem>
+                      <SelectItem value="fuehrungszeugnis">Erweitertes Führungszeugnis</SelectItem>
+                      <SelectItem value="arbeitszeugnis">Arbeitszeugnis / Referenz</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <label className={`flex flex-col items-center justify-center gap-3 p-8 border-2 border-dashed rounded-2xl cursor-pointer group ${selectedUploadEducation ? "border-slate-200 bg-white/50 hover:bg-white/70" : "border-slate-100 bg-white/30 opacity-50 cursor-not-allowed"}`}>
+                    <div className="w-12 h-12 rounded-full bg-white shadow-sm flex items-center justify-center group-hover:scale-110 transition-transform">
+                      {uploadingDoc ? (
+                        <Loader2 className="w-5 h-5 animate-spin text-indigo-500" />
+                      ) : (
+                        <Upload className="w-5 h-5 text-indigo-500" />
+                      )}
+                    </div>
+                    <span className="text-[15px] font-semibold text-slate-600">Dokument hochladen (PDF, JPG)</span>
+                    <input type="file" className="hidden" onChange={handleFileUpload} disabled={!selectedUploadEducation} />
+                  </label>
+                </div>
+              </SectionCollapsible>
+
+              {/* Digitale Unterschrift */}
+              <SectionCollapsible
+                icon={<Pen className="w-5 h-5 text-white" />}
+                iconBg="bg-violet-500"
+                sectionBg="bg-violet-50/40"
+                title="Digitale Unterschrift"
+              >
+                <SignaturePad
+                  onSave={async (base64) => {
+                    if (!user) return;
+                    await supabase.from("profiles").update({ signature_data: base64 }).eq("user_id", user.id);
+                    toast({ title: "Unterschrift gespeichert ✓" });
+                  }}
+                  initialValue={profile?.signature_data}
+                />
+              </SectionCollapsible>
+            </div>
 
             <DsgvoNotice />
           </div>
 
-          {/* SIDEBAR */}
-          <div className="lg:col-span-1 space-y-6">
-            <div className="bg-white rounded-[1.5rem] lg:rounded-[2rem] p-5 lg:p-8 border border-slate-100 shadow-[0_10px_30px_rgb(0,0,0,0.04)] text-center lg:sticky lg:top-24">
-              <h3 className="font-heading font-extrabold text-slate-800 text-lg mb-4 lg:mb-6 text-left">Dein Trust-Score</h3>
-              <Dialog>
-                <DialogTrigger asChild>
-                  <button className="group flex flex-col items-center cursor-pointer outline-none w-full active:scale-95 transition-transform">
-                    <div className="group-hover:drop-shadow-xl transition-all">
-                      <TrustScore score={trustScoreValue} size="lg" />
-                    </div>
-                    <div className="flex items-center gap-1.5 mt-4 text-rose-500 font-bold text-xs uppercase tracking-widest bg-rose-50 px-4 py-2 rounded-full hover:bg-rose-100 transition-colors">
-                      <Info className="w-3.5 h-3.5" /> Details ansehen
-                    </div>
-                  </button>
-                </DialogTrigger>
-                <DialogContent className="rounded-[2rem] max-w-md bg-white p-5 lg:p-8">
-                  <DialogHeader className="mb-6">
-                    <DialogTitle className="text-2xl font-black text-slate-800">Checkliste für 100%</DialogTitle>
-                  </DialogHeader>
-                  <div className="space-y-3">
-                    {[
-                      { label: "Name", points: 10, done: hasName },
-                      { label: "Profilbild", points: 10, done: hasAvatar },
-                      { label: "Bio (>20 Zeichen)", points: 20, done: hasBio },
-                      { label: "Dokument geprüft", points: 40, done: hasDocs },
-                      { label: "Erfahrung", points: 20, done: experienceYears > 0 },
-                    ].map((item) => (
-                      <div
-                        key={item.label}
-                        className={`flex items-center justify-between p-4 rounded-2xl border ${item.done ? "bg-emerald-50 border-emerald-100" : "bg-slate-50 opacity-60"}`}
-                      >
-                        <div className="flex items-center gap-3">
-                          {item.done ? (
-                            <Check className="w-5 h-5 text-emerald-500" strokeWidth={3} />
-                          ) : (
-                            <Circle className="w-5 h-5 text-slate-300" />
-                          )}
-                          <span className="text-sm font-bold text-slate-700">{item.label}</span>
-                        </div>
-                        <span className="text-xs font-black text-slate-400">+{item.points}</span>
+          {/* SIDEBAR — Trust Score */}
+          <div className="lg:col-span-1">
+            <div className="lg:sticky lg:top-20 space-y-4">
+              <div className="bg-white rounded-2xl p-5 lg:p-6 shadow-[0_10px_30px_rgb(0,0,0,0.04)] text-center">
+                <h3 className="font-heading font-extrabold text-slate-800 text-lg mb-4 text-left">Dein Trust-Score</h3>
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <button className="group flex flex-col items-center cursor-pointer outline-none w-full active:scale-95 transition-transform">
+                      <div className="group-hover:drop-shadow-xl transition-all">
+                        <TrustScore score={trustScoreValue} size="lg" />
                       </div>
-                    ))}
-                  </div>
-                </DialogContent>
-              </Dialog>
+                      <div className="flex items-center gap-1.5 mt-4 text-rose-500 font-bold text-xs uppercase tracking-widest bg-rose-50 px-4 py-2 rounded-full hover:bg-rose-100 transition-colors">
+                        <Info className="w-3.5 h-3.5" /> Details ansehen
+                      </div>
+                    </button>
+                  </DialogTrigger>
+                  <DialogContent className="rounded-2xl max-w-md bg-white p-5 lg:p-8">
+                    <DialogHeader className="mb-6">
+                      <DialogTitle className="text-2xl font-black text-slate-800">Checkliste für 100%</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-3">
+                      {[
+                        { label: "Name", points: 10, done: hasName },
+                        { label: "Profilbild", points: 10, done: hasAvatar },
+                        { label: "Bio (>20 Zeichen)", points: 20, done: hasBio },
+                        { label: "Dokument geprüft", points: 40, done: hasDocs },
+                        { label: "Erfahrung", points: 20, done: experienceYears > 0 },
+                      ].map((item) => (
+                        <div
+                          key={item.label}
+                          className={`flex items-center justify-between p-4 rounded-2xl border ${item.done ? "bg-emerald-50 border-emerald-100" : "bg-slate-50 opacity-60"}`}
+                        >
+                          <div className="flex items-center gap-3">
+                            {item.done ? (
+                              <Check className="w-5 h-5 text-emerald-500" strokeWidth={3} />
+                            ) : (
+                              <Circle className="w-5 h-5 text-slate-300" />
+                            )}
+                            <span className="text-sm font-bold text-slate-700">{item.label}</span>
+                          </div>
+                          <span className="text-xs font-black text-slate-400">+{item.points}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </div>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* ─── STICKY ACTION BAR ─── */}
+      <div className="fixed bottom-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-xl border-t border-white/50 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+        <div className="max-w-5xl mx-auto px-4 lg:px-6 py-3 flex items-center justify-between gap-3">
+          <Button
+            variant="ghost"
+            onClick={() => navigate("/abrechnung")}
+            className="text-slate-600 hover:text-slate-900 font-semibold gap-2"
+          >
+            <Euro className="w-4 h-4" />
+            <span className="hidden sm:inline">Einnahmen & Abrechnung</span>
+            <span className="sm:hidden">Abrechnung</span>
+          </Button>
+          <Button
+            onClick={handleSaveAll}
+            disabled={saving}
+            className="px-6 py-5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold shadow-md active:scale-[0.98] transition-all"
+          >
+            {saving ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : null}
+            {saving ? "Speichert…" : "Profil & Kalender speichern"}
+          </Button>
         </div>
       </div>
     </AppShell>
