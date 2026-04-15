@@ -62,6 +62,8 @@ import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSele
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import AiSkillSuggestions from "@/components/AiSkillSuggestions";
 import LanguagePicker from "@/components/LanguagePicker";
+import ManualTrackingDialog from "@/components/ManualTrackingDialog";
+import PendingTrackingsList from "@/components/PendingTrackingsList";
 
 
 // Typen & Konstanten
@@ -168,6 +170,8 @@ const SitterProfile = () => {
   const [saving, setSaving] = useState(false);
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [showTrackingDialog, setShowTrackingDialog] = useState(false);
+  const [trackingKey, setTrackingKey] = useState(0);
 
   const [fullName, setFullName] = useState("");
   const [bio, setBio] = useState("");
@@ -547,13 +551,30 @@ const SitterProfile = () => {
                   <BookingManager sitterProfileId={sitterProfile?.id} />
                 </SectionCollapsible>
 
-                <SectionCollapsible
+              <SectionCollapsible
                   icon={<Archive className="w-5 h-5 text-white" />}
                   iconBg="bg-slate-500"
                   sectionBg="bg-slate-50/60"
                   title="Einsatz-Archiv"
                 >
                   <CompletedBookingsList role="sitter" id={sitterProfile?.id} />
+                </SectionCollapsible>
+
+                <SectionCollapsible
+                  icon={<ClipboardList className="w-5 h-5 text-white" />}
+                  iconBg="bg-indigo-500"
+                  sectionBg="bg-indigo-50/40"
+                  title="Einsatz-Nacherfassungen"
+                >
+                  <PendingTrackingsList key={trackingKey} onUpdate={() => setTrackingKey((k) => k + 1)} />
+                  <Button
+                    variant="outline"
+                    onClick={() => setShowTrackingDialog(true)}
+                    className="w-full mt-4 rounded-2xl font-bold border-border"
+                  >
+                    <ClipboardList className="w-4 h-4 mr-2" />
+                    Einsatz manuell nacherfassen
+                  </Button>
                 </SectionCollapsible>
               </div>
             </div>
@@ -972,6 +993,11 @@ const SitterProfile = () => {
           </Button>
         </div>
       </div>
+      <ManualTrackingDialog
+        open={showTrackingDialog}
+        onOpenChange={setShowTrackingDialog}
+        onCreated={() => setTrackingKey((k) => k + 1)}
+      />
     </AppShell>
   );
 };

@@ -24,8 +24,6 @@ import AppShell from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import ManualTrackingDialog from "@/components/ManualTrackingDialog";
-import PendingTrackingsList from "@/components/PendingTrackingsList";
 import FeedbackDialog from "@/components/FeedbackDialog";
 
 const DAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
@@ -68,8 +66,6 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
   const [responseNote, setResponseNote] = useState("");
   const [updating, setUpdating] = useState(false);
   const [sitterProfileId, setSitterProfileId] = useState<string | null>(null);
-  const [showTrackingDialog, setShowTrackingDialog] = useState(false);
-  const [trackingKey, setTrackingKey] = useState(0);
   const [showFeedback, setShowFeedback] = useState(false);
 
   useEffect(() => {
@@ -446,27 +442,23 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
             </motion.div>
           )}
 
-          {/* Pending Manual Trackings */}
+          {/* Feedback CTA */}
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
             className="md:col-span-2"
           >
-            <div className="rounded-[2rem] bg-card border border-border shadow-sm p-6">
-              <div className="flex items-center gap-2 mb-4 text-muted-foreground text-[12px] font-bold uppercase tracking-widest">
-                <ClipboardEdit className="w-4 h-4" /> Einsatz-Nacherfassungen
+            <button
+              onClick={() => setShowFeedback(true)}
+              className="w-full flex items-center justify-between p-5 bg-card border border-border rounded-[2rem] font-bold text-sm text-foreground hover:bg-accent transition-all"
+            >
+              <div className="flex items-center gap-3">
+                <MessageSquare className="w-5 h-5 text-primary" />
+                <span>✉️ Feedback direkt an mich</span>
               </div>
-              <PendingTrackingsList key={trackingKey} onUpdate={() => setTrackingKey((k) => k + 1)} />
-              <Button
-                variant="outline"
-                onClick={() => setShowTrackingDialog(true)}
-                className="w-full mt-4 rounded-2xl font-bold border-border"
-              >
-                <ClipboardEdit className="w-4 h-4 mr-2" />
-                Einsatz manuell nacherfassen
-              </Button>
-            </div>
+              <ArrowRight className="w-4 h-4 text-muted-foreground" />
+            </button>
           </motion.div>
         </div>
 
@@ -480,11 +472,6 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
           </Link>
         </div>
 
-        <ManualTrackingDialog
-          open={showTrackingDialog}
-          onOpenChange={setShowTrackingDialog}
-          onCreated={() => setTrackingKey((k) => k + 1)}
-        />
         <FeedbackDialog open={showFeedback} onOpenChange={setShowFeedback} />
       </div>
     </AppShell>
