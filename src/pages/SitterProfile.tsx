@@ -482,13 +482,49 @@ const SitterProfile = () => {
             {/* AVATAR & NAME */}
             <div className="flex flex-col items-center py-4 text-center">
               <div className="relative w-32 h-32 lg:w-48 lg:h-48">
-                <div className="w-full h-full rounded-full overflow-hidden shadow-xl ring-4 ring-white bg-gradient-to-br from-rose-100 to-amber-100 flex items-center justify-center">
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleAvatarUpload}
+                />
+                <button
+                  type="button"
+                  onClick={() => avatarInputRef.current?.click()}
+                  className="group w-full h-full rounded-full overflow-hidden shadow-xl ring-4 ring-white bg-gradient-to-br from-rose-100 to-amber-100 flex items-center justify-center relative cursor-pointer"
+                  disabled={uploadingAvatar}
+                >
                   {avatarUrl ? (
                     <img src={avatarUrl} className="w-full h-full object-cover" />
                   ) : (
                     <UserIcon className="w-20 h-20 text-white" />
                   )}
-                </div>
+                  {/* Hover overlay */}
+                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-full">
+                    <div className="flex flex-col items-center gap-1 text-white">
+                      <Camera className="w-6 h-6" />
+                      <span className="text-xs font-medium">Foto ändern</span>
+                    </div>
+                  </div>
+                  {/* Upload spinner */}
+                  {uploadingAvatar && (
+                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-full">
+                      <Loader2 className="w-8 h-8 text-white animate-spin" />
+                    </div>
+                  )}
+                </button>
+                {/* Verified Badge */}
+                {sitterProfile?.is_verified && (
+                  <div className="absolute -bottom-1 -right-1 z-10">
+                    <VerifiedBadge
+                      isVerified={true}
+                      fullName={fullName}
+                      experienceYears={experienceYears}
+                      size="md"
+                    />
+                  </div>
+                )}
               </div>
               <h2 className="text-2xl lg:text-3xl font-black text-slate-800 mt-4 lg:mt-6 tracking-tight">{fullName || "Dein Name"}</h2>
             </div>
