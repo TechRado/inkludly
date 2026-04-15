@@ -215,7 +215,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.05 }}
-            className="p-5 bg-gradient-to-r from-rose-50 to-amber-50 rounded-3xl border-2 border-amber-100 relative"
+            className="p-5 bg-gradient-to-br from-emerald-50/60 to-rose-50/40 rounded-3xl border-2 border-emerald-100 relative"
           >
             <button
               onClick={() => {
@@ -227,22 +227,25 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
               <X className="w-3.5 h-3.5 text-muted-foreground" />
             </button>
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
-                <Sparkles className="w-5 h-5 text-amber-600" />
+              <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center shrink-0">
+                <Sparkles className="w-5 h-5 text-emerald-600" />
               </div>
               <div className="space-y-2">
                 <p className="text-sm font-black text-foreground">Schön, dass du da bist! 🎉</p>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Ich bin selbst pflegender Papa und kenne die täglichen Herausforderungen. inkludly ist meine Herzensidee – von einem Elternteil für Fachkräfte und Familien entwickelt.
+                  Ich bin selbst pflegender Papa und ich weiß: Unser Mental Load ist oft am Limit. Ich wollte eine Plattform schaffen, die nur für uns ist. Eine, die uns Arbeit abnimmt, anstatt neue zu schaffen.
                 </p>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Als Pionier ist die Plattform für dich komplett kostenlos. Dein Feedback ist mein wichtigster Kompass — schreib mir einfach alles!
+                  inkludly soll uns helfen, Anträge zu meistern und sicherzustellen, dass unsere Kinder in den besten Händen sind – damit wir auch mal für einen Abend nicht „nur" Eltern sein müssen, sondern einfach wir selbst.
+                </p>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Hinter inkludly steht kein Konzern. Es ist mein Herzensprojekt. Da ich alles allein aufbaue, brauche ich dich: Falls irgendwas nicht funktioniert oder du eine Idee hast – schreib mir! Als Pionier nutzt du alles kostenlos, denn dein Feedback ist mein wichtigster Kompass.
                 </p>
                 <button
                   onClick={() => setShowFeedback(true)}
-                  className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-amber-500 text-white text-xs font-bold hover:bg-amber-600 transition-colors"
+                  className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition-colors"
                 >
-                  💌 Feedback direkt an mich
+                  ✉️ Feedback direkt an mich
                 </button>
               </div>
             </div>
