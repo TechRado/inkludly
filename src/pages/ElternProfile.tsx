@@ -60,6 +60,7 @@ const ElternProfile = () => {
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
+  const [selectedNativeLanguages, setSelectedNativeLanguages] = useState<string[]>([]);
   const [langSearch, setLangSearch] = useState("");
   const [langPopoverOpen, setLangPopoverOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -107,6 +108,7 @@ const ElternProfile = () => {
       setEditExternalSpent(String((p as any).external_spent ?? 0));
       setBoostActive((p as any).budget_boost_active ?? false);
       setSelectedLanguages((p as any).languages ?? []);
+      setSelectedNativeLanguages((p as any).native_languages ?? []);
     }
     if (childrenRes.data) {
       setChildren(childrenRes.data);
@@ -140,6 +142,7 @@ const ElternProfile = () => {
         external_spent: extSpent,
         budget_boost_active: boostActive,
         languages: selectedLanguages,
+        native_languages: selectedNativeLanguages,
       } as any)
       .eq("user_id", user.id);
     if (error) {

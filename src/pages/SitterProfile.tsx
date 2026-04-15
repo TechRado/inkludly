@@ -57,6 +57,7 @@ import CompletedBookingsList from "@/components/CompletedBookingsList";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import AiSkillSuggestions from "@/components/AiSkillSuggestions";
+import LanguagePicker from "@/components/LanguagePicker";
 
 
 // Typen & Konstanten
@@ -136,6 +137,7 @@ const SitterProfile = () => {
   const [isCareerChanger, setIsCareerChanger] = useState(false);
 
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
+  const [selectedNativeLanguages, setSelectedNativeLanguages] = useState<string[]>([]);
   const [settingPreference, setSettingPreference] = useState<string[]>([]);
   const [isSmoker, setIsSmoker] = useState<string>("no");
   const [isPetFriendly, setIsPetFriendly] = useState<string>("yes");
@@ -176,6 +178,7 @@ const SitterProfile = () => {
       setHourlyRate(sitterData.hourly_rate?.toString() ?? "");
       setMaxRadius(sitterData.max_radius_km ?? 10);
       setSelectedLanguages(sitterData.languages || []);
+      setSelectedNativeLanguages(sitterData.native_languages || []);
       setSettingPreference(sitterData.setting_preference || []);
       setIsSmoker(sitterData.is_smoker ? "yes" : "no");
       setIsPetFriendly(sitterData.has_pets ? "yes" : "no");
@@ -369,6 +372,7 @@ const SitterProfile = () => {
         experience_years: experienceYears,
         hourly_rate: hourlyRate ? parseFloat(hourlyRate) : null,
         languages: selectedLanguages,
+        native_languages: selectedNativeLanguages,
         setting_preference: settingPreference,
         is_smoker: isSmoker === "yes",
         has_pets: isPetFriendly === "yes",
@@ -597,58 +601,22 @@ const SitterProfile = () => {
                   </div>
                 </div>
 
-                <div className="space-y-3">
+                <div className="space-y-4">
                   <Label className="flex items-center gap-2 font-bold text-slate-700">
-                    <Languages className="w-4 h-4 text-sky-500" /> Gesprochene Sprachen
+                    <Languages className="w-4 h-4 text-sky-500" /> Sprachen
                   </Label>
-                  <div className="flex flex-wrap gap-2 min-h-[40px]">
-                    {selectedLanguages.map((lang) => (
-                      <span
-                        key={lang}
-                        className="bg-sky-50 text-sky-700 text-[13px] font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 border border-sky-100"
-                      >
-                        {lang}{" "}
-                        <X
-                          className="w-3.5 h-3.5 cursor-pointer hover:text-rose-500"
-                          onClick={() => toggleLanguage(lang)}
-                        />
-                      </span>
-                    ))}
-                  </div>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className="w-full justify-between rounded-xl bg-slate-50/50 border-slate-200 font-medium"
-                      >
-                        Sprachen suchen... <Search className="w-4 h-4 opacity-40" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[320px] p-0 rounded-2xl shadow-xl border-slate-100" align="start">
-                      <div className="p-3 border-b border-slate-50">
-                        <Input
-                          placeholder="Sprache tippen..."
-                          value={langSearch}
-                          onChange={(e) => setLangSearch(e.target.value)}
-                          className="h-9 rounded-lg border-slate-100"
-                        />
-                      </div>
-                      <div className="max-h-[250px] overflow-y-auto p-1">
-                        {COMMON_LANGUAGES.filter((l) => l.toLowerCase().includes(langSearch.toLowerCase())).map(
-                          (lang) => (
-                            <div
-                              key={lang}
-                              onClick={() => toggleLanguage(lang)}
-                              className="flex items-center justify-between px-3 py-2.5 hover:bg-slate-50 rounded-lg cursor-pointer text-[14px] font-semibold text-slate-700"
-                            >
-                              {lang}{" "}
-                              {selectedLanguages.includes(lang) && <Check className="w-4 h-4 text-emerald-500" />}
-                            </div>
-                          ),
-                        )}
-                      </div>
-                    </PopoverContent>
-                  </Popover>
+                  <LanguagePicker
+                    label="Muttersprache(n)"
+                    selected={selectedNativeLanguages}
+                    onChange={setSelectedNativeLanguages}
+                    badgeClassName="bg-emerald-500 text-white"
+                  />
+                  <LanguagePicker
+                    label="Weitere Sprachen"
+                    selected={selectedLanguages}
+                    onChange={setSelectedLanguages}
+                    badgeClassName="bg-sky-50 text-sky-700 border border-sky-100"
+                  />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
