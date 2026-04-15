@@ -51,6 +51,14 @@ interface ConfirmedBooking {
   sitter_earnings: number | null;
 }
 
+interface ActiveBooking {
+  id: string;
+  parent_name: string;
+  actual_start: string;
+  parent_ended_at: string | null;
+  sitter_ended_at: string | null;
+}
+
 interface SitterDashboardViewProps {
   fullName: string;
 }
