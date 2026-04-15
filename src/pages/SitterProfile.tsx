@@ -1,5 +1,7 @@
 import DsgvoNotice from "@/components/DsgvoNotice";
-import { useState, useEffect } from "react";
+import VerifiedBadge from "@/components/VerifiedBadge";
+import { Camera } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -141,6 +143,8 @@ const SitterProfile = () => {
   const { user, profile, roles, loading: authLoading, signOut } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   const [sitterProfile, setSitterProfile] = useState<any>(null);
   const [documents, setDocuments] = useState<any[]>([]);
@@ -372,7 +376,35 @@ const SitterProfile = () => {
     }
   };
 
-  const handleSaveAll = async () => {
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files?.[0] || !user || !profile) return;
+    const file = e.target.files[0];
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Bitte wähle ein Bild aus", variant: "destructive" });
+      return;
+    }
+    setUploadingAvatar(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const filePath = `${user.id}/avatar.${ext}`;
+      const { error: uploadError } = await supabase.storage
+        .from("avatars")
+        .upload(filePath, file, { upsert: true });
+      if (uploadError) throw uploadError;
+      const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(filePath);
+      const publicUrl = `${urlData.publicUrl}?t=${Date.now()}`;
+      await supabase.from("profiles").update({ avatar_url: publicUrl }).eq("user_id", user.id);
+      setAvatarUrl(publicUrl);
+      toast({ title: "Profilbild aktualisiert ✓" });
+    } catch (err: any) {
+      toast({ title: "Upload fehlgeschlagen", description: err.message, variant: "destructive" });
+    } finally {
+      setUploadingAvatar(false);
+      if (avatarInputRef.current) avatarInputRef.current.value = "";
+    }
+  };
+
+
     if (!user || !sitterProfile) return;
     setSaving(true);
     try {
@@ -450,13 +482,49 @@ const SitterProfile = () => {
             {/* AVATAR & NAME */}
             <div className="flex flex-col items-center py-4 text-center">
               <div className="relative w-32 h-32 lg:w-48 lg:h-48">
-                <div className="w-full h-full rounded-full overflow-hidden shadow-xl ring-4 ring-white bg-gradient-to-br from-rose-100 to-amber-100 flex items-center justify-center">
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleAvatarUpload}
+                />
+                <button
+                  type="button"
+                  onClick={() => avatarInputRef.current?.click()}
+                  className="group w-full h-full rounded-full overflow-hidden shadow-xl ring-4 ring-white bg-gradient-to-br from-rose-100 to-amber-100 flex items-center justify-center relative cursor-pointer"
+                  disabled={uploadingAvatar}
+                >
                   {avatarUrl ? (
                     <img src={avatarUrl} className="w-full h-full object-cover" />
                   ) : (
                     <UserIcon className="w-20 h-20 text-white" />
                   )}
-                </div>
+                  {/* Hover overlay */}
+                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-full">
+                    <div className="flex flex-col items-center gap-1 text-white">
+                      <Camera className="w-6 h-6" />
+                      <span className="text-xs font-medium">Foto ändern</span>
+                    </div>
+                  </div>
+                  {/* Upload spinner */}
+                  {uploadingAvatar && (
+                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-full">
+                      <Loader2 className="w-8 h-8 text-white animate-spin" />
+                    </div>
+                  )}
+                </button>
+                {/* Verified Badge */}
+                {sitterProfile?.is_verified && (
+                  <div className="absolute -bottom-1 -right-1 z-10">
+                    <VerifiedBadge
+                      isVerified={true}
+                      fullName={fullName}
+                      experienceYears={experienceYears}
+                      size="md"
+                    />
+                  </div>
+                )}
               </div>
               <h2 className="text-2xl lg:text-3xl font-black text-slate-800 mt-4 lg:mt-6 tracking-tight">{fullName || "Dein Name"}</h2>
             </div>
