@@ -62,6 +62,8 @@ import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSele
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import AiSkillSuggestions from "@/components/AiSkillSuggestions";
 import LanguagePicker from "@/components/LanguagePicker";
+import ManualTrackingDialog from "@/components/ManualTrackingDialog";
+import PendingTrackingsList from "@/components/PendingTrackingsList";
 
 
 // Typen & Konstanten
@@ -168,6 +170,8 @@ const SitterProfile = () => {
   const [saving, setSaving] = useState(false);
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [showTrackingDialog, setShowTrackingDialog] = useState(false);
+  const [trackingKey, setTrackingKey] = useState(0);
 
   const [fullName, setFullName] = useState("");
   const [bio, setBio] = useState("");
