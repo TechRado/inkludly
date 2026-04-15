@@ -141,6 +141,39 @@ const Dashboard = () => {
     }
     setStartingId(null);
   };
+  const handleParentEnd = async (bookingId: string) => {
+    if (!user) return;
+    setEndingSession(true);
+    const { data: freshBooking } = await supabase
+      .from("bookings")
+      .select("sitter_ended_at")
+      .eq("id", bookingId)
+      .single();
+
+    const sitterAlreadyEnded = !!(freshBooking as any)?.sitter_ended_at;
+    const updateData: any = { parent_ended_at: new Date().toISOString() };
+    if (sitterAlreadyEnded) {
+      updateData.status = "completed";
+      updateData.actual_end = new Date().toISOString();
+    }
+
+    const { error } = await supabase
+      .from("bookings")
+      .update(updateData)
+      .eq("id", bookingId);
+
+    if (error) {
+      toast.error("Fehler: " + error.message);
+    } else {
+      if (sitterAlreadyEnded) {
+        toast.success("Einsatz abgeschlossen! ✅ Bereit zur Abrechnung.");
+      } else {
+        toast.success("Ende bestätigt ✓ — Warte auf Bestätigung der Fachkraft.");
+      }
+      fetchUpcoming();
+    }
+    setEndingSession(false);
+  };
 
   if (roles.includes("fachkraft")) {
     return <SitterDashboardView fullName={profile?.full_name || ""} />;
