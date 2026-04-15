@@ -1,26 +1,69 @@
 
 
-# Profilbild-Upload & Verified-Badge im SitterProfile
+# Manuelle Einsatz-Nacherfassung mit Handshake-Logik
 
-## Änderungen
+## Übersicht
+Eltern und Sitter können Einsätze manuell nacherfassen (Datum, Start, Ende). Der jeweils andere Part muss bestätigen (Handshake). Nur bestätigte Einträge fließen ins Abrechnungs-PDF.
 
-### 1. Profilbild klickbar zum Ändern (`SitterProfile.tsx`)
-- Avatar-Bereich wird klickbar: Klick öffnet einen versteckten `<input type="file">` für Bild-Upload
-- Hover-Overlay mit Kamera/Pen-Icon und Text "Foto ändern" über dem Avatar (halbtransparenter Overlay)
-- Upload-Logik: Bild wird in den `avatars`-Bucket hochgeladen, `avatar_url` auf dem Profil aktualisiert, State refreshed
-- Ladeindikator während Upload (Spinner über dem Avatar)
+## 1. Datenbank-Migration
 
-### 2. Verified-Badge am Profilbild
-- Import von `VerifiedBadge` Komponente
-- Badge wird absolut positioniert unten-rechts am Avatar-Circle angezeigt (wie bei Social-Media-Profilen)
-- Zeigt sich nur wenn `sitterProfile?.is_verified === true`
-- Nutzt die bestehende `VerifiedBadge`-Komponente mit Tooltip
+Neue Tabelle `manual_trackings`:
 
-### Betroffene Datei
+| Spalte | Typ | Beschreibung |
+|---|---|---|
+| `id` | uuid PK | |
+| `parent_id` | uuid NOT NULL | Eltern user_id |
+| `sitter_profile_id` | uuid NOT NULL | Sitter-Profil |
+| `date` | date NOT NULL | Einsatz-Datum |
+| `start_time` | time NOT NULL | Startzeit |
+| `end_time` | time NOT NULL | Endzeit |
+| `created_by` | uuid NOT NULL | Wer hat erfasst |
+| `status` | text NOT NULL DEFAULT 'pending_confirmation' | Status |
+| `parent_confirmed_at` | timestamptz | Eltern-Bestätigung |
+| `sitter_confirmed_at` | timestamptz | Sitter-Bestätigung |
+| `confirmed_at` | timestamptz | Beide bestätigt → Revisionssicher |
+| `notes` | text | Optionale Anmerkung |
+| `created_at` | timestamptz DEFAULT now() | |
+
+RLS: Eltern sehen eigene (parent_id), Sitter sehen eigene (sitter_profile_id). Insert wenn parent_id = auth.uid() ODER sitter_profile_id = eigenes Profil. Update für Bestätigung durch beide Seiten.
+
+## 2. Neue Komponente: `ManualTrackingDialog.tsx`
+
+- Dialog mit Formular: Datum (DatePicker), Startzeit, Endzeit
+- Sitter-/Eltern-Auswahl (je nach Rolle): Dropdown der bestehenden Buchungspartner
+- Validierung: Endzeit > Startzeit, Datum nicht in der Zukunft
+- Insert in `manual_trackings` + Notification an die Gegenpartei
+
+## 3. Neue Komponente: `PendingTrackingsList.tsx`
+
+- Zeigt offene Nacherfassungen die auf Bestätigung warten
+- Button "Bestätigen" → setzt `parent_confirmed_at` oder `sitter_confirmed_at`
+- Wenn beide bestätigt → Status auf `confirmed`, `confirmed_at` = now()
+- Ablehnungs-Option mit Notification
+
+## 4. Dashboard-Integration
+
+**Eltern-Dashboard (`Dashboard.tsx`):**
+- Button "Einsatz manuell nacherfassen" unter dem Billing-CTA
+- Pending-Trackings-Hinweis wenn offene Bestätigungen vorliegen
+
+**Sitter-Dashboard (`SitterDashboardView.tsx`):**
+- Gleicher Button + Pending-Hinweis im Dashboard
+
+## 5. Billing-Integration (`BillingAssistant.tsx`)
+
+- Bestätigte `manual_trackings` (status = 'confirmed') werden zusätzlich zu `bookings` geladen
+- In der Abrechnungsübersicht und im PDF mit Kennzeichnung "Manuell nacherfasst"
+- `confirmed_at` wird im PDF als Bestätigungszeitpunkt dokumentiert (Revisionssicherheit)
+
+## Betroffene Dateien
 
 | Datei | Änderung |
 |---|---|
-| `src/pages/SitterProfile.tsx` | Avatar klickbar mit Upload + VerifiedBadge overlay |
-
-Keine DB-Änderungen nötig — `avatars`-Bucket existiert bereits (public), `avatar_url` auf `profiles` existiert.
+| Migration | Neue Tabelle `manual_trackings` + RLS |
+| `src/components/ManualTrackingDialog.tsx` | NEU: Formular für Nacherfassung |
+| `src/components/PendingTrackingsList.tsx` | NEU: Offene Bestätigungen |
+| `src/pages/Dashboard.tsx` | Button + Pending-Hinweis für Eltern |
+| `src/components/SitterDashboardView.tsx` | Button + Pending-Hinweis für Sitter |
+| `src/pages/BillingAssistant.tsx` | Confirmed Trackings in Abrechnung einbeziehen |
 
