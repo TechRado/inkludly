@@ -856,23 +856,63 @@ function ParentView() {
       .order("created_at", { ascending: false });
 
     if (bk) {
-      setBookings(
-        bk.map((b: any) => ({
-          id: b.id,
-          day_of_week: b.day_of_week,
-          start_time: b.start_time,
-          end_time: b.end_time,
-          hourly_rate_at_booking: b.hourly_rate_at_booking,
-          total_price: b.total_price,
-          sitter_earnings: b.sitter_earnings,
-          platform_fee: b.platform_fee,
-          created_at: b.created_at,
-          sitter_profile_id: b.sitter_profile_id,
-          sitter_name: b.sitter_profiles?.profiles?.full_name ?? "Unbekannt",
-          sitter_hourly_rate: b.sitter_profiles?.hourly_rate ?? null,
-          status: b.status,
-        })),
-      );
+      const mappedBookings = bk.map((b: any) => ({
+        id: b.id,
+        day_of_week: b.day_of_week,
+        start_time: b.start_time,
+        end_time: b.end_time,
+        hourly_rate_at_booking: b.hourly_rate_at_booking,
+        total_price: b.total_price,
+        sitter_earnings: b.sitter_earnings,
+        platform_fee: b.platform_fee,
+        created_at: b.created_at,
+        sitter_profile_id: b.sitter_profile_id,
+        sitter_name: b.sitter_profiles?.profiles?.full_name ?? "Unbekannt",
+        sitter_hourly_rate: b.sitter_profiles?.hourly_rate ?? null,
+        status: b.status,
+      }));
+
+      // Also fetch confirmed manual trackings
+      const { data: manualData } = await supabase
+        .from("manual_trackings")
+        .select("*")
+        .eq("parent_id", user.id)
+        .eq("status", "confirmed")
+        .order("date", { ascending: false });
+
+      if (manualData && manualData.length > 0) {
+        const sitterIds = [...new Set(manualData.map(m => m.sitter_profile_id))];
+        const { data: sitters } = await supabase
+          .from("sitter_profiles")
+          .select("id, hourly_rate, profiles!sitter_profiles_profile_id_fkey(full_name)")
+          .in("id", sitterIds);
+
+        const sitterMap = new Map((sitters ?? []).map((s: any) => [s.id, { name: s.profiles?.full_name ?? "Fachkraft", rate: s.hourly_rate }]));
+
+        const manualMapped = manualData.map((m: any) => {
+          const sitter = sitterMap.get(m.sitter_profile_id) ?? { name: "Fachkraft", rate: 0 };
+          const dateObj = new Date(m.date);
+          return {
+            id: `manual_${m.id}`,
+            day_of_week: dateObj.getDay(),
+            start_time: m.start_time,
+            end_time: m.end_time,
+            hourly_rate_at_booking: sitter.rate,
+            total_price: null,
+            sitter_earnings: null,
+            platform_fee: null,
+            created_at: m.date,
+            sitter_profile_id: m.sitter_profile_id,
+            sitter_name: `${sitter.name} (manuell)`,
+            sitter_hourly_rate: sitter.rate,
+            status: "completed" as string,
+          };
+        });
+
+        setBookings([...mappedBookings, ...manualMapped]);
+      } else {
+        setBookings(mappedBookings);
+      }
     }
 
     const { data: history } = await supabase
