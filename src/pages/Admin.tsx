@@ -430,10 +430,19 @@ const Admin = () => {
           <TabsContent value="documents">
             <Card>
               <CardHeader>
-                <CardTitle>Dokumente prüfen</CardTitle>
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <CardTitle>Dokumente prüfen</CardTitle>
+                  <div className="flex gap-2 flex-wrap">
+                    {([["all", "Alle"], ["pending", "⏳ Offen"], ["ai_checked", "🤖 KI-geprüft"], ["validated", "✅ Validiert"], ["rejected", "❌ Abgelehnt"]] as const).map(([key, label]) => (
+                      <Button key={key} size="sm" variant={docFilter === key ? "default" : "outline"} onClick={() => setDocFilter(key as any)} className="text-xs h-7">
+                        {label}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
               </CardHeader>
               <CardContent>
-                {docs.length === 0 ? (
+                {filteredDocs.length === 0 ? (
                   <p className="text-center py-12 text-muted-foreground">Keine Dokumente vorhanden.</p>
                 ) : (
                   <Table>
@@ -447,7 +456,7 @@ const Admin = () => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {docs.map((d) => (
+                      {filteredDocs.map((d) => (
                         <TableRow key={d.id}>
                           <TableCell className="font-medium">{sitterNameMap[d.sitter_profile_id] || "—"}</TableCell>
                           <TableCell className="capitalize text-sm">{d.document_type}</TableCell>
@@ -582,13 +591,22 @@ const Admin = () => {
           <TabsContent value="verifications">
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Brain className="w-5 h-5" /> KI-Dokumentencheck
-                </CardTitle>
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <CardTitle className="flex items-center gap-2">
+                    <Brain className="w-5 h-5" /> KI-Dokumentencheck
+                  </CardTitle>
+                  <div className="flex gap-2 flex-wrap">
+                    {([["all", "Alle"], ["ai_checked", "🤖 KI-geprüft"], ["admin_confirmed", "✅ Bestätigt"], ["rejected", "❌ Abgelehnt"]] as const).map(([key, label]) => (
+                      <Button key={key} size="sm" variant={verFilter === key ? "default" : "outline"} onClick={() => setVerFilter(key as any)} className="text-xs h-7">
+                        {label}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
               </CardHeader>
               <CardContent>
-                {verifications.length === 0 ? (
-                  <p className="text-center py-12 text-muted-foreground">Noch keine KI-Checks vorhanden.</p>
+                {filteredVerifications.length === 0 ? (
+                  <p className="text-center py-12 text-muted-foreground">Keine Einträge für diesen Filter.</p>
                 ) : (
                   <Table>
                     <TableHeader>
@@ -601,7 +619,7 @@ const Admin = () => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {verifications.map((v) => (
+                      {filteredVerifications.map((v) => (
                         <TableRow key={v.id}>
                           <TableCell className="font-medium">{sitterNameMap[v.sitter_profile_id] || v.full_name || "—"}</TableCell>
                           <TableCell className="text-sm">{v.qualification_type || "—"}</TableCell>
