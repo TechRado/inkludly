@@ -56,7 +56,9 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
   const firstName = fullName?.split(" ")[0] || "dort";
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [pioneerDismissed, setPioneerDismissed] = useState(() => localStorage.getItem("pioneer_card_sitter_dismissed") === "true");
+  const [pioneerDismissed, setPioneerDismissed] = useState(
+    () => localStorage.getItem("pioneer_card_sitter_dismissed") === "true",
+  );
 
   const [pending, setPending] = useState<PendingBooking[]>([]);
   const [confirmed, setConfirmed] = useState<ConfirmedBooking[]>([]);
@@ -78,7 +80,10 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
 
     // Get sitter_profile_id
     const { data: spId } = await supabase.rpc("get_own_sitter_profile_id", { _user_id: user.id });
-    if (!spId) { setLoading(false); return; }
+    if (!spId) {
+      setLoading(false);
+      return;
+    }
     setSitterProfileId(spId);
 
     const { data } = await supabase
@@ -97,15 +102,17 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
 
       const getName = (pid: string) => profiles?.find((p) => p.user_id === pid)?.full_name ?? "Familie";
 
-      setPending(
-        data
-          .filter((b) => b.status === "pending")
-          .map((b) => ({ ...b, parent_name: getName(b.parent_id) }))
-      );
+      setPending(data.filter((b) => b.status === "pending").map((b) => ({ ...b, parent_name: getName(b.parent_id) })));
       setConfirmed(
         data
           .filter((b) => b.status === "confirmed")
-          .map((b) => ({ id: b.id, day_of_week: b.day_of_week, start_time: b.start_time, end_time: b.end_time, parent_name: getName(b.parent_id) }))
+          .map((b) => ({
+            id: b.id,
+            day_of_week: b.day_of_week,
+            start_time: b.start_time,
+            end_time: b.end_time,
+            parent_name: getName(b.parent_id),
+          })),
       );
     }
     setLoading(false);
@@ -136,33 +143,42 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
           body: `${emoji} Deine Anfrage${booking ? ` für ${DAYS[booking.day_of_week]}, ${fmt(booking.start_time)}–${fmt(booking.end_time)} Uhr` : ""} wurde ${statusText}.${responseNote ? ` Nachricht: "${responseNote}"` : ""}`,
           link: "/buchungen",
         });
-      } catch { /* non-critical */ }
+      } catch {
+        /* non-critical */
+      }
 
       // Send chat notification
       if (user) {
         try {
           const { data: existing } = await supabase
-            .from("conversations").select("id")
-            .eq("parent_id", parentId).eq("sitter_user_id", user.id)
+            .from("conversations")
+            .select("id")
+            .eq("parent_id", parentId)
+            .eq("sitter_user_id", user.id)
             .maybeSingle();
 
           let convId = existing?.id;
           if (!convId) {
             const { data: created } = await supabase
-              .from("conversations").insert({ parent_id: parentId, sitter_user_id: user.id })
-              .select("id").single();
+              .from("conversations")
+              .insert({ parent_id: parentId, sitter_user_id: user.id })
+              .select("id")
+              .single();
             convId = created?.id;
           }
 
           if (convId) {
             const booking = pending.find((b) => b.id === bookingId);
             const emoji = status === "confirmed" ? "✅" : "❌";
-            const msg = status === "confirmed"
-              ? `${emoji} Terminanfrage angenommen! ${booking ? `${DAYS[booking.day_of_week]}, ${fmt(booking.start_time)}–${fmt(booking.end_time)}` : ""}${responseNote ? ` — "${responseNote}"` : ""}`
-              : `${emoji} Terminanfrage leider abgelehnt.${responseNote ? ` — "${responseNote}"` : ""}`;
+            const msg =
+              status === "confirmed"
+                ? `${emoji} Terminanfrage angenommen! ${booking ? `${DAYS[booking.day_of_week]}, ${fmt(booking.start_time)}–${fmt(booking.end_time)}` : ""}${responseNote ? ` — "${responseNote}"` : ""}`
+                : `${emoji} Terminanfrage leider abgelehnt.${responseNote ? ` — "${responseNote}"` : ""}`;
             await supabase.from("messages").insert({ conversation_id: convId, sender_id: user.id, content: msg });
           }
-        } catch { /* non-critical */ }
+        } catch {
+          /* non-critical */
+        }
       }
 
       setRespondingId(null);
@@ -200,7 +216,10 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
             className="p-5 bg-gradient-to-r from-rose-50 to-amber-50 rounded-[2rem] border-2 border-amber-100 relative"
           >
             <button
-              onClick={() => { localStorage.setItem("pioneer_card_sitter_dismissed", "true"); setPioneerDismissed(true); }}
+              onClick={() => {
+                localStorage.setItem("pioneer_card_sitter_dismissed", "true");
+                setPioneerDismissed(true);
+              }}
               className="absolute top-3 right-3 w-6 h-6 rounded-full bg-white/60 flex items-center justify-center hover:bg-white transition-colors"
             >
               <X className="w-3.5 h-3.5 text-muted-foreground" />
@@ -212,7 +231,8 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
               <div>
                 <p className="text-sm font-black text-foreground">Willkommen bei inkludly! 🎉</p>
                 <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                  Als Pionier-Fachkraft ist die Plattform für dich komplett kostenlos. Dein Feedback hilft uns, inkludly zur besten Vermittlung für besondere Kinder zu machen.
+                  Als Pionier & einer der Ersten User ist die Plattform für dich komplett kostenlos. Dein Feedback hilft
+                  uns, inkludly zur besten Vermittlung für besondere Kinder zu machen.
                 </p>
               </div>
             </div>
@@ -236,7 +256,8 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
                   </div>
                   <h2 className="text-2xl font-extrabold mb-1">{nextConfirmed.parent_name}</h2>
                   <p className="text-primary-foreground/80 text-[15px]">
-                    {DAYS[nextConfirmed.day_of_week]}, {fmt(nextConfirmed.start_time)} – {fmt(nextConfirmed.end_time)} Uhr
+                    {DAYS[nextConfirmed.day_of_week]}, {fmt(nextConfirmed.start_time)} – {fmt(nextConfirmed.end_time)}{" "}
+                    Uhr
                   </p>
                   <Link to="/sitter/profil">
                     <Button
@@ -302,8 +323,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
                       {/* Message from parent */}
                       {b.message && respondingId !== b.id && (
                         <div className="mt-3 p-3 bg-card rounded-xl border border-border flex gap-2 text-[13px] text-muted-foreground italic">
-                          <MessageSquare className="w-4 h-4 text-muted-foreground/50 mt-0.5 shrink-0" />
-                          "{b.message}"
+                          <MessageSquare className="w-4 h-4 text-muted-foreground/50 mt-0.5 shrink-0" />"{b.message}"
                         </div>
                       )}
 
@@ -360,7 +380,10 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                onClick={() => { setRespondingId(null); setResponseNote(""); }}
+                                onClick={() => {
+                                  setRespondingId(null);
+                                  setResponseNote("");
+                                }}
                                 className="rounded-xl text-muted-foreground"
                               >
                                 Abbrechen
@@ -390,7 +413,10 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
                 </div>
                 <div className="space-y-3">
                   {confirmed.map((b) => (
-                    <div key={b.id} className="p-3 bg-accent/20 rounded-xl border border-border flex items-center gap-3">
+                    <div
+                      key={b.id}
+                      className="p-3 bg-accent/20 rounded-xl border border-border flex items-center gap-3"
+                    >
                       <div className="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center">
                         <CheckCircle2 className="w-4 h-4 text-emerald-500" />
                       </div>
@@ -418,7 +444,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
               <div className="flex items-center gap-2 mb-4 text-muted-foreground text-[12px] font-bold uppercase tracking-widest">
                 <ClipboardEdit className="w-4 h-4" /> Einsatz-Nacherfassungen
               </div>
-              <PendingTrackingsList key={trackingKey} onUpdate={() => setTrackingKey(k => k + 1)} />
+              <PendingTrackingsList key={trackingKey} onUpdate={() => setTrackingKey((k) => k + 1)} />
               <Button
                 variant="outline"
                 onClick={() => setShowTrackingDialog(true)}
@@ -444,7 +470,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
         <ManualTrackingDialog
           open={showTrackingDialog}
           onOpenChange={setShowTrackingDialog}
-          onCreated={() => setTrackingKey(k => k + 1)}
+          onCreated={() => setTrackingKey((k) => k + 1)}
         />
       </div>
     </AppShell>
