@@ -1,32 +1,58 @@
 
 
-# Verfügbarkeits-Popup & Block-Design Fix
+# Muttersprache & Weitere Sprachen — Trennung einführen
 
-## Probleme
-1. **Farbe**: Blöcke nutzen `bg-primary` (Blau #4A7FB5) statt Grün
-2. **Größe**: `aspect-square` + `max-w-[36px]` erzeugt ungleichmäßige Größen je nach Spaltenbreite
-3. **UX**: "Jetzt anfragen" scrollt nur nach unten — nicht intuitiv
+## Übersicht
+Aktuell gibt es nur ein flaches `languages`-Array ohne Unterscheidung. Ziel: Nutzer (Sitter UND Eltern) geben separat Muttersprache(n) und weitere Sprachen an. Mehrere Muttersprachen sind möglich (zweisprachige Kinder/Familien).
 
-## Lösung
+Für Kinder: Da Sprachen aktuell nur auf dem Eltern-Profil liegen, fügen wir ein eigenes `languages`/`native_languages`-Feld auf der `children`-Tabelle hinzu — denn das Kind spricht die Sprachen, nicht nur die Eltern.
 
-### 1. TimeSlotGrid — Grüne Blöcke, feste Größe
-- Ausgewählte Blöcke: `bg-emerald-500 border-emerald-500 text-white` statt `bg-primary`
-- Hover bei klickbaren Blöcken: `hover:ring-emerald-400`
-- Feste Größe `w-9 h-9` (36×36px) statt `aspect-square max-w-[36px]` für konsistente Darstellung
+## Datenbank-Änderungen
 
-### 2. "Jetzt anfragen" → Verfügbarkeits-Popup
-- Klick auf "Jetzt anfragen" öffnet ein **Dialog/Sheet** mit dem Verfügbarkeitsraster
-- Kein Scroll mehr, stattdessen ein Modal mit:
-  - Titel "Verfügbarkeit"
-  - Hinweistext "Tippe auf einen grünen Block"
-  - Das TimeSlotGrid (klickbar)
-- Klick auf grünen Block im Popup → öffnet SlotBookingDialog (wie bisher)
-- Der Verfügbarkeits-Abschnitt im Profil bleibt als read-only Übersicht bestehen (ohne Interaktion), das Popup ist der primäre Buchungsweg
+### Migration 1: Neue Spalten
+```sql
+-- Sitter: native_languages hinzufügen
+ALTER TABLE sitter_profiles
+  ADD COLUMN native_languages text[] NOT NULL DEFAULT '{}';
 
-### 3. Betroffene Dateien
+-- Eltern-Profil: native_languages hinzufügen  
+ALTER TABLE profiles
+  ADD COLUMN native_languages text[] NOT NULL DEFAULT '{}';
+
+-- Kinder: eigene Sprachfelder
+ALTER TABLE children
+  ADD COLUMN native_languages text[] NOT NULL DEFAULT '{}',
+  ADD COLUMN languages text[] NOT NULL DEFAULT '{}';
+```
+
+Bestehende `languages`-Daten bleiben erhalten und werden als "weitere Sprachen" interpretiert.
+
+## UI-Änderungen
+
+### SitterProfile.tsx
+- Abschnitt "Gesprochene Sprachen" wird aufgeteilt in:
+  - **Muttersprache(n)** — gleicher Sprach-Picker, Multi-Select, Badge-Farbe anders (z.B. emerald)
+  - **Weitere Sprachen** — wie bisher, Badge-Farbe bleibt neutral
+- Speichern: `native_languages` + `languages` getrennt in DB
+
+### ElternProfile.tsx
+- Gleiche Aufteilung: Muttersprache(n) der Familie + weitere Sprachen
+- Zusätzlich: Pro Kind im Kinderprofil Sprachen angeben können (Muttersprache(n) + weitere)
+
+### SitterDetail.tsx (Anzeige)
+- Sprachen-Bereich zeigt Muttersprachen mit Label "Muttersprache" + Weitere separat
+- z.B. "🏠 Deutsch, Türkisch" + "Englisch, Französisch"
+
+### KindDetail.tsx
+- Zeigt Sprachen des Kindes an (Muttersprache(n) + weitere)
+
+## Dateien
 
 | Datei | Änderung |
 |---|---|
-| `src/components/TimeSlotGrid.tsx` | Grün statt Blau, feste Block-Größe |
-| `src/pages/SitterDetail.tsx` | "Jetzt anfragen" öffnet Verfügbarkeits-Dialog statt zu scrollen |
+| Migration | `native_languages` auf `sitter_profiles`, `profiles`, `children`; `languages` auf `children` |
+| `src/pages/SitterProfile.tsx` | Zwei getrennte Picker: Muttersprache(n) + weitere |
+| `src/pages/ElternProfile.tsx` | Zwei getrennte Picker für Eltern + pro Kind |
+| `src/pages/SitterDetail.tsx` | Anzeige mit Muttersprache-Label |
+| `src/pages/KindDetail.tsx` | Sprachen-Anzeige für Kind |
 
