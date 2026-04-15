@@ -2,24 +2,25 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Bell,
   CalendarCheck,
   Clock,
   Euro,
   CheckCircle2,
   XCircle,
   Sparkles,
-  Upload,
   ArrowRight,
   User as UserIcon,
   Loader2,
   MessageSquare,
-  ClipboardEdit,
   X,
+  Calendar,
+  Receipt,
+  ChevronRight,
+  Play,
+  Inbox,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import AppShell from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -45,6 +46,7 @@ interface ConfirmedBooking {
   start_time: string;
   end_time: string;
   parent_name: string;
+  sitter_earnings: number | null;
 }
 
 interface SitterDashboardViewProps {
@@ -67,6 +69,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
   const [updating, setUpdating] = useState(false);
   const [sitterProfileId, setSitterProfileId] = useState<string | null>(null);
   const [showFeedback, setShowFeedback] = useState(false);
+  const [monthlyEarnings, setMonthlyEarnings] = useState(0);
 
   useEffect(() => {
     if (user) fetchBookings();
@@ -76,7 +79,6 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
     if (!user) return;
     setLoading(true);
 
-    // Get sitter_profile_id
     const { data: spId } = await supabase.rpc("get_own_sitter_profile_id", { _user_id: user.id });
     if (!spId) {
       setLoading(false);
@@ -86,7 +88,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
 
     const { data } = await supabase
       .from("bookings")
-      .select("id, parent_id, day_of_week, start_time, end_time, message, created_at, status")
+      .select("id, parent_id, day_of_week, start_time, end_time, message, created_at, status, sitter_earnings")
       .eq("sitter_profile_id", spId)
       .in("status", ["pending", "confirmed"])
       .order("created_at", { ascending: false });
@@ -101,17 +103,21 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
       const getName = (pid: string) => profiles?.find((p) => p.user_id === pid)?.full_name ?? "Familie";
 
       setPending(data.filter((b) => b.status === "pending").map((b) => ({ ...b, parent_name: getName(b.parent_id) })));
+      const confirmedBookings = data.filter((b) => b.status === "confirmed");
       setConfirmed(
-        data
-          .filter((b) => b.status === "confirmed")
-          .map((b) => ({
-            id: b.id,
-            day_of_week: b.day_of_week,
-            start_time: b.start_time,
-            end_time: b.end_time,
-            parent_name: getName(b.parent_id),
-          })),
+        confirmedBookings.map((b) => ({
+          id: b.id,
+          day_of_week: b.day_of_week,
+          start_time: b.start_time,
+          end_time: b.end_time,
+          parent_name: getName(b.parent_id),
+          sitter_earnings: b.sitter_earnings,
+        })),
       );
+
+      // Calculate monthly earnings from confirmed bookings
+      const total = confirmedBookings.reduce((sum, b) => sum + (b.sitter_earnings ?? 0), 0);
+      setMonthlyEarnings(total);
     }
     setLoading(false);
   };
@@ -130,7 +136,6 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
     } else {
       toast.success(status === "confirmed" ? "Termin bestätigt! ✨" : "Anfrage abgelehnt.");
 
-      // Notify parent
       try {
         const booking = pending.find((b) => b.id === bookingId);
         const emoji = status === "confirmed" ? "✅" : "❌";
@@ -145,7 +150,6 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
         /* non-critical */
       }
 
-      // Send chat notification
       if (user) {
         try {
           const { data: existing } = await supabase
@@ -187,290 +191,350 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
   };
 
   const nextConfirmed = confirmed[0];
+  const todayDow = new Date().getDay();
+  // Convert JS Sunday=0 to our Monday=0 format
+  const todayIndex = todayDow === 0 ? 6 : todayDow - 1;
+  const isToday = nextConfirmed && nextConfirmed.day_of_week === todayIndex;
 
   return (
     <AppShell>
-      <div className="px-4 pt-4 pb-6 max-w-lg mx-auto">
+      <div className="px-4 pt-6 pb-8 max-w-lg mx-auto space-y-5">
         {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex items-center justify-between mb-10"
-        >
-          <div>
-            <h1 className="font-heading text-3xl font-extrabold tracking-tight text-foreground">
-              Hallo {firstName}! 👋
-            </h1>
-            <p className="text-muted-foreground text-[15px] mt-1">Schön, dass du da bist.</p>
-          </div>
+        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
+          <h1 className="text-xl font-black text-foreground tracking-tight">
+            Hallo {firstName}! 👋
+          </h1>
+          <p className="text-sm text-muted-foreground font-medium mt-0.5">Schön, dass du da bist.</p>
         </motion.div>
 
-        {/* Gründer-Story Card */}
-        {!pioneerDismissed && (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.05 }}
-            className="p-5 bg-gradient-to-br from-emerald-50/60 to-rose-50/40 rounded-3xl border-2 border-emerald-100 relative"
-          >
-            <button
-              onClick={() => {
-                localStorage.setItem("pioneer_card_sitter_dismissed", "true");
-                setPioneerDismissed(true);
-              }}
-              className="absolute top-3 right-3 w-6 h-6 rounded-full bg-white/60 flex items-center justify-center hover:bg-white transition-colors"
-            >
-              <X className="w-3.5 h-3.5 text-muted-foreground" />
-            </button>
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center shrink-0">
-                <Sparkles className="w-5 h-5 text-emerald-600" />
-              </div>
-              <div className="space-y-2">
-                <p className="text-sm font-black text-foreground">Schön, dass du da bist! 🎉</p>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Ich bin selbst pflegender Papa und ich weiß: Unser Mental Load ist oft am Limit. Ich wollte eine Plattform schaffen, die nur für uns ist. Eine, die uns Arbeit abnimmt, anstatt neue zu schaffen.
-                </p>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  inkludly soll uns helfen, Anträge zu meistern und sicherzustellen, dass unsere Kinder in den besten Händen sind – damit wir auch mal für einen Abend nicht „nur" Eltern sein müssen, sondern einfach wir selbst.
-                </p>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Hinter inkludly steht kein Konzern. Es ist mein Herzensprojekt. Da ich alles allein aufbaue, brauche ich dich: Falls irgendwas nicht funktioniert oder du eine Idee hast – schreib mir! Als Pionier nutzt du alles kostenlos, denn dein Feedback ist mein wichtigster Kompass.
-                </p>
-                <button
-                  onClick={() => setShowFeedback(true)}
-                  className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition-colors"
-                >
-                  ✉️ Feedback direkt an mich
-                </button>
-              </div>
-            </div>
-          </motion.div>
-        )}
-
-        <div className="grid gap-6 md:grid-cols-2">
-          {/* Nächster Einsatz */}
-          {nextConfirmed && (
+        {/* Pioneer Card — Glassmorphism */}
+        <AnimatePresence>
+          {!pioneerDismissed && (
             <motion.div
-              initial={{ opacity: 0, scale: 0.97 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.05 }}
-              className="md:col-span-2"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12, height: 0, marginBottom: 0 }}
+              transition={{ duration: 0.35 }}
+              className="p-5 bg-gradient-to-br from-amber-50/50 to-rose-50/50 backdrop-blur-sm rounded-[2rem] border border-amber-100/80 shadow-sm relative"
             >
-              <div className="rounded-[2rem] bg-gradient-to-br from-primary to-primary/70 p-7 text-primary-foreground shadow-lg relative overflow-hidden">
-                <div className="absolute -top-16 -right-16 w-48 h-48 bg-white/10 rounded-full blur-2xl" />
-                <div className="relative z-10">
-                  <div className="flex items-center gap-2 mb-3 text-primary-foreground/80 text-[12px] font-bold uppercase tracking-widest">
-                    <CalendarCheck className="w-4 h-4" /> Nächster Einsatz
-                  </div>
-                  <h2 className="text-2xl font-extrabold mb-1">{nextConfirmed.parent_name}</h2>
-                  <p className="text-primary-foreground/80 text-[15px]">
-                    {DAYS[nextConfirmed.day_of_week]}, {fmt(nextConfirmed.start_time)} – {fmt(nextConfirmed.end_time)}{" "}
-                    Uhr
+              <button
+                onClick={() => {
+                  localStorage.setItem("pioneer_card_sitter_dismissed", "true");
+                  setPioneerDismissed(true);
+                }}
+                className="absolute top-3 right-3 w-6 h-6 rounded-full bg-white/60 flex items-center justify-center hover:bg-white transition-colors"
+              >
+                <X className="w-3.5 h-3.5 text-muted-foreground" />
+              </button>
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
+                  <Sparkles className="w-5 h-5 text-amber-600" />
+                </div>
+                <div className="space-y-2">
+                  <p className="text-sm font-black text-foreground">Inkludly Pionier 🎉</p>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Du bist Teil der ersten Fachkräfte auf inkludly – danke! Dein Feedback formt die Plattform. Als Pionier nutzt du alles kostenlos.
                   </p>
-                  <Link to="/sitter/profil">
-                    <Button
-                      variant="secondary"
-                      className="mt-5 rounded-2xl font-bold bg-white/20 hover:bg-white/30 text-primary-foreground border-0 backdrop-blur-sm"
-                    >
-                      Alle Termine <ArrowRight className="w-4 h-4 ml-1" />
-                    </Button>
-                  </Link>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowFeedback(true)}
+                    className="mt-1 rounded-2xl text-xs font-bold border-amber-200 text-amber-700 hover:bg-amber-50"
+                  >
+                    ✉️ Feedback geben
+                  </Button>
                 </div>
               </div>
             </motion.div>
           )}
+        </AnimatePresence>
 
-          {/* Offene Anfragen */}
+        {/* Next Job — Full Width Gradient Card */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.97 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.05 }}
+        >
+          {nextConfirmed ? (
+            <div className="rounded-[2.5rem] bg-gradient-to-br from-rose-500 to-rose-400 p-6 text-white shadow-lg relative overflow-hidden">
+              <div className="absolute -top-16 -right-16 w-48 h-48 bg-white/10 rounded-full blur-2xl" />
+              <div className="relative z-10">
+                <div className="flex items-center gap-2 mb-2 text-white/70 text-[10px] font-black uppercase tracking-widest">
+                  <CalendarCheck className="w-3.5 h-3.5" /> Nächster Einsatz
+                </div>
+                <h2 className="text-xl font-black">{nextConfirmed.parent_name}</h2>
+                <p className="text-white/80 text-sm font-bold mt-0.5">
+                  {DAYS[nextConfirmed.day_of_week]}, {fmt(nextConfirmed.start_time)} – {fmt(nextConfirmed.end_time)} Uhr
+                </p>
+                {isToday && (
+                  <Button
+                    size="sm"
+                    className="mt-4 rounded-2xl font-black bg-white/20 hover:bg-white/30 text-white border-0 backdrop-blur-sm"
+                  >
+                    <Play className="w-3.5 h-3.5 mr-1" /> Einsatz starten
+                  </Button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-[2.5rem] bg-slate-50 border border-slate-100 p-6 text-center shadow-sm">
+              <CalendarCheck className="w-7 h-7 text-slate-300 mx-auto mb-2" />
+              <p className="text-sm font-bold text-slate-400">Kein anstehender Einsatz</p>
+              <p className="text-xs text-slate-300 mt-0.5">Warte auf Buchungsanfragen von Familien.</p>
+            </div>
+          )}
+        </motion.div>
+
+        {/* Stats Grid — 2 columns */}
+        <div className="grid grid-cols-2 gap-3">
+          {/* Finance Tile */}
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="md:col-span-2"
+            className="rounded-[2rem] bg-card border border-slate-100 shadow-sm p-5"
           >
-            <div className="rounded-[2rem] bg-card border border-border shadow-sm p-6">
-              <div className="flex items-center gap-2 mb-5 text-muted-foreground text-[12px] font-bold uppercase tracking-widest">
-                <Sparkles className="w-4 h-4" /> Offene Anfragen
-                {pending.length > 0 && (
-                  <span className="ml-auto bg-destructive text-destructive-foreground text-[11px] font-bold w-6 h-6 rounded-full flex items-center justify-center">
-                    {pending.length}
-                  </span>
-                )}
-              </div>
-
-              {loading ? (
-                <div className="flex items-center justify-center py-8">
-                  <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-                </div>
-              ) : pending.length === 0 ? (
-                <p className="text-muted-foreground text-[14px] text-center py-6">Keine offenen Anfragen 🎉</p>
-              ) : (
-                <div className="space-y-4">
-                  {pending.map((b) => (
-                    <motion.div
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      key={b.id}
-                      className="p-4 bg-accent/30 rounded-2xl border border-border"
-                    >
-                      <div className="flex items-start gap-3">
-                        <div className="w-10 h-10 rounded-full bg-card flex items-center justify-center shadow-sm border border-border">
-                          <UserIcon className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} />
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-bold text-foreground text-[15px]">{b.parent_name}</p>
-                          <span className="flex items-center gap-1 text-[13px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-lg w-fit mt-1">
-                            <Clock className="w-3.5 h-3.5" />
-                            {DAYS[b.day_of_week]}, {fmt(b.start_time)} – {fmt(b.end_time)}
-                          </span>
-                          <p className="text-[10px] text-muted-foreground mt-1">
-                            Eingegangen: {new Date(b.created_at).toLocaleDateString("de-DE")}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Message from parent */}
-                      {b.message && respondingId !== b.id && (
-                        <div className="mt-3 p-3 bg-card rounded-xl border border-border flex gap-2 text-[13px] text-muted-foreground italic">
-                          <MessageSquare className="w-4 h-4 text-muted-foreground/50 mt-0.5 shrink-0" />"{b.message}"
-                        </div>
-                      )}
-
-                      {/* Quick actions or expanded response */}
-                      <AnimatePresence>
-                        {respondingId !== b.id ? (
-                          <div className="flex gap-2 mt-3">
-                            <Button
-                              size="sm"
-                              onClick={() => handleResponse(b.id, b.parent_id, "confirmed")}
-                              disabled={updating}
-                              className="rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold flex-1"
-                            >
-                              <CheckCircle2 className="w-4 h-4 mr-1" /> Zusagen
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => setRespondingId(b.id)}
-                              className="rounded-xl font-bold flex-1 border-border"
-                            >
-                              <XCircle className="w-4 h-4 mr-1" /> Ablehnen
-                            </Button>
-                          </div>
-                        ) : (
-                          <motion.div
-                            initial={{ opacity: 0, height: 0 }}
-                            animate={{ opacity: 1, height: "auto" }}
-                            className="mt-4 space-y-3 pt-3 border-t border-border"
-                          >
-                            <div className="space-y-1.5">
-                              <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                                Grund / Nachricht (optional)
-                              </label>
-                              <Textarea
-                                placeholder="z.B. Ich bin an dem Tag leider nicht verfügbar..."
-                                value={responseNote}
-                                onChange={(e) => setResponseNote(e.target.value)}
-                                className="rounded-xl border-border bg-card resize-none text-sm"
-                                rows={2}
-                              />
-                            </div>
-                            <div className="flex gap-2">
-                              <Button
-                                size="sm"
-                                onClick={() => handleResponse(b.id, b.parent_id, "rejected")}
-                                disabled={updating}
-                                variant="destructive"
-                                className="rounded-xl font-bold flex-1"
-                              >
-                                {updating && <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" />}
-                                Ablehnen
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => {
-                                  setRespondingId(null);
-                                  setResponseNote("");
-                                }}
-                                className="rounded-xl text-muted-foreground"
-                              >
-                                Abbrechen
-                              </Button>
-                            </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </motion.div>
-                  ))}
-                </div>
-              )}
+            <div className="w-9 h-9 rounded-2xl bg-rose-50 flex items-center justify-center mb-3">
+              <Euro className="w-4.5 h-4.5 text-rose-500" />
             </div>
+            <p className="text-[10px] font-black uppercase text-slate-400 tracking-wide">Verdient</p>
+            <p className="text-2xl font-black text-foreground mt-0.5">
+              {monthlyEarnings.toFixed(0)} €
+            </p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">Diesen Monat</p>
           </motion.div>
 
-          {/* Confirmed upcoming */}
-          {confirmed.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.15 }}
-              className="md:col-span-2"
-            >
-              <div className="rounded-[2rem] bg-card border border-border shadow-sm p-6">
-                <div className="flex items-center gap-2 mb-4 text-muted-foreground text-[12px] font-bold uppercase tracking-widest">
-                  <CalendarCheck className="w-4 h-4" /> Bestätigte Termine
-                </div>
-                <div className="space-y-3">
-                  {confirmed.map((b) => (
-                    <div
-                      key={b.id}
-                      className="p-3 bg-accent/20 rounded-xl border border-border flex items-center gap-3"
-                    >
-                      <div className="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-bold text-foreground">{b.parent_name}</p>
-                        <p className="text-xs text-muted-foreground font-medium">
-                          {DAYS[b.day_of_week]}, {fmt(b.start_time)} – {fmt(b.end_time)}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </motion.div>
-          )}
-
-          {/* Feedback CTA */}
+          {/* Open Requests Tile */}
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="md:col-span-2"
+            transition={{ delay: 0.12 }}
+            className="rounded-[2rem] bg-card border border-slate-100 shadow-sm p-5"
           >
-            <button
-              onClick={() => setShowFeedback(true)}
-              className="w-full flex items-center justify-between p-5 bg-card border border-border rounded-[2rem] font-bold text-sm text-foreground hover:bg-accent transition-all"
-            >
-              <div className="flex items-center gap-3">
-                <MessageSquare className="w-5 h-5 text-primary" />
-                <span>✉️ Feedback direkt an mich</span>
-              </div>
-              <ArrowRight className="w-4 h-4 text-muted-foreground" />
-            </button>
+            <div className="w-9 h-9 rounded-2xl bg-blue-50 flex items-center justify-center mb-3">
+              <Inbox className="w-4.5 h-4.5 text-blue-500" />
+            </div>
+            <p className="text-[10px] font-black uppercase text-slate-400 tracking-wide">Anfragen</p>
+            <div className="flex items-end gap-2 mt-0.5">
+              <p className="text-2xl font-black text-foreground">{pending.length}</p>
+              {pending.length > 0 && (
+                <span className="mb-1 bg-destructive text-destructive-foreground text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center">
+                  !
+                </span>
+              )}
+            </div>
+            <p className="text-[10px] text-muted-foreground mt-0.5">Offen</p>
           </motion.div>
         </div>
 
-        {/* Profile link */}
-        <div className="text-center mt-10">
-          <Link
-            to="/sitter/profil"
-            className="text-xs font-bold text-muted-foreground hover:text-foreground flex items-center justify-center gap-1 transition-colors"
+        {/* Open Requests Detail List */}
+        {loading ? (
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+          </div>
+        ) : pending.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15 }}
+            className="rounded-[2rem] bg-card border border-slate-100 shadow-sm p-5"
           >
-            Profil bearbeiten <ArrowRight className="w-3 h-3" />
+            <p className="text-[10px] font-black uppercase text-slate-400 tracking-wide mb-4">
+              Offene Anfragen
+            </p>
+            <div className="space-y-3">
+              <AnimatePresence>
+                {pending.map((b) => (
+                  <motion.div
+                    key={b.id}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, x: -20, height: 0, marginBottom: 0 }}
+                    transition={{ duration: 0.25 }}
+                    className="p-4 bg-slate-50 rounded-2xl border border-slate-100"
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="w-9 h-9 rounded-full bg-white flex items-center justify-center shadow-sm border border-slate-100">
+                        <UserIcon className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
+                      </div>
+                      <div className="flex-1">
+                        <p className="font-black text-foreground text-sm">{b.parent_name}</p>
+                        <span className="flex items-center gap-1 text-xs font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-lg w-fit mt-1">
+                          <Clock className="w-3 h-3" />
+                          {DAYS[b.day_of_week]}, {fmt(b.start_time)} – {fmt(b.end_time)}
+                        </span>
+                        <p className="text-[10px] text-muted-foreground mt-1">
+                          {new Date(b.created_at).toLocaleDateString("de-DE")}
+                        </p>
+                      </div>
+                    </div>
+
+                    {b.message && respondingId !== b.id && (
+                      <div className="mt-3 p-3 bg-white rounded-xl border border-slate-100 flex gap-2 text-xs text-muted-foreground italic">
+                        <MessageSquare className="w-3.5 h-3.5 text-muted-foreground/50 mt-0.5 shrink-0" />"{b.message}"
+                      </div>
+                    )}
+
+                    <AnimatePresence mode="wait">
+                      {respondingId !== b.id ? (
+                        <motion.div key="actions" className="flex gap-2 mt-3">
+                          <Button
+                            size="sm"
+                            onClick={() => handleResponse(b.id, b.parent_id, "confirmed")}
+                            disabled={updating}
+                            className="rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black flex-1 text-xs"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Zusagen
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setRespondingId(b.id)}
+                            className="rounded-2xl font-black flex-1 border-slate-200 text-xs"
+                          >
+                            <XCircle className="w-3.5 h-3.5 mr-1" /> Ablehnen
+                          </Button>
+                        </motion.div>
+                      ) : (
+                        <motion.div
+                          key="reject-form"
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: "auto" }}
+                          exit={{ opacity: 0, height: 0 }}
+                          className="mt-3 space-y-3 pt-3 border-t border-slate-100"
+                        >
+                          <div className="space-y-1.5">
+                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
+                              Grund / Nachricht (optional)
+                            </label>
+                            <Textarea
+                              placeholder="z.B. Ich bin an dem Tag leider nicht verfügbar..."
+                              value={responseNote}
+                              onChange={(e) => setResponseNote(e.target.value)}
+                              className="rounded-xl border-slate-100 bg-white resize-none text-sm"
+                              rows={2}
+                            />
+                          </div>
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              onClick={() => handleResponse(b.id, b.parent_id, "rejected")}
+                              disabled={updating}
+                              variant="destructive"
+                              className="rounded-2xl font-black flex-1 text-xs"
+                            >
+                              {updating && <Loader2 className="w-3 h-3 animate-spin mr-1" />}
+                              Ablehnen
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => { setRespondingId(null); setResponseNote(""); }}
+                              className="rounded-2xl text-muted-foreground text-xs"
+                            >
+                              Abbrechen
+                            </Button>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+            </div>
+          </motion.div>
+        )}
+
+        {/* Confirmed Bookings (Management) */}
+        {confirmed.length > 1 && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.18 }}
+            className="rounded-[2rem] bg-card border border-slate-100 shadow-sm p-5"
+          >
+            <p className="text-[10px] font-black uppercase text-slate-400 tracking-wide mb-3">
+              Bestätigte Termine
+            </p>
+            <div className="space-y-2">
+              {confirmed.slice(1).map((b) => (
+                <div key={b.id} className="p-3 bg-slate-50 rounded-2xl border border-slate-100 flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-xl bg-emerald-50 flex items-center justify-center">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-foreground">{b.parent_name}</p>
+                    <p className="text-xs text-muted-foreground font-medium">
+                      {DAYS[b.day_of_week]}, {fmt(b.start_time)} – {fmt(b.end_time)}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        )}
+
+        {/* Quick-Links */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2 }}
+          className="grid grid-cols-2 gap-3"
+        >
+          <Link to="/sitter/profil" className="block">
+            <div className="rounded-[2rem] bg-card border border-slate-100 shadow-sm p-4 hover:bg-slate-50 transition-colors text-center">
+              <div className="w-9 h-9 rounded-2xl bg-emerald-50 flex items-center justify-center mx-auto mb-2">
+                <Calendar className="w-4 h-4 text-emerald-500" />
+              </div>
+              <p className="text-xs font-black text-foreground">Verfügbarkeit</p>
+              <p className="text-[10px] text-muted-foreground mt-0.5">anpassen</p>
+            </div>
           </Link>
-        </div>
+          <Link to="/abrechnung" className="block">
+            <div className="rounded-[2rem] bg-card border border-slate-100 shadow-sm p-4 hover:bg-slate-50 transition-colors text-center">
+              <div className="w-9 h-9 rounded-2xl bg-violet-50 flex items-center justify-center mx-auto mb-2">
+                <Receipt className="w-4 h-4 text-violet-500" />
+              </div>
+              <p className="text-xs font-black text-foreground">Abrechnung</p>
+              <p className="text-[10px] text-muted-foreground mt-0.5">Assistent</p>
+            </div>
+          </Link>
+        </motion.div>
+
+        {/* Profile Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.25 }}
+        >
+          <Link to="/sitter/profil" className="block">
+            <div className="rounded-[2.5rem] bg-card border border-slate-100 shadow-sm p-5 flex items-center gap-4 hover:bg-slate-50 transition-all hover:scale-[1.01] active:scale-[0.99]">
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary/20 to-primary/10 flex items-center justify-center">
+                <UserIcon className="w-6 h-6 text-primary" strokeWidth={1.5} />
+              </div>
+              <div className="flex-1">
+                <p className="text-sm font-black text-foreground">{fullName || "Mein Profil"}</p>
+                <p className="text-xs text-muted-foreground">Profil bearbeiten</p>
+              </div>
+              <ChevronRight className="w-5 h-5 text-slate-300" />
+            </div>
+          </Link>
+        </motion.div>
+
+        {/* Feedback CTA */}
+        <motion.button
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.28 }}
+          onClick={() => setShowFeedback(true)}
+          className="w-full flex items-center justify-between p-5 bg-card border border-slate-100 rounded-[2.5rem] font-black text-sm text-foreground hover:bg-slate-50 transition-all hover:scale-[1.01] active:scale-[0.99] shadow-sm"
+        >
+          <div className="flex items-center gap-3">
+            <MessageSquare className="w-5 h-5 text-primary" />
+            <span>✉️ Feedback geben</span>
+          </div>
+          <ChevronRight className="w-5 h-5 text-slate-300" />
+        </motion.button>
 
         <FeedbackDialog open={showFeedback} onOpenChange={setShowFeedback} />
       </div>
