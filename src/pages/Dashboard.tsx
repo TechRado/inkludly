@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, CalendarCheck, ChevronRight, Receipt } from "lucide-react";
+import { Loader2, CalendarCheck, ChevronRight, Receipt, ClipboardEdit } from "lucide-react";
 import SitterDashboardView from "@/components/SitterDashboardView";
 import AppShell from "@/components/AppShell";
 import { motion } from "framer-motion";
+import ManualTrackingDialog from "@/components/ManualTrackingDialog";
+import PendingTrackingsList from "@/components/PendingTrackingsList";
 
 const DAYS: Record<number, string> = { 0: "So", 1: "Mo", 2: "Di", 3: "Mi", 4: "Do", 5: "Fr", 6: "Sa" };
 
@@ -24,6 +26,8 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const [upcomingBookings, setUpcomingBookings] = useState<UpcomingBooking[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showTrackingDialog, setShowTrackingDialog] = useState(false);
+  const [trackingKey, setTrackingKey] = useState(0);
 
   useEffect(() => {
     if (authLoading) return;
@@ -135,6 +139,9 @@ const Dashboard = () => {
           )}
         </motion.div>
 
+        {/* Pending Trackings */}
+        <PendingTrackingsList key={trackingKey} onUpdate={() => setTrackingKey(k => k + 1)} />
+
         {/* CTA to billing */}
         <motion.button
           initial={{ opacity: 0, y: 12 }}
@@ -149,6 +156,27 @@ const Dashboard = () => {
           </div>
           <ChevronRight className="w-5 h-5" />
         </motion.button>
+
+        {/* Manual Tracking CTA */}
+        <motion.button
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.25 }}
+          onClick={() => setShowTrackingDialog(true)}
+          className="w-full flex items-center justify-between p-5 bg-card border-2 border-border rounded-[2.5rem] font-black text-sm text-foreground hover:bg-accent transition-all hover:scale-[1.01] active:scale-[0.99]"
+        >
+          <div className="flex items-center gap-3">
+            <ClipboardEdit className="w-5 h-5 text-primary" />
+            <span>Einsatz manuell nacherfassen</span>
+          </div>
+          <ChevronRight className="w-5 h-5 text-muted-foreground" />
+        </motion.button>
+
+        <ManualTrackingDialog
+          open={showTrackingDialog}
+          onOpenChange={setShowTrackingDialog}
+          onCreated={() => setTrackingKey(k => k + 1)}
+        />
       </div>
     </AppShell>
   );
