@@ -115,6 +115,7 @@ const Admin = () => {
 
   // Filter
   const [userFilter, setUserFilter] = useState<"all" | "sitter" | "parent">("all");
+  const [userSearch, setUserSearch] = useState("");
 
   // Document dialog
   const [docDialog, setDocDialog] = useState<{ doc: DocRow; action: "validate" | "reject" } | null>(null);
@@ -293,8 +294,12 @@ const Admin = () => {
   const progressPercent = Math.min((currentPioneers / pioneerGoal) * 100, 100);
 
   const filteredUsers = users.filter((u) => {
-    if (userFilter === "sitter") return !!u.sitter_profile_id;
-    if (userFilter === "parent") return !u.sitter_profile_id;
+    if (userFilter === "sitter" && !u.sitter_profile_id) return false;
+    if (userFilter === "parent" && u.sitter_profile_id) return false;
+    if (userSearch) {
+      const q = userSearch.toLowerCase();
+      if (!u.full_name.toLowerCase().includes(q) && !(u.city || "").toLowerCase().includes(q)) return false;
+    }
     return true;
   });
 
@@ -483,6 +488,13 @@ const Admin = () => {
                     ))}
                   </div>
                 </div>
+                <input
+                  type="text"
+                  placeholder="Name oder Stadt suchen…"
+                  value={userSearch}
+                  onChange={(e) => setUserSearch(e.target.value)}
+                  className="mt-3 w-full sm:w-64 px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+                />
               </CardHeader>
               <CardContent>
                 <Table>
