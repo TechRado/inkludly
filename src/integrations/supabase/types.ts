@@ -158,13 +158,17 @@ export type Database = {
           hourly_rate_at_booking: number | null
           id: string
           message: string | null
+          parent_ended_at: string | null
           parent_id: string
+          parent_started_at: string | null
           platform_fee: number | null
           response_note: string | null
           sitter_confirmed_at: string | null
           sitter_earnings: number | null
+          sitter_ended_at: string | null
           sitter_profile_id: string
           sitter_signature_confirmed_at: string | null
+          sitter_started_at: string | null
           start_time: string
           status: Database["public"]["Enums"]["booking_status"]
           total_price: number | null
@@ -180,13 +184,17 @@ export type Database = {
           hourly_rate_at_booking?: number | null
           id?: string
           message?: string | null
+          parent_ended_at?: string | null
           parent_id: string
+          parent_started_at?: string | null
           platform_fee?: number | null
           response_note?: string | null
           sitter_confirmed_at?: string | null
           sitter_earnings?: number | null
+          sitter_ended_at?: string | null
           sitter_profile_id: string
           sitter_signature_confirmed_at?: string | null
+          sitter_started_at?: string | null
           start_time: string
           status?: Database["public"]["Enums"]["booking_status"]
           total_price?: number | null
@@ -202,13 +210,17 @@ export type Database = {
           hourly_rate_at_booking?: number | null
           id?: string
           message?: string | null
+          parent_ended_at?: string | null
           parent_id?: string
+          parent_started_at?: string | null
           platform_fee?: number | null
           response_note?: string | null
           sitter_confirmed_at?: string | null
           sitter_earnings?: number | null
+          sitter_ended_at?: string | null
           sitter_profile_id?: string
           sitter_signature_confirmed_at?: string | null
+          sitter_started_at?: string | null
           start_time?: string
           status?: Database["public"]["Enums"]["booking_status"]
           total_price?: number | null
