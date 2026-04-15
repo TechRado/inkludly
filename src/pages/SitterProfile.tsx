@@ -547,13 +547,30 @@ const SitterProfile = () => {
                   <BookingManager sitterProfileId={sitterProfile?.id} />
                 </SectionCollapsible>
 
-                <SectionCollapsible
+              <SectionCollapsible
                   icon={<Archive className="w-5 h-5 text-white" />}
                   iconBg="bg-slate-500"
                   sectionBg="bg-slate-50/60"
                   title="Einsatz-Archiv"
                 >
                   <CompletedBookingsList role="sitter" id={sitterProfile?.id} />
+                </SectionCollapsible>
+
+                <SectionCollapsible
+                  icon={<ClipboardList className="w-5 h-5 text-white" />}
+                  iconBg="bg-indigo-500"
+                  sectionBg="bg-indigo-50/40"
+                  title="Einsatz-Nacherfassungen"
+                >
+                  <PendingTrackingsList key={trackingKey} onUpdate={() => setTrackingKey((k) => k + 1)} />
+                  <Button
+                    variant="outline"
+                    onClick={() => setShowTrackingDialog(true)}
+                    className="w-full mt-4 rounded-2xl font-bold border-border"
+                  >
+                    <ClipboardList className="w-4 h-4 mr-2" />
+                    Einsatz manuell nacherfassen
+                  </Button>
                 </SectionCollapsible>
               </div>
             </div>
