@@ -145,9 +145,6 @@ export function useChildMatching() {
       }
 
       // Get child's languages for matching
-      const childNative = selectedChild?.care_needs ? (selectedChild as any).nativeLanguages || [] : [];
-      const childLangs = selectedChild?.care_needs ? (selectedChild as any).languages || [] : [];
-      // Actually get from the child object
       const childAllLangs: string[] = [
         ...(selectedChild?.nativeLanguages || []),
         ...(selectedChild?.languages || []),
