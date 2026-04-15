@@ -61,30 +61,45 @@ const Dashboard = () => {
     const { data: bk } = await supabase
       .from("bookings")
       .select(`
-        id, day_of_week, start_time, end_time, created_at, status, parent_started_at, sitter_started_at,
+        id, day_of_week, start_time, end_time, created_at, status, parent_started_at, sitter_started_at, actual_start, parent_ended_at, sitter_ended_at,
         sitter_profiles!bookings_sitter_profile_id_fkey (
           profiles!sitter_profiles_profile_id_fkey ( full_name )
         )
       `)
       .eq("parent_id", user.id)
-      .in("status", ["pending", "confirmed"])
+      .in("status", ["pending", "confirmed", "active"])
       .order("created_at", { ascending: false })
-      .limit(5);
+      .limit(10);
 
     if (bk) {
+      const getName = (b: any) => b.sitter_profiles?.profiles?.full_name ?? "Fachkraft";
+
       setUpcomingBookings(
-        bk.map((b: any) => ({
+        bk.filter((b: any) => b.status !== "active").map((b: any) => ({
           id: b.id,
           day_of_week: b.day_of_week,
           start_time: b.start_time,
           end_time: b.end_time,
           created_at: b.created_at,
           status: b.status,
-          sitter_name: b.sitter_profiles?.profiles?.full_name ?? "Fachkraft",
+          sitter_name: getName(b),
           parent_started_at: b.parent_started_at,
           sitter_started_at: b.sitter_started_at,
         }))
       );
+
+      const active = bk.find((b: any) => b.status === "active");
+      if (active && active.actual_start) {
+        setActiveBooking({
+          id: active.id,
+          sitter_name: getName(active),
+          actual_start: active.actual_start,
+          parent_ended_at: active.parent_ended_at,
+          sitter_ended_at: active.sitter_ended_at,
+        });
+      } else {
+        setActiveBooking(null);
+      }
     }
     setLoading(false);
   };
