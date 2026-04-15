@@ -326,7 +326,7 @@ const Admin = () => {
                         </div>
                         <p className="text-sm text-foreground italic">"{f.message}"</p>
                         <div className="mt-3 flex justify-end">
-                          <Button size="xs" variant="ghost" className="text-xs h-7">
+                          <Button size="sm" variant="ghost" className="text-xs h-7">
                             Als gelesen markieren
                           </Button>
                         </div>
