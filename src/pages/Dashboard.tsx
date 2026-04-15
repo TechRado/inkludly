@@ -2,11 +2,13 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, CalendarCheck, ChevronRight, Receipt, Sparkles, X, MessageCircle } from "lucide-react";
+import { Loader2, CalendarCheck, ChevronRight, Receipt, Sparkles, X, MessageCircle, Play } from "lucide-react";
 import SitterDashboardView from "@/components/SitterDashboardView";
 import AppShell from "@/components/AppShell";
 import { motion } from "framer-motion";
 import FeedbackDialog from "@/components/FeedbackDialog";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 
 const DAYS: Record<number, string> = { 0: "So", 1: "Mo", 2: "Di", 3: "Mi", 4: "Do", 5: "Fr", 6: "Sa" };
 
@@ -18,6 +20,8 @@ interface UpcomingBooking {
   created_at: string;
   status: string;
   sitter_name: string;
+  parent_started_at: string | null;
+  sitter_started_at: string | null;
 }
 
 const Dashboard = () => {
@@ -27,6 +31,7 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [pioneerDismissed, setPioneerDismissed] = useState(() => localStorage.getItem("pioneer_card_dismissed") === "true");
   const [showFeedback, setShowFeedback] = useState(false);
+  const [startingId, setStartingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (authLoading) return;
@@ -45,7 +50,7 @@ const Dashboard = () => {
     const { data: bk } = await supabase
       .from("bookings")
       .select(`
-        id, day_of_week, start_time, end_time, created_at, status,
+        id, day_of_week, start_time, end_time, created_at, status, parent_started_at, sitter_started_at,
         sitter_profiles!bookings_sitter_profile_id_fkey (
           profiles!sitter_profiles_profile_id_fkey ( full_name )
         )
@@ -65,6 +70,8 @@ const Dashboard = () => {
           created_at: b.created_at,
           status: b.status,
           sitter_name: b.sitter_profiles?.profiles?.full_name ?? "Fachkraft",
+          parent_started_at: b.parent_started_at,
+          sitter_started_at: b.sitter_started_at,
         }))
       );
     }
@@ -78,6 +85,36 @@ const Dashboard = () => {
       </div>
     );
   }
+
+  const handleParentStart = async (bookingId: string) => {
+    if (!user) return;
+    setStartingId(bookingId);
+    const booking = upcomingBookings.find((b) => b.id === bookingId);
+    const sitterAlreadyStarted = !!booking?.sitter_started_at;
+
+    const updateData: any = { parent_started_at: new Date().toISOString() };
+    if (sitterAlreadyStarted) {
+      updateData.status = "active";
+      updateData.actual_start = new Date().toISOString();
+    }
+
+    const { error } = await supabase
+      .from("bookings")
+      .update(updateData)
+      .eq("id", bookingId);
+
+    if (error) {
+      toast.error("Fehler: " + error.message);
+    } else {
+      if (sitterAlreadyStarted) {
+        toast.success("Einsatz gestartet! ⏱️ Beide Seiten haben bestätigt.");
+      } else {
+        toast.success("Start bestätigt ✓ — Warte auf Bestätigung der Fachkraft.");
+      }
+      fetchUpcoming();
+    }
+    setStartingId(null);
+  };
 
   if (roles.includes("fachkraft")) {
     return <SitterDashboardView fullName={profile?.full_name || ""} />;
@@ -154,27 +191,56 @@ const Dashboard = () => {
               <p className="text-xs text-slate-300 mt-1">Finde eine passende Fachkraft über die Suche.</p>
             </div>
           ) : (
-            upcomingBookings.map((b) => (
-              <div key={b.id} className="p-4 bg-slate-50 rounded-2xl border-[3px] border-slate-100">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-black text-slate-700">{b.sitter_name}</p>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                        b.status === "confirmed"
-                          ? "text-emerald-600 bg-emerald-50"
-                          : "text-amber-600 bg-amber-50"
-                      }`}>
-                        {b.status === "confirmed" ? "Bestätigt" : "Anfrage"}
-                      </span>
+            upcomingBookings.map((b) => {
+              const todayDow = new Date().getDay();
+              const isBookingToday = b.status === "confirmed" && b.day_of_week === todayDow;
+              const parentStarted = !!b.parent_started_at;
+              const sitterStarted = !!b.sitter_started_at;
+
+              return (
+                <div key={b.id} className="p-4 bg-slate-50 rounded-2xl border-[3px] border-slate-100">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <p className="text-sm font-black text-slate-700">{b.sitter_name}</p>
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          b.status === "confirmed"
+                            ? "text-emerald-600 bg-emerald-50"
+                            : "text-amber-600 bg-amber-50"
+                        }`}>
+                          {b.status === "confirmed" ? "Bestätigt" : "Anfrage"}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-400 font-bold mt-0.5">
+                        {DAYS[b.day_of_week]} · {b.start_time.slice(0, 5)}–{b.end_time.slice(0, 5)}
+                      </p>
                     </div>
-                    <p className="text-xs text-slate-400 font-bold mt-0.5">
-                      {DAYS[b.day_of_week]} · {b.start_time.slice(0, 5)}–{b.end_time.slice(0, 5)}
-                    </p>
                   </div>
+
+                  {/* Dual-confirmation for today's confirmed bookings */}
+                  {isBookingToday && (
+                    <div className="mt-2 space-y-1.5">
+                      {sitterStarted && !parentStarted && (
+                        <p className="text-xs text-emerald-600 font-medium">✅ Fachkraft hat gestartet — jetzt du!</p>
+                      )}
+                      {parentStarted && !sitterStarted && (
+                        <p className="text-xs text-amber-600 font-medium">⏳ Warte auf Bestätigung der Fachkraft…</p>
+                      )}
+                      {!parentStarted && (
+                        <Button
+                          size="sm"
+                          onClick={() => handleParentStart(b.id)}
+                          disabled={startingId === b.id}
+                          className="text-xs bg-blue-500 hover:bg-blue-600 text-white rounded-2xl font-bold mt-1"
+                        >
+                          <Play className="w-3 h-3 mr-1" /> Einsatz starten
+                        </Button>
+                      )}
+                    </div>
+                  )}
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </motion.div>
 

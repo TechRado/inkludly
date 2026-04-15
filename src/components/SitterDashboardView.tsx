@@ -88,7 +88,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
 
     const { data } = await supabase
       .from("bookings")
-      .select("id, parent_id, day_of_week, start_time, end_time, message, created_at, status, sitter_earnings")
+      .select("id, parent_id, day_of_week, start_time, end_time, message, created_at, status, sitter_earnings, parent_started_at, sitter_started_at")
       .eq("sitter_profile_id", spId)
       .in("status", ["pending", "confirmed"])
       .order("created_at", { ascending: false });
@@ -196,6 +196,42 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
   const todayIndex = todayDow === 0 ? 6 : todayDow - 1;
   const isToday = nextConfirmed && nextConfirmed.day_of_week === todayIndex;
 
+  const handleStartSession = async (bookingId: string) => {
+    if (!sitterProfileId) return;
+    setUpdating(true);
+    const booking = confirmed.find((b) => b.id === bookingId);
+    // Re-fetch to get latest parent_started_at
+    const { data: freshBooking } = await supabase
+      .from("bookings")
+      .select("parent_started_at")
+      .eq("id", bookingId)
+      .single();
+
+    const parentAlreadyStarted = !!(freshBooking as any)?.parent_started_at;
+    const updateData: any = { sitter_started_at: new Date().toISOString() };
+    if (parentAlreadyStarted) {
+      updateData.status = "active";
+      updateData.actual_start = new Date().toISOString();
+    }
+
+    const { error } = await supabase
+      .from("bookings")
+      .update(updateData)
+      .eq("id", bookingId);
+
+    if (error) {
+      toast.error("Fehler: " + error.message);
+    } else {
+      if (parentAlreadyStarted) {
+        toast.success("Einsatz gestartet! ⏱️ Beide Seiten haben bestätigt.");
+      } else {
+        toast.success("Start bestätigt ✓ — Warte auf Bestätigung der Eltern.");
+      }
+      fetchBookings();
+    }
+    setUpdating(false);
+  };
+
   return (
     <AppShell>
       <div className="px-4 pt-6 pb-8 max-w-lg mx-auto space-y-5">
@@ -266,13 +302,21 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
                 <p className="text-white/80 text-sm font-bold mt-0.5">
                   {DAYS[nextConfirmed.day_of_week]}, {fmt(nextConfirmed.start_time)} – {fmt(nextConfirmed.end_time)} Uhr
                 </p>
-                {isToday && (
+                {isToday && !(nextConfirmed as any).sitter_started_at && (
                   <Button
                     size="sm"
+                    onClick={() => handleStartSession(nextConfirmed.id)}
+                    disabled={updating}
                     className="mt-4 rounded-2xl font-black bg-white/20 hover:bg-white/30 text-white border-0 backdrop-blur-sm"
                   >
                     <Play className="w-3.5 h-3.5 mr-1" /> Einsatz starten
                   </Button>
+                )}
+                {isToday && (nextConfirmed as any).sitter_started_at && !(nextConfirmed as any).parent_started_at && (
+                  <p className="mt-3 text-white/80 text-xs font-bold">⏳ Warte auf Bestätigung der Eltern…</p>
+                )}
+                {isToday && (nextConfirmed as any).parent_started_at && !(nextConfirmed as any).sitter_started_at && (
+                  <p className="mt-3 text-white text-xs font-bold">✅ Eltern haben gestartet — jetzt du!</p>
                 )}
               </div>
             </div>
