@@ -14,6 +14,7 @@ import type { Database } from "@/integrations/supabase/types";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 import { encryptField, decryptField, isEncrypted } from "@/lib/encryption";
 import { Skeleton } from "@/components/ui/skeleton";
+import LanguagePicker from "@/components/LanguagePicker";
 
 
 type CommunicationType = Database["public"]["Enums"]["communication_type"];
@@ -64,6 +65,8 @@ const KindDetail = () => {
   const [editAvatar, setEditAvatar] = useState("");
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [editCareNeeds, setEditCareNeeds] = useState<CareNeedType[]>([]);
+  const [editNativeLanguages, setEditNativeLanguages] = useState<string[]>([]);
+  const [editLanguages, setEditLanguages] = useState<string[]>([]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -106,6 +109,8 @@ const KindDetail = () => {
       setEditComm(decChild.communication_methods || []);
       setEditNotes(decChild.notes || "");
       setEditAvatar(decChild.avatar_url || "🐻");
+      setEditNativeLanguages((decChild as any).native_languages || []);
+      setEditLanguages((decChild as any).languages || []);
       setDecrypting(false);
     }
     if (needsRes.data) {
@@ -133,7 +138,9 @@ const KindDetail = () => {
         communication_methods: editComm,
         notes: encNotes,
         avatar_url: editAvatar,
-      })
+        native_languages: editNativeLanguages,
+        languages: editLanguages,
+      } as any)
       .eq("id", id)
       .eq("parent_id", user.id);
     if (error) { toast.error("Fehler beim Speichern"); setSaving(false); return; }
