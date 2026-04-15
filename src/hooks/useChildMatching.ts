@@ -19,6 +19,11 @@ export interface MatchedSitter {
   radiusOk: boolean;
   skillsOk: boolean;
   isFullMatch: boolean;
+  languageMatch: {
+    sharedLanguages: string[];
+    sharedNative: string[];
+    hasMatch: boolean;
+  };
 }
 
 export function useChildMatching() {
