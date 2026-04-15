@@ -133,7 +133,7 @@ const Dashboard = () => {
               </div>
             </div>
           </motion.div>
-        )
+        )}
 
         {/* Upcoming Bookings */}
         <motion.div
