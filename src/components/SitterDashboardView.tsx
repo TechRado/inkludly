@@ -80,6 +80,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
   const [sitterProfileId, setSitterProfileId] = useState<string | null>(null);
   const [showFeedback, setShowFeedback] = useState(false);
   const [monthlyEarnings, setMonthlyEarnings] = useState(0);
+  const [activeBooking, setActiveBooking] = useState<ActiveBooking | null>(null);
 
   useEffect(() => {
     if (user) fetchBookings();
