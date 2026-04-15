@@ -99,9 +99,9 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
 
     const { data } = await supabase
       .from("bookings")
-      .select("id, parent_id, day_of_week, start_time, end_time, message, created_at, status, sitter_earnings, parent_started_at, sitter_started_at")
+      .select("id, parent_id, day_of_week, start_time, end_time, message, created_at, status, sitter_earnings, parent_started_at, sitter_started_at, actual_start, parent_ended_at, sitter_ended_at")
       .eq("sitter_profile_id", spId)
-      .in("status", ["pending", "confirmed"])
+      .in("status", ["pending", "confirmed", "active"])
       .order("created_at", { ascending: false });
 
     if (data) {
@@ -125,6 +125,20 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
           sitter_earnings: b.sitter_earnings,
         })),
       );
+
+      // Active booking with timer
+      const active = data.find((b) => b.status === "active");
+      if (active && active.actual_start) {
+        setActiveBooking({
+          id: active.id,
+          parent_name: getName(active.parent_id),
+          actual_start: active.actual_start,
+          parent_ended_at: active.parent_ended_at,
+          sitter_ended_at: active.sitter_ended_at,
+        });
+      } else {
+        setActiveBooking(null);
+      }
 
       // Calculate monthly earnings from confirmed bookings
       const total = confirmedBookings.reduce((sum, b) => sum + (b.sitter_earnings ?? 0), 0);
