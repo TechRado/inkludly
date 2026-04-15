@@ -1,76 +1,70 @@
 
 
-# Sitter Dashboard Command Center Redesign
+# Einsatz starten/beenden mit Dual-Bestätigung & Abrechnungs-Integration
 
 ## Übersicht
-Komplettes visuelles und funktionales Redesign des `SitterDashboardView.tsx` mit neuem Grid-Layout, Glassmorphism Pioneer-Card, Finanzen-Kachel, Quick-Links und konsistentem Design-System.
+Beide Seiten (Sitter UND Eltern) müssen den Einsatz starten und beenden können. Ein Einsatz wird erst dann als "completed" markiert und für die Abrechnung freigegeben, wenn **beide Parteien** bestätigt haben.
 
-## Änderungen in `src/components/SitterDashboardView.tsx`
+## Neues Datenmodell (Migration)
 
-### 1. Style-Sync: Globale Design-Anpassungen
-- Alle Kacheln: `rounded-[2rem]` bis `rounded-[2.5rem]`, `border-slate-100`, `shadow-sm`
-- Icons in farbigen Pastell-Bubbles (z.B. `bg-rose-50`, `bg-emerald-50`, `bg-blue-50`)
+Neue Spalten auf `bookings`:
+- `parent_started_at TIMESTAMPTZ` — Zeitpunkt, wann Eltern "Einsatz starten" klickt
+- `sitter_started_at TIMESTAMPTZ` — Zeitpunkt, wann Sitter "Einsatz starten" klickt
+- `parent_ended_at TIMESTAMPTZ` — Zeitpunkt, wann Eltern "Einsatz beenden" klickt
+- `sitter_ended_at TIMESTAMPTZ` — Zeitpunkt, wann Sitter "Einsatz beenden" klickt
 
-### 2. Pioneer/Feedback-Card Redesign
-- Glassmorphism-Effekt: `bg-gradient-to-br from-amber-50/50 to-rose-50/50 backdrop-blur-sm`
-- `Sparkles`-Icon beibehalten, Text kompakter
-- X-Button + localStorage-Sync bleibt
-- "Feedback geben" wird dezenter Outline-Button (`variant="outline"`) statt gefülltem grünem Button
+`actual_start` und `actual_end` bleiben bestehen und werden automatisch gesetzt, wenn **beide** gestartet/beendet haben.
 
-### 3. Layout-Struktur (Neues Grid)
+## Logik-Ablauf
 
 ```text
-┌──────────────────────────────────────┐
-│  Nächster Einsatz (Full Width)       │
-│  Gradient-Card + "Einsatz starten"   │
-└──────────────────────────────────────┘
-┌─────────────────┐ ┌─────────────────┐
-│  💶 Finanzen     │ │  📬 Offene      │
-│  Verdient diesen │ │  Anfragen (3)   │
-│  Monat: XX €     │ │  Bubble-Count   │
-└─────────────────┘ └─────────────────┘
-┌──────────────────────────────────────┐
-│  Offene Anfragen Detail-Liste        │
-│  (Bestätigen/Ablehnen mit Animation) │
-└──────────────────────────────────────┘
-┌──────────────────────────────────────┐
-│  Management: Einsatz-Nacherfassungen │
-└──────────────────────────────────────┘
-┌──────────────────────────────────────┐
-│  Quick-Links                         │
-│  [Verfügbarkeit] [Abrechnung]        │
-└──────────────────────────────────────┘
-┌──────────────────────────────────────┐
-│  Profilkarte (hochwertig)            │
-└──────────────────────────────────────┘
+confirmed → [Sitter ODER Eltern klickt "Starten"]
+         → status bleibt "confirmed", sitter_started_at/parent_started_at wird gesetzt
+         → [Zweite Partei klickt "Starten"]
+         → status = "active", actual_start = NOW()
+
+active   → [Sitter ODER Eltern klickt "Beenden"]
+         → status bleibt "active", sitter_ended_at/parent_ended_at wird gesetzt
+         → [Zweite Partei klickt "Beenden"]
+         → status = "completed", actual_end = NOW()
+         → Booking ist jetzt für Abrechnung verfügbar
 ```
 
-### 4. Neue Finanzen-Kachel
-- Query: Summe der bestätigten Bookings des aktuellen Monats (aus `bookings` mit `status = 'confirmed'`)
-- Euro-Icon in `bg-rose-50` Bubble
-- Anzeige: "Verdient diesen Monat" + formatierter Betrag
+## Änderungen
 
-### 5. Offene Anfragen als separate Kachel + Detail
-- Kleine Summary-Kachel mit Bubble-Count (2-Spaltig neben Finanzen)
-- Detail-Liste darunter (bestehende Logik mit Bestätigen/Ablehnen + `AnimatePresence`)
+### 1. DB-Migration
+- 4 neue Spalten auf `bookings` (alle nullable TIMESTAMPTZ)
 
-### 6. Quick-Links Sektion
-- "Verfügbarkeit anpassen" → Link `/sitter/profil`
-- "Abrechnungs-Assistent" → Link `/abrechnung`
-- Gestylt als abgerundete Outline-Buttons mit Icons
+### 2. `src/components/MyBookingsList.tsx` (Eltern-Seite)
+- `handleStartSession`: Setzt `parent_started_at`. Prüft ob `sitter_started_at` bereits existiert → wenn ja, setzt `status = "active"` + `actual_start`
+- `handleEndSession`: Setzt `parent_ended_at`. Prüft ob `sitter_ended_at` bereits existiert → wenn ja, setzt `status = "completed"` + `actual_end`
+- UI: Zeigt an ob die andere Seite schon gestartet/beendet hat ("Fachkraft hat gestartet ✓")
+- Fetch: `parent_started_at, sitter_started_at, parent_ended_at, sitter_ended_at` mitladen
 
-### 7. Profil-Navigation ersetzen
-- Statt einfachem Text-Link: Hochwertige Card mit Avatar-Platzhalter, Name und Pfeil
-- Link zu `/sitter/profil`
+### 3. `src/components/BookingManager.tsx` (Sitter-Seite)
+- Neue `handleStartSession` Funktion: Setzt `sitter_started_at`. Prüft ob `parent_started_at` existiert → wenn ja, Status → "active"
+- Neue `handleEndSession` Funktion: Setzt `sitter_ended_at`. Prüft ob `parent_ended_at` existiert → wenn ja, Status → "completed"
+- UI: "Einsatz starten" Button bei confirmed-Bookings (wenn heute), "Einsatz beenden" bei active
+- Status-Anzeige: "Eltern hat gestartet ✓" / "Warte auf Bestätigung der Eltern"
 
-### 8. AnimatePresence für Anfragen
-- Bereits teilweise vorhanden, wird auf alle Anfrage-Interaktionen erweitert (exit-Animationen beim Bestätigen/Ablehnen)
+### 4. `src/components/SitterDashboardView.tsx`
+- "Einsatz starten" Button im Next-Job-Card: Ruft gleiche Logik auf (setzt `sitter_started_at`, prüft dual-confirm)
+- Neuer State für `sitter_started_at`/`parent_started_at` des nächsten Bookings
+
+### 5. `src/pages/Dashboard.tsx` (Eltern-Dashboard)
+- Bei confirmed Bookings mit heutigem Tag: "Einsatz starten" Button anzeigen
+- Gleiche Dual-Logik wie MyBookingsList
+
+### 6. Abrechnungs-Integration
+- **Keine Änderung nötig** in `BillingAssistant.tsx` — es filtert bereits auf `status === "completed"`. Da Bookings erst nach Dual-Bestätigung auf "completed" gesetzt werden, fließen automatisch nur gegenseitig bestätigte Einsätze in die Abrechnung.
 
 ## Betroffene Dateien
 
 | Datei | Änderung |
 |---|---|
-| `src/components/SitterDashboardView.tsx` | Komplettes Redesign: Layout, Styling, Finanzen-Kachel, Quick-Links, Profil-Card |
-
-Keine DB-Migration nötig. Bestehende Logik (fetchBookings, handleResponse, Notifications) bleibt erhalten.
+| `supabase/migrations/` | 4 neue Spalten auf bookings |
+| `src/components/MyBookingsList.tsx` | Dual-Start/End Logik + UI-Feedback |
+| `src/components/BookingManager.tsx` | Start/End Buttons + Dual-Logik |
+| `src/components/SitterDashboardView.tsx` | Einsatz-starten mit Dual-Check |
+| `src/pages/Dashboard.tsx` | Einsatz-starten für Eltern |
 
