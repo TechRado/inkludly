@@ -1,59 +1,76 @@
 
 
-# Admin-Dashboard: Vollständige Wiederherstellung & Erweiterung
+# Sitter Dashboard Command Center Redesign
 
-## Problem
-Die Admin-Seite hat aktuell nur Platzhalter-Kommentare statt funktionierendem Code:
-- Dokumente-Tab ist leer (`{/* ... */}`)
-- KI-Check-Tab ist leer
-- Nutzer sperren/löschen Buttons fehlen (leerer Kommentar in Zeile 319)
-- "Als gelesen markieren" im Feedback-Tab hat keine Funktion
-- Kein Filter für Sitter vs. Eltern
-- Kein Verified-Status in der Nutzerliste
+## Übersicht
+Komplettes visuelles und funktionales Redesign des `SitterDashboardView.tsx` mit neuem Grid-Layout, Glassmorphism Pioneer-Card, Finanzen-Kachel, Quick-Links und konsistentem Design-System.
 
-## Änderungen in `src/pages/Admin.tsx`
+## Änderungen in `src/components/SitterDashboardView.tsx`
 
-### 1. Nutzer sperren & löschen (Aktionen-Spalte)
-- **Sperren**: Button mit `Ban`-Icon → setzt `profiles.is_blocked = true/false` via Supabase update
-- **Löschen**: Button mit `Trash2`-Icon → Bestätigungsdialog, dann `profiles` löschen (Cascade löscht zugehörige Daten)
-- Zugehörige State-Variablen: `blockingUser`, `deletingUser`, `confirmDeleteDialog`
+### 1. Style-Sync: Globale Design-Anpassungen
+- Alle Kacheln: `rounded-[2rem]` bis `rounded-[2.5rem]`, `border-slate-100`, `shadow-sm`
+- Icons in farbigen Pastell-Bubbles (z.B. `bg-rose-50`, `bg-emerald-50`, `bg-blue-50`)
 
-### 2. Nutzer-Filter: Sitter / Eltern / Alle
-- Filter-Buttons über der Tabelle: "Alle", "Sitter", "Eltern"
-- State `userFilter: 'all' | 'sitter' | 'parent'`
-- Sitter = hat `sitter_profile_id`, Eltern = hat Rolle "parent" oder kein sitter_profile_id
-- `is_verified` aus `sitter_profiles` in fetchData laden und in UserRow ergänzen
+### 2. Pioneer/Feedback-Card Redesign
+- Glassmorphism-Effekt: `bg-gradient-to-br from-amber-50/50 to-rose-50/50 backdrop-blur-sm`
+- `Sparkles`-Icon beibehalten, Text kompakter
+- X-Button + localStorage-Sync bleibt
+- "Feedback geben" wird dezenter Outline-Button (`variant="outline"`) statt gefülltem grünem Button
 
-### 3. Verified-Status in Nutzerliste
-- Neue Spalte "Verifiziert" in der Tabelle
-- `sitter_profiles.is_verified` abfragen (bereits in fetchData geladen, muss nur `is_verified` hinzugefügt werden)
-- Badge: ✅ Verifiziert / ⏳ Offen / — (kein Sitter)
+### 3. Layout-Struktur (Neues Grid)
 
-### 4. Dokumente-Tab (TabsContent `documents`)
-- Tabelle mit allen `sitter_documents`: Sitter-Name, Typ, Status, Datum
-- Buttons: Ansehen (Datei-URL öffnen), Validieren, Ablehnen
-- Dialog zum Validieren/Ablehnen mit Notiz-Feld
-- Status-Badge: pending (gelb), validated (grün), rejected (rot)
+```text
+┌──────────────────────────────────────┐
+│  Nächster Einsatz (Full Width)       │
+│  Gradient-Card + "Einsatz starten"   │
+└──────────────────────────────────────┘
+┌─────────────────┐ ┌─────────────────┐
+│  💶 Finanzen     │ │  📬 Offene      │
+│  Verdient diesen │ │  Anfragen (3)   │
+│  Monat: XX €     │ │  Bubble-Count   │
+└─────────────────┘ └─────────────────┘
+┌──────────────────────────────────────┐
+│  Offene Anfragen Detail-Liste        │
+│  (Bestätigen/Ablehnen mit Animation) │
+└──────────────────────────────────────┘
+┌──────────────────────────────────────┐
+│  Management: Einsatz-Nacherfassungen │
+└──────────────────────────────────────┘
+┌──────────────────────────────────────┐
+│  Quick-Links                         │
+│  [Verfügbarkeit] [Abrechnung]        │
+└──────────────────────────────────────┘
+┌──────────────────────────────────────┐
+│  Profilkarte (hochwertig)            │
+└──────────────────────────────────────┘
+```
 
-### 5. KI-Check Tab (TabsContent `verifications`)
-- Tabelle mit `sitter_verifications`: Sitter, Confidence, KI-Empfehlung, Status
-- Confidence-Score als farbiger Badge (>80 grün, 50-80 gelb, <50 rot)
-- KI-Empfehlung und Skills-Summary anzeigbar per Expand/Dialog
-- Admin-Bestätigung: Button "Bestätigen" → setzt `status = 'admin_confirmed'`, `verified_by`, `verified_at`
+### 4. Neue Finanzen-Kachel
+- Query: Summe der bestätigten Bookings des aktuellen Monats (aus `bookings` mit `status = 'confirmed'`)
+- Euro-Icon in `bg-rose-50` Bubble
+- Anzeige: "Verdient diesen Monat" + formatierter Betrag
 
-### 6. Feedback "Als gelesen markieren"
-- onClick → `supabase.from('feedback').update({ status: 'read' }).eq('id', f.id)`
-- Nach Update: `fetchData()` neu laden
+### 5. Offene Anfragen als separate Kachel + Detail
+- Kleine Summary-Kachel mit Bubble-Count (2-Spaltig neben Finanzen)
+- Detail-Liste darunter (bestehende Logik mit Bestätigen/Ablehnen + `AnimatePresence`)
 
-### 7. fetchData erweitern
-- `sitter_profiles` Query um `is_verified` ergänzen
-- Sitter-Name-Mapping für Dokumente/Verifications (Join über sitterMap → profilesMap)
+### 6. Quick-Links Sektion
+- "Verfügbarkeit anpassen" → Link `/sitter/profil`
+- "Abrechnungs-Assistent" → Link `/abrechnung`
+- Gestylt als abgerundete Outline-Buttons mit Icons
+
+### 7. Profil-Navigation ersetzen
+- Statt einfachem Text-Link: Hochwertige Card mit Avatar-Platzhalter, Name und Pfeil
+- Link zu `/sitter/profil`
+
+### 8. AnimatePresence für Anfragen
+- Bereits teilweise vorhanden, wird auf alle Anfrage-Interaktionen erweitert (exit-Animationen beim Bestätigen/Ablehnen)
 
 ## Betroffene Dateien
 
 | Datei | Änderung |
 |---|---|
-| `src/pages/Admin.tsx` | Kompletter Rebuild aller fehlenden Tabs + Aktionen |
+| `src/components/SitterDashboardView.tsx` | Komplettes Redesign: Layout, Styling, Finanzen-Kachel, Quick-Links, Profil-Card |
 
-Keine DB-Migration nötig — alle benötigten Spalten und Tabellen existieren bereits.
+Keine DB-Migration nötig. Bestehende Logik (fetchBookings, handleResponse, Notifications) bleibt erhalten.
 
