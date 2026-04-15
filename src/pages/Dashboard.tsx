@@ -190,6 +190,42 @@ const Dashboard = () => {
           <p className="text-sm text-muted-foreground font-medium mt-0.5">Schön, dass du da bist.</p>
         </div>
 
+        {/* Active Session Timer */}
+        {activeBooking && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="p-6 bg-gradient-to-br from-emerald-500 to-emerald-400 rounded-[2.5rem] text-white shadow-lg relative overflow-hidden"
+          >
+            <div className="absolute -top-16 -right-16 w-48 h-48 bg-white/10 rounded-full blur-2xl" />
+            <div className="relative z-10">
+              <div className="flex items-center gap-2 mb-2 text-white/70 text-[10px] font-black uppercase tracking-widest">
+                <Clock className="w-3.5 h-3.5 animate-pulse" /> Einsatz läuft
+              </div>
+              <h2 className="text-lg font-black">{activeBooking.sitter_name}</h2>
+              <LiveTimer startTime={activeBooking.actual_start} className="text-white mt-2" />
+
+              {activeBooking.sitter_ended_at && !activeBooking.parent_ended_at && (
+                <p className="text-white/80 text-xs font-bold mt-2">✅ Fachkraft hat beendet — jetzt du!</p>
+              )}
+              {activeBooking.parent_ended_at && !activeBooking.sitter_ended_at && (
+                <p className="text-white/80 text-xs font-bold mt-2">⏳ Warte auf Bestätigung der Fachkraft…</p>
+              )}
+
+              {!activeBooking.parent_ended_at && (
+                <Button
+                  size="sm"
+                  onClick={() => handleParentEnd(activeBooking.id)}
+                  disabled={endingSession}
+                  className="mt-4 rounded-2xl font-black bg-white/20 hover:bg-white/30 text-white border-0 backdrop-blur-sm"
+                >
+                  <Square className="w-3.5 h-3.5 mr-1" /> Einsatz beenden
+                </Button>
+              )}
+            </div>
+          </motion.div>
+        )}
+
         {/* Gründer-Story Card */}
         {!pioneerDismissed && (
           <motion.div
