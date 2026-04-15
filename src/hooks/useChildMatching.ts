@@ -71,6 +71,8 @@ export function useChildMatching() {
             diagnoses: decryptedDiagnoses,
             care_needs: needsByChild[c.id] || [],
             parentPostalCode: parentPLZ,
+            nativeLanguages: (c as any).native_languages || [],
+            languages: (c as any).languages || [],
           };
         })
       );
