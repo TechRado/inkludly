@@ -42,7 +42,40 @@ import {
 } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
 
-// ... (Bestehende Types DocRow, VerificationRow beibehalten)
+interface DocRow {
+  id: string;
+  sitter_profile_id: string;
+  file_path: string;
+  document_type: string;
+  validation_status: string;
+  validator_notes: string | null;
+  created_at: string;
+  updated_at: string;
+  education_id: string | null;
+  education_label: string | null;
+  validated_at: string | null;
+}
+
+interface VerificationRow {
+  id: string;
+  document_id: string;
+  sitter_profile_id: string;
+  status: string;
+  confidence_score: number | null;
+  ai_recommendation: string | null;
+  qualification_type: string | null;
+  issuing_institution: string | null;
+  skills_summary: string | null;
+  created_at: string;
+  admin_notes: string | null;
+  verified_at: string | null;
+  verified_by: string | null;
+  full_name: string | null;
+  issue_date: string | null;
+  education_match: boolean | null;
+  document_category: string | null;
+  verification_source: string;
+}
 
 interface UserRow {
   user_id: string;
