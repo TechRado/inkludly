@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, CalendarCheck, ChevronRight, Receipt, Sparkles, X, MessageCircle, Play } from "lucide-react";
+import { Loader2, CalendarCheck, ChevronRight, Receipt, Sparkles, X, MessageCircle, Play, Square, Clock } from "lucide-react";
 import SitterDashboardView from "@/components/SitterDashboardView";
 import AppShell from "@/components/AppShell";
 import { motion } from "framer-motion";
 import FeedbackDialog from "@/components/FeedbackDialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import LiveTimer from "@/components/LiveTimer";
 
 const DAYS: Record<number, string> = { 0: "So", 1: "Mo", 2: "Di", 3: "Mi", 4: "Do", 5: "Fr", 6: "Sa" };
 
@@ -24,6 +25,14 @@ interface UpcomingBooking {
   sitter_started_at: string | null;
 }
 
+interface ActiveBooking {
+  id: string;
+  sitter_name: string;
+  actual_start: string;
+  parent_ended_at: string | null;
+  sitter_ended_at: string | null;
+}
+
 const Dashboard = () => {
   const { user, profile, roles, loading: authLoading } = useAuth();
   const navigate = useNavigate();
@@ -32,6 +41,8 @@ const Dashboard = () => {
   const [pioneerDismissed, setPioneerDismissed] = useState(() => localStorage.getItem("pioneer_card_dismissed") === "true");
   const [showFeedback, setShowFeedback] = useState(false);
   const [startingId, setStartingId] = useState<string | null>(null);
+  const [activeBooking, setActiveBooking] = useState<ActiveBooking | null>(null);
+  const [endingSession, setEndingSession] = useState(false);
 
   useEffect(() => {
     if (authLoading) return;
