@@ -10,6 +10,8 @@ interface ChildWithNeeds {
   diagnoses: string[];
   care_needs: string[];
   parentPostalCode: string | null;
+  nativeLanguages: string[];
+  languages: string[];
 }
 
 export interface MatchedSitter {
