@@ -1,69 +1,62 @@
 
 
-# Manuelle Einsatz-Nacherfassung mit Handshake-Logik
+# Pionier-Phase: Pre-Launch Kommunikation
 
 ## Übersicht
-Eltern und Sitter können Einsätze manuell nacherfassen (Datum, Start, Ende). Der jeweils andere Part muss bestätigen (Handshake). Nur bestätigte Einträge fließen ins Abrechnungs-PDF.
+Kommuniziere die kostenlose Pionier-Phase an allen relevanten Stellen der App. Bestehende Verschlüsselung und Logik bleiben unberührt.
 
 ## 1. Datenbank-Migration
 
-Neue Tabelle `manual_trackings`:
+Neue Spalte `billing_status` auf `profiles`-Tabelle (nicht neue Tabelle — `profiles` ist bereits das zentrale User-Profil):
 
-| Spalte | Typ | Beschreibung |
-|---|---|---|
-| `id` | uuid PK | |
-| `parent_id` | uuid NOT NULL | Eltern user_id |
-| `sitter_profile_id` | uuid NOT NULL | Sitter-Profil |
-| `date` | date NOT NULL | Einsatz-Datum |
-| `start_time` | time NOT NULL | Startzeit |
-| `end_time` | time NOT NULL | Endzeit |
-| `created_by` | uuid NOT NULL | Wer hat erfasst |
-| `status` | text NOT NULL DEFAULT 'pending_confirmation' | Status |
-| `parent_confirmed_at` | timestamptz | Eltern-Bestätigung |
-| `sitter_confirmed_at` | timestamptz | Sitter-Bestätigung |
-| `confirmed_at` | timestamptz | Beide bestätigt → Revisionssicher |
-| `notes` | text | Optionale Anmerkung |
-| `created_at` | timestamptz DEFAULT now() | |
+```sql
+ALTER TABLE profiles ADD COLUMN billing_status text NOT NULL DEFAULT 'pioneer_free';
+```
 
-RLS: Eltern sehen eigene (parent_id), Sitter sehen eigene (sitter_profile_id). Insert wenn parent_id = auth.uid() ODER sitter_profile_id = eigenes Profil. Update für Bestätigung durch beide Seiten.
+Keine RLS-Änderung nötig — bestehende Profile-Policies decken das ab.
 
-## 2. Neue Komponente: `ManualTrackingDialog.tsx`
+## 2. Pionier-Badge im Header (`AppShell.tsx`)
 
-- Dialog mit Formular: Datum (DatePicker), Startzeit, Endzeit
-- Sitter-/Eltern-Auswahl (je nach Rolle): Dropdown der bestehenden Buchungspartner
-- Validierung: Endzeit > Startzeit, Datum nicht in der Zukunft
-- Insert in `manual_trackings` + Notification an die Gegenpartei
+- Neben dem Logo-Text "inkludly." ein kleines Badge einfügen: `Pionier · Kostenlos`
+- Styling: `text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700`
+- Nur sichtbar wenn User eingeloggt ist
 
-## 3. Neue Komponente: `PendingTrackingsList.tsx`
+## 3. Pionier-Info-Card im Dashboard (`Dashboard.tsx`)
 
-- Zeigt offene Nacherfassungen die auf Bestätigung warten
-- Button "Bestätigen" → setzt `parent_confirmed_at` oder `sitter_confirmed_at`
-- Wenn beide bestätigt → Status auf `confirmed`, `confirmed_at` = now()
-- Ablehnungs-Option mit Notification
+- Neue Card oberhalb der "Nächste Termine" Sektion
+- Gradient-Hintergrund (rose → amber, passend zum Branding)
+- Sparkles-Icon + Text: "Willkommen bei inkludly! Als Pionier-Nutzer ist die App für dich aktuell komplett kostenlos. Hilf uns mit deinem Feedback, die Pflege-Abrechnung zu revolutionieren."
+- Schließbar mit LocalStorage-Key `pioneer_card_dismissed`
 
-## 4. Dashboard-Integration
+## 4. Pionier-Info-Card im Sitter-Dashboard (`SitterDashboardView.tsx`)
 
-**Eltern-Dashboard (`Dashboard.tsx`):**
-- Button "Einsatz manuell nacherfassen" unter dem Billing-CTA
-- Pending-Trackings-Hinweis wenn offene Bestätigungen vorliegen
+- Gleiche Info-Card wie für Eltern, angepasster Text für Fachkräfte
 
-**Sitter-Dashboard (`SitterDashboardView.tsx`):**
-- Gleicher Button + Pending-Hinweis im Dashboard
+## 5. Onboarding: Neuer Pionier-Step (`Onboarding.tsx`)
 
-## 5. Billing-Integration (`BillingAssistant.tsx`)
+- Neuer 5. Step am Ende der Onboarding-Slides hinzufügen:
+  - Icon: Sparkles, iconBg: `from-amber-200 to-yellow-200`
+  - Title: "Du bist Pionier!"
+  - Subtitle: "Alles kostenlos — für immer als Danke."
+  - Body: "Wir starten gerade erst. Als Pionier-Nutzer ist inkludly für dich komplett kostenlos. Hilf uns mit deinem Feedback, die beste Plattform für besondere Familien zu bauen."
 
-- Bestätigte `manual_trackings` (status = 'confirmed') werden zusätzlich zu `bookings` geladen
-- In der Abrechnungsübersicht und im PDF mit Kennzeichnung "Manuell nacherfasst"
-- `confirmed_at` wird im PDF als Bestätigungszeitpunkt dokumentiert (Revisionssicherheit)
+## 6. Pre-Marketing unter PDF-Export (`BillingAssistant.tsx`)
+
+- Nach dem PDF-Download/Share-Bereich eine dezente Info-Sektion einfügen
+- Styling: `bg-gradient-to-r from-violet-50 to-indigo-50 rounded-2xl p-4`
+- Text: "Zukünftig wird dieser Service Teil unseres Premium-Pakets sein. Als Pionier sicherst du dir bereits jetzt exklusive Rabatte für den späteren offiziellen Start."
+- Kleines Gift/Star-Icon
 
 ## Betroffene Dateien
 
 | Datei | Änderung |
 |---|---|
-| Migration | Neue Tabelle `manual_trackings` + RLS |
-| `src/components/ManualTrackingDialog.tsx` | NEU: Formular für Nacherfassung |
-| `src/components/PendingTrackingsList.tsx` | NEU: Offene Bestätigungen |
-| `src/pages/Dashboard.tsx` | Button + Pending-Hinweis für Eltern |
-| `src/components/SitterDashboardView.tsx` | Button + Pending-Hinweis für Sitter |
-| `src/pages/BillingAssistant.tsx` | Confirmed Trackings in Abrechnung einbeziehen |
+| Migration | `billing_status` Spalte auf `profiles` |
+| `src/components/AppShell.tsx` | Pionier-Badge neben Logo |
+| `src/pages/Dashboard.tsx` | Pionier-Info-Card |
+| `src/components/SitterDashboardView.tsx` | Pionier-Info-Card |
+| `src/pages/Onboarding.tsx` | Neuer Pionier-Step |
+| `src/pages/BillingAssistant.tsx` | Pre-Marketing Sektion unter PDF |
+
+Bestehende Field-Level-Encryption, Supabase-Anbindung und alle bisherige Logik bleiben unverändert.
 
