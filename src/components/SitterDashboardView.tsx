@@ -26,6 +26,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import ManualTrackingDialog from "@/components/ManualTrackingDialog";
 import PendingTrackingsList from "@/components/PendingTrackingsList";
+import FeedbackDialog from "@/components/FeedbackDialog";
 
 const DAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 
@@ -69,6 +70,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
   const [sitterProfileId, setSitterProfileId] = useState<string | null>(null);
   const [showTrackingDialog, setShowTrackingDialog] = useState(false);
   const [trackingKey, setTrackingKey] = useState(0);
+  const [showFeedback, setShowFeedback] = useState(false);
 
   useEffect(() => {
     if (user) fetchBookings();
@@ -207,13 +209,13 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
           </div>
         </motion.div>
 
-        {/* Pionier Info Card */}
+        {/* Gründer-Story Card */}
         {!pioneerDismissed && (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.05 }}
-            className="p-5 bg-gradient-to-r from-rose-50 to-amber-50 rounded-[2rem] border-2 border-amber-100 relative"
+            className="p-5 bg-gradient-to-r from-rose-50 to-amber-50 rounded-3xl border-2 border-amber-100 relative"
           >
             <button
               onClick={() => {
@@ -228,12 +230,20 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
               <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
                 <Sparkles className="w-5 h-5 text-amber-600" />
               </div>
-              <div>
-                <p className="text-sm font-black text-foreground">Willkommen bei inkludly! 🎉</p>
-                <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                  Als Pionier & einer der Ersten User ist die Plattform für dich komplett kostenlos. Dein Feedback hilft
-                  uns, inkludly zur besten Vermittlung für besondere Kinder zu machen.
+              <div className="space-y-2">
+                <p className="text-sm font-black text-foreground">Schön, dass du da bist! 🎉</p>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Ich bin selbst pflegender Papa und kenne die täglichen Herausforderungen. inkludly ist meine Herzensidee – von einem Elternteil für Fachkräfte und Familien entwickelt.
                 </p>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Als Pionier ist die Plattform für dich komplett kostenlos. Dein Feedback ist mein wichtigster Kompass — schreib mir einfach alles!
+                </p>
+                <button
+                  onClick={() => setShowFeedback(true)}
+                  className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-amber-500 text-white text-xs font-bold hover:bg-amber-600 transition-colors"
+                >
+                  💌 Feedback direkt an mich
+                </button>
               </div>
             </div>
           </motion.div>

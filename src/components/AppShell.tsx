@@ -108,6 +108,11 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
         >
           {children}
         </motion.div>
+        {user && (
+          <p className="text-[11px] text-muted-foreground/50 text-center py-3">
+            Von einem Vater entwickelt, für unsere Community gemacht. Danke, dass du Teil davon bist. 💛
+          </p>
+        )}
       </main>
 
       {/* Bottom Tab Bar */}
