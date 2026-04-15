@@ -234,6 +234,29 @@ export default function SitterCard({ sitter, matchScore, matchedNeeds, isFullMat
           </div>
         )}
 
+        {/* Sprach-Match */}
+        {languageMatch?.hasMatch && (
+          <div className="flex flex-wrap gap-1.5 mt-2">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Badge className="text-[10px] px-2 py-0.5 rounded-lg flex items-center gap-1 bg-sky-50 text-sky-700 border-sky-200">
+                  <Languages className="w-3 h-3" />
+                  {languageMatch.sharedNative.length > 0
+                    ? `🏠 ${languageMatch.sharedNative.join(", ")}`
+                    : languageMatch.sharedLanguages.join(", ")}
+                </Badge>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">
+                <p className="text-xs">
+                  {languageMatch.sharedNative.length > 0
+                    ? "Gemeinsame Muttersprache mit deinem Kind"
+                    : "Spricht eine Sprache deines Kindes"}
+                </p>
+              </TooltipContent>
+            </Tooltip>
+          </div>
+        )}
+
         {/* CTA */}
         <Button
           onClick={() => navigate(`/fachkraft/${sitter.id}`)}
