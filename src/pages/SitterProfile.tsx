@@ -479,7 +479,7 @@ const SitterProfile = () => {
 
   return (
     <AppShell>
-      <div className="px-4 lg:px-6 pt-4 pb-24 max-w-5xl mx-auto">
+      <div className="px-4 lg:px-6 pt-4 pb-36 max-w-5xl mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
           {/* MAIN CONTENT */}
           <div className="lg:col-span-2 space-y-8">
@@ -972,7 +972,7 @@ const SitterProfile = () => {
       </div>
 
       {/* ─── STICKY ACTION BAR ─── */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-xl border-t border-white/50 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+      <div className="fixed bottom-16 left-0 right-0 z-40 bg-white/80 backdrop-blur-xl border-t border-white/50 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
         <div className="max-w-5xl mx-auto px-4 lg:px-6 py-3 flex items-center justify-between gap-3">
           <Button
             variant="ghost"
