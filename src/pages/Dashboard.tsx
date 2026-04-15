@@ -43,11 +43,49 @@ const Dashboard = () => {
   const [startingId, setStartingId] = useState<string | null>(null);
   const [activeBooking, setActiveBooking] = useState<ActiveBooking | null>(null);
   const [endingSession, setEndingSession] = useState(false);
+  const [showLongSessionWarning, setShowLongSessionWarning] = useState(false);
 
   useEffect(() => {
     if (authLoading) return;
     if (!user) { navigate("/auth"); return; }
   }, [user, authLoading]);
+
+  // Reminder: check if active booking > 6h and parent hasn't ended
+  useEffect(() => {
+    if (!activeBooking || activeBooking.parent_ended_at) {
+      setShowLongSessionWarning(false);
+      return;
+    }
+    const checkDuration = () => {
+      const elapsed = (Date.now() - new Date(activeBooking.actual_start).getTime()) / 3600000;
+      setShowLongSessionWarning(elapsed > 6);
+    };
+    checkDuration();
+    const id = setInterval(checkDuration, 60000);
+    return () => clearInterval(id);
+  }, [activeBooking]);
+
+  // Create notification for long sessions
+  useEffect(() => {
+    if (!showLongSessionWarning || !user || !activeBooking) return;
+    const createReminder = async () => {
+      const { data: existing } = await supabase
+        .from("notifications")
+        .select("id")
+        .eq("user_id", user.id)
+        .like("title", "Einsatz-Erinnerung%")
+        .like("link", `%${activeBooking.id}%`)
+        .limit(1);
+      if (existing && existing.length > 0) return;
+      await supabase.from("notifications").insert({
+        user_id: user.id,
+        title: "Einsatz-Erinnerung ⏰",
+        body: `Dein Einsatz mit ${activeBooking.sitter_name} läuft seit über 6 Stunden — vergiss nicht, ihn zu beenden!`,
+        link: `/dashboard#booking-${activeBooking.id}`,
+      });
+    };
+    createReminder();
+  }, [showLongSessionWarning, user, activeBooking]);
 
   useEffect(() => {
     if (authLoading || !user || !roles.includes("eltern")) return;
@@ -204,6 +242,16 @@ const Dashboard = () => {
               </div>
               <h2 className="text-lg font-black">{activeBooking.sitter_name}</h2>
               <LiveTimer startTime={activeBooking.actual_start} className="text-white mt-2" />
+
+              {showLongSessionWarning && !activeBooking.parent_ended_at && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="mt-3 px-3 py-2 bg-amber-400/30 backdrop-blur-sm rounded-2xl border border-amber-300/40 animate-pulse"
+                >
+                  <p className="text-white text-xs font-bold">⏰ Dieser Einsatz läuft seit über 6 Stunden. Vergiss nicht, ihn zu beenden!</p>
+                </motion.div>
+              )}
 
               {activeBooking.sitter_ended_at && !activeBooking.parent_ended_at && (
                 <p className="text-white/80 text-xs font-bold mt-2">✅ Fachkraft hat beendet — jetzt du!</p>
