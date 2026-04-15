@@ -993,6 +993,11 @@ const SitterProfile = () => {
           </Button>
         </div>
       </div>
+      <ManualTrackingDialog
+        open={showTrackingDialog}
+        onOpenChange={setShowTrackingDialog}
+        onCreated={() => setTrackingKey((k) => k + 1)}
+      />
     </AppShell>
   );
 };
