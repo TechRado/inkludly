@@ -42,6 +42,10 @@ interface Booking {
   actual_start?: string | null;
   actual_end?: string | null;
   billing_type?: string | null;
+  parent_started_at?: string | null;
+  sitter_started_at?: string | null;
+  parent_ended_at?: string | null;
+  sitter_ended_at?: string | null;
 }
 
 interface MyBookingsListProps {
@@ -64,7 +68,7 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
     setLoading(true);
     const { data } = await supabase
       .from("bookings")
-      .select("id, sitter_profile_id, day_of_week, start_time, end_time, status, response_note, created_at, actual_start, actual_end, billing_type")
+      .select("id, sitter_profile_id, day_of_week, start_time, end_time, status, response_note, created_at, actual_start, actual_end, billing_type, parent_started_at, sitter_started_at, parent_ended_at, sitter_ended_at")
       .eq("parent_id", parentId)
       .order("created_at", { ascending: false });
 
@@ -125,15 +129,29 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
 
   const handleStartSession = async (bookingId: string) => {
     setUpdating(true);
+    // Get current booking state
+    const booking = bookings.find((b) => b.id === bookingId);
+    const sitterAlreadyStarted = !!booking?.sitter_started_at;
+
+    const updateData: any = { parent_started_at: new Date().toISOString() };
+    if (sitterAlreadyStarted) {
+      updateData.status = "active";
+      updateData.actual_start = new Date().toISOString();
+    }
+
     const { error } = await supabase
       .from("bookings")
-      .update({ status: "active" as any, actual_start: new Date().toISOString() } as any)
+      .update(updateData)
       .eq("id", bookingId);
 
     if (error) {
       toast({ title: "Fehler", description: error.message, variant: "destructive" });
     } else {
-      toast({ title: "Einsatz gestartet! ⏱️", description: "Die Zeit wird jetzt erfasst." });
+      if (sitterAlreadyStarted) {
+        toast({ title: "Einsatz gestartet! ⏱️", description: "Beide Seiten haben bestätigt – die Zeit wird erfasst." });
+      } else {
+        toast({ title: "Start bestätigt ✓", description: "Warte auf Bestätigung der Fachkraft." });
+      }
       fetchBookings();
     }
     setUpdating(false);
@@ -141,16 +159,30 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
 
   const handleEndSession = async (bookingId: string) => {
     setUpdating(true);
+    const booking = bookings.find((b) => b.id === bookingId);
+    const sitterAlreadyEnded = !!booking?.sitter_ended_at;
+
+    const updateData: any = { parent_ended_at: new Date().toISOString() };
+    if (sitterAlreadyEnded) {
+      updateData.status = "completed";
+      updateData.actual_end = new Date().toISOString();
+    }
+
     const { error } = await supabase
       .from("bookings")
-      .update({ status: "completed" as any, actual_end: new Date().toISOString() } as any)
+      .update(updateData)
       .eq("id", bookingId);
 
     if (error) {
       toast({ title: "Fehler", description: error.message, variant: "destructive" });
     } else {
-      toast({ title: "Einsatz beendet! ✅" });
-      setBillingDialogBookingId(bookingId);
+      if (sitterAlreadyEnded) {
+        toast({ title: "Einsatz beendet! ✅", description: "Beide Seiten haben bestätigt – Einsatz ist abrechnungsfähig." });
+        setBillingDialogBookingId(bookingId);
+      } else {
+        toast({ title: "Ende bestätigt ✓", description: "Warte auf Bestätigung der Fachkraft." });
+      }
+      fetchBookings();
     }
     setUpdating(false);
   };
@@ -215,6 +247,11 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
         {bookings.map((b) => {
           const badge = statusBadge[b.status];
           const Icon = badge.icon;
+          const parentStarted = !!b.parent_started_at;
+          const sitterStarted = !!b.sitter_started_at;
+          const parentEnded = !!b.parent_ended_at;
+          const sitterEnded = !!b.sitter_ended_at;
+
           return (
             <div key={b.id} className="p-3 rounded-lg border border-border bg-background">
               <div className="flex items-center justify-between">
@@ -260,55 +297,74 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
                 </div>
               )}
 
-              {/* Confirmed: Einsatz starten + Stornieren + Nicht erschienen */}
+              {/* Confirmed: Einsatz starten (dual) + Stornieren + Nicht erschienen */}
               {b.status === "confirmed" && (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <Button
-                    size="sm"
-                    onClick={() => handleStartSession(b.id)}
-                    disabled={updating}
-                    className="text-xs bg-blue-500 hover:bg-blue-600 text-white"
-                  >
-                    <Play className="w-3 h-3 mr-1" /> Einsatz starten
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={() => handleCancel(b.id)} disabled={updating} className="text-xs">
-                    <Ban className="w-3 h-3 mr-1" /> Stornieren
-                  </Button>
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button size="sm" variant="outline" disabled={updating} className="text-xs border-destructive/30 text-destructive hover:bg-destructive/5">
-                        <AlertTriangle className="w-3 h-3 mr-1" /> Nicht erschienen
+                <div className="mt-2 space-y-2">
+                  {/* Dual-confirmation status */}
+                  {sitterStarted && !parentStarted && (
+                    <p className="text-xs text-emerald-600 font-medium">✅ Fachkraft hat gestartet — jetzt du!</p>
+                  )}
+                  {parentStarted && !sitterStarted && (
+                    <p className="text-xs text-amber-600 font-medium">⏳ Warte auf Bestätigung der Fachkraft…</p>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    {!parentStarted && (
+                      <Button
+                        size="sm"
+                        onClick={() => handleStartSession(b.id)}
+                        disabled={updating}
+                        className="text-xs bg-blue-500 hover:bg-blue-600 text-white"
+                      >
+                        <Play className="w-3 h-3 mr-1" /> Einsatz starten
                       </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Fachkraft als nicht erschienen melden?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          Diese Aktion wirkt sich negativ auf die Zuverlässigkeitswertung der Fachkraft aus und kann nicht rückgängig gemacht werden.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Abbrechen</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => handleNoShow(b.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-                          Ja, als nicht erschienen melden
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
+                    )}
+                    <Button size="sm" variant="outline" onClick={() => handleCancel(b.id)} disabled={updating} className="text-xs">
+                      <Ban className="w-3 h-3 mr-1" /> Stornieren
+                    </Button>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button size="sm" variant="outline" disabled={updating} className="text-xs border-destructive/30 text-destructive hover:bg-destructive/5">
+                          <AlertTriangle className="w-3 h-3 mr-1" /> Nicht erschienen
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Fachkraft als nicht erschienen melden?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Diese Aktion wirkt sich negativ auf die Zuverlässigkeitswertung der Fachkraft aus und kann nicht rückgängig gemacht werden.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+                          <AlertDialogAction onClick={() => handleNoShow(b.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                            Ja, als nicht erschienen melden
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </div>
                 </div>
               )}
 
-              {/* Active: Einsatz beenden */}
+              {/* Active: Einsatz beenden (dual) */}
               {b.status === "active" && (
-                <div className="mt-2">
-                  <Button
-                    size="sm"
-                    onClick={() => handleEndSession(b.id)}
-                    disabled={updating}
-                    className="text-xs bg-emerald-500 hover:bg-emerald-600 text-white"
-                  >
-                    <Square className="w-3 h-3 mr-1" /> Einsatz beenden
-                  </Button>
+                <div className="mt-2 space-y-2">
+                  {sitterEnded && !parentEnded && (
+                    <p className="text-xs text-emerald-600 font-medium">✅ Fachkraft hat beendet — jetzt du!</p>
+                  )}
+                  {parentEnded && !sitterEnded && (
+                    <p className="text-xs text-amber-600 font-medium">⏳ Warte auf Bestätigung der Fachkraft…</p>
+                  )}
+                  {!parentEnded && (
+                    <Button
+                      size="sm"
+                      onClick={() => handleEndSession(b.id)}
+                      disabled={updating}
+                      className="text-xs bg-emerald-500 hover:bg-emerald-600 text-white"
+                    >
+                      <Square className="w-3 h-3 mr-1" /> Einsatz beenden
+                    </Button>
+                  )}
                 </div>
               )}
             </div>

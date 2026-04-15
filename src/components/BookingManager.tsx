@@ -21,6 +21,8 @@ import {
   CalendarCheck,
   User as UserIcon,
   Pen,
+  Play,
+  Square,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import SignaturePad from "@/components/SignaturePad";
@@ -44,6 +46,10 @@ interface Booking {
   actual_start?: string | null;
   actual_end?: string | null;
   sitter_confirmed_at?: string | null;
+  parent_started_at?: string | null;
+  sitter_started_at?: string | null;
+  parent_ended_at?: string | null;
+  sitter_ended_at?: string | null;
 }
 
 interface BookingManagerProps {
@@ -73,7 +79,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
       .from("bookings")
       .select("*")
       .eq("sitter_profile_id", sitterProfileId)
-      .in("status", ["pending", "confirmed", "completed"])
+      .in("status", ["pending", "confirmed", "active", "completed"])
       .order("created_at", { ascending: false });
 
     if (data) {
@@ -111,11 +117,68 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
     setUpdating(false);
   };
 
+  const handleStartSession = async (bookingId: string) => {
+    setUpdating(true);
+    const booking = bookings.find((b) => b.id === bookingId);
+    const parentAlreadyStarted = !!booking?.parent_started_at;
+
+    const updateData: any = { sitter_started_at: new Date().toISOString() };
+    if (parentAlreadyStarted) {
+      updateData.status = "active";
+      updateData.actual_start = new Date().toISOString();
+    }
+
+    const { error } = await supabase
+      .from("bookings")
+      .update(updateData)
+      .eq("id", bookingId);
+
+    if (error) {
+      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+    } else {
+      if (parentAlreadyStarted) {
+        toast({ title: "Einsatz gestartet! ⏱️", description: "Beide Seiten haben bestätigt." });
+      } else {
+        toast({ title: "Start bestätigt ✓", description: "Warte auf Bestätigung der Eltern." });
+      }
+      fetchBookings();
+    }
+    setUpdating(false);
+  };
+
+  const handleEndSession = async (bookingId: string) => {
+    setUpdating(true);
+    const booking = bookings.find((b) => b.id === bookingId);
+    const parentAlreadyEnded = !!booking?.parent_ended_at;
+
+    const updateData: any = { sitter_ended_at: new Date().toISOString() };
+    if (parentAlreadyEnded) {
+      updateData.status = "completed";
+      updateData.actual_end = new Date().toISOString();
+    }
+
+    const { error } = await supabase
+      .from("bookings")
+      .update(updateData)
+      .eq("id", bookingId);
+
+    if (error) {
+      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+    } else {
+      if (parentAlreadyEnded) {
+        toast({ title: "Einsatz beendet! ✅", description: "Beide Seiten bestätigt – Einsatz ist abrechnungsfähig." });
+      } else {
+        toast({ title: "Ende bestätigt ✓", description: "Warte auf Bestätigung der Eltern." });
+      }
+      fetchBookings();
+    }
+    setUpdating(false);
+  };
+
   const openCompleteDialog = async (booking: Booking) => {
     setCompleteDialogBooking(booking);
     setSignatureConfirmed(false);
     setLoadingSignature(true);
-    // Load sitter's saved signature
     if (user) {
       const { data } = await supabase.from("profiles").select("signature_data").eq("user_id", user.id).single();
       setSitterSignature((data as any)?.signature_data ?? null);
@@ -172,10 +235,8 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
       toast({ title: "Fehler", description: error.message, variant: "destructive" });
     } else {
       toast({ title: "Zeit bestätigt! ✅", description: "Der Einsatz ist jetzt für die Abrechnung freigegeben." });
-      // Send notification message to parent
       if (user && booking) {
         try {
-          // Find or create conversation
           const { data: existing } = await supabase
             .from("conversations")
             .select("id")
@@ -203,7 +264,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
             });
           }
         } catch (e) {
-          // Non-critical, don't block the flow
+          // Non-critical
         }
       }
       fetchBookings();
@@ -225,6 +286,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
 
   const pending = bookings.filter((b) => b.status === "pending");
   const confirmed = bookings.filter((b) => b.status === "confirmed");
+  const active = bookings.filter((b) => b.status === "active");
   const awaitingConfirmation = bookings.filter((b) => b.status === "completed" && !b.sitter_confirmed_at);
 
   if (loading) {
@@ -356,6 +418,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
         </div>
       )}
 
+      {/* Confirmed bookings — with Start Session */}
       {confirmed.length > 0 && (
         <div className="space-y-4 pt-4">
           <div className="flex items-center gap-2 px-1">
@@ -363,42 +426,123 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
           </div>
 
           <div className="space-y-3">
-            {confirmed.map((b) => (
-              <div
-                key={b.id}
-                className="bg-white border border-slate-100 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm group"
-              >
-                <div className="flex items-center gap-4 w-full sm:w-auto">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center border border-emerald-100">
-                    <CalendarCheck className="w-5 h-5 text-emerald-500" />
-                  </div>
-                  <div>
-                    <p className="font-bold text-slate-700">{b.parent_name}</p>
-                    <p className="text-xs font-medium text-slate-400">
-                      {DAYS[b.day_of_week]}, {fmt(b.start_time)} – {fmt(b.end_time)}
-                    </p>
-                  </div>
-                </div>
+            {confirmed.map((b) => {
+              const sitterStarted = !!b.sitter_started_at;
+              const parentStarted = !!b.parent_started_at;
 
-                <div className="flex items-center gap-3 w-full sm:w-auto">
-                  <Button
-                    size="sm"
-                    onClick={() => openCompleteDialog(b)}
-                    className="flex-1 sm:flex-none bg-emerald-50 hover:bg-emerald-500 text-emerald-600 hover:text-white border-emerald-100 font-bold rounded-xl transition-all"
-                  >
-                    Einsatz abschließen
-                  </Button>
-                  <button
-                    onClick={() =>
-                      toast({ title: "Stornierung", description: "Bitte kontaktiere die Familie direkt im Chat." })
-                    }
-                    className="p-2 text-slate-300 hover:text-rose-400 transition-colors"
-                  >
-                    <XCircle className="w-5 h-5" />
-                  </button>
+              return (
+                <div
+                  key={b.id}
+                  className="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm"
+                >
+                  <div className="flex items-center gap-4 w-full">
+                    <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center border border-emerald-100">
+                      <CalendarCheck className="w-5 h-5 text-emerald-500" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="font-bold text-slate-700">{b.parent_name}</p>
+                      <p className="text-xs font-medium text-slate-400">
+                        {DAYS[b.day_of_week]}, {fmt(b.start_time)} – {fmt(b.end_time)}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Dual-confirmation feedback */}
+                  {parentStarted && !sitterStarted && (
+                    <p className="text-xs text-emerald-600 font-medium mt-2">✅ Eltern haben gestartet — jetzt du!</p>
+                  )}
+                  {sitterStarted && !parentStarted && (
+                    <p className="text-xs text-amber-600 font-medium mt-2">⏳ Warte auf Bestätigung der Eltern…</p>
+                  )}
+
+                  <div className="mt-3 flex items-center gap-3 flex-wrap">
+                    {!sitterStarted && (
+                      <Button
+                        size="sm"
+                        onClick={() => handleStartSession(b.id)}
+                        disabled={updating}
+                        className="bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-xl text-xs"
+                      >
+                        <Play className="w-3.5 h-3.5 mr-1" /> Einsatz starten
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      onClick={() => openCompleteDialog(b)}
+                      className="bg-emerald-50 hover:bg-emerald-500 text-emerald-600 hover:text-white border-emerald-100 font-bold rounded-xl transition-all text-xs"
+                    >
+                      Einsatz abschließen
+                    </Button>
+                    <button
+                      onClick={() =>
+                        toast({ title: "Stornierung", description: "Bitte kontaktiere die Familie direkt im Chat." })
+                      }
+                      className="p-2 text-slate-300 hover:text-rose-400 transition-colors"
+                    >
+                      <XCircle className="w-5 h-5" />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Active bookings — with End Session */}
+      {active.length > 0 && (
+        <div className="space-y-4 pt-4">
+          <div className="flex items-center gap-2 px-1">
+            <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
+            <h3 className="text-[13px] font-black text-slate-400 uppercase tracking-widest">Laufende Einsätze</h3>
+          </div>
+
+          <div className="space-y-3">
+            {active.map((b) => {
+              const sitterEnded = !!b.sitter_ended_at;
+              const parentEnded = !!b.parent_ended_at;
+
+              return (
+                <motion.div
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  key={b.id}
+                  className="bg-blue-50/50 border border-blue-100 rounded-2xl p-4"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center">
+                      <Play className="w-5 h-5 text-blue-600" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="font-bold text-slate-700">{b.parent_name}</p>
+                      <p className="text-xs text-blue-600 font-medium mt-0.5">
+                        ⏱️ Läuft seit: {b.actual_start ? formatDuration(b.actual_start, null) : "–"}
+                      </p>
+                    </div>
+                  </div>
+
+                  {parentEnded && !sitterEnded && (
+                    <p className="text-xs text-emerald-600 font-medium mt-2">✅ Eltern haben beendet — jetzt du!</p>
+                  )}
+                  {sitterEnded && !parentEnded && (
+                    <p className="text-xs text-amber-600 font-medium mt-2">⏳ Warte auf Bestätigung der Eltern…</p>
+                  )}
+
+                  {!sitterEnded && (
+                    <div className="mt-3">
+                      <Button
+                        size="sm"
+                        onClick={() => handleEndSession(b.id)}
+                        disabled={updating}
+                        className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl text-xs"
+                      >
+                        <Square className="w-3.5 h-3.5 mr-1" /> Einsatz beenden
+                      </Button>
+                    </div>
+                  )}
+                </motion.div>
+              );
+            })}
           </div>
         </div>
       )}
