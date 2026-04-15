@@ -482,6 +482,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
           onOpenChange={setShowTrackingDialog}
           onCreated={() => setTrackingKey((k) => k + 1)}
         />
+        <FeedbackDialog open={showFeedback} onOpenChange={setShowFeedback} />
       </div>
     </AppShell>
   );
