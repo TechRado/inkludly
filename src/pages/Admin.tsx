@@ -8,7 +8,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { Progress } from "@/components/ui/progress"; // Falls vorhanden, sonst div
 import { toast } from "sonner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
@@ -23,11 +22,9 @@ import {
   FileCheck,
   FileX,
   Eye,
-  Download,
   Users,
   FileText,
   Loader2,
-  Shield,
   Ban,
   Trash2,
   CheckCircle2,
@@ -39,8 +36,9 @@ import {
   Heart,
   TrendingUp,
   Star,
+  ShieldCheck,
+  Clock,
 } from "lucide-react";
-import type { Database } from "@/integrations/supabase/types";
 
 interface DocRow {
   id: string;
@@ -85,8 +83,9 @@ interface UserRow {
   roles: string[];
   is_blocked: boolean;
   profile_id: string;
-  billing_status: string; // NEU
+  billing_status: string;
   sitter_profile_id: string | null;
+  is_verified: boolean | null;
   doc_total: number;
   doc_pending: number;
   doc_validated: number;
@@ -110,11 +109,25 @@ const Admin = () => {
   const [docs, setDocs] = useState<DocRow[]>([]);
   const [users, setUsers] = useState<UserRow[]>([]);
   const [verifications, setVerifications] = useState<VerificationRow[]>([]);
-  const [feedback, setFeedback] = useState<FeedbackRow[]>([]); // NEU
+  const [feedback, setFeedback] = useState<FeedbackRow[]>([]);
   const [loadingData, setLoadingData] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  // ... (Bestehende Dialog States beibehalten)
+  // Filter
+  const [userFilter, setUserFilter] = useState<"all" | "sitter" | "parent">("all");
+
+  // Document dialog
+  const [docDialog, setDocDialog] = useState<{ doc: DocRow; action: "validate" | "reject" } | null>(null);
+  const [docNotes, setDocNotes] = useState("");
+
+  // Verification detail dialog
+  const [verDetail, setVerDetail] = useState<VerificationRow | null>(null);
+
+  // Delete confirm
+  const [deleteUser, setDeleteUser] = useState<UserRow | null>(null);
+
+  // Name mapping
+  const [sitterNameMap, setSitterNameMap] = useState<Record<string, string>>({});
 
   const fetchData = async () => {
     setLoadingData(true);
@@ -122,7 +135,7 @@ const Admin = () => {
       supabase.from("sitter_documents").select("*"),
       supabase.from("profiles").select("id, user_id, full_name, city, created_at, is_blocked, billing_status"),
       supabase.from("user_roles").select("user_id, role"),
-      supabase.from("sitter_profiles").select("id, profile_id"),
+      supabase.from("sitter_profiles").select("id, profile_id, is_verified"),
       supabase.from("sitter_verifications").select("*").order("created_at", { ascending: false }),
       supabase.from("feedback").select("*").order("created_at", { ascending: false }),
     ]);
@@ -141,14 +154,25 @@ const Admin = () => {
       rolesMap[r.user_id].push(r.role);
     });
 
-    const sitterMap: Record<string, string> = {};
+    // profile_id → sitter_profile_id + is_verified
+    const sitterMap: Record<string, { id: string; is_verified: boolean | null }> = {};
     sitterProfilesList.forEach((sp) => {
-      sitterMap[sp.profile_id] = sp.id;
+      sitterMap[sp.profile_id] = { id: sp.id, is_verified: sp.is_verified };
     });
+
+    // sitter_profile_id → full_name for doc/verification display
+    const nameMap: Record<string, string> = {};
+    profilesList.forEach((p) => {
+      const sp = sitterMap[p.id];
+      if (sp) nameMap[sp.id] = p.full_name;
+    });
+    setSitterNameMap(nameMap);
 
     setUsers(
       profilesList.map((p) => {
-        const userDocs = docsList.filter((d) => d.sitter_profile_id === sitterMap[p.id]);
+        const sp = sitterMap[p.id];
+        const sitterProfileId = sp?.id || null;
+        const userDocs = docsList.filter((d) => d.sitter_profile_id === sitterProfileId);
         return {
           user_id: p.user_id,
           full_name: p.full_name,
@@ -158,7 +182,8 @@ const Admin = () => {
           is_blocked: p.is_blocked,
           profile_id: p.id,
           billing_status: p.billing_status || "pioneer_free",
-          sitter_profile_id: sitterMap[p.id] || null,
+          sitter_profile_id: sitterProfileId,
+          is_verified: sp?.is_verified ?? null,
           doc_total: userDocs.length,
           doc_pending: userDocs.filter((d) => d.validation_status === "pending").length,
           doc_validated: userDocs.filter((d) => d.validation_status === "validated").length,
@@ -176,15 +201,139 @@ const Admin = () => {
     fetchData();
   }, [isAdmin]);
 
-  // NEU: Pioneer Progress Kalkulation
+  // --- Actions ---
+
+  const handleBlockUser = async (u: UserRow) => {
+    setSubmitting(true);
+    const newBlocked = !u.is_blocked;
+    const { error } = await supabase.from("profiles").update({ is_blocked: newBlocked }).eq("id", u.profile_id);
+    if (error) {
+      toast.error("Fehler: " + error.message);
+    } else {
+      toast.success(newBlocked ? "Nutzer gesperrt" : "Nutzer entsperrt");
+      fetchData();
+    }
+    setSubmitting(false);
+  };
+
+  const handleDeleteUser = async () => {
+    if (!deleteUser) return;
+    setSubmitting(true);
+    // Delete sitter_profile first if exists (cascade), then profile
+    if (deleteUser.sitter_profile_id) {
+      await supabase.from("sitter_profiles").delete().eq("id", deleteUser.sitter_profile_id);
+    }
+    await supabase.from("user_roles").delete().eq("user_id", deleteUser.user_id);
+    const { error } = await supabase.from("profiles").delete().eq("id", deleteUser.profile_id);
+    if (error) {
+      toast.error("Fehler beim Löschen: " + error.message);
+    } else {
+      toast.success("Nutzer gelöscht");
+      fetchData();
+    }
+    setDeleteUser(null);
+    setSubmitting(false);
+  };
+
+  const handleDocAction = async () => {
+    if (!docDialog) return;
+    setSubmitting(true);
+    const newStatus = docDialog.action === "validate" ? "validated" : "rejected";
+    const { error } = await supabase
+      .from("sitter_documents")
+      .update({
+        validation_status: newStatus as any,
+        validator_notes: docNotes || null,
+        validated_at: new Date().toISOString(),
+      })
+      .eq("id", docDialog.doc.id);
+    if (error) {
+      toast.error("Fehler: " + error.message);
+    } else {
+      toast.success(newStatus === "validated" ? "Dokument validiert" : "Dokument abgelehnt");
+      fetchData();
+    }
+    setDocDialog(null);
+    setDocNotes("");
+    setSubmitting(false);
+  };
+
+  const handleVerificationConfirm = async (v: VerificationRow) => {
+    setSubmitting(true);
+    const { error } = await supabase
+      .from("sitter_verifications")
+      .update({
+        status: "admin_confirmed",
+        verified_by: user?.id || null,
+        verified_at: new Date().toISOString(),
+      })
+      .eq("id", v.id);
+    if (error) {
+      toast.error("Fehler: " + error.message);
+    } else {
+      toast.success("KI-Check bestätigt");
+      fetchData();
+    }
+    setSubmitting(false);
+  };
+
+  const handleFeedbackRead = async (id: string) => {
+    await supabase.from("feedback").update({ status: "read" }).eq("id", id);
+    fetchData();
+  };
+
+  const getDocFileUrl = (filePath: string) => {
+    const { data } = supabase.storage.from("sitter-documents").getPublicUrl(filePath);
+    return data?.publicUrl || "#";
+  };
+
+  // --- Computed ---
   const pioneerGoal = 250;
   const currentPioneers = users.filter((u) => u.billing_status === "pioneer_free").length;
   const progressPercent = Math.min((currentPioneers / pioneerGoal) * 100, 100);
 
+  const filteredUsers = users.filter((u) => {
+    if (userFilter === "sitter") return !!u.sitter_profile_id;
+    if (userFilter === "parent") return !u.sitter_profile_id;
+    return true;
+  });
+
+  const docStatusBadge = (status: string) => {
+    if (status === "validated") return <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200">✅ Validiert</Badge>;
+    if (status === "rejected") return <Badge className="bg-rose-100 text-rose-800 border-rose-200">❌ Abgelehnt</Badge>;
+    if (status === "ai_checked") return <Badge className="bg-blue-100 text-blue-800 border-blue-200">🤖 KI-geprüft</Badge>;
+    return <Badge className="bg-amber-100 text-amber-800 border-amber-200">⏳ Offen</Badge>;
+  };
+
+  const confidenceBadge = (score: number | null) => {
+    if (score === null) return <span className="text-muted-foreground">—</span>;
+    if (score >= 80) return <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200">{score}%</Badge>;
+    if (score >= 50) return <Badge className="bg-amber-100 text-amber-800 border-amber-200">{score}%</Badge>;
+    return <Badge className="bg-rose-100 text-rose-800 border-rose-200">{score}%</Badge>;
+  };
+
+  if (loading || loadingData) {
+    return (
+      <AppShell backTo="/dashboard" title="Admin">
+        <div className="flex justify-center items-center py-24">
+          <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+        </div>
+      </AppShell>
+    );
+  }
+
+  if (!isAdmin) {
+    return (
+      <AppShell backTo="/dashboard" title="Admin">
+        <div className="text-center py-24 text-muted-foreground">Kein Zugriff.</div>
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell backTo="/dashboard" title="Admin">
       <div className="px-4 pt-4 pb-6 max-w-5xl mx-auto space-y-8">
-        {/* Header Section mit "Mission 250" */}
+        {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 bg-white p-6 rounded-2xl border border-border shadow-sm">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -193,26 +342,20 @@ const Admin = () => {
             </div>
             <p className="text-muted-foreground">Hier ist der Puls deiner Community.</p>
           </div>
-
           <div className="w-full md:w-72 space-y-2">
             <div className="flex justify-between text-sm font-medium">
               <span className="flex items-center gap-1">
                 <TrendingUp className="w-4 h-4 text-mint-600" /> Mission 250
               </span>
-              <span>
-                {currentPioneers} / {pioneerGoal}
-              </span>
+              <span>{currentPioneers} / {pioneerGoal}</span>
             </div>
             <div className="h-3 w-full bg-secondary rounded-full overflow-hidden">
-              <div
-                className="h-full bg-mint-500 transition-all duration-1000 ease-out"
-                style={{ width: `${progressPercent}%` }}
-              />
+              <div className="h-full bg-mint-500 transition-all duration-1000 ease-out" style={{ width: `${progressPercent}%` }} />
             </div>
           </div>
         </div>
 
-        {/* Stats Cards */}
+        {/* Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <Card className="bg-mint-50/50 border-mint-100">
             <CardContent className="pt-6">
@@ -225,7 +368,6 @@ const Admin = () => {
               </div>
             </CardContent>
           </Card>
-
           <Card className="bg-rose-50/50 border-rose-100">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
@@ -237,7 +379,6 @@ const Admin = () => {
               </div>
             </CardContent>
           </Card>
-
           <Card>
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
@@ -249,7 +390,6 @@ const Admin = () => {
               </div>
             </CardContent>
           </Card>
-
           <Card>
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
@@ -266,7 +406,7 @@ const Admin = () => {
         <Tabs defaultValue="documents" className="w-full">
           <TabsList className="grid w-full grid-cols-4 mb-8">
             <TabsTrigger value="documents">Dokumente</TabsTrigger>
-            <TabsTrigger value="users">Nutzer & Billing</TabsTrigger>
+            <TabsTrigger value="users">Nutzer</TabsTrigger>
             <TabsTrigger value="verifications">KI-Check</TabsTrigger>
             <TabsTrigger value="feedback" className="relative">
               Feedback
@@ -276,12 +416,73 @@ const Admin = () => {
             </TabsTrigger>
           </TabsList>
 
-          {/* ... (TabsContent für documents und verifications wie in deinem Code) */}
+          {/* ============ DOCUMENTS TAB ============ */}
+          <TabsContent value="documents">
+            <Card>
+              <CardHeader>
+                <CardTitle>Dokumente prüfen</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {docs.length === 0 ? (
+                  <p className="text-center py-12 text-muted-foreground">Keine Dokumente vorhanden.</p>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Sitter</TableHead>
+                        <TableHead>Typ</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Datum</TableHead>
+                        <TableHead className="text-right">Aktionen</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {docs.map((d) => (
+                        <TableRow key={d.id}>
+                          <TableCell className="font-medium">{sitterNameMap[d.sitter_profile_id] || "—"}</TableCell>
+                          <TableCell className="capitalize text-sm">{d.document_type}</TableCell>
+                          <TableCell>{docStatusBadge(d.validation_status)}</TableCell>
+                          <TableCell className="text-xs text-muted-foreground">
+                            {new Date(d.created_at).toLocaleDateString("de-DE")}
+                          </TableCell>
+                          <TableCell className="text-right space-x-1">
+                            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => window.open(getDocFileUrl(d.file_path), "_blank")}>
+                              <Eye className="w-4 h-4" />
+                            </Button>
+                            {d.validation_status !== "validated" && (
+                              <Button size="icon" variant="ghost" className="h-8 w-8 text-emerald-600" onClick={() => { setDocDialog({ doc: d, action: "validate" }); setDocNotes(""); }}>
+                                <FileCheck className="w-4 h-4" />
+                              </Button>
+                            )}
+                            {d.validation_status !== "rejected" && (
+                              <Button size="icon" variant="ghost" className="h-8 w-8 text-rose-600" onClick={() => { setDocDialog({ doc: d, action: "reject" }); setDocNotes(""); }}>
+                                <FileX className="w-4 h-4" />
+                              </Button>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
 
+          {/* ============ USERS TAB ============ */}
           <TabsContent value="users">
             <Card>
               <CardHeader>
-                <CardTitle>Nutzerverwaltung & Pionier-Status</CardTitle>
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <CardTitle>Nutzerverwaltung</CardTitle>
+                  <div className="flex gap-2">
+                    {(["all", "sitter", "parent"] as const).map((f) => (
+                      <Button key={f} size="sm" variant={userFilter === f ? "default" : "outline"} onClick={() => setUserFilter(f)} className="text-xs h-7">
+                        {f === "all" ? "Alle" : f === "sitter" ? "Sitter" : "Eltern"}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
               </CardHeader>
               <CardContent>
                 <Table>
@@ -289,34 +490,69 @@ const Admin = () => {
                     <TableRow>
                       <TableHead>Name</TableHead>
                       <TableHead>Status</TableHead>
+                      <TableHead>Verifiziert</TableHead>
                       <TableHead>Typ</TableHead>
                       <TableHead className="text-right">Aktionen</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {users.map((u) => (
-                      <TableRow key={u.user_id}>
+                    {filteredUsers.map((u) => (
+                      <TableRow key={u.user_id} className={u.is_blocked ? "opacity-50" : ""}>
                         <TableCell className="font-medium">
                           {u.full_name}
                           <div className="text-[10px] text-muted-foreground">{u.city}</div>
                         </TableCell>
                         <TableCell>
-                          {u.billing_status === "pioneer_free" ? (
-                            <Badge className="bg-mint-100 text-mint-800 hover:bg-mint-100 border-mint-200">
-                              🛡️ Pionier
-                            </Badge>
+                          {u.is_blocked ? (
+                            <Badge className="bg-rose-100 text-rose-800 border-rose-200">🚫 Gesperrt</Badge>
+                          ) : u.billing_status === "pioneer_free" ? (
+                            <Badge className="bg-mint-100 text-mint-800 hover:bg-mint-100 border-mint-200">🛡️ Pionier</Badge>
                           ) : (
                             <Badge variant="outline">Regulär</Badge>
                           )}
                         </TableCell>
                         <TableCell>
+                          {u.sitter_profile_id ? (
+                            u.is_verified ? (
+                              <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200">
+                                <ShieldCheck className="w-3 h-3 mr-1" /> Verifiziert
+                              </Badge>
+                            ) : (
+                              <Badge className="bg-amber-100 text-amber-800 border-amber-200">
+                                <Clock className="w-3 h-3 mr-1" /> Offen
+                              </Badge>
+                            )
+                          ) : (
+                            <span className="text-muted-foreground text-xs">—</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
                           {u.roles.map((r) => (
-                            <Badge key={r} variant="secondary" className="mr-1 text-[10px] capitalize">
-                              {r}
-                            </Badge>
+                            <Badge key={r} variant="secondary" className="mr-1 text-[10px] capitalize">{r}</Badge>
                           ))}
                         </TableCell>
-                        <TableCell className="text-right">{/* Deine Buttons zum Sperren/Löschen */}</TableCell>
+                        <TableCell className="text-right space-x-1">
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className={`h-8 w-8 ${u.is_blocked ? "text-emerald-600" : "text-amber-600"}`}
+                            onClick={() => handleBlockUser(u)}
+                            disabled={submitting}
+                            title={u.is_blocked ? "Entsperren" : "Sperren"}
+                          >
+                            <Ban className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-8 w-8 text-rose-600"
+                            onClick={() => setDeleteUser(u)}
+                            disabled={submitting}
+                            title="Löschen"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -325,6 +561,72 @@ const Admin = () => {
             </Card>
           </TabsContent>
 
+          {/* ============ VERIFICATIONS TAB ============ */}
+          <TabsContent value="verifications">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Brain className="w-5 h-5" /> KI-Dokumentencheck
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {verifications.length === 0 ? (
+                  <p className="text-center py-12 text-muted-foreground">Noch keine KI-Checks vorhanden.</p>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Sitter</TableHead>
+                        <TableHead>Qualifikation</TableHead>
+                        <TableHead>Confidence</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead className="text-right">Aktionen</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {verifications.map((v) => (
+                        <TableRow key={v.id}>
+                          <TableCell className="font-medium">{sitterNameMap[v.sitter_profile_id] || v.full_name || "—"}</TableCell>
+                          <TableCell className="text-sm">{v.qualification_type || "—"}</TableCell>
+                          <TableCell>{confidenceBadge(v.confidence_score)}</TableCell>
+                          <TableCell>
+                            {v.status === "admin_confirmed" ? (
+                              <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200">
+                                <CheckCircle2 className="w-3 h-3 mr-1" /> Bestätigt
+                              </Badge>
+                            ) : v.status === "ai_checked" ? (
+                              <Badge className="bg-blue-100 text-blue-800 border-blue-200">🤖 KI-geprüft</Badge>
+                            ) : (
+                              <Badge variant="outline">{v.status}</Badge>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right space-x-1">
+                            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setVerDetail(v)} title="Details">
+                              <Eye className="w-4 h-4" />
+                            </Button>
+                            {v.status !== "admin_confirmed" && (
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                className="h-8 w-8 text-emerald-600"
+                                onClick={() => handleVerificationConfirm(v)}
+                                disabled={submitting}
+                                title="Bestätigen"
+                              >
+                                <BadgeCheck className="w-4 h-4" />
+                              </Button>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* ============ FEEDBACK TAB ============ */}
           <TabsContent value="feedback">
             <Card>
               <CardHeader>
@@ -349,11 +651,13 @@ const Admin = () => {
                           </span>
                         </div>
                         <p className="text-sm text-foreground italic">"{f.message}"</p>
-                        <div className="mt-3 flex justify-end">
-                          <Button size="sm" variant="ghost" className="text-xs h-7">
-                            Als gelesen markieren
-                          </Button>
-                        </div>
+                        {f.status === "unread" && (
+                          <div className="mt-3 flex justify-end">
+                            <Button size="sm" variant="ghost" className="text-xs h-7" onClick={() => handleFeedbackRead(f.id)}>
+                              Als gelesen markieren
+                            </Button>
+                          </div>
+                        )}
                       </div>
                     ))
                   )}
@@ -364,7 +668,85 @@ const Admin = () => {
         </Tabs>
       </div>
 
-      {/* ... (Deine Dialoge) */}
+      {/* ============ DIALOGS ============ */}
+
+      {/* Document validate/reject dialog */}
+      <Dialog open={!!docDialog} onOpenChange={() => setDocDialog(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{docDialog?.action === "validate" ? "Dokument validieren" : "Dokument ablehnen"}</DialogTitle>
+            <DialogDescription>
+              {docDialog?.doc && `${sitterNameMap[docDialog.doc.sitter_profile_id] || "Sitter"} – ${docDialog.doc.document_type}`}
+            </DialogDescription>
+          </DialogHeader>
+          <Textarea placeholder="Notizen (optional)" value={docNotes} onChange={(e) => setDocNotes(e.target.value)} rows={3} />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDocDialog(null)}>Abbrechen</Button>
+            <Button
+              onClick={handleDocAction}
+              disabled={submitting}
+              className={docDialog?.action === "validate" ? "bg-emerald-600 hover:bg-emerald-700" : "bg-rose-600 hover:bg-rose-700"}
+            >
+              {submitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              {docDialog?.action === "validate" ? "Validieren" : "Ablehnen"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete user confirm dialog */}
+      <Dialog open={!!deleteUser} onOpenChange={() => setDeleteUser(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Nutzer wirklich löschen?</DialogTitle>
+            <DialogDescription>
+              <strong>{deleteUser?.full_name}</strong> wird unwiderruflich gelöscht inkl. aller zugehörigen Daten.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteUser(null)}>Abbrechen</Button>
+            <Button variant="destructive" onClick={handleDeleteUser} disabled={submitting}>
+              {submitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              Endgültig löschen
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Verification detail dialog */}
+      <Dialog open={!!verDetail} onOpenChange={() => setVerDetail(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>KI-Check Details</DialogTitle>
+          </DialogHeader>
+          {verDetail && (
+            <div className="space-y-3 text-sm">
+              <div className="grid grid-cols-2 gap-2">
+                <div><span className="text-muted-foreground">Sitter:</span> <strong>{sitterNameMap[verDetail.sitter_profile_id] || verDetail.full_name || "—"}</strong></div>
+                <div><span className="text-muted-foreground">Confidence:</span> {confidenceBadge(verDetail.confidence_score)}</div>
+                <div><span className="text-muted-foreground">Qualifikation:</span> {verDetail.qualification_type || "—"}</div>
+                <div><span className="text-muted-foreground">Institution:</span> {verDetail.issuing_institution || "—"}</div>
+                <div><span className="text-muted-foreground">Ausstelldatum:</span> {verDetail.issue_date || "—"}</div>
+                <div><span className="text-muted-foreground">Kategorie:</span> {verDetail.document_category || "—"}</div>
+                <div><span className="text-muted-foreground">Education Match:</span> {verDetail.education_match ? "✅ Ja" : "❌ Nein"}</div>
+                <div><span className="text-muted-foreground">Quelle:</span> {verDetail.verification_source}</div>
+              </div>
+              {verDetail.ai_recommendation && (
+                <div>
+                  <p className="text-muted-foreground mb-1">KI-Empfehlung:</p>
+                  <p className="p-3 bg-secondary rounded-lg">{verDetail.ai_recommendation}</p>
+                </div>
+              )}
+              {verDetail.skills_summary && (
+                <div>
+                  <p className="text-muted-foreground mb-1">Skills-Zusammenfassung:</p>
+                  <p className="p-3 bg-secondary rounded-lg">{verDetail.skills_summary}</p>
+                </div>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </AppShell>
   );
 };
