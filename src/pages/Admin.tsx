@@ -113,9 +113,11 @@ const Admin = () => {
   const [loadingData, setLoadingData] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  // Filter
+  // Filters
   const [userFilter, setUserFilter] = useState<"all" | "sitter" | "parent">("all");
   const [userSearch, setUserSearch] = useState("");
+  const [docFilter, setDocFilter] = useState<"all" | "pending" | "validated" | "rejected" | "ai_checked">("all");
+  const [verFilter, setVerFilter] = useState<"all" | "ai_checked" | "admin_confirmed" | "rejected">("all");
 
   // Document dialog
   const [docDialog, setDocDialog] = useState<{ doc: DocRow; action: "validate" | "reject" } | null>(null);
