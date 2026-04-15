@@ -118,32 +118,56 @@ const Admin = () => {
 
   const fetchData = async () => {
     setLoadingData(true);
-    // Erweitert um Feedback-Abfrage und billing_status
     const [docsRes, profilesRes, rolesRes, sitterProfilesRes, verificationsRes, feedbackRes] = await Promise.all([
       supabase.from("sitter_documents").select("*"),
-      supabase.from("profiles").select("id, user_id, full_name, city, created_at, is_blocked, billing_status"), // billing_status ergänzt
+      supabase.from("profiles").select("id, user_id, full_name, city, created_at, is_blocked, billing_status"),
       supabase.from("user_roles").select("user_id, role"),
       supabase.from("sitter_profiles").select("id, profile_id"),
       supabase.from("sitter_verifications").select("*").order("created_at", { ascending: false }),
-      supabase.from("feedback").select("*").order("created_at", { ascending: false }), // NEU: Feedback Tabelle
+      supabase.from("feedback").select("*").order("created_at", { ascending: false }),
     ]);
 
-    // ... (Mapping Logik wie gehabt, aber billing_status in users übernehmen)
+    const docsList = (docsRes.data || []) as unknown as DocRow[];
+    setDocs(docsList);
+    setVerifications((verificationsRes.data || []) as unknown as VerificationRow[]);
+
     const profilesList = profilesRes.data || [];
-    // ... (Dein restliches Mapping-Skript)
+    const rolesList = rolesRes.data || [];
+    const sitterProfilesList = sitterProfilesRes.data || [];
+
+    const rolesMap: Record<string, string[]> = {};
+    rolesList.forEach((r) => {
+      if (!rolesMap[r.user_id]) rolesMap[r.user_id] = [];
+      rolesMap[r.user_id].push(r.role);
+    });
+
+    const sitterMap: Record<string, string> = {};
+    sitterProfilesList.forEach((sp) => {
+      sitterMap[sp.profile_id] = sp.id;
+    });
 
     setUsers(
-      profilesList.map(
-        (p) =>
-          ({
-            ...p,
-            billing_status: (p as any).billing_status || "pioneer_free",
-            // ... restliche Zuweisungen
-          }) as any,
-      ),
+      profilesList.map((p) => {
+        const userDocs = docsList.filter((d) => d.sitter_profile_id === sitterMap[p.id]);
+        return {
+          user_id: p.user_id,
+          full_name: p.full_name,
+          city: p.city,
+          created_at: p.created_at,
+          roles: rolesMap[p.user_id] || [],
+          is_blocked: p.is_blocked,
+          profile_id: p.id,
+          billing_status: p.billing_status || "pioneer_free",
+          sitter_profile_id: sitterMap[p.id] || null,
+          doc_total: userDocs.length,
+          doc_pending: userDocs.filter((d) => d.validation_status === "pending").length,
+          doc_validated: userDocs.filter((d) => d.validation_status === "validated").length,
+          doc_rejected: userDocs.filter((d) => d.validation_status === "rejected").length,
+        } as UserRow;
+      }),
     );
 
-    setFeedback(feedbackRes.data || []);
+    setFeedback((feedbackRes.data || []) as unknown as FeedbackRow[]);
     setLoadingData(false);
   };
 
