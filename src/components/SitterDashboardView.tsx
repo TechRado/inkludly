@@ -57,7 +57,6 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [pioneerDismissed, setPioneerDismissed] = useState(() => localStorage.getItem("pioneer_card_sitter_dismissed") === "true");
-  const navigate = useNavigate();
 
   const [pending, setPending] = useState<PendingBooking[]>([]);
   const [confirmed, setConfirmed] = useState<ConfirmedBooking[]>([]);
