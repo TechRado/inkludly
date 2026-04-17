@@ -159,7 +159,13 @@ async function buildLetterPage(pdf: PDFDocument, data: PensionApplicationData) {
   // Empfänger
   page.drawText("An die Pflegekasse", { x: M, y, size: 11, font });
   y -= 14;
-  page.drawText(data.healthInsurance || "Ihrer Krankenkasse", { x: M, y, size: 11, font });
+  if (data.healthInsurance && data.healthInsurance.trim()) {
+    page.drawText(data.healthInsurance, { x: M, y, size: 11, font });
+  } else {
+    page.drawText("(Bitte hier die Adresse deiner Pflegekasse eintragen)", {
+      x: M, y, size: 10, font, color: rgb(0.55, 0.55, 0.55),
+    });
+  }
   y -= 60;
 
   // Datum
