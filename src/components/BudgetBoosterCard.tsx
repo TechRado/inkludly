@@ -13,12 +13,12 @@ import {
 } from "@/lib/careBudgets2026";
 
 interface Props {
-  profile: Partial<WizardAnswers> & { wizard_completed?: boolean };
+  profile: (Partial<WizardAnswers> & { wizard_completed?: boolean }) | null;
 }
 
 const BudgetBoosterCard = ({ profile }: Props) => {
   const navigate = useNavigate();
-  const breakdown = useMemo(() => calculateBudget(profile), [profile]);
+  const breakdown = useMemo(() => calculateBudget(profile ?? {}), [profile]);
   const [displayValue, setDisplayValue] = useState(0);
   const [tradePercent, setTradePercent] = useState([0]);
 
@@ -39,7 +39,7 @@ const BudgetBoosterCard = ({ profile }: Props) => {
   }, [breakdown.total]);
 
   // Wizard not yet completed
-  if (!profile.wizard_completed) {
+  if (!profile || !profile.wizard_completed) {
     return (
       <motion.button
         initial={{ opacity: 0, y: 12 }}
