@@ -143,21 +143,22 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
   };
 
   const cancelSubmission = async (row: SubmittedRow) => {
+    if (!user) return;
     setCancellingId(row.id);
     try {
-      // 1. Look up sitter_profile_ids from the submissions BEFORE deleting them
+      // 1. Look up ALL submissions (source_type, source_id, sitter_profile_id) BEFORE deleting
       const { data: subs } = await supabase
         .from("billing_submissions" as never)
-        .select("sitter_profile_id")
+        .select("source_type, source_id, sitter_profile_id")
         .eq("billing_history_id", row.id);
 
-      const sitterProfileIds = [
-        ...new Set(
-          (subs ?? []).map(
-            (s: { sitter_profile_id: string }) => s.sitter_profile_id,
-          ),
-        ),
-      ];
+      const submissions = (subs ?? []) as Array<{
+        source_type: string;
+        source_id: string;
+        sitter_profile_id: string;
+      }>;
+
+      const sitterProfileIds = [...new Set(submissions.map((s) => s.sitter_profile_id))];
 
       // 2. Resolve sitter user_ids via sitter_profiles → profiles
       let sitterUserIds: string[] = [];
@@ -193,7 +194,21 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
         .eq("id", row.id);
       if (histErr) throw histErr;
 
-      // 5. Send notifications to affected sitters (best-effort)
+      // 5. Record cancellations so sitters can see "Wieder offen" badge per entry
+      if (submissions.length > 0) {
+        const cancellations = submissions.map((s) => ({
+          source_type: s.source_type,
+          source_id: s.source_id,
+          sitter_profile_id: s.sitter_profile_id,
+          parent_id: user.id,
+        }));
+        const { error: cancelErr } = await supabase
+          .from("billing_cancellations" as never)
+          .insert(cancellations);
+        if (cancelErr) console.error("[cancelSubmission] cancellations failed", cancelErr);
+      }
+
+      // 6. Send notifications to affected sitters (best-effort)
       if (sitterUserIds.length > 0) {
         const monthLabel = fmtMonth(row.period_start);
         const amountLabel = `${row.total_amount.toFixed(2).replace(".", ",")} €`;
