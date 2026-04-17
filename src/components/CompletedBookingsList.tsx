@@ -55,6 +55,7 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
   const [reviews, setReviews] = useState<Map<string, Review>>(new Map());
   const [pendingRatings, setPendingRatings] = useState<Map<string, { rating: number; comment: string }>>(new Map());
   const [savingReview, setSavingReview] = useState<string | null>(null);
+  const [cancelledBookingIds, setCancelledBookingIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     fetchCompleted();
