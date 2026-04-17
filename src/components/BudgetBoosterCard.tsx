@@ -35,6 +35,7 @@ const BudgetBoosterCard = ({ profile }: Props) => {
   const [displayValue, setDisplayValue] = useState(0);
   const [tradePercent, setTradePercent] = useState([0]);
   const [expanded, setExpanded] = useState(false);
+  const [cardOpen, setCardOpen] = useState(false);
 
   useEffect(() => {
     const target = breakdown.total;
@@ -85,7 +86,6 @@ const BudgetBoosterCard = ({ profile }: Props) => {
   const serviceGain = traded * 2.5;
 
   const isOptimized = breakdown.total >= 1500;
-  const [cardOpen, setCardOpen] = useState(false);
 
   // Collapsed mini-row (default on home screen)
   if (!cardOpen) {
