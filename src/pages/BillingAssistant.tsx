@@ -1945,6 +1945,13 @@ ${parentName}
         </div>
       </AppShell>
 
+      {/* MANUAL TRACKING DIALOG */}
+      <ManualTrackingDialog
+        open={showTrackingDialog}
+        onOpenChange={setShowTrackingDialog}
+        onCreated={fetchData}
+      />
+
       {/* CONFIRM MODAL */}
       <Dialog open={showConfirmModal} onOpenChange={setShowConfirmModal}>
         <DialogContent className="rounded-[1.5rem] max-w-md">
