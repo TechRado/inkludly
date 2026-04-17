@@ -51,6 +51,8 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [rejecting, setRejecting] = useState<string | null>(null);
+  const [rejectTarget, setRejectTarget] = useState<Tracking | null>(null);
 
   useEffect(() => {
     if (user) fetchTrackings();
