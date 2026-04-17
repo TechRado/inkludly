@@ -296,20 +296,37 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
                   </div>
 
                   {isPending && t.needs_my_confirmation && (
-                    <Button
-                      size="sm"
-                      onClick={() => handleConfirm(t)}
-                      disabled={confirming === t.id}
-                      className="mt-3 w-full rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold"
-                    >
-                      {confirming === t.id ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <>
-                          <CheckCircle2 className="w-4 h-4 mr-1" /> Jetzt bestätigen
-                        </>
-                      )}
-                    </Button>
+                    <div className="mt-3 flex gap-2">
+                      <Button
+                        size="sm"
+                        onClick={() => handleConfirm(t)}
+                        disabled={confirming === t.id || rejecting === t.id}
+                        className="flex-1 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold"
+                      >
+                        {confirming === t.id ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <>
+                            <CheckCircle2 className="w-4 h-4 mr-1" /> Bestätigen
+                          </>
+                        )}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setRejectTarget(t)}
+                        disabled={confirming === t.id || rejecting === t.id}
+                        className="rounded-xl border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700 font-bold"
+                      >
+                        {rejecting === t.id ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <>
+                            <XCircle className="w-4 h-4 mr-1" /> Ablehnen
+                          </>
+                        )}
+                      </Button>
+                    </div>
                   )}
                 </motion.div>
               );
