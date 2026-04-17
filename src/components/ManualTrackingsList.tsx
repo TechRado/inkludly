@@ -115,6 +115,37 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
     setLoading(false);
   };
 
+  const getPartnerUserId = async (t: Tracking, iAmParent: boolean): Promise<string | null> => {
+    if (iAmParent) {
+      // Partner is sitter → resolve user_id via sitter_profiles → profiles
+      const { data } = await supabase
+        .from("sitter_profiles")
+        .select("profiles!sitter_profiles_profile_id_fkey(user_id)")
+        .eq("id", t.sitter_profile_id)
+        .maybeSingle();
+      return (data as any)?.profiles?.user_id ?? null;
+    }
+    // Partner is parent → parent_id IS the user_id
+    return t.parent_id;
+  };
+
+  const notifyPartner = async (
+    t: Tracking,
+    title: string,
+    body: string,
+  ) => {
+    if (!user) return;
+    const iAmParent = t.parent_id === user.id;
+    const partnerUserId = await getPartnerUserId(t, iAmParent);
+    if (!partnerUserId) return;
+    await supabase.from("notifications").insert({
+      user_id: partnerUserId,
+      title,
+      body,
+      link: "/abrechnung",
+    });
+  };
+
   const handleConfirm = async (t: Tracking) => {
     if (!user) return;
     setConfirming(t.id);
@@ -132,6 +163,21 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
     if (error) {
       toast.error("Fehler: " + error.message);
     } else {
+      const dateStr = format(new Date(t.date), "dd.MM.yyyy");
+      const timeStr = `${fmt(t.start_time)}–${fmt(t.end_time)}`;
+      if (otherConfirmed) {
+        await notifyPartner(
+          t,
+          "Einsatz bestätigt ✅",
+          `Der Einsatz am ${dateStr} (${timeStr}) wurde von beiden Seiten bestätigt.`,
+        );
+      } else {
+        await notifyPartner(
+          t,
+          "Einsatz wartet auf deine Bestätigung",
+          `${iAmParent ? "Die Familie" : "Die Fachkraft"} hat den Einsatz am ${dateStr} (${timeStr}) bestätigt.`,
+        );
+      }
       toast.success(otherConfirmed ? "Einsatz bestätigt! ✅" : "Bestätigung gespeichert.");
       fetchTrackings();
       onUpdate?.();
@@ -141,14 +187,22 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
 
   const handleReject = async () => {
     if (!rejectTarget) return;
-    setRejecting(rejectTarget.id);
+    const t = rejectTarget;
+    setRejecting(t.id);
     const { error } = await supabase
       .from("manual_trackings")
       .update({ status: "rejected" })
-      .eq("id", rejectTarget.id);
+      .eq("id", t.id);
     if (error) {
       toast.error("Fehler: " + error.message);
     } else {
+      const dateStr = format(new Date(t.date), "dd.MM.yyyy");
+      const timeStr = `${fmt(t.start_time)}–${fmt(t.end_time)}`;
+      await notifyPartner(
+        t,
+        "Einsatz abgelehnt",
+        `Der Einsatz am ${dateStr} (${timeStr}) wurde abgelehnt.`,
+      );
       toast.success("Einsatz abgelehnt.");
       fetchTrackings();
       onUpdate?.();
