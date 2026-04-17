@@ -1,0 +1,126 @@
+import { useEffect, useMemo, useState } from "react";
+import { Mail, Copy, Check, MapPin, Inbox } from "lucide-react";
+import { toast } from "sonner";
+import { INSURANCE_CONTACTS, findInsuranceContact, type InsuranceContact } from "@/lib/insuranceContacts";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+interface Props {
+  /** Vorbelegte Krankenkasse aus dem Kindprofil (freier String). */
+  defaultInsuranceName?: string | null;
+  /** Name des Kindes — für mailto-Betreff. */
+  childName?: string | null;
+}
+
+export default function InsuranceContactCard({ defaultInsuranceName, childName }: Props) {
+  const matched = useMemo(() => findInsuranceContact(defaultInsuranceName), [defaultInsuranceName]);
+  const [selectedKey, setSelectedKey] = useState<string>(matched?.key ?? "");
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (matched && !selectedKey) setSelectedKey(matched.key);
+  }, [matched, selectedKey]);
+
+  const selected: InsuranceContact | undefined = useMemo(
+    () => INSURANCE_CONTACTS.find((c) => c.key === selectedKey),
+    [selectedKey],
+  );
+
+  const copyAddress = async () => {
+    if (!selected) return;
+    try {
+      await navigator.clipboard.writeText(selected.address);
+      setCopied(true);
+      toast.success("Adresse kopiert");
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      toast.error("Kopieren fehlgeschlagen.");
+    }
+  };
+
+  const sendEmail = () => {
+    if (!selected?.email) return;
+    const subject = `Leistungsantrag ${childName ?? ""}`.trim();
+    const body =
+      `Sehr geehrte Damen und Herren,\n\n` +
+      `anbei erhalten Sie meinen Leistungsantrag für die Verhinderungspflege / den Entlastungsbetrag` +
+      `${childName ? ` für ${childName}` : ""}.\n\n` +
+      `Mit freundlichen Grüßen`;
+    const url = `mailto:${selected.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.location.href = url;
+  };
+
+  return (
+    <div className="p-5 bg-gradient-to-br from-sky-50 to-blue-50 rounded-[2rem] border-2 border-sky-100">
+      <div className="flex items-center gap-3 mb-4">
+        <div className="w-10 h-10 rounded-2xl bg-white flex items-center justify-center shadow-sm">
+          <Inbox className="w-5 h-5 text-sky-600" />
+        </div>
+        <div>
+          <p className="text-sm font-black text-slate-700">📬 Wohin mit dem Antrag?</p>
+          <p className="text-[11px] text-slate-500 font-medium">Adresse & E-Mail deiner Pflegekasse</p>
+        </div>
+      </div>
+
+      <Select value={selectedKey} onValueChange={setSelectedKey}>
+        <SelectTrigger className="w-full bg-white rounded-2xl border-2 border-sky-100 h-11 text-sm font-semibold">
+          <SelectValue placeholder="Wähle deine Krankenkasse" />
+        </SelectTrigger>
+        <SelectContent className="rounded-2xl">
+          {INSURANCE_CONTACTS.map((c) => (
+            <SelectItem key={c.key} value={c.key} className="rounded-xl">
+              {c.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      {selected ? (
+        <div className="mt-3 space-y-3">
+          <div className="p-4 bg-white rounded-2xl border border-sky-100">
+            <div className="flex items-start gap-2">
+              <MapPin className="w-4 h-4 text-sky-500 mt-0.5 shrink-0" />
+              <pre className="text-xs font-semibold text-slate-700 whitespace-pre-wrap leading-relaxed font-sans">
+                {selected.address}
+              </pre>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2">
+            <button
+              onClick={copyAddress}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white border-2 border-sky-200 text-sky-700 text-xs font-bold rounded-full hover:bg-sky-50 transition-colors"
+            >
+              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? "Kopiert!" : "Adresse kopieren"}
+            </button>
+            <button
+              onClick={sendEmail}
+              disabled={!selected.email}
+              title={selected.email ? `An ${selected.email} senden` : "Keine offizielle E-Mail hinterlegt"}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-sky-600 text-white text-xs font-bold rounded-full hover:bg-sky-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <Mail className="w-3.5 h-3.5" />
+              Per E-Mail einreichen
+            </button>
+          </div>
+        </div>
+      ) : (
+        <p className="mt-3 text-[11px] text-slate-500 font-medium px-1">
+          Wähle deine Kasse oben, um die offizielle Anschrift einzublenden.
+        </p>
+      )}
+
+      {defaultInsuranceName && !matched && (
+        <p className="mt-3 text-[11px] text-amber-700 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2">
+          Adresse für „{defaultInsuranceName}" ist nicht hinterlegt — bitte das Anschreiben deiner Kasse prüfen.
+        </p>
+      )}
+    </div>
+  );
+}
