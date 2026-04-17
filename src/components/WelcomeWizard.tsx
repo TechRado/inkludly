@@ -156,7 +156,7 @@ const WelcomeWizard = () => {
             exit={{ opacity: 0, x: -24 }}
             transition={{ duration: 0.28 }}
           >
-            {step === 0 && (
+            {currentStepId === "care_level" && (
               <StepCard title="Welchen Pflegegrad hat dein Kind?" subtitle="Hiervon hängt fast alles ab.">
                 <div className="grid grid-cols-2 gap-3">
                   {([2, 3, 4, 5] as Pflegegrad[]).map((pg) => (
@@ -178,7 +178,7 @@ const WelcomeWizard = () => {
               </StepCard>
             )}
 
-            {step === 1 && (
+            {currentStepId === "entlastung" && (
               <StepCard
                 title="Nutzt du die 125 € monatlich schon (z.B. für Putzhilfe)?"
                 subtitle="Falls nicht: Da liegen 1.500 € im Jahr für dich rum!"
@@ -203,7 +203,7 @@ const WelcomeWizard = () => {
               </StepCard>
             )}
 
-            {step === 2 && (
+            {currentStepId === "vp" && (
               <StepCard
                 title="Hast du die Verhinderungspflege schon beantragt?"
                 subtitle="Oder fest für euren 'Urlaub' verplant? 😉 (Wir wissen ja alle, wie das läuft...)"
@@ -215,7 +215,7 @@ const WelcomeWizard = () => {
               </StepCard>
             )}
 
-            {step === 3 && (
+            {currentStepId === "kurzzeit" && (
               <StepCard
                 title="Dein 887 € Sitter-Bonus"
                 subtitle="Du hast bei der Kasse ein Budget für ein Pflegeheim, das du wahrscheinlich nie nutzt. Wir lassen dieses Geld nicht verfallen, sondern holen es für deine Babysitter zu Hause ab. So wächst dein Budget von 1.612 € auf 2.499 € pro Jahr — es ist dein Geld, das du sonst verschenken würdest."
@@ -238,7 +238,7 @@ const WelcomeWizard = () => {
               </StepCard>
             )}
 
-            {step === 4 && (
+            {currentStepId === "pflegedienst" && (
               <StepCard
                 title="Kommt bei euch ein Pflegedienst regelmäßig vorbei?"
                 subtitle="Falls nein, schlummert da richtig viel Geld – das wir für dich aufwecken können."
@@ -248,8 +248,11 @@ const WelcomeWizard = () => {
                   onSelect={(b) => {
                     const pg = (answers.care_level ?? 3) as Pflegegrad;
                     const monthly = Math.round(CARE_BUDGETS_2026[pg].maxUmwandlung);
+                    // Bei "Nein" → Sachleistungs-Wert auf 0 zurücksetzen
+                    const patch: Answers = { uses_pflegedienst: b };
+                    if (b === false) patch.pflegedienst_sachleistung_monthly = 0;
                     handleAnswer(
-                      { uses_pflegedienst: b },
+                      patch,
                       b === false
                         ? {
                             emoji: "🔓",
@@ -263,7 +266,21 @@ const WelcomeWizard = () => {
               </StepCard>
             )}
 
-            {step === 5 && (
+            {currentStepId === "pflegedienst_amount" && (
+              <StepCard
+                title="Wie hoch ist dein monatlicher Sachleistungs-Wert vom Pflegedienst?"
+                subtitle="Schätze ruhig — du findest den Betrag auf deiner letzten Pflegekassen-Abrechnung."
+              >
+                <PflegedienstAmountInput
+                  value={answers.pflegedienst_sachleistung_monthly}
+                  carePflegegrad={(answers.care_level ?? 3) as Pflegegrad}
+                  onChange={(v) => update({ pflegedienst_sachleistung_monthly: v })}
+                  onConfirm={() => next()}
+                />
+              </StepCard>
+            )}
+
+            {currentStepId === "smart_trade" && (
               <StepCard
                 title="Tauschst du 100 € Bargeld gegen einen 250 €-Sitter-Gutschein?"
                 subtitle="Klingt erst komisch, ist aber ein Mega-Deal: Du bekommst 2,5x mehr Hilfe für dein Geld."
@@ -275,7 +292,7 @@ const WelcomeWizard = () => {
               </StepCard>
             )}
 
-            {step === 6 && (
+            {currentStepId === "rente" && (
               <StepCard
                 title="Arbeitest du weniger als 30 h die Woche?"
                 subtitle="Dann lass die Kasse gefälligst deine Rente mitbezahlen! Pflegende Eltern haben Anspruch auf extra Rentenpunkte – wir checken das für dich."
@@ -297,16 +314,22 @@ const WelcomeWizard = () => {
         </AnimatePresence>
 
         {/* Final CTA */}
-        {step === totalSteps - 1 && answers.works_under_30h !== undefined && (
+        {isLastStep && answers.works_under_30h !== undefined && (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
             className="mt-6 p-5 rounded-3xl bg-white/80 backdrop-blur border-2 border-emerald-100"
           >
-            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Dein Booster-Total</p>
+            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Dein voraussichtliches Potenzial</p>
             <p className="text-3xl font-black text-emerald-600 mt-1">{formatEuro(breakdown.total)}</p>
-            <p className="text-xs text-slate-500 mt-1">jährlich an versteckten Budgets</p>
+            <p className="text-xs text-slate-500 mt-1">jährlich an möglichen Budgets · unverbindliche Simulation</p>
+            {breakdown.combinationActive && (
+              <div className="mt-3 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800 leading-snug">
+                ℹ️ Dein Pflegedienst (~{formatEuro(breakdown.sachleistungUsedMonthly)}/Mon) reduziert dein Bar-Pflegegeld
+                auf ~{formatEuro(breakdown.pflegegeldMonthly)}/Mon (Kombinationsleistung § 38 SGB XI).
+              </div>
+            )}
             <Button
               onClick={handleFinish}
               disabled={saving}
