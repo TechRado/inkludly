@@ -1,27 +1,33 @@
 
 
-## Plan: PensionApplicationView fokussieren
+## Plan: Renten-Bonus aus dem Budget-Total entfernen
 
-### Ziel
-Auf `/antrag-rentenversicherung` nur noch rentenantrag-relevante Inhalte zeigen — kein 887€-Trick, kein Trade-Off mehr.
+### Problem
+Im Dashboard-Total ("Gesamtwert deiner Entlastung · jährlich") wird der Renten-Bonus (3.600 €) mit eingerechnet. Das ist irreführend, weil:
+- Es ist **kein verfügbares Cash/Service-Budget** für Sitter/Entlastung
+- Es ist eine **zukünftige Rentenanwartschaft** (Beitragszahlung in deine Rentenkasse)
+- Eltern denken sonst, sie hätten 3.600 € mehr zum "Ausgeben"
 
-### Änderungen in `src/pages/PensionApplicationView.tsx`
+### Lösung
+Renten-Bonus visuell **trennen** vom verfügbaren Budget:
 
-1. **Entfernen:**
-   - Beam-Logic Box ("Der 887€-Trick")
-   - Trade-Off Box ("Tausche 100€ Bargeld gegen 250€ Sitter-Gutschein")
-   - Ungenutzte Imports (`Zap`, `Sparkles`)
+**1. `src/lib/careBudgets2026.ts`**
+- `total` neu berechnen: nur `entlastung + vp + umwandlung` (ohne `rente`)
+- `rente` bleibt im Breakdown-Objekt erhalten (für separate Anzeige)
 
-2. **Hinzufügen** im Header-Block (nach dem bestehenden Erklärtext "Wir füllen für dich das Formular-Monster V0060 aus..."):
-   > **Das Ziel:** Die Pflegekasse deines Kindes zahlt für dich Rentenbeiträge, als hättest du einen Job, weil du die Pflege übernimmst. Das kann deine spätere Rente um **mehrere hundert Euro pro Monat** erhöhen.
+**2. `src/components/BudgetBoosterCard.tsx`**
+- Hauptzahl zeigt nur noch verfügbares Budget (ohne Rente)
+- Zeile "Renten-Bonus" aus der Haupt-Breakdown-Liste rausnehmen
+- Stattdessen **separater Block unter dem Total** mit eigener Optik (z. B. kleines Sub-Card mit Sparkles-Icon):
+  > "+ {formatEuro(rente)} Renten-Bonus pro Jahr — kein Cash, sondern Beiträge in deine Rentenkasse. [Mehr erfahren →]"
+- Link führt zu `/antrag-rentenversicherung`
 
-   Visuell als hervorgehobener Absatz im bestehenden Gradient-Header (z. B. weißer Sub-Block mit emerald-Border).
-
-### Betroffene Datei
-| Datei | Aktion |
+### Betroffene Dateien
+| Datei | Änderung |
 |---|---|
-| `src/pages/PensionApplicationView.tsx` | 2 Hinweis-Boxen entfernen, Ziel-Text in Header einfügen |
+| `src/lib/careBudgets2026.ts` | `total` ohne `rente`, Kommentar ergänzen |
+| `src/components/BudgetBoosterCard.tsx` | Renten-Zeile aus Liste entfernen, separater Sub-Block darunter |
 
 ### Was NICHT geändert wird
-- Formular, PDF-Generierung, DB-Logik, Routing — alles bleibt.
+- Wizard-Logik, Pflegegrad-Werte, PDF-Generierung, Routing.
 
