@@ -101,18 +101,18 @@ const BudgetBoosterCard = ({ profile }: Props) => {
                 </DialogHeader>
                 <div className="space-y-4 mt-4">
                   <PillarInfo
-                    title="1. Dein Bargeld"
-                    desc="Das Pflegegeld bekommst du zur freien Verfügung auf dein Konto."
+                    title="1. Dein Taschengeld"
+                    desc="Von der Kasse. Miete, Essen, Windeln – dafür ist es da."
                     color="bg-slate-100 text-slate-700"
                   />
                   <PillarInfo
                     title="2. Dein Pausengeld"
-                    desc="Die Verhinderungspflege ist ein Extra-Topf nur für Sitter. Dein Bargeld bleibt dabei unangetastet!"
+                    desc="Sitter-Budget. Berührt dein Bargeld nicht (solange der Sitter weniger als 8 Std. am Stück bleibt!)."
                     color="bg-sky-100 text-sky-700"
                   />
                   <PillarInfo
-                    title="3. Der Booster"
-                    desc="Ungenutztes Geld vom Pflegedienst (Sachleistung) wandeln wir in Sitter-Stunden um. Ein genialer Tausch!"
+                    title="3. Ungenutztes Gold"
+                    desc="Wir holen Geld vom Pflegedienst zurück, das du sonst einfach verschenken würdest."
                     color="bg-emerald-100 text-emerald-700"
                   />
                 </div>
