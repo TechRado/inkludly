@@ -45,6 +45,7 @@ import { Pen } from "lucide-react";
 import SignaturePad from "@/components/SignaturePad";
 import CompletedBookingsList from "@/components/CompletedBookingsList";
 import ManualTrackingDialog from "@/components/ManualTrackingDialog";
+import ManualTrackingsList from "@/components/ManualTrackingsList";
 import { ClipboardEdit, FileSignature, FileBadge } from "lucide-react";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
@@ -778,6 +779,7 @@ function ParentView() {
   const [externalExpenses, setExternalExpenses] = useState(0);
   const [paidRecords, setPaidRecords] = useState<Set<string>>(new Set());
   const [showTrackingDialog, setShowTrackingDialog] = useState(false);
+  const [trackingsReloadKey, setTrackingsReloadKey] = useState(0);
   const [decrypting, setDecrypting] = useState(false);
 
   // Filter state
@@ -1506,6 +1508,11 @@ ${parentName}
               </div>
               <ChevronDown className="w-4 h-4 text-slate-300 -rotate-90" />
             </button>
+
+            <ManualTrackingsList
+              reloadKey={trackingsReloadKey}
+              onUpdate={() => setTrackingsReloadKey((k) => k + 1)}
+            />
           </div>
 
           {/* SECTION: AKTIVE EINSÄTZE (completed only) */}
@@ -1949,7 +1956,10 @@ ${parentName}
       <ManualTrackingDialog
         open={showTrackingDialog}
         onOpenChange={setShowTrackingDialog}
-        onCreated={fetchData}
+        onCreated={() => {
+          fetchData();
+          setTrackingsReloadKey((k) => k + 1);
+        }}
       />
 
       {/* CONFIRM MODAL */}
