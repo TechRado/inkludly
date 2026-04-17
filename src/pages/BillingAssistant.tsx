@@ -46,7 +46,9 @@ import SignaturePad from "@/components/SignaturePad";
 import CompletedBookingsList from "@/components/CompletedBookingsList";
 import ManualTrackingDialog from "@/components/ManualTrackingDialog";
 import ManualTrackingsList from "@/components/ManualTrackingsList";
-import { ClipboardEdit, FileSignature, FileBadge } from "lucide-react";
+import CreateBillingDialog from "@/components/CreateBillingDialog";
+import SubmittedBillingsList from "@/components/SubmittedBillingsList";
+import { ClipboardEdit, FileSignature, FileBadge, Sparkles } from "lucide-react";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const DAYS_FULL = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
@@ -780,6 +782,8 @@ function ParentView() {
   const [paidRecords, setPaidRecords] = useState<Set<string>>(new Set());
   const [showTrackingDialog, setShowTrackingDialog] = useState(false);
   const [trackingsReloadKey, setTrackingsReloadKey] = useState(0);
+  const [showCreateBilling, setShowCreateBilling] = useState(false);
+  const [submittedReloadKey, setSubmittedReloadKey] = useState(0);
   const [decrypting, setDecrypting] = useState(false);
 
   // Filter state
@@ -1901,6 +1905,31 @@ ${parentName}
 
 
 
+          {/* ───── SEKTION: ABRECHNUNG ERSTELLEN & EINREICHEN (NEU) ───── */}
+          <div className="pt-2">
+            <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-3">
+              Abrechnung erstellen & einreichen
+            </p>
+
+            <button
+              onClick={() => setShowCreateBilling(true)}
+              className="w-full flex items-center gap-3 p-4 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-[2rem] hover:shadow-lg transition-all mb-3"
+            >
+              <div className="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
+                <Sparkles className="w-5 h-5" />
+              </div>
+              <div className="text-left flex-1">
+                <p className="text-sm font-black">Neue Abrechnung erstellen</p>
+                <p className="text-[11px] opacity-90 font-medium">
+                  Sitter wählen · Einsätze bündeln · Mit Unterschrift einreichen
+                </p>
+              </div>
+              <ChevronDown className="w-4 h-4 -rotate-90 opacity-80" />
+            </button>
+
+            <SubmittedBillingsList reloadKey={submittedReloadKey} />
+          </div>
+
           {/* ───── SEKTION: ANTRÄGE & FORMULARE ───── */}
           <div className="pt-2">
             <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-3">
@@ -1961,6 +1990,17 @@ ${parentName}
         onCreated={() => {
           fetchData();
           setTrackingsReloadKey((k) => k + 1);
+        }}
+      />
+
+      {/* CREATE BILLING DIALOG */}
+      <CreateBillingDialog
+        open={showCreateBilling}
+        onOpenChange={setShowCreateBilling}
+        initialChildId={selectedChildId}
+        onSubmitted={() => {
+          setSubmittedReloadKey((k) => k + 1);
+          fetchData();
         }}
       />
 

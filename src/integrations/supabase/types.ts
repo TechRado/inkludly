@@ -147,6 +147,47 @@ export type Database = {
           },
         ]
       }
+      billing_submissions: {
+        Row: {
+          amount: number
+          billing_history_id: string
+          created_at: string
+          hours: number
+          id: string
+          sitter_profile_id: string
+          source_id: string
+          source_type: string
+        }
+        Insert: {
+          amount: number
+          billing_history_id: string
+          created_at?: string
+          hours: number
+          id?: string
+          sitter_profile_id: string
+          source_id: string
+          source_type: string
+        }
+        Update: {
+          amount?: number
+          billing_history_id?: string
+          created_at?: string
+          hours?: number
+          id?: string
+          sitter_profile_id?: string
+          source_id?: string
+          source_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_submissions_billing_history_id_fkey"
+            columns: ["billing_history_id"]
+            isOneToOne: false
+            referencedRelation: "billing_history"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bookings: {
         Row: {
           actual_end: string | null
