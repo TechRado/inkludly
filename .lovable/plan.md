@@ -1,116 +1,93 @@
 
 
-## Plan: Abrechnungs-Workflow mit Signature Injection
+## Plan: Krankenkassen-Wegweiser, Verfalls-Wächter, Status-Tracker & Referral
 
-### Discovery — was bereits existiert
+### 1. Krankenkassen-Wegweiser (neue Komponente `InsuranceContactCard.tsx`)
 
-- **Signaturen**: liegen als **Base64 in `profiles.signature_data`** (NICHT in Storage, NICHT als URL). Beide Rollen (Eltern & Sitter) nutzen dieselbe Spalte. Das Sitter-Signatur-Feld ist `bookings.sitter_signature_confirmed_at` für Timestamps, die eigentliche Signatur kommt aus dem Sitter-Profil.
-- **Datenmodell für Einsätze**: KEINE `care_logs`-Tabelle. Stattdessen zwei Quellen:
-  - `bookings` (App-Einsätze, mit `actual_start`/`actual_end`, `status='completed'`)
-  - `manual_trackings` (manuell erfasste Einsätze, `status='confirmed'`)
-- **Abrechnung-Status**: `billing_history` existiert bereits (mit `pdf_file_path`, `total_amount`, `booking_count`, `period_start/end`, `health_insurance`, `child_id`, `parent_id`).
-- **Verhinderungspflege-PDF-Generator** existiert (`src/lib/generateVerhinderungspflegeAntrag.ts`) und unterstützt bereits eine Signatur. Aktuell wird er aber pro Antrag aufgerufen, nicht pro Sitter mit Mehrfach-Einsätzen.
-- **Storage-Bucket** `billing-pdfs` (private) existiert bereits.
-- **BudgetActionCenter** = der Component-Name den der User meint = unsere `BillingAssistant.tsx` Seite (`/abrechnung`).
+Eine kleine Lookup-Karte mit Top-Pflegekassen und ihren Adressen für Leistungsanträge.
 
-### Anpassung an die Realität
-
-| User-Annahme | Realität → Anpassung |
-|---|---|
-| `care_logs`-Tabelle | Wir nutzen **`bookings` + `manual_trackings`** als unified "Einsätze"-Liste pro Sitter |
-| Signatur als URL in Storage | Signatur als **Base64 in `profiles.signature_data`** (bereits implementiert) |
-| `submitted`-Flag auf care_logs | Wir tracken via **neuer Join-Tabelle** `billing_submissions` welche bookings/trackings in welcher `billing_history` enthalten sind → so verschwinden sie aus der "offen"-Liste |
-| Sitter-Dropdown | Aus distinct sitters in `bookings` + `manual_trackings` des aktuellen Eltern-Users |
-
-### Architektur
-
-```text
-/abrechnung (BillingAssistant.tsx)
-└── Section "Abrechnung erstellen" (NEU, oberhalb von "Anträge & Formulare")
-    └── Button "Neue Abrechnung erstellen" → öffnet Dialog
-        └── CreateBillingDialog (NEU)
-            ├── Step 1: Kind-Auswahl (wenn mehrere)
-            ├── Step 2: Sitter-Dropdown (alle Sitter mit offenen Einsätzen)
-            ├── Step 3: Einsätze-Liste mit Checkboxes
-            │           (bookings + manual_trackings, gefiltert auf gewählten Sitter,
-            │            ohne bereits eingereichte)
-            ├── Step 4: Übersicht + Hinweistext zu Signaturen
-            └── Step 5: PDF generieren → in billing-pdfs hochladen
-                       → billing_history Eintrag anlegen
-                       → billing_submissions Einträge anlegen
-                       → in "Eingereichte Anträge"-Liste anzeigen
+**Daten** (statische Konstante in `src/lib/insuranceContacts.ts`):
+```ts
+{
+  key: "tk", label: "Techniker Krankenkasse (TK)",
+  address: "Techniker Krankenkasse\nPostfach 25\n78313 Radolfzell",
+  email: "service@tk.de"
+},
+// AOK Bayern, Barmer, DAK, IKK classic — je mit Postanschrift + Email
 ```
 
-### Datenbank-Änderung (1 Migration)
+**UI** im BudgetActionCenter (neuer Block `📬 Wohin mit dem Antrag?` direkt unter „Eingereichte Anträge"):
+- Dropdown („Wähle deine Krankenkasse"), Default = `effectiveKasse` aus `selectedChild`
+- Bei Auswahl: Adresse als kopierbare Box + Buttons:
+  - **`Adresse kopieren`** (Clipboard API)
+  - **`Per E-Mail einreichen`** → öffnet `mailto:{email}?subject=Leistungsantrag {Kindname}&body=...` (nur wenn Email vorhanden, sonst disabled mit Tooltip)
+- Wenn Kasse nicht in Liste: freundlicher Hinweis „Adresse für deine Kasse nicht hinterlegt — bitte Anschreiben prüfen"
 
-Neue Tabelle `billing_submissions` als many-to-many Mapping zwischen `billing_history` und den Einsätzen:
+### 2. 125€ Verfalls-Wächter (`EntlastungsbetragGuard.tsx`)
 
+Berechnet ungenutztes Vorjahres-Guthaben des Entlastungsbetrags (125 €/Monat = 1.500 €/Jahr) und warnt bis 30.06.
+
+**Logik** (im Budget-Center, oberhalb von „Anträge & Formulare"):
+1. Lade alle `billing_history`-Einträge des Vorjahres mit `billing_type = 'entlastungsbetrag'` ODER (vereinfacht für jetzt, da kein Typ-Feld auf billing_history): nutze `manual_trackings` + `bookings` mit `period_start` im Vorjahr.
+2. **Vereinfachung:** Wir nutzen `profile.external_spent` + die Summe aller Vorjahres-Submissions (`billing_submissions.amount` JOIN `billing_history` WHERE period_start in Vorjahr) als „verbraucht".
+3. Verfügbar Vorjahr: `1500 - verbraucht`. Nur anzeigen wenn `> 0` UND aktuelles Datum vor 30.06.
+4. Banner (gelb/amber):
+   > ⏳ **Achtung:** Du hast noch **{Summe} €** Entlastungsbetrag aus {Vorjahr}. Nutze sie bis zum **30.06.{Jahr}**, bevor sie verfallen!
+
+**Hinweis zur Genauigkeit:** Da der Entlastungsbetrag nicht klar von Verhinderungspflege getrennt getrackt wird, nutzen wir eine konservative Heuristik (volle 1.500 € als Basis, abzüglich aller im Vorjahr eingereichten Beträge). Ein kleiner Info-Tooltip „Schätzung — bitte mit deiner Kasse abgleichen" macht das transparent.
+
+### 3. Status-Tracker im Archiv
+
+Erweitert `SubmittedBillingsList.tsx` und `billing_history` um einen Status pro Antrag.
+
+**DB-Migration:**
 ```sql
-CREATE TABLE public.billing_submissions (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  billing_history_id uuid NOT NULL REFERENCES billing_history(id) ON DELETE CASCADE,
-  source_type text NOT NULL CHECK (source_type IN ('booking', 'manual_tracking')),
-  source_id uuid NOT NULL,
-  sitter_profile_id uuid NOT NULL,
-  hours numeric NOT NULL,
-  amount numeric NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE(source_type, source_id)  -- verhindert Doppel-Einreichung
-);
+ALTER TABLE billing_history 
+  ADD COLUMN submission_status text NOT NULL DEFAULT 'generated'
+  CHECK (submission_status IN ('generated', 'submitted', 'paid'));
+ALTER TABLE billing_history ADD COLUMN paid_at timestamptz;
+```
+(`is_paid` bleibt unangetastet — die neue Spalte ist die Quelle der Wahrheit.)
 
-ALTER TABLE public.billing_submissions ENABLE ROW LEVEL SECURITY;
+**UI in `SubmittedBillingsList`:**
+Pro Zeile ein klickbares Status-Pill, das durch die 3 Stati cycled:
+- 🔵 **Generiert** (slate) — Default
+- 🟡 **Eingereicht** (amber) — User hat Brief/Email versendet
+- 🟢 **Bezahlt** (emerald) — Geld ist da → triggert `confetti({ particleCount: 80, spread: 70 })` einmalig + Toast „🎉 Geld ist da! Glückwunsch!"
 
--- RLS: Eltern sehen/erstellen nur eigene (über billing_history join)
-CREATE POLICY "Parents view own submissions" ON billing_submissions FOR SELECT
-  USING (billing_history_id IN (SELECT id FROM billing_history WHERE parent_id = auth.uid()));
-CREATE POLICY "Parents create own submissions" ON billing_submissions FOR INSERT
-  WITH CHECK (billing_history_id IN (SELECT id FROM billing_history WHERE parent_id = auth.uid()));
+Beim Wechsel auf `paid` setzen wir auch `paid_at = now()` und `is_paid = true` (Backwards-Kompat).
+
+### 4. Referral-Card (`ReferralCard.tsx`)
+
+Kleine, freundliche Karte am Ende des Budget-Centers (unterhalb „Anträge & Formulare"):
+
+```
+💛 Teile inkludly mit anderen Pflegeeltern
+[Button: ✨ Jetzt teilen]
 ```
 
-### Neue/angepasste Dateien
+Klick → Web Share API mit Fallback auf Clipboard:
+```ts
+const text = "Ich habe gerade mein Sitter-Budget mit inkludly optimiert und den Rentenantrag in 2 Min. fertig gemacht. Schau dir das mal an!";
+const url = window.location.origin;
+if (navigator.share) await navigator.share({ title: "inkludly", text, url });
+else { await navigator.clipboard.writeText(`${text} ${url}`); toast.success("Link kopiert!"); }
+```
+
+### Betroffene Dateien
 
 | Datei | Änderung |
 |---|---|
-| `src/components/CreateBillingDialog.tsx` | **NEU** — Multi-Step Dialog (Kind → Sitter → Einsätze → Confirm → Generate) |
-| `src/components/SubmittedBillingsList.tsx` | **NEU** — Liste "Eingereichte Anträge" mit "Sitter · Monat · Betrag · Datum" + Re-Download |
-| `src/lib/generateSitterBillingPdf.ts` | **NEU** — Sitter-spezifisches Verhinderungspflege-PDF: bündelt mehrere Einsätze eines Sitters, fügt **beide Signaturen** (Eltern + Sitter) automatisch ein |
-| `src/pages/BillingAssistant.tsx` | + neue Sektion **"Abrechnung erstellen & einreichen"** mit Button → Dialog + `<SubmittedBillingsList />` |
-| `supabase/migrations/...` | Neue Tabelle `billing_submissions` + RLS |
+| `src/lib/insuranceContacts.ts` | **NEU** — TK, AOK Bayern, Barmer, DAK, IKK classic mit Adresse + Email |
+| `src/components/InsuranceContactCard.tsx` | **NEU** — Dropdown + Adresse + Kopieren + mailto |
+| `src/components/EntlastungsbetragGuard.tsx` | **NEU** — Vorjahres-Banner mit Heuristik |
+| `src/components/ReferralCard.tsx` | **NEU** — Web Share / Clipboard-Fallback |
+| `src/components/SubmittedBillingsList.tsx` | + Status-Pill (cycle), Konfetti bei „Bezahlt", Persistierung |
+| `src/pages/BillingAssistant.tsx` | Einbindung der 4 neuen Komponenten an passenden Stellen |
+| `supabase/migrations/...` | `billing_history.submission_status` + `paid_at` |
 
-### PDF-Logik (`generateSitterBillingPdf.ts`)
-
-1. Input: `{ child, parent, sitter, sitterProfile, entries[], periodStart, periodEnd, healthInsurance, parentSignature, sitterSignature }`
-2. Aufbau analog `generateVerhinderungspflegeAntrag.ts`:
-   - Kopf: Krankenkasse, Versicherter, Kind, §39 SGB XI
-   - Tabelle aller Einsätze (Datum · Start · Ende · Std · €)
-   - Summe Stunden · Summe Betrag · IBAN
-   - **Zwei Signatur-Felder am Ende**:
-     - Eltern: `pdf.addImage(parentSignature, ...)` über "Unterschrift Pflegeperson"
-     - Sitter: `pdf.addImage(sitterSignature, ...)` über "Unterschrift Ersatzpflegeperson, [Sitter-Name]"
-   - Wenn eine Signatur fehlt: leere Linie + Hinweis im Dialog vor Generierung
-
-### "Einreichen"-Flow (Klick auf "PDF generieren & einreichen")
-
-1. PDF generieren (jsPDF Blob)
-2. Upload in `billing-pdfs/{parent_id}/{billing_id}.pdf`
-3. INSERT in `billing_history` (parent_id, child_id, total_amount = sum(amount), booking_count = entries.length, period_start/end, health_insurance, pdf_file_path)
-4. INSERT alle ausgewählten Einsätze in `billing_submissions` (mit billing_history_id, source_type, source_id, hours, amount, sitter_profile_id)
-5. Dialog schließen → Toast "✅ Antrag bereit für Versand" → Liste refresht
-6. In Step 3 (Einsätze-Liste) werden zukünftig alle in `billing_submissions` enthaltenen IDs **ausgefiltert** → keine Doppel-Abrechnung möglich
-
-### UI-Texte (deutsch, exakt wie gewünscht)
-
-- Sektions-Titel: **"Abrechnung erstellen & einreichen"**
-- Button: **"Neue Abrechnung erstellen"**
-- Hinweistext (Step 4, vor Generierung):
-  > **Kein Drucker nötig!** Wir setzen deine hinterlegte Unterschrift und die von **{sitterName}** automatisch ein. Dein fertiger Antrag ist bereit für den E-Mail-Versand an die Kasse.
-- Warnung wenn Signatur fehlt: "⚠ Es fehlt noch die Unterschrift von {Name}. [Jetzt im Profil hinterlegen]"
-- Liste: **"Eingereichte Anträge"** · jede Zeile: `{Sitter-Name} · {Monat YYYY} · {Betrag €} · Generiert am {DD.MM.YYYY}` + Download-Button
-
-### Was unverändert bleibt
-
-- Bestehende `BillingAssistant`-Funktionen (Budget-Status, Stunden-Log, ManualTrackingsList, alte Verhinderungspflege/Renten-Antrag-Buttons, Email-Flow)
-- Verschlüsselungslogik
-- SitterView
-- Eltern-Profil (Signatur-Section bleibt wie sie ist)
+### Design-Prinzipien (überall)
+- Pill-/Pill-Toggle-Style mit Emoji + 1 Wort statt Lauftext
+- Banner & Karten in `rounded-[2rem]`, weiche Pastell-BG, konsistent mit bestehendem Look
+- Alle neuen Komponenten sind self-contained und laden ihre eigenen Daten
 
