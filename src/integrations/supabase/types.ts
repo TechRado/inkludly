@@ -678,13 +678,20 @@ export type Database = {
           is_blocked: boolean
           is_pioneer: boolean
           is_smoker: boolean | null
+          knows_kurzzeitpflege_transfer: boolean
           languages: string[]
           native_languages: string[]
           pioneer_status: string
+          plans_verhinderungspflege: boolean
           postal_code: string | null
           signature_data: string | null
+          smart_trade_willing: boolean
           updated_at: string
           user_id: string
+          uses_entlastungsbetrag: string
+          uses_pflegedienst: boolean
+          wizard_completed: boolean
+          works_under_30h: boolean
         }
         Insert: {
           avatar_url?: string | null
@@ -704,13 +711,20 @@ export type Database = {
           is_blocked?: boolean
           is_pioneer?: boolean
           is_smoker?: boolean | null
+          knows_kurzzeitpflege_transfer?: boolean
           languages?: string[]
           native_languages?: string[]
           pioneer_status?: string
+          plans_verhinderungspflege?: boolean
           postal_code?: string | null
           signature_data?: string | null
+          smart_trade_willing?: boolean
           updated_at?: string
           user_id: string
+          uses_entlastungsbetrag?: string
+          uses_pflegedienst?: boolean
+          wizard_completed?: boolean
+          works_under_30h?: boolean
         }
         Update: {
           avatar_url?: string | null
@@ -730,13 +744,20 @@ export type Database = {
           is_blocked?: boolean
           is_pioneer?: boolean
           is_smoker?: boolean | null
+          knows_kurzzeitpflege_transfer?: boolean
           languages?: string[]
           native_languages?: string[]
           pioneer_status?: string
+          plans_verhinderungspflege?: boolean
           postal_code?: string | null
           signature_data?: string | null
+          smart_trade_willing?: boolean
           updated_at?: string
           user_id?: string
+          uses_entlastungsbetrag?: string
+          uses_pflegedienst?: boolean
+          wizard_completed?: boolean
+          works_under_30h?: boolean
         }
         Relationships: []
       }

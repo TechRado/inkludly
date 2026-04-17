@@ -10,6 +10,7 @@ import FeedbackDialog from "@/components/FeedbackDialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import LiveTimer from "@/components/LiveTimer";
+import BudgetBoosterCard from "@/components/BudgetBoosterCard";
 
 const DAYS: Record<number, string> = { 0: "So", 1: "Mo", 2: "Di", 3: "Mi", 4: "Do", 5: "Fr", 6: "Sa" };
 
@@ -227,6 +228,9 @@ const Dashboard = () => {
           </h1>
           <p className="text-sm text-muted-foreground font-medium mt-0.5">Schön, dass du da bist.</p>
         </div>
+
+        {/* Budget Booster */}
+        <BudgetBoosterCard profile={profile as any} />
 
         {/* Active Session Timer */}
         {activeBooking && (
