@@ -1,33 +1,49 @@
 
 
-## Plan: Renten-Bonus aus dem Budget-Total entfernen
+## Plan: Abrechnungs-Center reaktivieren & strukturieren
 
-### Problem
-Im Dashboard-Total ("Gesamtwert deiner Entlastung · jährlich") wird der Renten-Bonus (3.600 €) mit eingerechnet. Das ist irreführend, weil:
-- Es ist **kein verfügbares Cash/Service-Budget** für Sitter/Entlastung
-- Es ist eine **zukünftige Rentenanwartschaft** (Beitragszahlung in deine Rentenkasse)
-- Eltern denken sonst, sie hätten 3.600 € mehr zum "Ausgeben"
+### Status quo
+- `/abrechnung` (BillingAssistant.tsx, ParentView) **existiert** und enthält bereits: Budget-Balken (mit 887€-Logik via `boostActive`), Buchungs-Filter, PDF-Export Verhinderungspflege, Email an Krankenkasse, Historie.
+- **Fehlt**: 
+  - Kein prominenter Nav-Eintrag ("Abrechnung" steht nicht in der Navbar)
+  - Kein Stunden-Log-Button für Eltern (ManualTrackingDialog wird nur in SitterProfile genutzt)
+  - Kein Button zum Rentenantrag (V0060) PDF-Generator
+  - Antrags-Buttons (Verhinderungspflege manuell, Rentenantrag) sind nicht als eigene Sektion gebündelt
+- ElternProfile ist bereits sauber (keine Finanz-Logik mehr) ✓
 
-### Lösung
-Renten-Bonus visuell **trennen** vom verfügbaren Budget:
+### Änderungen
 
-**1. `src/lib/careBudgets2026.ts`**
-- `total` neu berechnen: nur `entlastung + vp + umwandlung` (ohne `rente`)
-- `rente` bleibt im Breakdown-Objekt erhalten (für separate Anzeige)
+**1. `src/components/Navbar.tsx` — Nav-Eintrag "Abrechnung" für Eltern**
+- Neuer Link `{ label: "Abrechnung", href: "/abrechnung", icon: Receipt }` direkt nach "Mein Dashboard", nur wenn `isEltern`. Eigene Color-Palette (emerald), damit visuell als wichtiges Werkzeug erkennbar.
 
-**2. `src/components/BudgetBoosterCard.tsx`**
-- Hauptzahl zeigt nur noch verfügbares Budget (ohne Rente)
-- Zeile "Renten-Bonus" aus der Haupt-Breakdown-Liste rausnehmen
-- Stattdessen **separater Block unter dem Total** mit eigener Optik (z. B. kleines Sub-Card mit Sparkles-Icon):
-  > "+ {formatEuro(rente)} Renten-Bonus pro Jahr — kein Cash, sondern Beiträge in deine Rentenkasse. [Mehr erfahren →]"
-- Link führt zu `/antrag-rentenversicherung`
+**2. `src/pages/BillingAssistant.tsx` (ParentView) — Drei klare Sektionen**
+
+Header umbenennen: `Abrechnungs-Center` (statt "Abrechnungstool"), Subtitle: `Budget · Stunden · Anträge`.
+
+Inhalt neu gegliedert (in dieser Reihenfolge, mit großzügigen Abständen `space-y-6`):
+
+a) **Sektion „Mein aktuelles Budget"** — bleibt wie aktuell (großer Sitter-Budget-Balken, Settings-Icon für externe Ausgaben, boost-Logik unverändert).
+
+b) **Sektion „Einsätze loggen"** — neuer Header über dem bestehenden Buchungs-Block. Zusätzlich oben prominenter Sekundär-Button **„Stunden manuell erfassen"** der den `ManualTrackingDialog` öffnet (Import + State `showTrackingDialog`, `onCreated` → `fetchData()`). Darunter unverändert: Filter, Buchungs-Liste, Auswahl, Email-Section.
+
+c) **Sektion „Anträge & Formulare"** — neuer Block ganz unten, klare Card-Optik:
+- Button 1: **Antrag Verhinderungspflege (§39 SGB XI)** → `navigate("/antrag-verhinderungspflege")`
+- Button 2: **Antrag Rentenversicherung (V0060)** → `navigate("/antrag-rentenversicherung")`
+- Kurzer 1-Zeilen-Hinweis je Button, kein Lern-Content.
+
+**3. `src/pages/Dashboard.tsx` — CTA-Label leicht schärfen**
+- Bestehender Button `"Einsatz abrechnen"` → Label `"Abrechnungs-Center öffnen"` (kein neuer Code, nur Text), damit Wiedererkennung mit dem Navbar-Eintrag konsistent.
+
+### Was NICHT geändert wird
+- ElternProfile (bleibt sauber)
+- Budget-Logik / boostActive / 887€-Logik
+- PDF-Generatoren, Email-Flow, Buchungs-Filter, Historie
+- SitterView in BillingAssistant
 
 ### Betroffene Dateien
 | Datei | Änderung |
 |---|---|
-| `src/lib/careBudgets2026.ts` | `total` ohne `rente`, Kommentar ergänzen |
-| `src/components/BudgetBoosterCard.tsx` | Renten-Zeile aus Liste entfernen, separater Sub-Block darunter |
-
-### Was NICHT geändert wird
-- Wizard-Logik, Pflegegrad-Werte, PDF-Generierung, Routing.
+| `src/components/Navbar.tsx` | + Eltern-Nav-Link „Abrechnung" |
+| `src/pages/BillingAssistant.tsx` | Header-Text, 3 Sektions-Überschriften, neuer Button „Stunden manuell erfassen" + Dialog, neue Sektion „Anträge & Formulare" mit 2 Buttons |
+| `src/pages/Dashboard.tsx` | Nur Button-Label umbenennen |
 
