@@ -44,6 +44,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Pen } from "lucide-react";
 import SignaturePad from "@/components/SignaturePad";
 import CompletedBookingsList from "@/components/CompletedBookingsList";
+import ManualTrackingDialog from "@/components/ManualTrackingDialog";
+import { ClipboardEdit, FileSignature, FileBadge } from "lucide-react";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const DAYS_FULL = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
@@ -1367,8 +1369,8 @@ ${parentName}
               <Receipt className="w-7 h-7 text-emerald-600" />
             </div>
             <div>
-              <h1 className="text-2xl font-black text-slate-800 tracking-tight">Abrechnungstool</h1>
-              <p className="text-sm text-slate-400 font-medium">Sitter-Einsätze einreichen</p>
+              <h1 className="text-2xl font-black text-slate-800 tracking-tight">Abrechnungs-Center</h1>
+              <p className="text-sm text-slate-400 font-medium">Budget · Stunden · Anträge</p>
             </div>
           </div>
 
