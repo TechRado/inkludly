@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
-import { Search, Loader2, Clock, CheckCircle2, XCircle, AlertCircle, ClipboardList } from "lucide-react";
+import { Search, Loader2, Clock, CheckCircle2, XCircle, AlertCircle, ClipboardList, Undo2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { motion, AnimatePresence } from "framer-motion";
