@@ -180,8 +180,9 @@ const BudgetBoosterCard = ({ profile }: Props) => {
 
             {/* Analogie immer sichtbar */}
             <p className="text-[11px] text-slate-600 leading-relaxed bg-emerald-50/60 p-3 rounded-xl border border-emerald-100/60 mb-4">
-              Stell dir vor, du tauschst <strong>100 €</strong> gegen einen <strong>250 €-Gutschein</strong> für einen Babysitter.
-              Du hast zwar 100 € weniger Pflegegeld auf dem Konto, aber Hilfe im Wert von 250 €. Mega-Deal für deine Entlastung!
+              Stell dir vor, du tauschst <strong>100 €</strong> gegen einen <strong>250 €-Gutschein</strong> für einen
+              Babysitter. Du hast zwar 100 € weniger von deinem monatlichen Pflegegeld auf dem Konto, aber Geld für
+              Babysitting im Wert von 250 €. Mega-Deal für deine Entlastung!
             </p>
 
             <Slider value={tradePercent} onValueChange={setTradePercent} max={100} step={5} />
@@ -238,9 +239,7 @@ const BudgetBoosterCard = ({ profile }: Props) => {
             </Button>
           </div>
           {(profile as any)?.pension_application_generated_at && (
-            <p className="text-[10px] text-emerald-600 font-bold text-center mt-2">
-              ✓ Rentenantrag bereits generiert
-            </p>
+            <p className="text-[10px] text-emerald-600 font-bold text-center mt-2">✓ Rentenantrag bereits generiert</p>
           )}
         </div>
       </motion.div>
