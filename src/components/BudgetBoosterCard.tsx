@@ -271,54 +271,91 @@ const BudgetBoosterCard = ({ profile }: Props) => {
                     />
                   </div>
 
-                  {/* Sitter-Hebel */}
-                  <div className="p-5 rounded-2xl bg-white/70 backdrop-blur shadow-inner">
-                    <div className="flex items-center justify-between mb-3">
-                      <div>
-                        <p className="text-xs font-black text-slate-700">Der Sitter-Hebel</p>
-                        <p className="text-[10px] text-slate-500">Dein Geld-Tausch</p>
-                      </div>
-                      <div className="px-2 py-1 bg-emerald-100 rounded-lg">
-                        <p className="text-[10px] font-black text-emerald-700">100 € → 250 €</p>
-                      </div>
-                    </div>
-
-                    <p className="text-[11px] text-slate-600 leading-relaxed bg-emerald-50/60 p-3 rounded-xl border border-emerald-100/60 mb-4">
-                      Stell dir vor, du tauschst <strong>100 €</strong> gegen einen{" "}
-                      <strong>250 €-Gutschein</strong> für einen Babysitter. Du hast zwar 100 € weniger Pflegegeld
-                      auf dem Konto, aber Babysitting im Wert von 250 €. Mega-Deal für deine Entlastung!
-                    </p>
-
-                    <Slider value={tradePercent} onValueChange={setTradePercent} max={100} step={5} />
-
-                    <div className="flex items-center justify-between mt-4 text-xs">
-                      <div className="p-2 rounded-xl bg-white border border-slate-100">
-                        <p className="text-slate-400 font-medium text-[9px] uppercase">Dein monatliches Pflegegeld</p>
-                        <p className="font-black text-slate-700">{formatEuro(cashRemaining)}</p>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-slate-300" />
-                      <div className="p-2 rounded-xl bg-emerald-50 border border-emerald-100 text-right">
-                        <p className="text-emerald-400 font-medium text-[9px] uppercase">Extra Hilfe</p>
-                        <p className="font-black text-emerald-600">+{formatEuro(serviceGain)}</p>
-                      </div>
-                    </div>
-
-                    <AnimatePresence>
-                      {tradePercent[0] > 0 && (
-                        <motion.div
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: "auto" }}
-                          exit={{ opacity: 0, height: 0 }}
-                          className="mt-3 flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-sky-500 text-white p-2.5 rounded-xl shadow-md shadow-emerald-200"
-                        >
-                          <Sparkles className="w-3.5 h-3.5" />
-                          <p className="text-[11px] font-black">
-                            Dein Gewinn: +{formatEuro(serviceGain - traded)} an Hilfe
+                  {/* Sitter-Hebel ODER Error-State (kein Spielraum) */}
+                  {breakdown.noBoosterRoom ? (
+                    <div className="p-5 rounded-2xl bg-amber-50 border-2 border-amber-200">
+                      <div className="flex items-start gap-3">
+                        <span className="text-2xl leading-none">🚫</span>
+                        <div className="flex-1">
+                          <p className="text-xs font-black text-amber-800 mb-1">Kein Sitter-Booster möglich</p>
+                          <p className="text-[11px] text-amber-700 leading-snug">
+                            Dein aktuelles Setup schöpft die Sachleistungen bereits voll aus.
+                            Momentan ist kein zusätzlicher Sitter-Booster über die 40%-Umwandlung möglich.
                           </p>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
+                          <p className="text-[11px] text-amber-700 leading-snug mt-2">
+                            <strong>Tipp:</strong> Reduzierst du den Pflegedienst um {formatEuro(250)},
+                            schaltest du ca. {formatEuro(100)} Sitter-Budget pro Monat frei.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-5 rounded-2xl bg-white/70 backdrop-blur shadow-inner">
+                      <div className="flex items-center justify-between mb-3">
+                        <div>
+                          <p className="text-xs font-black text-slate-700">Der Sitter-Hebel</p>
+                          <p className="text-[10px] text-slate-500">Dein Geld-Tausch</p>
+                        </div>
+                        <div className="px-2 py-1 bg-emerald-100 rounded-lg">
+                          <p className="text-[10px] font-black text-emerald-700">100 € → 250 €</p>
+                        </div>
+                      </div>
+
+                      <p className="text-[11px] text-slate-600 leading-relaxed bg-emerald-50/60 p-3 rounded-xl border border-emerald-100/60 mb-4">
+                        Stell dir vor, du tauschst <strong>100 €</strong> gegen einen{" "}
+                        <strong>250 €-Gutschein</strong> für einen Babysitter. Du hast zwar 100 € weniger Pflegegeld
+                        auf dem Konto, aber Babysitting im Wert von 250 €. Mega-Deal für deine Entlastung!
+                      </p>
+
+                      <Slider value={tradePercent} onValueChange={setTradePercent} max={100} step={5} />
+
+                      {/* Live-Visualisierung: gegenläufige Balken */}
+                      <div className="mt-4 space-y-2">
+                        <div>
+                          <div className="flex items-center justify-between text-[10px] font-bold mb-1">
+                            <span className="text-slate-500 uppercase tracking-wide">Pflegegeld (Cash)</span>
+                            <span className="text-slate-700 font-black">{formatEuro(cashRemaining)}</span>
+                          </div>
+                          <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                            <motion.div
+                              className="h-full bg-slate-400"
+                              animate={{ width: `${pflegegeldAvailable > 0 ? (cashRemaining / pflegegeldAvailable) * 100 : 0}%` }}
+                              transition={{ duration: 0.25 }}
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <div className="flex items-center justify-between text-[10px] font-bold mb-1">
+                            <span className="text-emerald-600 uppercase tracking-wide">Sitter-Hilfe</span>
+                            <span className="text-emerald-700 font-black">+{formatEuro(serviceGain)}</span>
+                          </div>
+                          <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                            <motion.div
+                              className="h-full bg-gradient-to-r from-emerald-400 to-sky-400"
+                              animate={{ width: `${tradePercent[0]}%` }}
+                              transition={{ duration: 0.25 }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <AnimatePresence>
+                        {tradePercent[0] > 0 && (
+                          <motion.div
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: "auto" }}
+                            exit={{ opacity: 0, height: 0 }}
+                            className="mt-3 flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-sky-500 text-white p-2.5 rounded-xl shadow-md shadow-emerald-200"
+                          >
+                            <Sparkles className="w-3.5 h-3.5" />
+                            <p className="text-[11px] font-black">
+                              Dein Gewinn: +{formatEuro(serviceGain - traded)} an Hilfe
+                            </p>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  )}
 
                   {/* CTAs */}
                   <div className="grid grid-cols-2 gap-2">
