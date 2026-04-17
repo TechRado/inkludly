@@ -139,6 +139,24 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
     setConfirming(null);
   };
 
+  const handleReject = async () => {
+    if (!rejectTarget) return;
+    setRejecting(rejectTarget.id);
+    const { error } = await supabase
+      .from("manual_trackings")
+      .update({ status: "rejected" })
+      .eq("id", rejectTarget.id);
+    if (error) {
+      toast.error("Fehler: " + error.message);
+    } else {
+      toast.success("Einsatz abgelehnt.");
+      fetchTrackings();
+      onUpdate?.();
+    }
+    setRejecting(null);
+    setRejectTarget(null);
+  };
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return trackings.filter((t) => {
