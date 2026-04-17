@@ -408,6 +408,26 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         .insert(submissionRows as never);
       if (subErr) throw subErr;
 
+      // Clear any prior cancellations for these entries so the sitter's
+      // "Wieder offen — Storno durch Eltern" badge disappears automatically.
+      const cancellationDeletes = selectedEntries.map((e) =>
+        supabase
+          .from("billing_cancellations" as never)
+          .delete()
+          .eq("source_type", e.source_type)
+          .eq("source_id", e.source_id)
+      );
+      const cancellationResults = await Promise.all(cancellationDeletes);
+      cancellationResults.forEach((r, i) => {
+        if (r.error) {
+          console.error(
+            "[CreateBillingDialog] cancellation cleanup failed",
+            selectedEntries[i],
+            r.error
+          );
+        }
+      });
+
       // Trigger download for the user
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
