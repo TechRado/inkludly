@@ -177,7 +177,7 @@ async function buildLetterPage(pdf: PDFDocument, data: PensionApplicationData) {
   // Betreff
   page.drawText(`Antrag auf Rentenversicherungspflicht nach § 44 SGB XI`, { x: M, y, size: 11, font: bold });
   y -= 14;
-  page.drawText(`für ${data.childName} · Versichertennummer: ${data.childInsuranceNumber || "—"}`, {
+  page.drawText(`für ${data.childName} · Versichertennummer: ${data.childInsuranceNumber || "(noch nicht hinterlegt)"}`, {
     x: M, y, size: 10, font,
   });
   y -= 36;
