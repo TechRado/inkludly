@@ -111,6 +111,9 @@ const KindDetail = () => {
       setEditBirthYear(decChild.birth_year?.toString() || "");
       setEditCareLevel(decChild.care_level?.toString() || "");
       setEditInsurance(decChild.health_insurance || "");
+      // Wenn der gespeicherte Wert nicht in der Standard-Liste ist → Freitext-Modus
+      const ins = decChild.health_insurance || "";
+      setShowManualInsurance(!!ins && !INSURANCE_CONTACTS.some((c) => c.label === ins));
       setEditInsuranceNr(decChild.insurance_number || "");
       setEditComm(decChild.communication_methods || []);
       setEditNotes(decChild.notes || "");
