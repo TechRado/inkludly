@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
-import { Mail, Copy, Check, MapPin, Inbox } from "lucide-react";
+import { Mail, Copy, Check, MapPin, Inbox, ChevronsUpDown, Search } from "lucide-react";
 import { toast } from "sonner";
 import { INSURANCE_CONTACTS, findInsuranceContact, type InsuranceContact } from "@/lib/insuranceContacts";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { cn } from "@/lib/utils";
 
 interface Props {
   /** Vorbelegte Krankenkasse aus dem Kindprofil (freier String). */
@@ -21,6 +24,7 @@ export default function InsuranceContactCard({ defaultInsuranceName, childName }
   const matched = useMemo(() => findInsuranceContact(defaultInsuranceName), [defaultInsuranceName]);
   const [selectedKey, setSelectedKey] = useState<string>(matched?.key ?? "");
   const [copied, setCopied] = useState(false);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     if (matched && !selectedKey) setSelectedKey(matched.key);
@@ -67,18 +71,45 @@ export default function InsuranceContactCard({ defaultInsuranceName, childName }
         </div>
       </div>
 
-      <Select value={selectedKey} onValueChange={setSelectedKey}>
-        <SelectTrigger className="w-full bg-white rounded-2xl border-2 border-sky-100 h-11 text-sm font-semibold">
-          <SelectValue placeholder="Wähle deine Krankenkasse" />
-        </SelectTrigger>
-        <SelectContent className="rounded-2xl">
-          {INSURANCE_CONTACTS.map((c) => (
-            <SelectItem key={c.key} value={c.key} className="rounded-xl">
-              {c.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            role="combobox"
+            aria-expanded={open}
+            className="w-full flex items-center justify-between gap-2 bg-white rounded-2xl border-2 border-sky-100 h-11 px-3 text-sm font-semibold text-slate-700"
+          >
+            <span className={cn("truncate", !selected && "text-slate-400 font-medium")}>
+              {selected ? selected.label : "Wähle deine Krankenkasse"}
+            </span>
+            <ChevronsUpDown className="w-4 h-4 opacity-50 shrink-0" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent className="p-0 rounded-2xl w-[--radix-popover-trigger-width] min-w-[260px]" align="start">
+          <Command>
+            <CommandInput placeholder="Kasse suchen…" className="h-10" />
+            <CommandList>
+              <CommandEmpty className="py-4 text-xs text-slate-500">Keine Kasse gefunden.</CommandEmpty>
+              <CommandGroup>
+                {INSURANCE_CONTACTS.map((c) => (
+                  <CommandItem
+                    key={c.key}
+                    value={c.label}
+                    onSelect={() => {
+                      setSelectedKey(c.key);
+                      setOpen(false);
+                    }}
+                    className="rounded-xl text-sm"
+                  >
+                    <Check className={cn("mr-2 h-4 w-4", selectedKey === c.key ? "opacity-100" : "opacity-0")} />
+                    {c.label}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
 
       {selected ? (
         <div className="mt-3 space-y-3">
