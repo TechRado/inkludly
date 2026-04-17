@@ -1,8 +1,19 @@
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Download, FileText, Loader2 } from "lucide-react";
+import { Download, FileText, Loader2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 interface SubmittedRow {
   id: string;
@@ -36,6 +47,7 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
   const [rows, setRows] = useState<SubmittedRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
 
   const fetchRows = useCallback(async () => {
     if (!user) return;
@@ -130,6 +142,36 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
     }
   };
 
+  const cancelSubmission = async (row: SubmittedRow) => {
+    setCancellingId(row.id);
+    try {
+      // Delete PDF from storage (best-effort, non-blocking)
+      if (row.pdf_file_path) {
+        await supabase.storage.from("billing-pdfs").remove([row.pdf_file_path]);
+      }
+      // Delete billing_submissions first (will free up the entries for re-billing)
+      const { error: subErr } = await supabase
+        .from("billing_submissions" as never)
+        .delete()
+        .eq("billing_history_id", row.id);
+      if (subErr) throw subErr;
+      // Delete the billing_history row itself
+      const { error: histErr } = await supabase
+        .from("billing_history")
+        .delete()
+        .eq("id", row.id);
+      if (histErr) throw histErr;
+
+      toast.success("Antrag storniert. Einsätze sind wieder offen.");
+      setRows((prev) => prev.filter((x) => x.id !== row.id));
+    } catch (e) {
+      console.error("[cancelSubmission]", e);
+      toast.error("Stornierung fehlgeschlagen.");
+    } finally {
+      setCancellingId(null);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center gap-2 text-xs text-slate-400 py-3">
@@ -179,6 +221,42 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
             )}
             PDF
           </button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <button
+                disabled={cancellingId === r.id}
+                className="inline-flex items-center gap-1.5 px-3 py-2 bg-white border-2 border-slate-200 text-slate-600 text-xs font-bold rounded-full hover:border-rose-300 hover:text-rose-600 transition-colors disabled:opacity-50"
+                title="Antrag stornieren"
+              >
+                {cancellingId === r.id ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Undo2 className="w-3.5 h-3.5" />
+                )}
+                Storno
+              </button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Antrag wirklich stornieren?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Wenn du diesen Antrag noch nicht an die Krankenkasse versendet hast,
+                  kannst du ihn hier zurücknehmen. Die {r.booking_count} zugehörigen
+                  Einsätze werden danach wieder als <strong>offen</strong> angezeigt
+                  und können neu abgerechnet werden. Die generierte PDF wird gelöscht.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={() => cancelSubmission(r)}
+                  className="bg-rose-600 hover:bg-rose-700"
+                >
+                  Ja, stornieren
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       ))}
     </div>
