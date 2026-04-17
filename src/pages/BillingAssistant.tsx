@@ -1484,6 +1484,51 @@ ${parentName}
 
           {/* Stammdaten section removed — data pulled automatically from child profile */}
 
+          {/* ───── SEKTION: ABRECHNUNG ERSTELLEN & EINREICHEN (HAUPT-CTA) ───── */}
+          <div className="pt-2">
+            <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-3">
+              Abrechnung erstellen & einreichen
+            </p>
+
+            <motion.button
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              whileHover={{ scale: 1.01 }}
+              whileTap={{ scale: 0.99 }}
+              transition={{ duration: 0.3 }}
+              onClick={() => setShowCreateBilling(true)}
+              className="relative w-full flex items-center gap-4 p-6 bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-600 text-white rounded-[2.5rem] shadow-xl shadow-emerald-500/30 hover:shadow-2xl hover:shadow-emerald-500/40 transition-all mb-4 overflow-hidden group"
+            >
+              {/* Decorative shimmer */}
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
+
+              <div className="w-14 h-14 rounded-2xl bg-white/25 backdrop-blur-sm flex items-center justify-center shrink-0 ring-2 ring-white/30">
+                <Sparkles className="w-7 h-7" />
+              </div>
+              <div className="text-left flex-1 relative z-10">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="text-[9px] font-black uppercase tracking-widest bg-white/25 px-2 py-0.5 rounded-full">
+                    Hauptaktion
+                  </span>
+                </div>
+                <p className="text-lg font-black leading-tight">Neue Abrechnung erstellen</p>
+                <p className="text-xs opacity-95 font-medium mt-1">
+                  Sitter wählen · Einsätze bündeln · Mit Unterschrift einreichen
+                </p>
+              </div>
+              <ChevronDown className="w-6 h-6 -rotate-90 opacity-90 relative z-10 shrink-0" />
+            </motion.button>
+
+            <SubmittedBillingsList reloadKey={submittedReloadKey} />
+
+            <div className="mt-4">
+              <InsuranceContactCard
+                defaultInsuranceName={selectedChild?.health_insurance ?? null}
+                childName={selectedChild?.first_name ?? null}
+              />
+            </div>
+          </div>
+
           {/* ───── SEKTION: EINSÄTZE LOGGEN ───── */}
           <div className="pt-2">
             <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-3">
