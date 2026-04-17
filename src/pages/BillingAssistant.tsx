@@ -46,7 +46,9 @@ import SignaturePad from "@/components/SignaturePad";
 import CompletedBookingsList from "@/components/CompletedBookingsList";
 import ManualTrackingDialog from "@/components/ManualTrackingDialog";
 import ManualTrackingsList from "@/components/ManualTrackingsList";
-import { ClipboardEdit, FileSignature, FileBadge } from "lucide-react";
+import CreateBillingDialog from "@/components/CreateBillingDialog";
+import SubmittedBillingsList from "@/components/SubmittedBillingsList";
+import { ClipboardEdit, FileSignature, FileBadge, Sparkles } from "lucide-react";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const DAYS_FULL = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
