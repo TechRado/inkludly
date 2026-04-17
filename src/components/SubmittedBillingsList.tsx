@@ -145,22 +145,67 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
   const cancelSubmission = async (row: SubmittedRow) => {
     setCancellingId(row.id);
     try {
-      // Delete PDF from storage (best-effort, non-blocking)
+      // 1. Look up sitter_profile_ids from the submissions BEFORE deleting them
+      const { data: subs } = await supabase
+        .from("billing_submissions" as never)
+        .select("sitter_profile_id")
+        .eq("billing_history_id", row.id);
+
+      const sitterProfileIds = [
+        ...new Set(
+          (subs ?? []).map(
+            (s: { sitter_profile_id: string }) => s.sitter_profile_id,
+          ),
+        ),
+      ];
+
+      // 2. Resolve sitter user_ids via sitter_profiles → profiles
+      let sitterUserIds: string[] = [];
+      if (sitterProfileIds.length > 0) {
+        const { data: sitterRows } = await supabase
+          .from("sitter_profiles")
+          .select("id, profiles!inner(user_id)")
+          .in("id", sitterProfileIds);
+
+        sitterUserIds = (sitterRows ?? [])
+          .map((s: { profiles: { user_id: string } | { user_id: string }[] }) => {
+            const p = Array.isArray(s.profiles) ? s.profiles[0] : s.profiles;
+            return p?.user_id;
+          })
+          .filter((uid): uid is string => Boolean(uid));
+      }
+
+      // 3. Delete PDF (best-effort)
       if (row.pdf_file_path) {
         await supabase.storage.from("billing-pdfs").remove([row.pdf_file_path]);
       }
-      // Delete billing_submissions first (will free up the entries for re-billing)
+
+      // 4. Delete submissions then billing_history
       const { error: subErr } = await supabase
         .from("billing_submissions" as never)
         .delete()
         .eq("billing_history_id", row.id);
       if (subErr) throw subErr;
-      // Delete the billing_history row itself
+
       const { error: histErr } = await supabase
         .from("billing_history")
         .delete()
         .eq("id", row.id);
       if (histErr) throw histErr;
+
+      // 5. Send notifications to affected sitters (best-effort)
+      if (sitterUserIds.length > 0) {
+        const monthLabel = fmtMonth(row.period_start);
+        const amountLabel = `${row.total_amount.toFixed(2).replace(".", ",")} €`;
+        const notifs = sitterUserIds.map((uid) => ({
+          user_id: uid,
+          title: "Abrechnung storniert",
+          body: `Eine Abrechnung über ${row.booking_count} Einsätze (${amountLabel}, ${monthLabel}) wurde von den Eltern zurückgenommen. Deine Stunden sind wieder als „offen" markiert.`,
+          link: "/buchungen",
+        }));
+        const { error: notifErr } = await supabase.from("notifications").insert(notifs);
+        if (notifErr) console.error("[cancelSubmission] notify failed", notifErr);
+      }
 
       toast.success("Antrag storniert. Einsätze sind wieder offen.");
       setRows((prev) => prev.filter((x) => x.id !== row.id));
