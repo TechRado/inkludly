@@ -45,6 +45,7 @@ import { Pen } from "lucide-react";
 import SignaturePad from "@/components/SignaturePad";
 import CompletedBookingsList from "@/components/CompletedBookingsList";
 import ManualTrackingDialog from "@/components/ManualTrackingDialog";
+import ManualTrackingsList from "@/components/ManualTrackingsList";
 import { ClipboardEdit, FileSignature, FileBadge } from "lucide-react";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
@@ -778,6 +779,7 @@ function ParentView() {
   const [externalExpenses, setExternalExpenses] = useState(0);
   const [paidRecords, setPaidRecords] = useState<Set<string>>(new Set());
   const [showTrackingDialog, setShowTrackingDialog] = useState(false);
+  const [trackingsReloadKey, setTrackingsReloadKey] = useState(0);
   const [decrypting, setDecrypting] = useState(false);
 
   // Filter state
