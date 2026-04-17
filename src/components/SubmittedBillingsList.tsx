@@ -259,6 +259,45 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
     }
   };
 
+  const cycleStatus = async (row: SubmittedRow) => {
+    const next = STATUS_META[row.submission_status].next;
+    // optimistic update
+    setRows((prev) => prev.map((x) => (x.id === row.id ? { ...x, submission_status: next } : x)));
+
+    const patch: Record<string, unknown> = { submission_status: next };
+    if (next === "paid") {
+      patch.paid_at = new Date().toISOString();
+      patch.is_paid = true;
+    } else if (row.submission_status === "paid") {
+      // moving away from paid
+      patch.paid_at = null;
+      patch.is_paid = false;
+    }
+
+    const { error } = await supabase
+      .from("billing_history")
+      .update(patch as never)
+      .eq("id", row.id);
+
+    if (error) {
+      // revert
+      setRows((prev) =>
+        prev.map((x) => (x.id === row.id ? { ...x, submission_status: row.submission_status } : x)),
+      );
+      toast.error("Status konnte nicht aktualisiert werden.");
+      return;
+    }
+
+    if (next === "paid") {
+      confetti({ particleCount: 80, spread: 70, origin: { y: 0.7 } });
+      toast.success("🎉 Geld ist da! Glückwunsch!");
+    } else if (next === "submitted") {
+      toast.success("Status: Eingereicht 📮");
+    } else {
+      toast.success("Status zurückgesetzt");
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center gap-2 text-xs text-slate-400 py-3">
@@ -295,6 +334,14 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
             <p className="text-[11px] text-slate-400 font-medium truncate">
               {r.booking_count} Einsätze · {r.total_amount.toFixed(2).replace(".", ",")} € · Generiert am {fmtDate(r.created_at)}
             </p>
+            <button
+              onClick={() => cycleStatus(r)}
+              title="Klicken, um Status zu wechseln"
+              className={`mt-1.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black border transition-colors ${STATUS_META[r.submission_status].classes}`}
+            >
+              <span>{STATUS_META[r.submission_status].emoji}</span>
+              {STATUS_META[r.submission_status].label}
+            </button>
           </div>
           <button
             onClick={() => downloadPdf(r)}
