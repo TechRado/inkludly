@@ -1,5 +1,7 @@
 // Pflegebudgets 2026 für Pflegegrade 2-5
 // Quelle: Pflegeversicherung SGB XI
+// Hinweis: Dies ist eine unverbindliche Simulation. Die finale Prüfung obliegt
+// der jeweiligen Pflegekasse. inkludly bietet keine Rechtsberatung.
 
 export type Pflegegrad = 2 | 3 | 4 | 5;
 
@@ -28,6 +30,7 @@ export interface WizardAnswers {
   plans_verhinderungspflege: boolean;
   knows_kurzzeitpflege_transfer: boolean;
   uses_pflegedienst: boolean;
+  pflegedienst_sachleistung_monthly: number; // € pro Monat (§ 38 Kombinationsleistung)
   smart_trade_willing: boolean;
   works_under_30h: boolean;
 }
@@ -35,9 +38,17 @@ export interface WizardAnswers {
 export interface BudgetBreakdown {
   entlastung: number;        // jährlich
   vp: number;                // jährlich
-  umwandlung: number;        // jährlich (40% Booster)
+  umwandlung: number;        // jährlich (40% Booster auf Restbudget)
   rente: number;             // symbolisch
-  total: number;             // jährlich
+  total: number;             // jährlich (Cash/Service-Potenzial)
+
+  // § 38 Kombinationsleistung
+  pflegegeldMonthly: number;            // ggf. anteilig gekürzt
+  pflegegeldFullMonthly: number;        // Vollanspruch (vor Kürzung)
+  sachleistungUsedMonthly: number;      // vom Pflegedienst verbraucht
+  sachleistungRemainingMonthly: number; // Rest für Booster
+  combinationActive: boolean;           // true wenn Pflegedienst > 0
+  noBoosterRoom: boolean;               // true wenn Sachleistung voll verbraucht
 }
 
 export function calculateBudget(a: Partial<WizardAnswers>): BudgetBreakdown {
@@ -52,16 +63,41 @@ export function calculateBudget(a: Partial<WizardAnswers>): BudgetBreakdown {
   // Verhinderungspflege: voller Topf wenn kein Kurzzeitpflege-Transfer bekannt
   const vp = a.knows_kurzzeitpflege_transfer === false ? VP_MAX_YEARLY : VERHINDERUNGSPFLEGE_YEARLY;
 
-  // 40%-Umwandlung nur ohne Pflegedienst sinnvoll voll nutzbar
-  const umwandlung = a.uses_pflegedienst === false ? budget.maxUmwandlung * 12 : 0;
+  // § 38 SGB XI Kombinationsleistung
+  const usesService = a.uses_pflegedienst === true;
+  const rawPflegedienst = Math.max(0, Number(a.pflegedienst_sachleistung_monthly ?? 0));
+  const sachleistungUsedMonthly = usesService
+    ? Math.min(rawPflegedienst, budget.sachleistung)
+    : 0;
+  const sachleistungQuote = budget.sachleistung > 0
+    ? sachleistungUsedMonthly / budget.sachleistung
+    : 0;
+  const pflegegeldMonthly = budget.pflegegeld * (1 - sachleistungQuote);
+  const sachleistungRemainingMonthly = Math.max(0, budget.sachleistung - sachleistungUsedMonthly);
+
+  // 40%-Umwandlung (§ 45a) auf den verbleibenden Sachleistungs-Topf
+  const umwandlungMonthly = sachleistungRemainingMonthly * 0.4;
+  const umwandlung = umwandlungMonthly * 12;
 
   // Rente: symbolischer Wert (Beitragsanrechnung)
   const rente = a.works_under_30h ? 3600 : 0;
 
-  // Total = nur verfügbares Cash/Service-Budget. Renten-Bonus ist KEIN Cash,
-  // sondern eine Beitragszahlung in die Rentenkasse → separat anzeigen.
+  // Total = nur verfügbares Cash/Service-Budget. Renten-Bonus ist KEIN Cash.
   const total = entlastung + vp + umwandlung;
-  return { entlastung, vp, umwandlung, rente, total };
+
+  return {
+    entlastung,
+    vp,
+    umwandlung,
+    rente,
+    total,
+    pflegegeldMonthly,
+    pflegegeldFullMonthly: budget.pflegegeld,
+    sachleistungUsedMonthly,
+    sachleistungRemainingMonthly,
+    combinationActive: usesService && sachleistungUsedMonthly > 0,
+    noBoosterRoom: usesService && umwandlung === 0,
+  };
 }
 
 export function formatEuro(value: number): string {

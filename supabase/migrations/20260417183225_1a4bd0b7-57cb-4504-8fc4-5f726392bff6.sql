@@ -1,0 +1,1 @@
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS pflegedienst_sachleistung_monthly numeric NOT NULL DEFAULT 0;

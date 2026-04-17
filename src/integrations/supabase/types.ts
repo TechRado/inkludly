@@ -757,6 +757,7 @@ export type Database = {
           languages: string[]
           native_languages: string[]
           pension_application_generated_at: string | null
+          pflegedienst_sachleistung_monthly: number
           pioneer_status: string
           plans_verhinderungspflege: boolean
           postal_code: string | null
@@ -794,6 +795,7 @@ export type Database = {
           languages?: string[]
           native_languages?: string[]
           pension_application_generated_at?: string | null
+          pflegedienst_sachleistung_monthly?: number
           pioneer_status?: string
           plans_verhinderungspflege?: boolean
           postal_code?: string | null
@@ -831,6 +833,7 @@ export type Database = {
           languages?: string[]
           native_languages?: string[]
           pension_application_generated_at?: string | null
+          pflegedienst_sachleistung_monthly?: number
           pioneer_status?: string
           plans_verhinderungspflege?: boolean
           postal_code?: string | null
