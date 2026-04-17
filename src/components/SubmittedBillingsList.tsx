@@ -47,6 +47,7 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
   const [rows, setRows] = useState<SubmittedRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
 
   const fetchRows = useCallback(async () => {
     if (!user) return;
