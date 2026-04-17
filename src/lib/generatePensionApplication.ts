@@ -226,7 +226,7 @@ export async function generatePensionApplicationPDF(data: PensionApplicationData
   await buildFormPage(pdf, data);
 
   const bytes = await pdf.save();
-  return new Blob([bytes], { type: "application/pdf" });
+  return new Blob([bytes as BlobPart], { type: "application/pdf" });
 }
 
 export function downloadPDF(blob: Blob, filename: string) {
