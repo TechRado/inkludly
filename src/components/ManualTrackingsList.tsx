@@ -323,6 +323,7 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
               const isPending = t.status === "pending_confirmation";
               const isConfirmed = t.status === "confirmed";
               const isRejected = t.status === "rejected";
+              const wasCancelled = isSitter && cancelledIds.has(t.id);
 
               return (
                 <motion.div
@@ -340,6 +341,14 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
                       </p>
                       {t.notes && (
                         <p className="text-[11px] text-slate-400 italic mt-1 line-clamp-2">"{t.notes}"</p>
+                      )}
+                      {wasCancelled && (
+                        <span
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[10px] font-black whitespace-nowrap mt-2"
+                          title="Die Eltern haben die zuvor eingereichte Abrechnung storniert. Diese Stunden sind wieder offen."
+                        >
+                          <Undo2 className="w-3 h-3" /> Wieder offen — Storno durch Eltern
+                        </span>
                       )}
                     </div>
 
