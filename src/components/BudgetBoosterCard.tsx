@@ -144,12 +144,27 @@ const BudgetBoosterCard = ({ profile }: Props) => {
               value={breakdown.umwandlung}
               info="Wir retten Geld, das sonst beim Pflegedienst verfällt."
             />
-            <RowWithInfo
-              label="Renten-Bonus"
-              value={breakdown.rente}
-              info="Beiträge für deine Altersvorsorge, gezahlt von der Kasse."
-            />
           </div>
+
+          {/* Renten-Bonus: separat, weil kein Cash */}
+          {breakdown.rente > 0 && (
+            <button
+              onClick={() => navigate("/antrag-rentenversicherung")}
+              className="mt-3 w-full p-3 rounded-2xl bg-white/60 border border-emerald-100 hover:bg-white transition-colors text-left flex items-center gap-3"
+            >
+              <div className="w-9 h-9 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
+                <Sparkles className="w-4 h-4 text-emerald-600" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-[11px] font-black text-slate-700">
+                  + {formatEuro(breakdown.rente)} Renten-Bonus / Jahr
+                </p>
+                <p className="text-[10px] text-slate-500 leading-snug">
+                  Kein Cash — Beiträge in deine Rentenkasse. Mehr erfahren →
+                </p>
+              </div>
+            </button>
+          )}
 
           {/* Sitter-Hebel: Voucher-Analogie */}
           <div className="mt-5 p-4 rounded-2xl bg-white/70 backdrop-blur shadow-inner">
