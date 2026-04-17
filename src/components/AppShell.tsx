@@ -34,7 +34,7 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
           { label: "Profil", href: "/sitter/profil", icon: User },
         ]
       : [
-          { label: "Home", href: "/abrechnung", icon: Home },
+          { label: "Home", href: "/dashboard", icon: Home },
           { label: "Suche", href: "/suche", icon: Search },
           { label: "Nachrichten", href: "/nachrichten", icon: MessageSquare },
           { label: "Profil", href: "/eltern/profil", icon: User },
@@ -58,7 +58,7 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
             {title && <span className="text-sm font-medium">Zurück</span>}
           </button>
         ) : (
-          <Link to={user ? (isEltern ? "/abrechnung" : "/dashboard") : "/"} className="flex items-center gap-2">
+          <Link to={user ? "/dashboard" : "/"} className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-full bg-gradient-to-br from-rose-200 to-amber-200 flex items-center justify-center">
               <Heart className="w-4 h-4 text-rose-600 fill-rose-100" strokeWidth={1.5} />
             </div>
@@ -120,10 +120,9 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
         <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-lg border-t border-border safe-area-pb">
           <div className="flex items-center justify-around h-16 max-w-lg mx-auto">
             {tabs.map((tab) => {
-              const active = location.pathname === tab.href || 
+              const active = location.pathname === tab.href ||
                 (tab.href === "/dashboard" && location.pathname === "/") ||
-                (tab.href === "/abrechnung" && location.pathname === "/dashboard") ||
-                (tab.href !== "/" && tab.href !== "/abrechnung" && location.pathname.startsWith(tab.href));
+                (tab.href !== "/" && tab.href !== "/dashboard" && location.pathname.startsWith(tab.href));
               return (
                 <Link
                   key={tab.href}
