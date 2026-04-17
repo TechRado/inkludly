@@ -35,6 +35,7 @@ const BudgetBoosterCard = ({ profile }: Props) => {
   const [displayValue, setDisplayValue] = useState(0);
   const [tradePercent, setTradePercent] = useState([0]);
   const [expanded, setExpanded] = useState(false);
+  const [cardOpen, setCardOpen] = useState(false);
 
   useEffect(() => {
     const target = breakdown.total;
@@ -85,6 +86,38 @@ const BudgetBoosterCard = ({ profile }: Props) => {
   const serviceGain = traded * 2.5;
 
   const isOptimized = breakdown.total >= 1500;
+
+  // Collapsed mini-row (default on home screen)
+  if (!cardOpen) {
+    return (
+      <motion.button
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        onClick={() => setCardOpen(true)}
+        className="w-full p-5 rounded-[2rem] bg-gradient-to-br from-emerald-50 via-sky-50 to-emerald-50 border-2 border-emerald-100 flex items-center gap-4 hover:scale-[1.005] transition-transform text-left"
+      >
+        <div className="w-11 h-11 rounded-2xl bg-white flex items-center justify-center shadow-sm shrink-0">
+          <Sparkles className="w-5 h-5 text-emerald-600" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-[10px] font-black uppercase text-emerald-700 tracking-widest">Budget-Booster</p>
+          <p className="text-lg font-black bg-gradient-to-r from-emerald-600 to-sky-600 bg-clip-text text-transparent leading-tight">
+            {formatEuro(breakdown.total)} <span className="text-[10px] font-bold text-slate-500">/ Jahr</span>
+          </p>
+        </div>
+        {isOptimized ? (
+          <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 text-[10px] font-black">
+            <Check className="w-3 h-3" strokeWidth={3} /> Optimiert
+          </span>
+        ) : (
+          <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-700 text-[10px] font-black">
+            <Sparkles className="w-3 h-3" /> Potenzial
+          </span>
+        )}
+        <ChevronDown className="w-5 h-5 text-emerald-600 shrink-0" />
+      </motion.button>
+    );
+  }
 
   return (
     <TooltipProvider>
