@@ -93,6 +93,29 @@ const WelcomeWizard = () => {
 
   const breakdown = calculateBudget(answers);
 
+  // Dynamische Step-Reihenfolge: pflegedienst_amount nur wenn uses_pflegedienst === true
+  type StepId =
+    | "care_level"
+    | "entlastung"
+    | "vp"
+    | "kurzzeit"
+    | "pflegedienst"
+    | "pflegedienst_amount"
+    | "smart_trade"
+    | "rente";
+  const stepOrder: StepId[] = [
+    "care_level",
+    "entlastung",
+    "vp",
+    "kurzzeit",
+    "pflegedienst",
+    ...(showPflegedienstAmountStep ? (["pflegedienst_amount"] as StepId[]) : []),
+    "smart_trade",
+    "rente",
+  ];
+  const currentStepId = stepOrder[Math.min(step, stepOrder.length - 1)];
+  const isLastStep = step >= stepOrder.length - 1;
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-sky-50 to-emerald-50 px-4 py-6">
       <div className="max-w-xl mx-auto">
@@ -101,8 +124,17 @@ const WelcomeWizard = () => {
           <button onClick={() => (step === 0 ? navigate("/dashboard") : prev())} className="p-2 -ml-2 rounded-full hover:bg-white/60">
             <ArrowLeft className="w-5 h-5 text-slate-600" />
           </button>
-          <p className="text-xs font-bold text-slate-500">Schritt {step + 1} von {totalSteps}</p>
+          <p className="text-xs font-bold text-slate-500">Schritt {step + 1} von {stepOrder.length}</p>
           <div className="w-9" />
+        </div>
+
+        {/* Disclaimer-Banner (sticky, dezent) */}
+        <div className="mb-4 p-3 rounded-2xl bg-white/70 backdrop-blur border border-slate-200 flex items-start gap-2">
+          <span className="text-base leading-none mt-0.5">🔒</span>
+          <p className="text-[11px] text-slate-600 leading-snug">
+            <strong className="font-bold text-slate-700">Unverbindliche Simulation</strong> auf Basis deiner Angaben.
+            Die finale Prüfung obliegt deiner Pflegekasse. inkludly bietet keine Rechtsberatung.
+          </p>
         </div>
 
         {/* Progress */}
@@ -110,7 +142,7 @@ const WelcomeWizard = () => {
           <motion.div
             className="h-full bg-gradient-to-r from-emerald-400 to-sky-400"
             initial={{ width: 0 }}
-            animate={{ width: `${progress}%` }}
+            animate={{ width: `${((step + 1) / stepOrder.length) * 100}%` }}
             transition={{ duration: 0.4 }}
           />
         </div>
