@@ -142,12 +142,15 @@ const WelcomeWizard = () => {
             )}
 
             {step === 1 && (
-              <StepCard title="Nutzt du den 125€ Entlastungsbetrag?" subtitle="Den gibt's monatlich – viele wissen das nicht.">
+              <StepCard
+                title="Nutzt du die 125 € monatlich schon (z.B. für Putzhilfe)?"
+                subtitle="Falls nicht: Da liegen 1.500 € im Jahr für dich rum!"
+              >
                 <ChoiceList
                   options={[
-                    { value: "yes", label: "Ja, voll", icon: "✅" },
-                    { value: "partially", label: "Nur teilweise", icon: "🤔" },
-                    { value: "no", label: "Nein / Kenne ich nicht", icon: "❌" },
+                    { value: "yes", label: "Ja, voll im Einsatz", icon: "✅" },
+                    { value: "partially", label: "Nur ab und zu", icon: "🤔" },
+                    { value: "no", label: "Nope – kannte ich nicht", icon: "❌" },
                   ]}
                   selected={answers.uses_entlastungsbetrag}
                   onSelect={(v) => {
@@ -155,7 +158,7 @@ const WelcomeWizard = () => {
                     handleAnswer(
                       { uses_entlastungsbetrag: val },
                       val === "no"
-                        ? { emoji: "🎁", title: "1.500€ pro Jahr gesichert!", subtitle: "Der Joker liegt für dich bereit." }
+                        ? { emoji: "🎁", title: "1.500 € pro Jahr gesichert!", subtitle: "Das war einfach, oder?" }
                         : undefined,
                     );
                   }}
@@ -164,7 +167,10 @@ const WelcomeWizard = () => {
             )}
 
             {step === 2 && (
-              <StepCard title="Planst du Verhinderungspflege?" subtitle="Z.B. für Urlaub, Auszeit oder Sitter-Stunden.">
+              <StepCard
+                title="Hast du die Verhinderungspflege schon beantragt?"
+                subtitle="Oder fest für euren 'Urlaub' verplant? 😉 (Wir wissen ja alle, wie das läuft...)"
+              >
                 <YesNo
                   selected={answers.plans_verhinderungspflege}
                   onSelect={(b) => handleAnswer({ plans_verhinderungspflege: b })}
@@ -173,14 +179,17 @@ const WelcomeWizard = () => {
             )}
 
             {step === 3 && (
-              <StepCard title="Kennst du den 887€ Kurzzeitpflege-Transfer?" subtitle="Ungenutzte Kurzzeitpflege wandert in deinen Sitter-Topf.">
+              <StepCard
+                title="Wusstest du vom 887 €-'Heim-Topf'-Trick?"
+                subtitle="Wir beamen ungenutzte Kurzzeitpflege einfach zu deinem Sitter-Budget. Mehr Hilfe zu Hause statt im Heim."
+              >
                 <YesNo
                   selected={answers.knows_kurzzeitpflege_transfer}
                   onSelect={(b) =>
                     handleAnswer(
                       { knows_kurzzeitpflege_transfer: b },
                       b === false
-                        ? { emoji: "🚀", title: "Sitter-Budget auf Max!", subtitle: "Sprung auf 2.499€ jährlich." }
+                        ? { emoji: "🚀", title: "System gedribbelt!", subtitle: "Dein Sitter-Budget ist gerade massiv gewachsen." }
                         : undefined,
                     )
                   }
@@ -189,7 +198,10 @@ const WelcomeWizard = () => {
             )}
 
             {step === 4 && (
-              <StepCard title="Nutzt du einen professionellen Pflegedienst?" subtitle="Ohne Pflegedienst kannst du die volle Sachleistung anders nutzen.">
+              <StepCard
+                title="Kommt bei euch ein Pflegedienst regelmäßig vorbei?"
+                subtitle="Falls nein, schlummert da richtig viel Geld – das wir für dich aufwecken können."
+              >
                 <YesNo
                   selected={answers.uses_pflegedienst}
                   onSelect={(b) => {
@@ -200,8 +212,8 @@ const WelcomeWizard = () => {
                       b === false
                         ? {
                             emoji: "🔓",
-                            title: "Budget-Hack freigeschaltet!",
-                            subtitle: `~${formatEuro(monthly)} monatlich im Tresor gefunden.`,
+                            title: "Schatzkiste geöffnet!",
+                            subtitle: `Wir haben ~${formatEuro(monthly)} monatlich für Sitter 'gerettet'.`,
                           }
                         : undefined,
                     );
@@ -211,7 +223,10 @@ const WelcomeWizard = () => {
             )}
 
             {step === 5 && (
-              <StepCard title="Würdest du ~100€ Cash gegen ~250€ Sachleistung tauschen?" subtitle="Smart-Trade: Mehr Stunden für deine Familie.">
+              <StepCard
+                title="Tauschst du 100 € Bargeld gegen einen 250 €-Sitter-Gutschein?"
+                subtitle="Klingt erst komisch, ist aber ein Mega-Deal: Du bekommst 2,5x mehr Hilfe für dein Geld."
+              >
                 <YesNo
                   selected={answers.smart_trade_willing}
                   onSelect={(b) => handleAnswer({ smart_trade_willing: b })}
@@ -220,14 +235,17 @@ const WelcomeWizard = () => {
             )}
 
             {step === 6 && (
-              <StepCard title="Arbeitest du weniger als 30h/Woche?" subtitle="Falls ja: Deine Rente kann mitbezahlt werden.">
+              <StepCard
+                title="Arbeitest du weniger als 30 h die Woche?"
+                subtitle="Dann lass die Kasse gefälligst deine Rente mitbezahlen! Pflegende Eltern haben Anspruch auf extra Rentenpunkte – wir checken das für dich."
+              >
                 <YesNo
                   selected={answers.works_under_30h}
                   onSelect={(b) =>
                     handleAnswer(
                       { works_under_30h: b },
                       b === true
-                        ? { emoji: "💥", title: "Bäm! Deine Rente wird mitbezahlt!", subtitle: "Antrag haben wir gleich für dich vorbereitet." }
+                        ? { emoji: "✨", title: "Bäm! Deine Rente wird mitbezahlt!", subtitle: "Eine Sorge weniger für später." }
                         : undefined,
                     )
                   }

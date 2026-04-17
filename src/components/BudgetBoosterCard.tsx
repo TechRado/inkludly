@@ -101,18 +101,18 @@ const BudgetBoosterCard = ({ profile }: Props) => {
                 </DialogHeader>
                 <div className="space-y-4 mt-4">
                   <PillarInfo
-                    title="1. Dein Bargeld"
-                    desc="Das Pflegegeld bekommst du zur freien Verfügung auf dein Konto."
+                    title="1. Dein Taschengeld"
+                    desc="Von der Kasse. Miete, Essen, Windeln – dafür ist es da."
                     color="bg-slate-100 text-slate-700"
                   />
                   <PillarInfo
                     title="2. Dein Pausengeld"
-                    desc="Die Verhinderungspflege ist ein Extra-Topf nur für Sitter. Dein Bargeld bleibt dabei unangetastet!"
+                    desc="Sitter-Budget. Berührt dein Bargeld nicht (solange der Sitter weniger als 8 Std. am Stück bleibt!)."
                     color="bg-sky-100 text-sky-700"
                   />
                   <PillarInfo
-                    title="3. Der Booster"
-                    desc="Ungenutztes Geld vom Pflegedienst (Sachleistung) wandeln wir in Sitter-Stunden um. Ein genialer Tausch!"
+                    title="3. Ungenutztes Gold"
+                    desc="Wir holen Geld vom Pflegedienst zurück, das du sonst einfach verschenken würdest."
                     color="bg-emerald-100 text-emerald-700"
                   />
                 </div>
@@ -151,17 +151,23 @@ const BudgetBoosterCard = ({ profile }: Props) => {
             />
           </div>
 
-          {/* Trade-off simulation with Smart-Guidance */}
+          {/* Sitter-Hebel: Voucher-Analogie */}
           <div className="mt-5 p-4 rounded-2xl bg-white/70 backdrop-blur shadow-inner">
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center justify-between mb-2">
               <div>
-                <p className="text-xs font-black text-slate-700">Der Smart-Tausch</p>
-                <p className="text-[10px] text-slate-500">Bargeld gegen Profi-Hilfe</p>
+                <p className="text-xs font-black text-slate-700">Der Sitter-Hebel</p>
+                <p className="text-[10px] text-slate-500">Dein Geld-Tausch</p>
               </div>
               <div className="px-2 py-1 bg-emerald-100 rounded-lg">
-                <p className="text-[10px] font-black text-emerald-700">Hebel: 1€ → 2,50€</p>
+                <p className="text-[10px] font-black text-emerald-700">100 € → 250 €</p>
               </div>
             </div>
+
+            {/* Analogie immer sichtbar */}
+            <p className="text-[11px] text-slate-600 leading-relaxed bg-emerald-50/60 p-3 rounded-xl border border-emerald-100/60 mb-4">
+              Stell dir vor, du tauschst <strong>100 €</strong> gegen einen <strong>250 €-Gutschein</strong> für einen Babysitter.
+              Du hast zwar 100 € weniger Pflegegeld auf dem Konto, aber Hilfe im Wert von 250 €. Mega-Deal für deine Entlastung!
+            </p>
 
             <Slider value={tradePercent} onValueChange={setTradePercent} max={100} step={5} />
 
@@ -177,18 +183,20 @@ const BudgetBoosterCard = ({ profile }: Props) => {
               </div>
             </div>
 
-            {/* Die "Sendung mit der Maus" Erklärung zum Tausch */}
+            {/* Dynamischer Value-Gain Badge */}
             <AnimatePresence>
               {tradePercent[0] > 0 && (
-                <motion.p
+                <motion.div
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: "auto" }}
                   exit={{ opacity: 0, height: 0 }}
-                  className="mt-3 text-[10px] text-slate-500 leading-relaxed bg-emerald-50/50 p-2 rounded-lg border border-emerald-100/50"
+                  className="mt-3 flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-sky-500 text-white p-2.5 rounded-xl shadow-md shadow-emerald-200"
                 >
-                  ✨ **Warum das schlau ist:** Du verzichtest auf {formatEuro(traded)} Taschengeld, gewinnst aber
-                  Sitter-Leistung im Wert von {formatEuro(serviceGain)}. Ein massives Plus für deine Entlastung!
-                </motion.p>
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <p className="text-[11px] font-black">
+                    Dein Gewinn durch diesen Tausch: +{formatEuro(serviceGain - traded)} an Hilfe
+                  </p>
+                </motion.div>
               )}
             </AnimatePresence>
           </div>
