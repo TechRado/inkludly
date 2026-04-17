@@ -773,8 +773,6 @@ function ParentView() {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [generatedPdfBlob, setGeneratedPdfBlob] = useState<Blob | null>(null);
   const [generatedPdfFilename, setGeneratedPdfFilename] = useState("");
-  const [showInfoVHP, setShowInfoVHP] = useState(false);
-  const [showInfoKZP, setShowInfoKZP] = useState(false);
   const [externalExpenses, setExternalExpenses] = useState(0);
   const [paidRecords, setPaidRecords] = useState<Set<string>>(new Set());
   const [decrypting, setDecrypting] = useState(false);
@@ -995,7 +993,11 @@ function ParentView() {
     [selectedBookings],
   );
 
-  const boostActive = profile?.budget_boost_active ?? false;
+  // Boost gilt automatisch als aktiv, wenn der User im Wizard angegeben hat,
+  // den Kurzzeitpflege-Transfer NICHT zu kennen, oder ihn explizit aktiviert hat.
+  const boostActive =
+    (profile as any)?.budget_boost_active === true ||
+    (profile as any)?.knows_kurzzeitpflege_transfer === false;
   const budgetMax = BUDGET_BASE + (boostActive ? BUDGET_BOOST : 0);
   const budgetUsed = allYearTotal + externalExpenses;
   const budgetPercent = Math.min((budgetUsed / budgetMax) * 100, 100);
@@ -1366,20 +1368,20 @@ ${parentName}
             </div>
             <div>
               <h1 className="text-2xl font-black text-slate-800 tracking-tight">Abrechnungstool</h1>
-              <p className="text-sm text-slate-400 font-medium">Verhinderungspflege einfach abrechnen</p>
+              <p className="text-sm text-slate-400 font-medium">Sitter-Einsätze einreichen</p>
             </div>
           </div>
 
-          {/* Budget Card */}
+          {/* Sitter-Budget — Single Bar */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
-            className="p-5 bg-emerald-50 rounded-[2.5rem] border-[3px] border-emerald-100 relative"
+            className="p-7 bg-emerald-50 rounded-[2.5rem] border-[3px] border-emerald-100 relative"
           >
-            <div className="flex items-center justify-between mb-1">
-              <p className="text-[10px] font-black uppercase text-emerald-600 tracking-wide">
-                Jahresbudget {currentYear}
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-[10px] font-black uppercase text-emerald-600 tracking-widest">
+                Dein Sitter-Budget · {currentYear}
               </p>
               <button
                 onClick={() => {
@@ -1387,19 +1389,22 @@ ${parentName}
                   setShowBudgetSettings(true);
                 }}
                 className="w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center hover:bg-emerald-200 transition-colors"
+                aria-label="Externe Ausgaben anpassen"
               >
                 <Settings className="w-3.5 h-3.5 text-emerald-600" />
               </button>
             </div>
+
             <div className="flex items-end justify-between">
-              <p className="text-2xl font-black text-emerald-700">
-                {budgetRemaining.toFixed(2).replace(".", ",")} €
+              <p className="text-4xl font-black text-emerald-700 leading-none">
+                {budgetRemaining.toFixed(0).replace(".", ",")} €
               </p>
-              <span className="text-[11px] font-bold text-emerald-500 bg-emerald-100 px-2.5 py-0.5 rounded-full">
-                von {budgetMax.toFixed(2).replace(".", ",")} €
+              <span className="text-xs font-bold text-emerald-500">
+                von {budgetMax.toFixed(0).replace(".", ",")} €
               </span>
             </div>
-            <div className="mt-3 h-2.5 bg-emerald-100 rounded-full overflow-hidden">
+
+            <div className="mt-4 h-3 bg-emerald-100 rounded-full overflow-hidden">
               <motion.div
                 initial={{ width: 0 }}
                 animate={{ width: `${budgetPercent}%` }}
@@ -1407,99 +1412,16 @@ ${parentName}
                 className="h-full bg-emerald-500 rounded-full"
               />
             </div>
-            <p className="text-[10px] font-bold text-emerald-500 mt-1.5">
-              {budgetUsed.toFixed(2).replace(".", ",")} € verbraucht
-            </p>
-            <p className="text-[10px] font-medium text-emerald-400 mt-0.5">
-              App: {allYearTotal.toFixed(2).replace(".", ",")} € | Extern:{" "}
-              {externalExpenses.toFixed(2).replace(".", ",")} €
+
+            <p className="text-[11px] font-bold text-emerald-600 mt-3">
+              {budgetUsed.toFixed(0).replace(".", ",")} € verbraucht
             </p>
             {budgetUsed >= budgetMax && (
-              <p className="text-[10px] font-bold text-red-500 mt-1">
+              <p className="text-[11px] font-bold text-rose-500 mt-1">
                 ⚠️ Budget aufgebraucht!
               </p>
             )}
           </motion.div>
-
-          {/* Info Cards – compact */}
-          <div className="grid grid-cols-2 gap-3">
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: 0.1 }}
-              className="relative p-4 bg-blue-50 border-[3px] border-blue-100 rounded-[2rem]"
-            >
-              <button
-                onClick={() => setShowInfoVHP(true)}
-                className="absolute top-3 right-3 w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center hover:bg-blue-200 transition-colors"
-              >
-                <Info className="w-3.5 h-3.5 text-blue-500" />
-              </button>
-              <Heart className="w-5 h-5 text-blue-500 mb-2" />
-              <p className="text-xs font-bold text-blue-800 leading-tight">Verhinderungs­pflege</p>
-              <p className="text-lg font-black text-blue-700 mt-1">1.612 €</p>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: 0.15 }}
-              className="relative p-4 bg-emerald-50 border-[3px] border-emerald-100 rounded-[2rem]"
-            >
-              <button
-                onClick={() => setShowInfoKZP(true)}
-                className="absolute top-3 right-3 w-6 h-6 rounded-full bg-emerald-100 flex items-center justify-center hover:bg-emerald-200 transition-colors"
-              >
-                <Info className="w-3.5 h-3.5 text-emerald-500" />
-              </button>
-              <TrendingUp className="w-5 h-5 text-emerald-500 mb-2" />
-              <p className="text-xs font-bold text-emerald-800 leading-tight">Kurzzeitpflege</p>
-              <p className="text-lg font-black text-emerald-700 mt-1">+806 €</p>
-            </motion.div>
-          </div>
-
-          {/* Info Dialog: Verhinderungspflege */}
-          <Dialog open={showInfoVHP} onOpenChange={setShowInfoVHP}>
-            <DialogContent className="rounded-2xl max-w-sm">
-              <DialogHeader>
-                <DialogTitle className="flex items-center gap-2 text-blue-700">
-                  <Heart className="w-5 h-5" /> Verhinderungspflege
-                </DialogTitle>
-                <DialogDescription className="text-left space-y-3 pt-2">
-                  <p className="font-semibold text-slate-700">Was ist das?</p>
-                  <p>Wenn du als pflegende Person mal eine Pause brauchst – z.B. für einen Arztbesuch, Urlaub oder einfach zum Durchatmen – übernimmt die Pflegekasse die Kosten für eine Ersatzbetreuung.</p>
-                  <p className="font-semibold text-slate-700">Wie viel?</p>
-                  <p>Bis zu <span className="font-bold text-blue-700">1.612 € pro Jahr</span>.</p>
-                  <p className="font-semibold text-slate-700">Voraussetzungen</p>
-                  <ul className="list-disc pl-4 space-y-1">
-                    <li>Pflegegrad 2 oder höher</li>
-                    <li>Die Pflege besteht seit mindestens 6 Monaten</li>
-                  </ul>
-                  <p className="text-[11px] text-slate-400">Gesetzliche Grundlage: § 39 SGB XI</p>
-                </DialogDescription>
-              </DialogHeader>
-            </DialogContent>
-          </Dialog>
-
-          {/* Info Dialog: Kurzzeitpflege */}
-          <Dialog open={showInfoKZP} onOpenChange={setShowInfoKZP}>
-            <DialogContent className="rounded-2xl max-w-sm">
-              <DialogHeader>
-                <DialogTitle className="flex items-center gap-2 text-emerald-700">
-                  <TrendingUp className="w-5 h-5" /> Kurzzeitpflege
-                </DialogTitle>
-                <DialogDescription className="text-left space-y-3 pt-2">
-                  <p className="font-semibold text-slate-700">Was ist das?</p>
-                  <p>Die Kurzzeitpflege ist eigentlich für stationäre Pflege gedacht. Wenn du sie nicht nutzt, kannst du bis zu 50 % davon für Verhinderungspflege verwenden – das sind zusätzliche <span className="font-bold text-emerald-700">806 €</span>.</p>
-                  <p className="font-semibold text-slate-700">Gesamtbudget mit Umwidmung</p>
-                  <p>1.612 € + 806 € = <span className="font-bold">2.418 € pro Jahr</span></p>
-                  <p className="font-semibold text-slate-700">Gut zu wissen</p>
-                  <p>Der Antragstext für die Umwidmung wird automatisch in dein PDF eingefügt – du musst nichts extra beantragen.</p>
-                  <p className="text-[11px] text-slate-400">Gesetzliche Grundlage: § 42 SGB XI</p>
-                </DialogDescription>
-              </DialogHeader>
-            </DialogContent>
-          </Dialog>
 
           {/* CTA Button → scrolls to bookings */}
           <motion.button
@@ -1945,16 +1867,6 @@ ${parentName}
             </Section>
           )}
 
-          {/* HINWEISE */}
-          <div className="p-5 bg-slate-50 rounded-[2rem] border-2 border-slate-100">
-            <p className="text-[10px] font-black uppercase text-slate-400 mb-2">Hinweise</p>
-            <ul className="text-xs text-slate-500 space-y-1.5 font-medium">
-              <li>• Jährliches Budget für Verhinderungspflege: 1.612 €</li>
-              <li>• Nicht verbrauchte Kurzzeitpflege-Mittel (max. 806 €) können zusätzlich genutzt werden</li>
-              <li>• Im PDF erscheint nur der Sitter-Lohn (erstattungsfähiger Betrag)</li>
-              <li>• Eingereichte Einsätze werden automatisch archiviert</li>
-            </ul>
-          </div>
 
           {/* Pre-Marketing Pionier */}
           <div className="p-5 bg-gradient-to-r from-violet-50 to-indigo-50 rounded-[2rem] border-2 border-violet-100">
