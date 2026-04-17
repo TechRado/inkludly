@@ -6,7 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import AppShell from "@/components/AppShell";
 import {
   Loader2, Heart, MessageCircle, Shield, Save, ChevronDown, ChevronUp,
-  StickyNote, Baby, Pencil,
+  StickyNote, Baby, Pencil, Check, ChevronsUpDown,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
@@ -15,6 +15,10 @@ import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSele
 import { encryptField, decryptField, isEncrypted } from "@/lib/encryption";
 import { Skeleton } from "@/components/ui/skeleton";
 import LanguagePicker from "@/components/LanguagePicker";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { INSURANCE_CONTACTS } from "@/lib/insuranceContacts";
+import { cn } from "@/lib/utils";
 
 
 type CommunicationType = Database["public"]["Enums"]["communication_type"];
