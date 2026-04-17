@@ -180,16 +180,20 @@ const WelcomeWizard = () => {
 
             {step === 3 && (
               <StepCard
-                title="Wusstest du vom 887 €-'Heim-Topf'-Trick?"
-                subtitle="Wir beamen ungenutzte Kurzzeitpflege einfach zu deinem Sitter-Budget. Mehr Hilfe zu Hause statt im Heim."
+                title="Dein 887 € Sitter-Bonus"
+                subtitle="Du hast bei der Kasse ein Budget für ein Pflegeheim, das du wahrscheinlich nie nutzt. Wir lassen dieses Geld nicht verfallen, sondern holen es für deine Babysitter zu Hause ab. So wächst dein Budget von 1.612 € auf 2.499 € pro Jahr — es ist dein Geld, das du sonst verschenken würdest."
               >
                 <YesNo
                   selected={answers.knows_kurzzeitpflege_transfer}
+                  yesLabel="Mehr erfahren"
+                  noLabel="Ja, Bonus aktivieren!"
+                  yesIcon="ℹ️"
+                  noIcon="🎁"
                   onSelect={(b) =>
                     handleAnswer(
                       { knows_kurzzeitpflege_transfer: b },
                       b === false
-                        ? { emoji: "🚀", title: "System gedribbelt!", subtitle: "Dein Sitter-Budget ist gerade massiv gewachsen." }
+                        ? { emoji: "🎁", title: "Bonus aktiviert!", subtitle: "+887 € extra für deine Sitter — dein Budget wächst auf 2.499 €/Jahr." }
                         : undefined,
                     )
                   }
@@ -344,11 +348,25 @@ const ChoiceList = ({
   </div>
 );
 
-const YesNo = ({ selected, onSelect }: { selected?: boolean; onSelect: (b: boolean) => void }) => (
+const YesNo = ({
+  selected,
+  onSelect,
+  yesLabel = "Ja",
+  noLabel = "Nein",
+  yesIcon = "✅",
+  noIcon = "❌",
+}: {
+  selected?: boolean;
+  onSelect: (b: boolean) => void;
+  yesLabel?: string;
+  noLabel?: string;
+  yesIcon?: string;
+  noIcon?: string;
+}) => (
   <div className="grid grid-cols-2 gap-3">
     {[
-      { val: true, label: "Ja", icon: "✅" },
-      { val: false, label: "Nein", icon: "❌" },
+      { val: true, label: yesLabel, icon: yesIcon },
+      { val: false, label: noLabel, icon: noIcon },
     ].map((o) => (
       <button
         key={String(o.val)}
@@ -358,7 +376,7 @@ const YesNo = ({ selected, onSelect }: { selected?: boolean; onSelect: (b: boole
         }`}
       >
         <div className="text-3xl mb-1">{o.icon}</div>
-        <p className="font-black text-slate-700">{o.label}</p>
+        <p className="font-black text-slate-700 text-sm">{o.label}</p>
       </button>
     ))}
   </div>
