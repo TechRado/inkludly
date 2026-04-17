@@ -1,49 +1,51 @@
 
 
-## Plan: Abrechnungs-Center reaktivieren & strukturieren
+## Plan: Krankenkasse entschlüsseln + Dialog-Overflow beheben
 
-### Status quo
-- `/abrechnung` (BillingAssistant.tsx, ParentView) **existiert** und enthält bereits: Budget-Balken (mit 887€-Logik via `boostActive`), Buchungs-Filter, PDF-Export Verhinderungspflege, Email an Krankenkasse, Historie.
-- **Fehlt**: 
-  - Kein prominenter Nav-Eintrag ("Abrechnung" steht nicht in der Navbar)
-  - Kein Stunden-Log-Button für Eltern (ManualTrackingDialog wird nur in SitterProfile genutzt)
-  - Kein Button zum Rentenantrag (V0060) PDF-Generator
-  - Antrags-Buttons (Verhinderungspflege manuell, Rentenantrag) sind nicht als eigene Sektion gebündelt
-- ElternProfile ist bereits sauber (keine Finanz-Logik mehr) ✓
+### Bugs
 
-### Änderungen
+1. **Krankenkasse zeigt `enc:S61nEDUQ…`** — In `BillingAssistant.tsx` (`fetchData`, Zeile ~820–836) wird beim Laden der Kinder nur `insurance_number` entschlüsselt. `health_insurance` wird als roher `enc:…`-String übernommen und landet so in `selectedChild.health_insurance` → `effectiveKasse` → Confirm-Dialog & Email-Section.
+2. **Werte sprengen den Dialog-Rahmen** — Die Komponente `InfoRow` nutzt `flex justify-between` ohne `min-w-0` / Truncation / Wrapping. Lange Strings (z.B. die unentschlüsselte Krankenkasse, lange Familiennamen, lange Versichertennummern) wachsen über den Card-Rand hinaus. Zusätzlich ist der Dialog mit `max-w-md` (≈28rem) eng.
 
-**1. `src/components/Navbar.tsx` — Nav-Eintrag "Abrechnung" für Eltern**
-- Neuer Link `{ label: "Abrechnung", href: "/abrechnung", icon: Receipt }` direkt nach "Mein Dashboard", nur wenn `isEltern`. Eigene Color-Palette (emerald), damit visuell als wichtiges Werkzeug erkennbar.
+### Änderungen — nur `src/pages/BillingAssistant.tsx`
 
-**2. `src/pages/BillingAssistant.tsx` (ParentView) — Drei klare Sektionen**
+**1. `fetchData()` (~Zeile 820–836)**: `health_insurance` analog zu `insurance_number` entschlüsseln.
+```ts
+const rawHI = k.health_insurance ?? "";
+const decHI = rawHI ? await decryptField(rawHI, user.id) : "";
+return {
+  …,
+  health_insurance: decHI ?? "",
+  insurance_number: decInsNr ?? "🔒 Verschlüsselt",
+  …,
+};
+```
+Damit funktioniert auch der `KRANKENKASSEN.find(...)`-Match in dem useEffect bei Zeile 796 wieder korrekt.
 
-Header umbenennen: `Abrechnungs-Center` (statt "Abrechnungstool"), Subtitle: `Budget · Stunden · Anträge`.
+**2. `InfoRow` (Zeile 2153–2160)**: Robust gegen lange Werte machen.
+```tsx
+<div className="flex items-start justify-between gap-3">
+  <span className="text-xs text-slate-400 font-bold shrink-0">{label}</span>
+  <span className={`text-sm text-right break-words min-w-0 ${bold ? "font-black text-emerald-600" : "font-bold text-slate-700"}`}>
+    {value}
+  </span>
+</div>
+```
+- `gap-3` + `shrink-0` am Label → Label bleibt links, knickt nicht
+- `min-w-0` + `break-words` + `text-right` am Wert → lange Strings brechen sauber innerhalb der Card
+- `items-start` → bei Mehrzeilern bleibt die Ausrichtung sauber
 
-Inhalt neu gegliedert (in dieser Reihenfolge, mit großzügigen Abständen `space-y-6`):
+**3. Confirm-Dialog (~Zeile 1967)**: Etwas mehr Atemluft, damit auch zweizeilige Werte gut aussehen.
+- `max-w-md` → `max-w-lg`
+- Container behält `rounded-[1.5rem]`
 
-a) **Sektion „Mein aktuelles Budget"** — bleibt wie aktuell (großer Sitter-Budget-Balken, Settings-Icon für externe Ausgaben, boost-Logik unverändert).
+### Was unverändert bleibt
+- Verschlüsselungslogik in `@/lib/encryption`
+- PDF-Generierung, Email-Flow, Tracking-Listen
+- SitterView, Onboarding, Profile
 
-b) **Sektion „Einsätze loggen"** — neuer Header über dem bestehenden Buchungs-Block. Zusätzlich oben prominenter Sekundär-Button **„Stunden manuell erfassen"** der den `ManualTrackingDialog` öffnet (Import + State `showTrackingDialog`, `onCreated` → `fetchData()`). Darunter unverändert: Filter, Buchungs-Liste, Auswahl, Email-Section.
-
-c) **Sektion „Anträge & Formulare"** — neuer Block ganz unten, klare Card-Optik:
-- Button 1: **Antrag Verhinderungspflege (§39 SGB XI)** → `navigate("/antrag-verhinderungspflege")`
-- Button 2: **Antrag Rentenversicherung (V0060)** → `navigate("/antrag-rentenversicherung")`
-- Kurzer 1-Zeilen-Hinweis je Button, kein Lern-Content.
-
-**3. `src/pages/Dashboard.tsx` — CTA-Label leicht schärfen**
-- Bestehender Button `"Einsatz abrechnen"` → Label `"Abrechnungs-Center öffnen"` (kein neuer Code, nur Text), damit Wiedererkennung mit dem Navbar-Eintrag konsistent.
-
-### Was NICHT geändert wird
-- ElternProfile (bleibt sauber)
-- Budget-Logik / boostActive / 887€-Logik
-- PDF-Generatoren, Email-Flow, Buchungs-Filter, Historie
-- SitterView in BillingAssistant
-
-### Betroffene Dateien
+### Betroffene Datei
 | Datei | Änderung |
 |---|---|
-| `src/components/Navbar.tsx` | + Eltern-Nav-Link „Abrechnung" |
-| `src/pages/BillingAssistant.tsx` | Header-Text, 3 Sektions-Überschriften, neuer Button „Stunden manuell erfassen" + Dialog, neue Sektion „Anträge & Formulare" mit 2 Buttons |
-| `src/pages/Dashboard.tsx` | Nur Button-Label umbenennen |
+| `src/pages/BillingAssistant.tsx` | `health_insurance` in `fetchData` entschlüsseln · `InfoRow` mit Wrap/Truncation · Confirm-Dialog auf `max-w-lg` |
 
