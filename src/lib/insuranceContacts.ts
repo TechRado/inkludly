@@ -45,6 +45,36 @@ export const INSURANCE_CONTACTS: InsuranceContact[] = [
     address: "IKK classic Pflegekasse\nTannenstraße 4 b\n01099 Dresden",
     email: "service@ikk-classic.de",
   },
+  {
+    key: "kkh",
+    label: "KKH Kaufmännische Krankenkasse",
+    address: "KKH Kaufmännische Krankenkasse\nPflegekasse\n30144 Hannover",
+    email: "service@kkh.de",
+  },
+  {
+    key: "big_direkt",
+    label: "BIG direkt gesund",
+    address: "BIG direkt gesund\nPflegekasse\nRheinische Straße 1\n44137 Dortmund",
+    email: "info@big-direkt.de",
+  },
+  {
+    key: "mobil_bkk",
+    label: "mhplus BKK (Mobil BKK)",
+    address: "mhplus Betriebskrankenkasse\nPflegekasse\nFranckstraße 8\n71636 Ludwigsburg",
+    email: "info@mhplus.de",
+  },
+  {
+    key: "bkk_vbu",
+    label: "BKK·VBU",
+    address: "BKK·VBU Pflegekasse\nLindenstraße 67\n10969 Berlin",
+    email: "service@bkk-vbu.de",
+  },
+  {
+    key: "salus_bkk",
+    label: "Salus BKK",
+    address: "Salus BKK Pflegekasse\nKölner Straße 8\n61184 Karben",
+    email: "service@salus-bkk.de",
+  },
 ];
 
 /**
