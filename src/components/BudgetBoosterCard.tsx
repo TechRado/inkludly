@@ -276,7 +276,7 @@ const BudgetBoosterCard = ({ profile }: Props) => {
 
                     <div className="flex items-center justify-between mt-4 text-xs">
                       <div className="p-2 rounded-xl bg-white border border-slate-100">
-                        <p className="text-slate-400 font-medium text-[9px] uppercase">Rest-Bargeld</p>
+                        <p className="text-slate-400 font-medium text-[9px] uppercase">Dein monatliches Pflegegeld</p>
                         <p className="font-black text-slate-700">{formatEuro(cashRemaining)}</p>
                       </div>
                       <ChevronRight className="w-4 h-4 text-slate-300" />
