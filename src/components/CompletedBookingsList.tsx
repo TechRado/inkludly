@@ -333,13 +333,26 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
               const hours = calcHours(b.start_time, b.end_time);
               const { rating, comment, hasExisting, hasPending } = getPendingOrReview(b.id);
               const isParent = role === "parent";
+              const wasCancelled = role === "sitter" && cancelledBookingIds.has(b.id);
               return (
                 <div key={b.id} className="border border-border rounded-lg p-4 space-y-2">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
                     <span className="font-medium text-foreground">{b.counterpart_name}</span>
-                    <Badge variant="outline" className="bg-sage/10 text-sage border-sage/30">
-                      Abgeschlossen
-                    </Badge>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {wasCancelled && (
+                        <Badge
+                          variant="outline"
+                          className="bg-amber-50 text-amber-700 border-amber-200 inline-flex items-center gap-1"
+                          title="Die Eltern haben die zuvor eingereichte Abrechnung storniert. Diese Stunden sind wieder offen und können neu abgerechnet werden."
+                        >
+                          <Undo2 className="w-3 h-3" />
+                          Wieder offen — Storno durch Eltern
+                        </Badge>
+                      )}
+                      <Badge variant="outline" className="bg-sage/10 text-sage border-sage/30">
+                        Abgeschlossen
+                      </Badge>
+                    </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-sm text-muted-foreground">
                     <div className="flex items-center gap-1.5">
