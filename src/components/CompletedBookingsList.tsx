@@ -166,6 +166,18 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
       data.forEach((r: any) => map.set(r.booking_id, r));
       setReviews(map);
     }
+
+    // Load cancellations for these bookings (sitter sees "Wieder offen" badge)
+    const { data: cancels } = await supabase
+      .from("billing_cancellations" as never)
+      .select("source_id")
+      .eq("source_type", "booking")
+      .in("source_id", bookingIds);
+    if (cancels) {
+      setCancelledBookingIds(
+        new Set((cancels as { source_id: string }[]).map((c) => c.source_id)),
+      );
+    }
   };
 
   const handleSaveReview = async (booking: CompletedBooking) => {
