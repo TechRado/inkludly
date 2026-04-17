@@ -6,6 +6,16 @@ import { useAuth } from "@/hooks/useAuth";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface Tracking {
   id: string;
@@ -41,6 +51,8 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [rejecting, setRejecting] = useState<string | null>(null);
+  const [rejectTarget, setRejectTarget] = useState<Tracking | null>(null);
 
   useEffect(() => {
     if (user) fetchTrackings();
@@ -125,6 +137,24 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
       onUpdate?.();
     }
     setConfirming(null);
+  };
+
+  const handleReject = async () => {
+    if (!rejectTarget) return;
+    setRejecting(rejectTarget.id);
+    const { error } = await supabase
+      .from("manual_trackings")
+      .update({ status: "rejected" })
+      .eq("id", rejectTarget.id);
+    if (error) {
+      toast.error("Fehler: " + error.message);
+    } else {
+      toast.success("Einsatz abgelehnt.");
+      fetchTrackings();
+      onUpdate?.();
+    }
+    setRejecting(null);
+    setRejectTarget(null);
   };
 
   const filtered = useMemo(() => {
@@ -266,20 +296,37 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
                   </div>
 
                   {isPending && t.needs_my_confirmation && (
-                    <Button
-                      size="sm"
-                      onClick={() => handleConfirm(t)}
-                      disabled={confirming === t.id}
-                      className="mt-3 w-full rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold"
-                    >
-                      {confirming === t.id ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <>
-                          <CheckCircle2 className="w-4 h-4 mr-1" /> Jetzt bestätigen
-                        </>
-                      )}
-                    </Button>
+                    <div className="mt-3 flex gap-2">
+                      <Button
+                        size="sm"
+                        onClick={() => handleConfirm(t)}
+                        disabled={confirming === t.id || rejecting === t.id}
+                        className="flex-1 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold"
+                      >
+                        {confirming === t.id ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <>
+                            <CheckCircle2 className="w-4 h-4 mr-1" /> Bestätigen
+                          </>
+                        )}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setRejectTarget(t)}
+                        disabled={confirming === t.id || rejecting === t.id}
+                        className="rounded-xl border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700 font-bold"
+                      >
+                        {rejecting === t.id ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <>
+                            <XCircle className="w-4 h-4 mr-1" /> Ablehnen
+                          </>
+                        )}
+                      </Button>
+                    </div>
                   )}
                 </motion.div>
               );
@@ -287,6 +334,37 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
           </AnimatePresence>
         </div>
       )}
+
+      <AlertDialog open={!!rejectTarget} onOpenChange={(open) => !open && setRejectTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Einsatz wirklich ablehnen?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {rejectTarget && (
+                <>
+                  Du lehnst den Einsatz mit <strong>{rejectTarget.partner_name}</strong> am{" "}
+                  <strong>{format(new Date(rejectTarget.date), "dd.MM.yyyy")}</strong> (
+                  {fmt(rejectTarget.start_time)}–{fmt(rejectTarget.end_time)}) ab. Dieser Schritt kann nicht
+                  rückgängig gemacht werden.
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={!!rejecting}>Abbrechen</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                handleReject();
+              }}
+              disabled={!!rejecting}
+              className="bg-rose-500 hover:bg-rose-600 text-white"
+            >
+              {rejecting ? <Loader2 className="w-4 h-4 animate-spin" /> : "Ja, ablehnen"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
