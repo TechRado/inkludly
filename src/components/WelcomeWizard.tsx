@@ -35,7 +35,9 @@ const WelcomeWizard = () => {
   const [celebration, setCelebration] = useState<Celebration | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const totalSteps = 7;
+  // Step 4 = Pflegedienst Frage; bei "Ja" wird der Sachleistungs-Step (4.5) eingeblendet
+  const showPflegedienstAmountStep = answers.uses_pflegedienst === true;
+  const totalSteps = showPflegedienstAmountStep ? 8 : 7;
   const progress = ((step + 1) / totalSteps) * 100;
 
   const triggerCelebration = (c: Celebration) => {
