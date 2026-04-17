@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Menu, X, Heart, MessageSquare, Search, User, LogOut, LayoutDashboard, Shield } from "lucide-react";
+import { Menu, X, Heart, MessageSquare, Search, User, LogOut, LayoutDashboard, Shield, Receipt } from "lucide-react";
 import NotificationBell from "@/components/NotificationBell";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
@@ -87,6 +87,19 @@ const Navbar = () => {
                     base: "from-emerald-50/50 to-teal-50/50",
                     hover: "group-hover:from-emerald-100 group-hover:to-teal-100",
                     text: "text-emerald-400 group-hover:text-emerald-600",
+                    fill: "fill-emerald-100/30 group-hover:fill-emerald-200",
+                    menuHover: "hover:bg-emerald-50/60",
+                    border: "border-emerald-100/30",
+                  },
+                },
+                {
+                  label: "Abrechnung",
+                  href: "/abrechnung",
+                  icon: Receipt,
+                  colors: {
+                    base: "from-emerald-50/50 to-green-50/50",
+                    hover: "group-hover:from-emerald-100 group-hover:to-green-100",
+                    text: "text-emerald-500 group-hover:text-emerald-700",
                     fill: "fill-emerald-100/30 group-hover:fill-emerald-200",
                     menuHover: "hover:bg-emerald-50/60",
                     border: "border-emerald-100/30",

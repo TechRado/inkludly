@@ -44,6 +44,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Pen } from "lucide-react";
 import SignaturePad from "@/components/SignaturePad";
 import CompletedBookingsList from "@/components/CompletedBookingsList";
+import ManualTrackingDialog from "@/components/ManualTrackingDialog";
+import { ClipboardEdit, FileSignature, FileBadge } from "lucide-react";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const DAYS_FULL = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
@@ -775,6 +777,7 @@ function ParentView() {
   const [generatedPdfFilename, setGeneratedPdfFilename] = useState("");
   const [externalExpenses, setExternalExpenses] = useState(0);
   const [paidRecords, setPaidRecords] = useState<Set<string>>(new Set());
+  const [showTrackingDialog, setShowTrackingDialog] = useState(false);
   const [decrypting, setDecrypting] = useState(false);
 
   // Filter state
@@ -1367,8 +1370,8 @@ ${parentName}
               <Receipt className="w-7 h-7 text-emerald-600" />
             </div>
             <div>
-              <h1 className="text-2xl font-black text-slate-800 tracking-tight">Abrechnungstool</h1>
-              <p className="text-sm text-slate-400 font-medium">Sitter-Einsätze einreichen</p>
+              <h1 className="text-2xl font-black text-slate-800 tracking-tight">Abrechnungs-Center</h1>
+              <p className="text-sm text-slate-400 font-medium">Budget · Stunden · Anträge</p>
             </div>
           </div>
 
@@ -1484,6 +1487,26 @@ ${parentName}
           )}
 
           {/* Stammdaten section removed — data pulled automatically from child profile */}
+
+          {/* ───── SEKTION: EINSÄTZE LOGGEN ───── */}
+          <div className="pt-2">
+            <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-3">
+              Einsätze loggen
+            </p>
+            <button
+              onClick={() => setShowTrackingDialog(true)}
+              className="w-full flex items-center gap-3 p-4 bg-white border-[3px] border-slate-100 hover:border-emerald-300 rounded-[2rem] transition-all hover:shadow-sm mb-4"
+            >
+              <div className="w-10 h-10 rounded-2xl bg-emerald-50 flex items-center justify-center shrink-0">
+                <ClipboardEdit className="w-5 h-5 text-emerald-600" />
+              </div>
+              <div className="text-left flex-1">
+                <p className="text-sm font-black text-slate-700">Stunden manuell erfassen</p>
+                <p className="text-[11px] text-slate-400 font-medium">Vergangenen Einsatz nachtragen</p>
+              </div>
+              <ChevronDown className="w-4 h-4 text-slate-300 -rotate-90" />
+            </button>
+          </div>
 
           {/* SECTION: AKTIVE EINSÄTZE (completed only) */}
           <Section
@@ -1868,6 +1891,43 @@ ${parentName}
           )}
 
 
+
+          {/* ───── SEKTION: ANTRÄGE & FORMULARE ───── */}
+          <div className="pt-2">
+            <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-3">
+              Anträge & Formulare
+            </p>
+            <div className="space-y-3">
+              <button
+                onClick={() => navigate("/antrag-verhinderungspflege")}
+                className="w-full flex items-center gap-3 p-4 bg-white border-[3px] border-slate-100 hover:border-emerald-300 rounded-[2rem] transition-all hover:shadow-sm"
+              >
+                <div className="w-10 h-10 rounded-2xl bg-emerald-50 flex items-center justify-center shrink-0">
+                  <FileSignature className="w-5 h-5 text-emerald-600" />
+                </div>
+                <div className="text-left flex-1">
+                  <p className="text-sm font-black text-slate-700">Antrag Verhinderungspflege</p>
+                  <p className="text-[11px] text-slate-400 font-medium">§39 SGB XI · PDF generieren</p>
+                </div>
+                <ChevronDown className="w-4 h-4 text-slate-300 -rotate-90" />
+              </button>
+
+              <button
+                onClick={() => navigate("/antrag-rentenversicherung")}
+                className="w-full flex items-center gap-3 p-4 bg-white border-[3px] border-slate-100 hover:border-emerald-300 rounded-[2rem] transition-all hover:shadow-sm"
+              >
+                <div className="w-10 h-10 rounded-2xl bg-emerald-50 flex items-center justify-center shrink-0">
+                  <FileBadge className="w-5 h-5 text-emerald-600" />
+                </div>
+                <div className="text-left flex-1">
+                  <p className="text-sm font-black text-slate-700">Antrag Rentenversicherung</p>
+                  <p className="text-[11px] text-slate-400 font-medium">Formular V0060 · PDF generieren</p>
+                </div>
+                <ChevronDown className="w-4 h-4 text-slate-300 -rotate-90" />
+              </button>
+            </div>
+          </div>
+
           {/* Pre-Marketing Pionier */}
           <div className="p-5 bg-gradient-to-r from-violet-50 to-indigo-50 rounded-[2rem] border-2 border-violet-100">
             <div className="flex items-start gap-3">
@@ -1884,6 +1944,13 @@ ${parentName}
           </div>
         </div>
       </AppShell>
+
+      {/* MANUAL TRACKING DIALOG */}
+      <ManualTrackingDialog
+        open={showTrackingDialog}
+        onOpenChange={setShowTrackingDialog}
+        onCreated={fetchData}
+      />
 
       {/* CONFIRM MODAL */}
       <Dialog open={showConfirmModal} onOpenChange={setShowConfirmModal}>
