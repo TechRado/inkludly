@@ -1437,21 +1437,6 @@ ${parentName}
             )}
           </motion.div>
 
-          {/* CTA Button → scrolls to bookings */}
-          <motion.button
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.2 }}
-            onClick={() => {
-              bookingsRef.current?.scrollIntoView({ behavior: "smooth" });
-              setExpandedSection("einsaetze");
-            }}
-            className="w-full flex items-center justify-between p-5 bg-emerald-600 text-white rounded-[2.5rem] font-black text-sm hover:bg-emerald-700 transition-all hover:scale-[1.01] active:scale-[0.99]"
-          >
-            <span>Einsatz abrechnen →</span>
-            <ChevronDown className="w-5 h-5" />
-          </motion.button>
-
           <div ref={bookingsRef} />
 
           {/* Compact child pill selector — only shown when multiple children */}
