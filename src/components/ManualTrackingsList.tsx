@@ -53,6 +53,7 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
   const [confirming, setConfirming] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [rejectTarget, setRejectTarget] = useState<Tracking | null>(null);
+  const [cancelledIds, setCancelledIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (user) fetchTrackings();
