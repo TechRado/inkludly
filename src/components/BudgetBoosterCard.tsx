@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
-import { Sparkles, RefreshCw, FileText, TrendingUp } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Sparkles, RefreshCw, FileText, TrendingUp, Info, HelpCircle, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import {
   CARE_BUDGETS_2026,
   type Pflegegrad,
@@ -22,7 +24,6 @@ const BudgetBoosterCard = ({ profile }: Props) => {
   const [displayValue, setDisplayValue] = useState(0);
   const [tradePercent, setTradePercent] = useState([0]);
 
-  // Counter animation
   useEffect(() => {
     const target = breakdown.total;
     const duration = 900;
@@ -38,7 +39,6 @@ const BudgetBoosterCard = ({ profile }: Props) => {
     return () => cancelAnimationFrame(raf);
   }, [breakdown.total]);
 
-  // Wizard not yet completed
   if (!profile || !profile.wizard_completed) {
     return (
       <motion.button
@@ -53,7 +53,9 @@ const BudgetBoosterCard = ({ profile }: Props) => {
           </div>
           <div className="flex-1">
             <p className="text-sm font-black text-slate-800">Dein inkludly Budget-Booster</p>
-            <p className="text-xs text-slate-500 font-medium mt-0.5">3 Min Check → bis zu mehrere Tausend € freischalten</p>
+            <p className="text-xs text-slate-500 font-medium mt-0.5">
+              3 Min Check → bis zu mehrere Tausend € freischalten
+            </p>
           </div>
         </div>
         <div className="mt-4 inline-flex items-center gap-1 text-xs font-black text-emerald-700 bg-white px-3 py-1.5 rounded-full">
@@ -66,84 +68,181 @@ const BudgetBoosterCard = ({ profile }: Props) => {
   const pg = (profile.care_level ?? 3) as Pflegegrad;
   const budget = CARE_BUDGETS_2026[pg];
 
-  // Trade-off simulation: % of cash converted to service-hours (1€ Cash ≈ 2.5€ Sachleistung)
   const traded = (budget.pflegegeld * tradePercent[0]) / 100;
   const cashRemaining = budget.pflegegeld - traded;
-  const serviceGain = traded * 2.5;
+  const serviceGain = traded * 2.5; // Vereinfachte Logik für den Hebel
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="p-5 rounded-[2.5rem] bg-gradient-to-br from-emerald-50 via-sky-50 to-emerald-50 border-2 border-emerald-100 relative overflow-hidden"
-    >
-      <div className="absolute -top-12 -right-12 w-40 h-40 bg-white/40 rounded-full blur-2xl" />
+    <TooltipProvider>
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="p-5 rounded-[2.5rem] bg-gradient-to-br from-emerald-50 via-sky-50 to-emerald-50 border-2 border-emerald-100 relative overflow-hidden"
+      >
+        <div className="absolute -top-12 -right-12 w-40 h-40 bg-white/40 rounded-full blur-2xl" />
 
-      <div className="relative z-10">
-        <div className="flex items-center gap-2 mb-2">
-          <Sparkles className="w-4 h-4 text-emerald-600" />
-          <p className="text-[10px] font-black uppercase text-emerald-700 tracking-widest">Budget-Booster</p>
-        </div>
-
-        <p className="text-xs font-bold text-slate-500">Total Value Found · jährlich</p>
-        <p className="text-4xl font-black bg-gradient-to-r from-emerald-600 to-sky-600 bg-clip-text text-transparent mt-1">
-          {formatEuro(displayValue)}
-        </p>
-
-        {/* Breakdown */}
-        <div className="mt-4 space-y-1.5">
-          {breakdown.entlastung > 0 && (
-            <Row label="Entlastungsbetrag" value={breakdown.entlastung} />
-          )}
-          {breakdown.vp > 0 && <Row label="Verhinderungspflege" value={breakdown.vp} />}
-          {breakdown.umwandlung > 0 && <Row label="40% Umwandlung" value={breakdown.umwandlung} />}
-          {breakdown.rente > 0 && <Row label="Rentenbeiträge (geschätzt)" value={breakdown.rente} />}
-        </div>
-
-        {/* Trade-off slider */}
-        <div className="mt-5 p-4 rounded-2xl bg-white/70 backdrop-blur">
+        <div className="relative z-10">
           <div className="flex items-center justify-between mb-2">
-            <p className="text-xs font-bold text-slate-600">Cash ↔ Sachleistung</p>
-            <p className="text-xs font-black text-emerald-700">{tradePercent[0]}% getauscht</p>
-          </div>
-          <Slider value={tradePercent} onValueChange={setTradePercent} max={100} step={5} />
-          <div className="flex items-center justify-between mt-3 text-xs">
-            <div>
-              <p className="text-slate-400 font-medium">Cash</p>
-              <p className="font-black text-slate-700">{formatEuro(cashRemaining)}</p>
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-emerald-600" />
+              <p className="text-[10px] font-black uppercase text-emerald-700 tracking-widest">Budget-Booster</p>
             </div>
-            <div className="text-right">
-              <p className="text-slate-400 font-medium">Service-Stunden</p>
-              <p className="font-black text-emerald-600">+{formatEuro(serviceGain)}</p>
-            </div>
-          </div>
-        </div>
 
-        {/* CTAs */}
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <Button
-            onClick={() => navigate("/antrag-verhinderungspflege")}
-            variant="outline"
-            className="rounded-2xl font-bold text-xs h-10 bg-white/70 border-emerald-200 hover:bg-white"
-          >
-            <FileText className="w-3.5 h-3.5" /> Rentenantrag
-          </Button>
-          <Button
-            onClick={() => navigate("/budget-wizard")}
-            className="rounded-2xl font-bold text-xs h-10 bg-emerald-600 hover:bg-emerald-700"
-          >
-            <RefreshCw className="w-3.5 h-3.5" /> Check erneuern
-          </Button>
+            {/* Guidance Trigger: Die 3 Säulen Erklärung */}
+            <Dialog>
+              <DialogTrigger asChild>
+                <button className="p-1 hover:bg-emerald-100 rounded-full transition-colors">
+                  <HelpCircle className="w-4 h-4 text-emerald-600" />
+                </button>
+              </DialogTrigger>
+              <DialogContent className="rounded-[2.5rem] max-w-[90vw] sm:max-w-md">
+                <DialogHeader>
+                  <DialogTitle className="text-2xl font-black">Wie funktioniert das?</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4 mt-4">
+                  <PillarInfo
+                    title="1. Dein Bargeld"
+                    desc="Das Pflegegeld bekommst du zur freien Verfügung auf dein Konto."
+                    color="bg-slate-100 text-slate-700"
+                  />
+                  <PillarInfo
+                    title="2. Dein Pausengeld"
+                    desc="Die Verhinderungspflege ist ein Extra-Topf nur für Sitter. Dein Bargeld bleibt dabei unangetastet!"
+                    color="bg-sky-100 text-sky-700"
+                  />
+                  <PillarInfo
+                    title="3. Der Booster"
+                    desc="Ungenutztes Geld vom Pflegedienst (Sachleistung) wandeln wir in Sitter-Stunden um. Ein genialer Tausch!"
+                    color="bg-emerald-100 text-emerald-700"
+                  />
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          <p className="text-xs font-bold text-slate-500">Gesamtwert deiner Entlastung · jährlich</p>
+          <div className="flex items-baseline gap-2">
+            <p className="text-4xl font-black bg-gradient-to-r from-emerald-600 to-sky-600 bg-clip-text text-transparent mt-1">
+              {formatEuro(displayValue)}
+            </p>
+          </div>
+
+          {/* Breakdown with Guidance Tooltips */}
+          <div className="mt-4 space-y-1.5">
+            <RowWithInfo
+              label="Entlastungsbetrag"
+              value={breakdown.entlastung}
+              info="125€/Monat für Hilfe im Haushalt oder Betreuung."
+            />
+            <RowWithInfo
+              label="Verhinderungspflege"
+              value={breakdown.vp}
+              info="Dein Haupt-Budget für Sitter (inkl. Kurzzeitpflege-Bonus)."
+            />
+            <RowWithInfo
+              label="40% Umwandlung"
+              value={breakdown.umwandlung}
+              info="Wir retten Geld, das sonst beim Pflegedienst verfällt."
+            />
+            <RowWithInfo
+              label="Renten-Bonus"
+              value={breakdown.rente}
+              info="Beiträge für deine Altersvorsorge, gezahlt von der Kasse."
+            />
+          </div>
+
+          {/* Trade-off simulation with Smart-Guidance */}
+          <div className="mt-5 p-4 rounded-2xl bg-white/70 backdrop-blur shadow-inner">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <p className="text-xs font-black text-slate-700">Der Smart-Tausch</p>
+                <p className="text-[10px] text-slate-500">Bargeld gegen Profi-Hilfe</p>
+              </div>
+              <div className="px-2 py-1 bg-emerald-100 rounded-lg">
+                <p className="text-[10px] font-black text-emerald-700">Hebel: 1€ → 2,50€</p>
+              </div>
+            </div>
+
+            <Slider value={tradePercent} onValueChange={setTradePercent} max={100} step={5} />
+
+            <div className="flex items-center justify-between mt-4 text-xs">
+              <div className="p-2 rounded-xl bg-white border border-slate-100">
+                <p className="text-slate-400 font-medium text-[9px] uppercase">Rest-Bargeld</p>
+                <p className="font-black text-slate-700">{formatEuro(cashRemaining)}</p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-300" />
+              <div className="p-2 rounded-xl bg-emerald-50 border border-emerald-100 text-right">
+                <p className="text-emerald-400 font-medium text-[9px] uppercase">Extra Hilfe</p>
+                <p className="font-black text-emerald-600">+{formatEuro(serviceGain)}</p>
+              </div>
+            </div>
+
+            {/* Die "Sendung mit der Maus" Erklärung zum Tausch */}
+            <AnimatePresence>
+              {tradePercent[0] > 0 && (
+                <motion.p
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="mt-3 text-[10px] text-slate-500 leading-relaxed bg-emerald-50/50 p-2 rounded-lg border border-emerald-100/50"
+                >
+                  ✨ **Warum das schlau ist:** Du verzichtest auf {formatEuro(traded)} Taschengeld, gewinnst aber
+                  Sitter-Leistung im Wert von {formatEuro(serviceGain)}. Ein massives Plus für deine Entlastung!
+                </motion.p>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* CTAs */}
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <Button
+              onClick={() => navigate("/antrag-verhinderungspflege")}
+              variant="outline"
+              className="rounded-2xl font-bold text-xs h-10 bg-white/70 border-emerald-200 hover:bg-white transition-all shadow-sm"
+            >
+              <FileText className="w-3.5 h-3.5 mr-1" /> Rentenantrag
+            </Button>
+            <Button
+              onClick={() => navigate("/budget-wizard")}
+              className="rounded-2xl font-bold text-xs h-10 bg-emerald-600 hover:bg-emerald-700 shadow-md shadow-emerald-200"
+            >
+              <RefreshCw className="w-3.5 h-3.5 mr-1" /> Neu berechnen
+            </Button>
+          </div>
         </div>
-      </div>
-    </motion.div>
+      </motion.div>
+    </TooltipProvider>
   );
 };
 
-const Row = ({ label, value }: { label: string; value: number }) => (
+// Hilfs-Komponente für Zeilen mit Info-Icons
+const RowWithInfo = ({ label, value, info }: { label: string; value: number; info: string }) => (
   <div className="flex items-center justify-between text-xs">
-    <span className="text-slate-600 font-medium">{label}</span>
+    <div className="flex items-center gap-1 group">
+      <span className="text-slate-600 font-medium">{label}</span>
+      <Tooltip>
+        <TooltipTrigger>
+          <Info className="w-3 h-3 text-slate-300 group-hover:text-emerald-500 transition-colors" />
+        </TooltipTrigger>
+        <TooltipContent className="bg-slate-800 text-white border-none rounded-xl p-2 text-[10px] max-w-[200px]">
+          {info}
+        </TooltipContent>
+      </Tooltip>
+    </div>
     <span className="font-black text-slate-800">{formatEuro(value)}</span>
+  </div>
+);
+
+// Hilfs-Komponente für die "Drei Säulen" im Dialog
+const PillarInfo = ({ title, desc, color }: { title: string; desc: string; color: string }) => (
+  <div className={`p-4 rounded-2xl ${color} flex gap-3 items-start`}>
+    <div className="mt-1">
+      <div className="w-2 h-2 rounded-full bg-current opacity-40" />
+    </div>
+    <div>
+      <p className="font-black text-sm mb-1">{title}</p>
+      <p className="text-xs opacity-80 leading-relaxed">{desc}</p>
+    </div>
   </div>
 );
 
