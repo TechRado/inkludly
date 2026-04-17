@@ -1368,7 +1368,7 @@ ${parentName}
             </div>
             <div>
               <h1 className="text-2xl font-black text-slate-800 tracking-tight">Abrechnungstool</h1>
-              <p className="text-sm text-slate-400 font-medium">Verhinderungspflege einfach abrechnen</p>
+              <p className="text-sm text-slate-400 font-medium">Sitter-Einsätze einreichen</p>
             </div>
           </div>
 
@@ -1867,16 +1867,6 @@ ${parentName}
             </Section>
           )}
 
-          {/* HINWEISE */}
-          <div className="p-5 bg-slate-50 rounded-[2rem] border-2 border-slate-100">
-            <p className="text-[10px] font-black uppercase text-slate-400 mb-2">Hinweise</p>
-            <ul className="text-xs text-slate-500 space-y-1.5 font-medium">
-              <li>• Jährliches Budget für Verhinderungspflege: 1.612 €</li>
-              <li>• Nicht verbrauchte Kurzzeitpflege-Mittel (max. 806 €) können zusätzlich genutzt werden</li>
-              <li>• Im PDF erscheint nur der Sitter-Lohn (erstattungsfähiger Betrag)</li>
-              <li>• Eingereichte Einsätze werden automatisch archiviert</li>
-            </ul>
-          </div>
 
           {/* Pre-Marketing Pionier */}
           <div className="p-5 bg-gradient-to-r from-violet-50 to-indigo-50 rounded-[2rem] border-2 border-violet-100">
