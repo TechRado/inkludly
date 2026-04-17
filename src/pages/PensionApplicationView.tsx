@@ -14,6 +14,7 @@ import AppShell from "@/components/AppShell";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { generatePensionApplicationPDF, downloadPDF } from "@/lib/generatePensionApplication";
+import { decryptField } from "@/lib/encryption";
 
 const schema = z.object({
   rvNumber: z
@@ -97,6 +98,12 @@ const PensionApplicationView = () => {
 
       if (upErr) throw upErr;
 
+      // Decrypt child fields if encrypted
+      const [decInsNr, decHealthIns] = await Promise.all([
+        child.insurance_number ? decryptField(child.insurance_number, user.id) : Promise.resolve(""),
+        child.health_insurance ? decryptField(child.health_insurance, user.id) : Promise.resolve(""),
+      ]);
+
       // Generate PDF
       const blob = await generatePensionApplicationPDF({
         parentName: profile.full_name || "—",
@@ -105,11 +112,11 @@ const PensionApplicationView = () => {
         parentPostalCode: profile.postal_code || "",
         rvNumber: rvNumber.trim(),
         childName: child.first_name,
-        childInsuranceNumber: child.insurance_number || "",
+        childInsuranceNumber: decInsNr || "",
         childCareLevel: child.care_level,
         careStartDate,
         worksUnder30h,
-        healthInsurance: child.health_insurance || "",
+        healthInsurance: decHealthIns || "",
       });
 
       downloadPDF(blob, `Rentenantrag-V0060-${child.first_name}.pdf`);
