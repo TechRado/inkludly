@@ -1,31 +1,27 @@
 
 
-## Status: Bereits vollständig umgesetzt ✅
+## Plan: PensionApplicationView fokussieren
 
-Diese Aufgabe wurde im vorherigen Schritt komplett implementiert. Eine schnelle Verifikation zeigt:
+### Ziel
+Auf `/antrag-rentenversicherung` nur noch rentenantrag-relevante Inhalte zeigen — kein 887€-Trick, kein Trade-Off mehr.
 
-| Anforderung | Status | Datei |
-|---|---|---|
-| Route `/antrag-rentenversicherung` | ✅ | `src/App.tsx` (Zeile 44) |
-| Button-Link korrigiert | ✅ | `src/components/BudgetBoosterCard.tsx` |
-| `PensionApplicationView.tsx` | ✅ | `src/pages/PensionApplicationView.tsx` |
-| V0060-PDF mit `pdf-lib` | ✅ | `src/lib/generatePensionApplication.ts` (`buildFormPage`) |
-| Anschreiben (CFO-Move) | ✅ | `src/lib/generatePensionApplication.ts` (`buildLetterPage`) |
-| RV-Nr + Startdatum speichern | ✅ | Spalten `rv_number`, `care_start_date` in `profiles` |
-| Success-Checkmark Dashboard | ✅ | `pension_application_generated_at` in `profiles` |
-| Insider-Humor Texte | ✅ | "Formular-Monster", "Beam-Logic", "Trade-Off" |
+### Änderungen in `src/pages/PensionApplicationView.tsx`
 
-## Hinweis zur aktuellen Route
-Du befindest dich gerade auf `/antrag-verhinderungspflege` — das ist eine **andere** Seite (Verhinderungspflege-Antrag, separater Flow). Der neue Rentenantrag liegt auf `/antrag-rentenversicherung` und ist über den "Rentenantrag"-Button im Dashboard (`BudgetBoosterCard`) erreichbar.
+1. **Entfernen:**
+   - Beam-Logic Box ("Der 887€-Trick")
+   - Trade-Off Box ("Tausche 100€ Bargeld gegen 250€ Sitter-Gutschein")
+   - Ungenutzte Imports (`Zap`, `Sparkles`)
 
-## Mögliche nächste Schritte (falls Verbesserungen gewünscht)
+2. **Hinzufügen** im Header-Block (nach dem bestehenden Erklärtext "Wir füllen für dich das Formular-Monster V0060 aus..."):
+   > **Das Ziel:** Die Pflegekasse deines Kindes zahlt für dich Rentenbeiträge, als hättest du einen Job, weil du die Pflege übernimmst. Das kann deine spätere Rente um **mehrere hundert Euro pro Monat** erhöhen.
 
-Falls du etwas spezifisches anpassen möchtest, hier sinnvolle Optionen:
+   Visuell als hervorgehobener Absatz im bestehenden Gradient-Header (z. B. weißer Sub-Block mit emerald-Border).
 
-1. **Visuelle QA des PDFs** — Test-Generierung + Konvertierung zu Bild, um Layout-Probleme (Überlappungen, Abschneiden) zu finden und ggf. zu fixen.
-2. **Auto-Prefill** — RV-Nummer und Startdatum aus `profiles` beim erneuten Öffnen vorausfüllen (falls noch nicht passiert).
-3. **PDF-Speicherung im Storage** — Optional in Bucket `pension-applications` ablegen mit History-Liste.
-4. **Validation-Härten** — RV-Nummer Format-Check (12-stellig: `12 345678 A 901`) via Regex in zod-Schema.
+### Betroffene Datei
+| Datei | Aktion |
+|---|---|
+| `src/pages/PensionApplicationView.tsx` | 2 Hinweis-Boxen entfernen, Ziel-Text in Header einfügen |
 
-Sag mir, welche dieser Optionen ich umsetzen soll — oder ob es ein konkretes Problem gibt (z. B. Button funktioniert nicht, PDF sieht falsch aus, Daten werden nicht gespeichert).
+### Was NICHT geändert wird
+- Formular, PDF-Generierung, DB-Logik, Routing — alles bleibt.
 
