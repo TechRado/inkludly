@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Download, FileText, Loader2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
+import confetti from "canvas-confetti";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,6 +16,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
+type SubmissionStatus = "generated" | "submitted" | "paid";
+
 interface SubmittedRow {
   id: string;
   created_at: string;
@@ -24,7 +27,29 @@ interface SubmittedRow {
   period_end: string | null;
   pdf_file_path: string | null;
   sitter_name: string;
+  submission_status: SubmissionStatus;
 }
+
+const STATUS_META: Record<SubmissionStatus, { label: string; emoji: string; classes: string; next: SubmissionStatus }> = {
+  generated: {
+    label: "Generiert",
+    emoji: "🔵",
+    classes: "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200",
+    next: "submitted",
+  },
+  submitted: {
+    label: "Eingereicht",
+    emoji: "🟡",
+    classes: "bg-amber-100 text-amber-700 border-amber-200 hover:bg-amber-200",
+    next: "paid",
+  },
+  paid: {
+    label: "Bezahlt",
+    emoji: "🟢",
+    classes: "bg-emerald-100 text-emerald-700 border-emerald-200 hover:bg-emerald-200",
+    next: "generated",
+  },
+};
 
 interface Props {
   reloadKey?: number;
