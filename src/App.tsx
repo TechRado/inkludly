@@ -25,6 +25,7 @@ import KindDetail from "./pages/KindDetail.tsx";
 import Buchungen from "./pages/Buchungen.tsx";
 import Termine from "./pages/Termine.tsx";
 import Onboarding from "./pages/Onboarding.tsx";
+import WelcomeWizard from "./components/WelcomeWizard.tsx";
 
 const queryClient = new QueryClient();
 
@@ -54,6 +55,7 @@ const AnimatedRoutes = () => {
         <Route path="/buchungen" element={<Buchungen />} />
         <Route path="/termine" element={<Termine />} />
         <Route path="/onboarding" element={<Onboarding />} />
+        <Route path="/budget-wizard" element={<WelcomeWizard />} />
         {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
         <Route path="*" element={<NotFound />} />
       </Routes>
