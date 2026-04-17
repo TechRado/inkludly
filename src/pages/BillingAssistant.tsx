@@ -1993,6 +1993,17 @@ ${parentName}
         }}
       />
 
+      {/* CREATE BILLING DIALOG */}
+      <CreateBillingDialog
+        open={showCreateBilling}
+        onOpenChange={setShowCreateBilling}
+        initialChildId={selectedChildId}
+        onSubmitted={() => {
+          setSubmittedReloadKey((k) => k + 1);
+          fetchData();
+        }}
+      />
+
       {/* CONFIRM MODAL */}
       <Dialog open={showConfirmModal} onOpenChange={setShowConfirmModal}>
         <DialogContent className="rounded-[1.5rem] max-w-lg">
