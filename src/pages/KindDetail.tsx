@@ -6,7 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import AppShell from "@/components/AppShell";
 import {
   Loader2, Heart, MessageCircle, Shield, Save, ChevronDown, ChevronUp,
-  StickyNote, Baby, Pencil,
+  StickyNote, Baby, Pencil, Check, ChevronsUpDown,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
@@ -15,6 +15,10 @@ import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSele
 import { encryptField, decryptField, isEncrypted } from "@/lib/encryption";
 import { Skeleton } from "@/components/ui/skeleton";
 import LanguagePicker from "@/components/LanguagePicker";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { INSURANCE_CONTACTS } from "@/lib/insuranceContacts";
+import { cn } from "@/lib/utils";
 
 
 type CommunicationType = Database["public"]["Enums"]["communication_type"];
@@ -59,6 +63,8 @@ const KindDetail = () => {
   const [editBirthYear, setEditBirthYear] = useState("");
   const [editCareLevel, setEditCareLevel] = useState("");
   const [editInsurance, setEditInsurance] = useState("");
+  const [insuranceOpen, setInsuranceOpen] = useState(false);
+  const [showManualInsurance, setShowManualInsurance] = useState(false);
   const [editInsuranceNr, setEditInsuranceNr] = useState("");
   const [editComm, setEditComm] = useState<CommunicationType[]>([]);
   const [editNotes, setEditNotes] = useState("");
@@ -105,6 +111,9 @@ const KindDetail = () => {
       setEditBirthYear(decChild.birth_year?.toString() || "");
       setEditCareLevel(decChild.care_level?.toString() || "");
       setEditInsurance(decChild.health_insurance || "");
+      // Wenn der gespeicherte Wert nicht in der Standard-Liste ist → Freitext-Modus
+      const ins = decChild.health_insurance || "";
+      setShowManualInsurance(!!ins && !INSURANCE_CONTACTS.some((c) => c.label === ins));
       setEditInsuranceNr(decChild.insurance_number || "");
       setEditComm(decChild.communication_methods || []);
       setEditNotes(decChild.notes || "");
@@ -247,7 +256,75 @@ const KindDetail = () => {
             </div>
             <div>
               <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Krankenkasse</label>
-              <input disabled={!isEditing} value={editInsurance} onChange={(e) => setEditInsurance(e.target.value)} className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm disabled:opacity-60" placeholder="z.B. AOK" />
+              {showManualInsurance ? (
+                <>
+                  <input
+                    disabled={!isEditing}
+                    value={editInsurance}
+                    onChange={(e) => setEditInsurance(e.target.value)}
+                    className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm disabled:opacity-60"
+                    placeholder="Name deiner Krankenkasse"
+                  />
+                  {isEditing && (
+                    <button
+                      type="button"
+                      onClick={() => { setShowManualInsurance(false); setEditInsurance(""); }}
+                      className="mt-1.5 ml-2 text-[11px] font-bold text-sky-600 hover:text-sky-700"
+                    >
+                      ← Aus Liste wählen
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <Popover open={insuranceOpen} onOpenChange={(o) => isEditing && setInsuranceOpen(o)}>
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        disabled={!isEditing}
+                        role="combobox"
+                        aria-expanded={insuranceOpen}
+                        className="w-full flex items-center justify-between gap-2 p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm disabled:opacity-60 disabled:cursor-not-allowed"
+                      >
+                        <span className={cn("truncate text-left", !editInsurance && "text-slate-400 font-medium")}>
+                          {editInsurance || "Krankenkasse wählen…"}
+                        </span>
+                        {isEditing && <ChevronsUpDown className="w-4 h-4 opacity-50 shrink-0" />}
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent className="p-0 rounded-2xl w-[--radix-popover-trigger-width] min-w-[260px]" align="start">
+                      <Command>
+                        <CommandInput placeholder="Kasse suchen…" className="h-10" />
+                        <CommandList>
+                          <CommandEmpty className="py-4 text-xs text-slate-500">Keine Kasse gefunden.</CommandEmpty>
+                          <CommandGroup>
+                            {INSURANCE_CONTACTS.map((c) => (
+                              <CommandItem
+                                key={c.key}
+                                value={c.label}
+                                onSelect={() => { setEditInsurance(c.label); setInsuranceOpen(false); }}
+                                className="rounded-xl text-sm"
+                              >
+                                <Check className={cn("mr-2 h-4 w-4", editInsurance === c.label ? "opacity-100" : "opacity-0")} />
+                                {c.label}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                  {isEditing && (
+                    <button
+                      type="button"
+                      onClick={() => setShowManualInsurance(true)}
+                      className="mt-1.5 ml-2 text-[11px] font-bold text-sky-600 hover:text-sky-700"
+                    >
+                      Andere Kasse eingeben →
+                    </button>
+                  )}
+                </>
+              )}
             </div>
             <div>
               <div className="flex items-center gap-1.5 ml-2">
