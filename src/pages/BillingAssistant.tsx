@@ -823,10 +823,12 @@ function ParentView() {
         kids.map(async (k: any) => {
           const rawInsNr = k.insurance_number ?? "";
           const decInsNr = rawInsNr ? await decryptField(rawInsNr, user.id) : "";
+          const rawHI = k.health_insurance ?? "";
+          const decHI = rawHI ? await decryptField(rawHI, user.id) : "";
           return {
             id: k.id,
             first_name: k.first_name,
-            health_insurance: k.health_insurance ?? "",
+            health_insurance: decHI ?? "",
             insurance_number: decInsNr ?? "🔒 Verschlüsselt",
             care_level: k.care_level ?? null,
             birth_year: k.birth_year ?? null,
@@ -1964,7 +1966,7 @@ ${parentName}
 
       {/* CONFIRM MODAL */}
       <Dialog open={showConfirmModal} onOpenChange={setShowConfirmModal}>
-        <DialogContent className="rounded-[1.5rem] max-w-md">
+        <DialogContent className="rounded-[1.5rem] max-w-lg">
           <DialogHeader>
             <DialogTitle className="font-black text-slate-800 text-xl">Leistungsnachweis prüfen</DialogTitle>
             <DialogDescription className="text-sm text-slate-400">
@@ -2152,9 +2154,9 @@ function InfoField({ label, value, warn, encrypted }: { label: string; value: st
 
 function InfoRow({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
   return (
-    <div className="flex items-center justify-between">
-      <span className="text-xs text-slate-400 font-bold">{label}</span>
-      <span className={`text-sm ${bold ? "font-black text-emerald-600" : "font-bold text-slate-700"}`}>{value}</span>
+    <div className="flex items-start justify-between gap-3">
+      <span className="text-xs text-slate-400 font-bold shrink-0">{label}</span>
+      <span className={`text-sm text-right break-words min-w-0 ${bold ? "font-black text-emerald-600" : "font-bold text-slate-700"}`}>{value}</span>
     </div>
   );
 }
