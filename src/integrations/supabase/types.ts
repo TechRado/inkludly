@@ -132,10 +132,12 @@ export type Database = {
           health_insurance: string
           id: string
           is_paid: boolean | null
+          paid_at: string | null
           parent_id: string
           pdf_file_path: string | null
           period_end: string | null
           period_start: string | null
+          submission_status: string
           total_amount: number
         }
         Insert: {
@@ -145,10 +147,12 @@ export type Database = {
           health_insurance?: string
           id?: string
           is_paid?: boolean | null
+          paid_at?: string | null
           parent_id: string
           pdf_file_path?: string | null
           period_end?: string | null
           period_start?: string | null
+          submission_status?: string
           total_amount?: number
         }
         Update: {
@@ -158,10 +162,12 @@ export type Database = {
           health_insurance?: string
           id?: string
           is_paid?: boolean | null
+          paid_at?: string | null
           parent_id?: string
           pdf_file_path?: string | null
           period_end?: string | null
           period_start?: string | null
+          submission_status?: string
           total_amount?: number
         }
         Relationships: [
