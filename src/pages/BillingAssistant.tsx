@@ -1508,6 +1508,11 @@ ${parentName}
               </div>
               <ChevronDown className="w-4 h-4 text-slate-300 -rotate-90" />
             </button>
+
+            <ManualTrackingsList
+              reloadKey={trackingsReloadKey}
+              onUpdate={() => setTrackingsReloadKey((k) => k + 1)}
+            />
           </div>
 
           {/* SECTION: AKTIVE EINSÄTZE (completed only) */}
@@ -1951,7 +1956,10 @@ ${parentName}
       <ManualTrackingDialog
         open={showTrackingDialog}
         onOpenChange={setShowTrackingDialog}
-        onCreated={fetchData}
+        onCreated={() => {
+          fetchData();
+          setTrackingsReloadKey((k) => k + 1);
+        }}
       />
 
       {/* CONFIRM MODAL */}
