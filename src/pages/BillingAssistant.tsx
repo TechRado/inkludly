@@ -48,6 +48,9 @@ import ManualTrackingDialog from "@/components/ManualTrackingDialog";
 import ManualTrackingsList from "@/components/ManualTrackingsList";
 import CreateBillingDialog from "@/components/CreateBillingDialog";
 import SubmittedBillingsList from "@/components/SubmittedBillingsList";
+import InsuranceContactCard from "@/components/InsuranceContactCard";
+import EntlastungsbetragGuard from "@/components/EntlastungsbetragGuard";
+import ReferralCard from "@/components/ReferralCard";
 import { ClipboardEdit, FileSignature, FileBadge, Sparkles } from "lucide-react";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
@@ -1928,7 +1931,17 @@ ${parentName}
             </button>
 
             <SubmittedBillingsList reloadKey={submittedReloadKey} />
+
+            <div className="mt-4">
+              <InsuranceContactCard
+                defaultInsuranceName={selectedChild?.health_insurance ?? null}
+                childName={selectedChild?.first_name ?? null}
+              />
+            </div>
           </div>
+
+          {/* ───── 125€ VERFALLS-WÄCHTER ───── */}
+          <EntlastungsbetragGuard />
 
           {/* ───── SEKTION: ANTRÄGE & FORMULARE ───── */}
           <div className="pt-2">
@@ -1980,6 +1993,9 @@ ${parentName}
               </div>
             </div>
           </div>
+
+          {/* ───── REFERRAL CARD ───── */}
+          <ReferralCard />
         </div>
       </AppShell>
 
