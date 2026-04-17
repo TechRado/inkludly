@@ -666,6 +666,7 @@ export type Database = {
           bio: string | null
           budget_boost_active: boolean | null
           care_level: number | null
+          care_start_date: string | null
           child_name_for_billing: string | null
           city: string | null
           created_at: string
@@ -681,9 +682,11 @@ export type Database = {
           knows_kurzzeitpflege_transfer: boolean
           languages: string[]
           native_languages: string[]
+          pension_application_generated_at: string | null
           pioneer_status: string
           plans_verhinderungspflege: boolean
           postal_code: string | null
+          rv_number: string | null
           signature_data: string | null
           smart_trade_willing: boolean
           updated_at: string
@@ -699,6 +702,7 @@ export type Database = {
           bio?: string | null
           budget_boost_active?: boolean | null
           care_level?: number | null
+          care_start_date?: string | null
           child_name_for_billing?: string | null
           city?: string | null
           created_at?: string
@@ -714,9 +718,11 @@ export type Database = {
           knows_kurzzeitpflege_transfer?: boolean
           languages?: string[]
           native_languages?: string[]
+          pension_application_generated_at?: string | null
           pioneer_status?: string
           plans_verhinderungspflege?: boolean
           postal_code?: string | null
+          rv_number?: string | null
           signature_data?: string | null
           smart_trade_willing?: boolean
           updated_at?: string
@@ -732,6 +738,7 @@ export type Database = {
           bio?: string | null
           budget_boost_active?: boolean | null
           care_level?: number | null
+          care_start_date?: string | null
           child_name_for_billing?: string | null
           city?: string | null
           created_at?: string
@@ -747,9 +754,11 @@ export type Database = {
           knows_kurzzeitpflege_transfer?: boolean
           languages?: string[]
           native_languages?: string[]
+          pension_application_generated_at?: string | null
           pioneer_status?: string
           plans_verhinderungspflege?: boolean
           postal_code?: string | null
+          rv_number?: string | null
           signature_data?: string | null
           smart_trade_willing?: boolean
           updated_at?: string
