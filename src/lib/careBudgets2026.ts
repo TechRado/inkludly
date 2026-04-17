@@ -58,7 +58,9 @@ export function calculateBudget(a: Partial<WizardAnswers>): BudgetBreakdown {
   // Rente: symbolischer Wert (Beitragsanrechnung)
   const rente = a.works_under_30h ? 3600 : 0;
 
-  const total = entlastung + vp + umwandlung + rente;
+  // Total = nur verfügbares Cash/Service-Budget. Renten-Bonus ist KEIN Cash,
+  // sondern eine Beitragszahlung in die Rentenkasse → separat anzeigen.
+  const total = entlastung + vp + umwandlung;
   return { entlastung, vp, umwandlung, rente, total };
 }
 
