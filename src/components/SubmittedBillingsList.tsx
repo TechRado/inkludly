@@ -204,7 +204,7 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
         }));
         const { error: cancelErr } = await supabase
           .from("billing_cancellations" as never)
-          .insert(cancellations);
+          .insert(cancellations as never);
         if (cancelErr) console.error("[cancelSubmission] cancellations failed", cancelErr);
       }
 
