@@ -170,9 +170,12 @@ const BudgetBoosterCard = ({ profile }: Props) => {
           </div>
 
           {/* HERO ZAHL */}
-          <p className="text-xs font-bold text-slate-500">Gesamtwert deiner Entlastung · jährlich</p>
+          <p className="text-xs font-bold text-slate-500">Voraussichtliches Jahres-Potenzial</p>
           <p className="text-5xl font-black bg-gradient-to-r from-emerald-600 to-sky-600 bg-clip-text text-transparent mt-2 leading-none">
             {formatEuro(displayValue)}
+          </p>
+          <p className="mt-1 text-[10px] text-slate-500 leading-snug">
+            Unverbindliche Simulation. Finale Entscheidung deiner Pflegekasse. Keine Rechtsberatung.
           </p>
 
           {/* STATUS BADGE */}
@@ -189,6 +192,18 @@ const BudgetBoosterCard = ({ profile }: Props) => {
               </span>
             )}
           </div>
+
+          {/* Kombinationsleistung-Hinweis */}
+          {breakdown.combinationActive && (
+            <div className="mt-4 p-3 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-2">
+              <span className="text-base leading-none mt-0.5">⚠️</span>
+              <p className="text-[11px] text-amber-800 leading-snug">
+                Dein Pflegedienst ({formatEuro(breakdown.sachleistungUsedMonthly)}/Mon) reduziert dein
+                Bar-Pflegegeld auf <strong>{formatEuro(breakdown.pflegegeldMonthly)}/Mon</strong> (Kombinationsleistung
+                § 38 SGB XI).
+              </p>
+            </div>
+          )}
 
           {/* Renten-Bonus */}
           {breakdown.rente > 0 && (
