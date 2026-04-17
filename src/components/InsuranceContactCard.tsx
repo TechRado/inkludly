@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
-import { Mail, Copy, Check, MapPin, Inbox } from "lucide-react";
+import { Mail, Copy, Check, MapPin, Inbox, ChevronsUpDown, Search } from "lucide-react";
 import { toast } from "sonner";
 import { INSURANCE_CONTACTS, findInsuranceContact, type InsuranceContact } from "@/lib/insuranceContacts";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { cn } from "@/lib/utils";
 
 interface Props {
   /** Vorbelegte Krankenkasse aus dem Kindprofil (freier String). */
