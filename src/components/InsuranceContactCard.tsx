@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Mail, Copy, Check, MapPin, Inbox, ChevronsUpDown, Search } from "lucide-react";
 import { toast } from "sonner";
 import { INSURANCE_CONTACTS, findInsuranceContact, type InsuranceContact } from "@/lib/insuranceContacts";
@@ -12,6 +12,8 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 
 interface Props {
   /** Vorbelegte Krankenkasse aus dem Kindprofil (freier String). */
@@ -21,14 +23,43 @@ interface Props {
 }
 
 export default function InsuranceContactCard({ defaultInsuranceName, childName }: Props) {
+  const { user } = useAuth();
   const matched = useMemo(() => findInsuranceContact(defaultInsuranceName), [defaultInsuranceName]);
-  const [selectedKey, setSelectedKey] = useState<string>(matched?.key ?? "");
+  const [selectedKey, setSelectedKey] = useState<string>("");
   const [copied, setCopied] = useState(false);
   const [open, setOpen] = useState(false);
+  const initialisedRef = useRef(false);
 
+  // Lade gespeicherte Präferenz aus dem Profil; Fallback = Kind-Krankenkasse
   useEffect(() => {
-    if (matched && !selectedKey) setSelectedKey(matched.key);
-  }, [matched, selectedKey]);
+    if (!user || initialisedRef.current) return;
+    initialisedRef.current = true;
+    (async () => {
+      const { data } = await supabase
+        .from("profiles")
+        .select("preferred_insurance_key")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      const stored = (data as { preferred_insurance_key?: string | null } | null)?.preferred_insurance_key;
+      if (stored && INSURANCE_CONTACTS.some((c) => c.key === stored)) {
+        setSelectedKey(stored);
+      } else if (matched) {
+        setSelectedKey(matched.key);
+      }
+    })();
+  }, [user, matched]);
+
+  // Persistiere Auswahl bei Änderung
+  const handleSelect = async (key: string) => {
+    setSelectedKey(key);
+    setOpen(false);
+    if (!user) return;
+    const { error } = await supabase
+      .from("profiles")
+      .update({ preferred_insurance_key: key } as never)
+      .eq("user_id", user.id);
+    if (error) console.error("Konnte Krankenkassen-Präferenz nicht speichern:", error);
+  };
 
   const selected: InsuranceContact | undefined = useMemo(
     () => INSURANCE_CONTACTS.find((c) => c.key === selectedKey),
@@ -95,10 +126,7 @@ export default function InsuranceContactCard({ defaultInsuranceName, childName }
                   <CommandItem
                     key={c.key}
                     value={c.label}
-                    onSelect={() => {
-                      setSelectedKey(c.key);
-                      setOpen(false);
-                    }}
+                    onSelect={() => handleSelect(c.key)}
                     className="rounded-xl text-sm"
                   >
                     <Check className={cn("mr-2 h-4 w-4", selectedKey === c.key ? "opacity-100" : "opacity-0")} />
