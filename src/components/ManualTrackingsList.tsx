@@ -334,6 +334,37 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
           </AnimatePresence>
         </div>
       )}
+
+      <AlertDialog open={!!rejectTarget} onOpenChange={(open) => !open && setRejectTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Einsatz wirklich ablehnen?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {rejectTarget && (
+                <>
+                  Du lehnst den Einsatz mit <strong>{rejectTarget.partner_name}</strong> am{" "}
+                  <strong>{format(new Date(rejectTarget.date), "dd.MM.yyyy")}</strong> (
+                  {fmt(rejectTarget.start_time)}–{fmt(rejectTarget.end_time)}) ab. Dieser Schritt kann nicht
+                  rückgängig gemacht werden.
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={!!rejecting}>Abbrechen</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                handleReject();
+              }}
+              disabled={!!rejecting}
+              className="bg-rose-500 hover:bg-rose-600 text-white"
+            >
+              {rejecting ? <Loader2 className="w-4 h-4 animate-spin" /> : "Ja, ablehnen"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
