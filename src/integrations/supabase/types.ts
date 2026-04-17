@@ -97,6 +97,33 @@ export type Database = {
           },
         ]
       }
+      billing_cancellations: {
+        Row: {
+          cancelled_at: string
+          id: string
+          parent_id: string
+          sitter_profile_id: string
+          source_id: string
+          source_type: string
+        }
+        Insert: {
+          cancelled_at?: string
+          id?: string
+          parent_id: string
+          sitter_profile_id: string
+          source_id: string
+          source_type: string
+        }
+        Update: {
+          cancelled_at?: string
+          id?: string
+          parent_id?: string
+          sitter_profile_id?: string
+          source_id?: string
+          source_type?: string
+        }
+        Relationships: []
+      }
       billing_history: {
         Row: {
           booking_count: number
