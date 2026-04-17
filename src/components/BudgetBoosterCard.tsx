@@ -1,7 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, RefreshCw, FileText, TrendingUp, Info, HelpCircle, ChevronRight, Check } from "lucide-react";
+import {
+  Sparkles,
+  RefreshCw,
+  FileText,
+  Info,
+  HelpCircle,
+  ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  Check,
+  TrendingUp,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -23,6 +34,7 @@ const BudgetBoosterCard = ({ profile }: Props) => {
   const breakdown = useMemo(() => calculateBudget(profile ?? {}), [profile]);
   const [displayValue, setDisplayValue] = useState(0);
   const [tradePercent, setTradePercent] = useState([0]);
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     const target = breakdown.total;
@@ -45,20 +57,20 @@ const BudgetBoosterCard = ({ profile }: Props) => {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         onClick={() => navigate("/budget-wizard")}
-        className="w-full p-5 rounded-[2.5rem] bg-gradient-to-br from-emerald-100 via-sky-50 to-emerald-50 border-2 border-emerald-200 text-left hover:scale-[1.01] transition-transform"
+        className="w-full p-7 rounded-[2.5rem] bg-gradient-to-br from-emerald-100 via-sky-50 to-emerald-50 border-2 border-emerald-200 text-left hover:scale-[1.01] transition-transform"
       >
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center shadow-sm">
-            <Sparkles className="w-6 h-6 text-emerald-600" />
+        <div className="flex items-center gap-4">
+          <div className="w-14 h-14 rounded-2xl bg-white flex items-center justify-center shadow-sm">
+            <Sparkles className="w-7 h-7 text-emerald-600" />
           </div>
           <div className="flex-1">
-            <p className="text-sm font-black text-slate-800">Dein inkludly Budget-Booster</p>
+            <p className="text-base font-black text-slate-800">Dein inkludly Budget-Booster</p>
             <p className="text-xs text-slate-500 font-medium mt-0.5">
               3 Min Check → bis zu mehrere Tausend € freischalten
             </p>
           </div>
         </div>
-        <div className="mt-4 inline-flex items-center gap-1 text-xs font-black text-emerald-700 bg-white px-3 py-1.5 rounded-full">
+        <div className="mt-5 inline-flex items-center gap-1 text-xs font-black text-emerald-700 bg-white px-3 py-1.5 rounded-full">
           <TrendingUp className="w-3 h-3" /> Budget-Check starten
         </div>
       </motion.button>
@@ -70,25 +82,27 @@ const BudgetBoosterCard = ({ profile }: Props) => {
 
   const traded = (budget.pflegegeld * tradePercent[0]) / 100;
   const cashRemaining = budget.pflegegeld - traded;
-  const serviceGain = traded * 2.5; // Vereinfachte Logik für den Hebel
+  const serviceGain = traded * 2.5;
+
+  const isOptimized = breakdown.total >= 1500;
 
   return (
     <TooltipProvider>
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="p-5 rounded-[2.5rem] bg-gradient-to-br from-emerald-50 via-sky-50 to-emerald-50 border-2 border-emerald-100 relative overflow-hidden"
+        className="p-7 rounded-[2.5rem] bg-gradient-to-br from-emerald-50 via-sky-50 to-emerald-50 border-2 border-emerald-100 relative overflow-hidden"
       >
         <div className="absolute -top-12 -right-12 w-40 h-40 bg-white/40 rounded-full blur-2xl" />
 
         <div className="relative z-10">
-          <div className="flex items-center justify-between mb-2">
+          {/* Header */}
+          <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-emerald-600" />
               <p className="text-[10px] font-black uppercase text-emerald-700 tracking-widest">Budget-Booster</p>
             </div>
 
-            {/* Guidance Trigger: Die 3 Säulen Erklärung */}
             <Dialog>
               <DialogTrigger asChild>
                 <button className="p-1 hover:bg-emerald-100 rounded-full transition-colors">
@@ -120,43 +134,38 @@ const BudgetBoosterCard = ({ profile }: Props) => {
             </Dialog>
           </div>
 
+          {/* HERO ZAHL */}
           <p className="text-xs font-bold text-slate-500">Gesamtwert deiner Entlastung · jährlich</p>
-          <div className="flex items-baseline gap-2">
-            <p className="text-4xl font-black bg-gradient-to-r from-emerald-600 to-sky-600 bg-clip-text text-transparent mt-1">
-              {formatEuro(displayValue)}
-            </p>
+          <p className="text-5xl font-black bg-gradient-to-r from-emerald-600 to-sky-600 bg-clip-text text-transparent mt-2 leading-none">
+            {formatEuro(displayValue)}
+          </p>
+
+          {/* STATUS BADGE */}
+          <div className="mt-4">
+            {isOptimized ? (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-700 text-xs font-black">
+                <Check className="w-3.5 h-3.5" strokeWidth={3} />
+                Budget optimiert
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/10 text-amber-700 text-xs font-black">
+                <Sparkles className="w-3.5 h-3.5" />
+                Potenzial entdeckt
+              </span>
+            )}
           </div>
 
-          {/* Breakdown with Guidance Tooltips */}
-          <div className="mt-4 space-y-1.5">
-            <RowWithInfo
-              label="Entlastungsbetrag"
-              value={breakdown.entlastung}
-              info="125€/Monat für Hilfe im Haushalt oder Betreuung."
-            />
-            <RowWithInfo
-              label="Verhinderungspflege"
-              value={breakdown.vp}
-              info="Dein Haupt-Budget für Sitter (inkl. Kurzzeitpflege-Bonus)."
-            />
-            <RowWithInfo
-              label="40% Umwandlung"
-              value={breakdown.umwandlung}
-              info="Wir retten Geld, das sonst beim Pflegedienst verfällt."
-            />
-          </div>
-
-          {/* Renten-Bonus: separat, weil kein Cash */}
+          {/* Renten-Bonus */}
           {breakdown.rente > 0 && (
             <button
               onClick={() => navigate("/antrag-rentenversicherung")}
-              className="mt-3 w-full p-3 rounded-2xl bg-white/60 border border-emerald-100 hover:bg-white transition-colors text-left flex items-center gap-3"
+              className="mt-5 w-full p-4 rounded-2xl bg-white/60 border border-emerald-100 hover:bg-white transition-colors text-left flex items-center gap-3"
             >
-              <div className="w-9 h-9 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
-                <Sparkles className="w-4 h-4 text-emerald-600" />
+              <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
+                <Sparkles className="w-5 h-5 text-emerald-600" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-[11px] font-black text-slate-700">
+                <p className="text-xs font-black text-slate-700">
                   + {formatEuro(breakdown.rente)} Renten-Bonus / Jahr
                 </p>
                 <p className="text-[10px] text-slate-500 leading-snug">
@@ -166,88 +175,132 @@ const BudgetBoosterCard = ({ profile }: Props) => {
             </button>
           )}
 
-          {/* Sitter-Hebel: Voucher-Analogie */}
-          <div className="mt-5 p-4 rounded-2xl bg-white/70 backdrop-blur shadow-inner">
-            <div className="flex items-center justify-between mb-2">
-              <div>
-                <p className="text-xs font-black text-slate-700">Der Sitter-Hebel</p>
-                <p className="text-[10px] text-slate-500">Dein Geld-Tausch</p>
-              </div>
-              <div className="px-2 py-1 bg-emerald-100 rounded-lg">
-                <p className="text-[10px] font-black text-emerald-700">100 € → 250 €</p>
-              </div>
-            </div>
+          {/* TOGGLE */}
+          <button
+            onClick={() => setExpanded((e) => !e)}
+            className="mt-5 w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-white/70 hover:bg-white text-emerald-700 text-xs font-black transition-colors"
+          >
+            {expanded ? (
+              <>
+                Details ausblenden <ChevronUp className="w-4 h-4" />
+              </>
+            ) : (
+              <>
+                Details anzeigen <ChevronDown className="w-4 h-4" />
+              </>
+            )}
+          </button>
 
-            {/* Analogie immer sichtbar */}
-            <p className="text-[11px] text-slate-600 leading-relaxed bg-emerald-50/60 p-3 rounded-xl border border-emerald-100/60 mb-4">
-              Stell dir vor, du tauschst <strong>100 €</strong> gegen einen <strong>250 €-Gutschein</strong> für einen
-              Babysitter. Du hast zwar 100 € weniger von deinem monatlichen Pflegegeld auf dem Konto, aber Geld für
-              Babysitting im Wert von 250 €. Mega-Deal für deine Entlastung!
-            </p>
+          {/* DETAILS (collapsible) */}
+          <AnimatePresence initial={false}>
+            {expanded && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.3, ease: "easeInOut" }}
+                className="overflow-hidden"
+              >
+                <div className="pt-5 space-y-5">
+                  {/* Breakdown */}
+                  <div className="space-y-2">
+                    <RowWithInfo
+                      label="Entlastungsbetrag"
+                      value={breakdown.entlastung}
+                      info="125€/Monat für Hilfe im Haushalt oder Betreuung."
+                    />
+                    <RowWithInfo
+                      label="Verhinderungspflege"
+                      value={breakdown.vp}
+                      info="Dein Haupt-Budget für Sitter (inkl. Kurzzeitpflege-Bonus)."
+                    />
+                    <RowWithInfo
+                      label="40% Umwandlung"
+                      value={breakdown.umwandlung}
+                      info="Wir retten Geld, das sonst beim Pflegedienst verfällt."
+                    />
+                  </div>
 
-            <Slider value={tradePercent} onValueChange={setTradePercent} max={100} step={5} />
+                  {/* Sitter-Hebel */}
+                  <div className="p-5 rounded-2xl bg-white/70 backdrop-blur shadow-inner">
+                    <div className="flex items-center justify-between mb-3">
+                      <div>
+                        <p className="text-xs font-black text-slate-700">Der Sitter-Hebel</p>
+                        <p className="text-[10px] text-slate-500">Dein Geld-Tausch</p>
+                      </div>
+                      <div className="px-2 py-1 bg-emerald-100 rounded-lg">
+                        <p className="text-[10px] font-black text-emerald-700">100 € → 250 €</p>
+                      </div>
+                    </div>
 
-            <div className="flex items-center justify-between mt-4 text-xs">
-              <div className="p-2 rounded-xl bg-white border border-slate-100">
-                <p className="text-slate-400 font-medium text-[9px] uppercase">Rest-Bargeld</p>
-                <p className="font-black text-slate-700">{formatEuro(cashRemaining)}</p>
-              </div>
-              <ChevronRight className="w-4 h-4 text-slate-300" />
-              <div className="p-2 rounded-xl bg-emerald-50 border border-emerald-100 text-right">
-                <p className="text-emerald-400 font-medium text-[9px] uppercase">Extra Hilfe</p>
-                <p className="font-black text-emerald-600">+{formatEuro(serviceGain)}</p>
-              </div>
-            </div>
+                    <p className="text-[11px] text-slate-600 leading-relaxed bg-emerald-50/60 p-3 rounded-xl border border-emerald-100/60 mb-4">
+                      Stell dir vor, du tauschst <strong>100 €</strong> gegen einen{" "}
+                      <strong>250 €-Gutschein</strong> für einen Babysitter. Du hast zwar 100 € weniger Pflegegeld
+                      auf dem Konto, aber Babysitting im Wert von 250 €. Mega-Deal für deine Entlastung!
+                    </p>
 
-            {/* Dynamischer Value-Gain Badge */}
-            <AnimatePresence>
-              {tradePercent[0] > 0 && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="mt-3 flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-sky-500 text-white p-2.5 rounded-xl shadow-md shadow-emerald-200"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <p className="text-[11px] font-black">
-                    Dein Gewinn durch diesen Tausch: +{formatEuro(serviceGain - traded)} an Hilfe
-                  </p>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+                    <Slider value={tradePercent} onValueChange={setTradePercent} max={100} step={5} />
 
-          {/* CTAs */}
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <Button
-              onClick={() => navigate("/antrag-rentenversicherung")}
-              variant="outline"
-              className="rounded-2xl font-bold text-xs h-10 bg-white/70 border-emerald-200 hover:bg-white transition-all shadow-sm relative"
-            >
-              <FileText className="w-3.5 h-3.5 mr-1" /> Rentenantrag
-              {(profile as any)?.pension_application_generated_at && (
-                <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center shadow-md">
-                  <Check className="w-3 h-3 text-white" strokeWidth={3} />
-                </span>
-              )}
-            </Button>
-            <Button
-              onClick={() => navigate("/budget-wizard")}
-              className="rounded-2xl font-bold text-xs h-10 bg-emerald-600 hover:bg-emerald-700 shadow-md shadow-emerald-200"
-            >
-              <RefreshCw className="w-3.5 h-3.5 mr-1" /> Neu berechnen
-            </Button>
-          </div>
-          {(profile as any)?.pension_application_generated_at && (
-            <p className="text-[10px] text-emerald-600 font-bold text-center mt-2">✓ Rentenantrag bereits generiert</p>
-          )}
+                    <div className="flex items-center justify-between mt-4 text-xs">
+                      <div className="p-2 rounded-xl bg-white border border-slate-100">
+                        <p className="text-slate-400 font-medium text-[9px] uppercase">Rest-Bargeld</p>
+                        <p className="font-black text-slate-700">{formatEuro(cashRemaining)}</p>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-slate-300" />
+                      <div className="p-2 rounded-xl bg-emerald-50 border border-emerald-100 text-right">
+                        <p className="text-emerald-400 font-medium text-[9px] uppercase">Extra Hilfe</p>
+                        <p className="font-black text-emerald-600">+{formatEuro(serviceGain)}</p>
+                      </div>
+                    </div>
+
+                    <AnimatePresence>
+                      {tradePercent[0] > 0 && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: "auto" }}
+                          exit={{ opacity: 0, height: 0 }}
+                          className="mt-3 flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-sky-500 text-white p-2.5 rounded-xl shadow-md shadow-emerald-200"
+                        >
+                          <Sparkles className="w-3.5 h-3.5" />
+                          <p className="text-[11px] font-black">
+                            Dein Gewinn: +{formatEuro(serviceGain - traded)} an Hilfe
+                          </p>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+
+                  {/* CTAs */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      onClick={() => navigate("/antrag-rentenversicherung")}
+                      variant="outline"
+                      className="rounded-2xl font-bold text-xs h-10 bg-white/70 border-emerald-200 hover:bg-white transition-all shadow-sm relative"
+                    >
+                      <FileText className="w-3.5 h-3.5 mr-1" /> Rentenantrag
+                      {(profile as any)?.pension_application_generated_at && (
+                        <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center shadow-md">
+                          <Check className="w-3 h-3 text-white" strokeWidth={3} />
+                        </span>
+                      )}
+                    </Button>
+                    <Button
+                      onClick={() => navigate("/budget-wizard")}
+                      className="rounded-2xl font-bold text-xs h-10 bg-emerald-600 hover:bg-emerald-700 shadow-md shadow-emerald-200"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5 mr-1" /> Neu berechnen
+                    </Button>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </motion.div>
     </TooltipProvider>
   );
 };
 
-// Hilfs-Komponente für Zeilen mit Info-Icons
 const RowWithInfo = ({ label, value, info }: { label: string; value: number; info: string }) => (
   <div className="flex items-center justify-between text-xs">
     <div className="flex items-center gap-1 group">
@@ -265,7 +318,6 @@ const RowWithInfo = ({ label, value, info }: { label: string; value: number; inf
   </div>
 );
 
-// Hilfs-Komponente für die "Drei Säulen" im Dialog
 const PillarInfo = ({ title, desc, color }: { title: string; desc: string; color: string }) => (
   <div className={`p-4 rounded-2xl ${color} flex gap-3 items-start`}>
     <div className="mt-1">
