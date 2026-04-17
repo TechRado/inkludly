@@ -5,23 +5,16 @@ import { useNavigate } from "react-router-dom";
 import {
   User,
   Baby,
-  X,
   Plus,
   ChevronDown,
   ChevronUp,
   Languages,
-  Search,
-  Check,
   LogOut,
-  Wallet,
   PawPrint,
   Cigarette,
   Camera,
   Save,
   ChevronRight,
-  Receipt,
-  Info,
-  Sparkles,
   ShieldCheck,
 } from "lucide-react";
 import AppShell from "@/components/AppShell";
@@ -30,10 +23,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 
 import { toast } from "sonner";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Switch } from "@/components/ui/switch";
-import confetti from "canvas-confetti";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import type { Database } from "@/integrations/supabase/types";
 import { encryptField } from "@/lib/encryption";
 import { migrateChildEncryption } from "@/lib/encryptionMigration";
