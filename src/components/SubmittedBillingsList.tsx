@@ -79,11 +79,12 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
     setLoading(true);
 
     // Get billing_history with their submissions to derive sitter_profile_id
-    const { data: history, error } = await supabase
+    const { data: historyRaw, error } = await supabase
       .from("billing_history")
-      .select("id, created_at, total_amount, booking_count, period_start, period_end, pdf_file_path, submission_status" as never)
+      .select("id, created_at, total_amount, booking_count, period_start, period_end, pdf_file_path, submission_status")
       .eq("parent_id", user.id)
       .order("created_at", { ascending: false });
+    const history = historyRaw as unknown as Array<Record<string, unknown>> | null;
 
     if (error || !history) {
       setRows([]);
@@ -98,7 +99,7 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
     }
 
     // Find sitter_profile_id per billing_history via billing_submissions
-    const billingIds = history.map((h) => h.id);
+    const billingIds = history.map((h) => h.id as string);
     const { data: subs } = await supabase
       .from("billing_submissions" as never)
       .select("billing_history_id, sitter_profile_id")
@@ -127,7 +128,7 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
     }
 
     // Only show rows that have submissions (= new workflow)
-    const enriched: SubmittedRow[] = (history as Array<Record<string, unknown>>)
+    const enriched: SubmittedRow[] = history
       .filter((h) => sitterByBilling.has(h.id as string))
       .map((h) => ({
         id: h.id as string,
