@@ -79,8 +79,6 @@ const BudgetBoosterCard = ({ profile }: Props) => {
   }
 
   const pg = (profile.care_level ?? 3) as Pflegegrad;
-  const budget = CARE_BUDGETS_2026[pg];
-
   // § 38 Kombinationsleistung: Slider-Max basiert auf gekürztem Pflegegeld
   const pflegegeldAvailable = breakdown.pflegegeldMonthly;
   const traded = (pflegegeldAvailable * tradePercent[0]) / 100;
