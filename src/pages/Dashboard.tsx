@@ -2,7 +2,18 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, CalendarCheck, ChevronRight, Receipt, Sparkles, X, MessageCircle, Play, Square, Clock } from "lucide-react";
+import {
+  Loader2,
+  CalendarCheck,
+  ChevronRight,
+  Receipt,
+  Sparkles,
+  X,
+  MessageCircle,
+  Play,
+  Square,
+  Clock,
+} from "lucide-react";
 import SitterDashboardView from "@/components/SitterDashboardView";
 import AppShell from "@/components/AppShell";
 import { motion } from "framer-motion";
@@ -39,7 +50,9 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const [upcomingBookings, setUpcomingBookings] = useState<UpcomingBooking[]>([]);
   const [loading, setLoading] = useState(true);
-  const [pioneerDismissed, setPioneerDismissed] = useState(() => localStorage.getItem("pioneer_card_dismissed") === "true");
+  const [pioneerDismissed, setPioneerDismissed] = useState(
+    () => localStorage.getItem("pioneer_card_dismissed") === "true",
+  );
   const [showFeedback, setShowFeedback] = useState(false);
   const [startingId, setStartingId] = useState<string | null>(null);
   const [activeBooking, setActiveBooking] = useState<ActiveBooking | null>(null);
@@ -48,7 +61,10 @@ const Dashboard = () => {
 
   useEffect(() => {
     if (authLoading) return;
-    if (!user) { navigate("/auth"); return; }
+    if (!user) {
+      navigate("/auth");
+      return;
+    }
   }, [user, authLoading]);
 
   // Reminder: check if active booking > 6h and parent hasn't ended
@@ -99,12 +115,14 @@ const Dashboard = () => {
 
     const { data: bk } = await supabase
       .from("bookings")
-      .select(`
+      .select(
+        `
         id, day_of_week, start_time, end_time, created_at, status, parent_started_at, sitter_started_at, actual_start, parent_ended_at, sitter_ended_at,
         sitter_profiles!bookings_sitter_profile_id_fkey (
           profiles!sitter_profiles_profile_id_fkey ( full_name )
         )
-      `)
+      `,
+      )
       .eq("parent_id", user.id)
       .in("status", ["pending", "confirmed", "active"])
       .order("created_at", { ascending: false })
@@ -114,17 +132,19 @@ const Dashboard = () => {
       const getName = (b: any) => b.sitter_profiles?.profiles?.full_name ?? "Fachkraft";
 
       setUpcomingBookings(
-        bk.filter((b: any) => b.status !== "active").map((b: any) => ({
-          id: b.id,
-          day_of_week: b.day_of_week,
-          start_time: b.start_time,
-          end_time: b.end_time,
-          created_at: b.created_at,
-          status: b.status,
-          sitter_name: getName(b),
-          parent_started_at: b.parent_started_at,
-          sitter_started_at: b.sitter_started_at,
-        }))
+        bk
+          .filter((b: any) => b.status !== "active")
+          .map((b: any) => ({
+            id: b.id,
+            day_of_week: b.day_of_week,
+            start_time: b.start_time,
+            end_time: b.end_time,
+            created_at: b.created_at,
+            status: b.status,
+            sitter_name: getName(b),
+            parent_started_at: b.parent_started_at,
+            sitter_started_at: b.sitter_started_at,
+          })),
       );
 
       const active = bk.find((b: any) => b.status === "active");
@@ -163,10 +183,7 @@ const Dashboard = () => {
       updateData.actual_start = new Date().toISOString();
     }
 
-    const { error } = await supabase
-      .from("bookings")
-      .update(updateData)
-      .eq("id", bookingId);
+    const { error } = await supabase.from("bookings").update(updateData).eq("id", bookingId);
 
     if (error) {
       toast.error("Fehler: " + error.message);
@@ -196,10 +213,7 @@ const Dashboard = () => {
       updateData.actual_end = new Date().toISOString();
     }
 
-    const { error } = await supabase
-      .from("bookings")
-      .update(updateData)
-      .eq("id", bookingId);
+    const { error } = await supabase.from("bookings").update(updateData).eq("id", bookingId);
 
     if (error) {
       toast.error("Fehler: " + error.message);
@@ -253,7 +267,9 @@ const Dashboard = () => {
                   animate={{ opacity: 1 }}
                   className="mt-3 px-3 py-2 bg-amber-400/30 backdrop-blur-sm rounded-2xl border border-amber-300/40 animate-pulse"
                 >
-                  <p className="text-white text-xs font-bold">⏰ Dieser Einsatz läuft seit über 6 Stunden. Vergiss nicht, ihn zu beenden!</p>
+                  <p className="text-white text-xs font-bold">
+                    ⏰ Dieser Einsatz läuft seit über 6 Stunden. Vergiss nicht, ihn zu beenden!
+                  </p>
                 </motion.div>
               )}
 
@@ -287,7 +303,10 @@ const Dashboard = () => {
             className="p-5 bg-gradient-to-br from-emerald-50/60 to-rose-50/40 rounded-3xl border-2 border-emerald-100 relative"
           >
             <button
-              onClick={() => { localStorage.setItem("pioneer_card_dismissed", "true"); setPioneerDismissed(true); }}
+              onClick={() => {
+                localStorage.setItem("pioneer_card_dismissed", "true");
+                setPioneerDismissed(true);
+              }}
               className="absolute top-3 right-3 w-6 h-6 rounded-full bg-white/60 flex items-center justify-center hover:bg-white transition-colors"
             >
               <X className="w-3.5 h-3.5 text-muted-foreground" />
@@ -299,13 +318,18 @@ const Dashboard = () => {
               <div className="space-y-2">
                 <p className="text-sm font-black text-foreground">Schön, dass du da bist! 🎉</p>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Ich bin selbst pflegender Papa und ich weiß: Unser Mental Load ist oft am Limit. Ich wollte eine Plattform schaffen, die nur für uns ist. Eine, die uns Arbeit abnimmt, anstatt neue zu schaffen.
+                  Ich bin selbst pflegender Papa und ich weiß: Unser Mental Load ist oft am Limit. Ich wollte eine
+                  Plattform schaffen, die nur für uns ist. Eine, die uns Arbeit abnimmt, anstatt neue zu schaffen.
                 </p>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  inkludly soll uns helfen, Anträge zu meistern und sicherzustellen, dass unsere Kinder in den besten Händen sind – damit wir auch mal für einen Abend nicht „nur" Eltern sein müssen, sondern einfach wir selbst.
+                  inkludly soll uns helfen, Anträge zu meistern und sicherzustellen, dass unsere Kinder in den besten
+                  Händen sind – damit wir auch mal für einen Abend nicht „nur" Eltern sind.
                 </p>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Hinter inkludly steht kein Konzern. Es ist mein Herzensprojekt, um uns allen zu helfen. Da ich alles allein aufbaue, brauche ich dich: Falls irgendwas nicht funktioniert oder du eine Idee hast – bitte hilf mir und schreib mir! Als Pionier nutzt du alles kostenlos, denn dein Feedback ist mein wichtigster Kompass. Nur gemeinsam machen wir inkludly zu der Stütze, die wir alle brauchen.
+                  Hinter inkludly steht kein Konzern. Nur ein Papa, der helfen will. Da ich alles allein aufbaue,
+                  brauche ich dich: Falls irgendwas nicht funktioniert oder du eine Idee hast – bitte hilf mir und
+                  schreib mir! Als Pionier nutzt du alles kostenlos, denn dein Feedback ist mein wichtigster Kompass.
+                  Nur gemeinsam machen wir inkludly zu der Stütze, die wir alle brauchen.
                 </p>
                 <button
                   onClick={() => setShowFeedback(true)}
@@ -350,11 +374,11 @@ const Dashboard = () => {
                     <div>
                       <div className="flex items-center gap-2">
                         <p className="text-sm font-black text-slate-700">{b.sitter_name}</p>
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                          b.status === "confirmed"
-                            ? "text-emerald-600 bg-emerald-50"
-                            : "text-amber-600 bg-amber-50"
-                        }`}>
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                            b.status === "confirmed" ? "text-emerald-600 bg-emerald-50" : "text-amber-600 bg-amber-50"
+                          }`}
+                        >
                           {b.status === "confirmed" ? "Bestätigt" : "Anfrage"}
                         </span>
                       </div>
