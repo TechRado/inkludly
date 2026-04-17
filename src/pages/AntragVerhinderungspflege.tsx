@@ -103,6 +103,7 @@ const AntragVerhinderungspflege = () => {
         },
         unterschriftsdatum: format(new Date(), "dd.MM.yyyy"),
         antragstellerName: profile?.full_name ?? "",
+        signatureDataUrl: (profile as any)?.signature_data ?? null,
       };
 
       generateVerhinderungspflegeAntrag(data);

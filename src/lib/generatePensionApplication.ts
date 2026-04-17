@@ -12,6 +12,7 @@ export interface PensionApplicationData {
   careStartDate: string; // YYYY-MM-DD
   worksUnder30h: boolean;
   healthInsurance: string;
+  signatureDataUrl?: string | null;
 }
 
 const A4 = { w: 595.28, h: 841.89 };
@@ -208,6 +209,22 @@ async function buildLetterPage(pdf: PDFDocument, data: PensionApplicationData) {
   }
 
   y -= 40;
+
+  // Embed signature image (if available) just above the signature line
+  if (data.signatureDataUrl && data.signatureDataUrl.startsWith("data:image")) {
+    try {
+      const base64 = data.signatureDataUrl.split(",")[1] ?? "";
+      const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+      const isPng = data.signatureDataUrl.includes("image/png");
+      const img = isPng ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes);
+      const sigW = 140;
+      const sigH = 50;
+      page.drawImage(img, { x: M, y: y, width: sigW, height: sigH });
+    } catch {
+      // ignore — fall back to empty signature line
+    }
+  }
+
   page.drawLine({ start: { x: M, y }, end: { x: M + 220, y }, thickness: 0.5 });
   y -= 14;
   page.drawText(data.parentName, { x: M, y, size: 10, font });

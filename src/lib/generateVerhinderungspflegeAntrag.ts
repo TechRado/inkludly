@@ -29,6 +29,7 @@ export interface VerhinderungspflegeData {
   };
   unterschriftsdatum: string;
   antragstellerName: string;
+  signatureDataUrl?: string | null;
 }
 
 export function generateVerhinderungspflegeAntrag(data: VerhinderungspflegeData) {
@@ -178,11 +179,29 @@ export function generateVerhinderungspflegeAntrag(data: VerhinderungspflegeData)
   // Signature line
   labelValue("Ort, Datum", data.unterschriftsdatum, ml, ml, y + 4);
   y += 15;
+
+  // Embed signature image (if available) just above the signature line
+  if (data.signatureDataUrl && data.signatureDataUrl.startsWith("data:image")) {
+    try {
+      const sigW = 50;
+      const sigH = 18;
+      const sigX = pw - mr - sigW;
+      doc.addImage(data.signatureDataUrl, "PNG", sigX, y - sigH + 2, sigW, sigH);
+    } catch {
+      // ignore — fall back to empty signature line
+    }
+  }
+
   drawLine(y);
   y += 5;
   setFont("normal", 8);
   doc.setTextColor(100);
   doc.text("Unterschrift des Antragstellers / der Antragstellerin", ml, y);
+  if (data.antragstellerName) {
+    setFont("normal", 9);
+    doc.setTextColor(0);
+    doc.text(data.antragstellerName, pw - mr, y, { align: "right" });
+  }
 
   // Footer
   setFont("normal", 7);
