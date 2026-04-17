@@ -14,6 +14,7 @@ import AppShell from "@/components/AppShell";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { generatePensionApplicationPDF, downloadPDF } from "@/lib/generatePensionApplication";
+import { decryptField } from "@/lib/encryption";
 
 const schema = z.object({
   rvNumber: z
