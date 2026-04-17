@@ -18,7 +18,14 @@ type SortOption = "match" | "price_asc" | "price_desc" | "trust";
 const SitterSearch = () => {
   const { isFavorite, toggleFavorite } = useFavorites();
   const { user } = useAuth();
-  const { children, selectedChildId, setSelectedChildId, matchedSitters, loading: matchLoading, isParentWithChildren } = useChildMatching();
+  const {
+    children,
+    selectedChildId,
+    setSelectedChildId,
+    matchedSitters,
+    loading: matchLoading,
+    isParentWithChildren,
+  } = useChildMatching();
 
   const [searchTerm, setSearchTerm] = useState("");
   const [filters, setFilters] = useState<SitterFilters>(INITIAL_FILTERS);
@@ -40,7 +47,7 @@ const SitterSearch = () => {
       results = results.filter(
         (m) =>
           m.sitter.profiles?.full_name?.toLowerCase().includes(term) ||
-          m.sitter.profiles?.city?.toLowerCase().includes(term)
+          m.sitter.profiles?.city?.toLowerCase().includes(term),
       );
     }
 
@@ -103,11 +110,7 @@ const SitterSearch = () => {
       <div className="px-4 pt-4 pb-4">
         {/* Matching header for parents with children */}
         {isParentWithChildren && (
-          <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-4 space-y-3"
-          >
+          <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="mb-4 space-y-3">
             <div className="bg-gradient-to-br from-primary/10 via-primary/5 to-transparent rounded-2xl p-4 border border-primary/15">
               <div className="flex items-start gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-primary/15 flex items-center justify-center flex-shrink-0 mt-0.5">
@@ -118,7 +121,8 @@ const SitterSearch = () => {
                     Passende Fachkräfte für {selectedChild?.first_name || "dein Kind"}
                   </h1>
                   <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                    Wir haben automatisch die Sitter gefunden, die am besten zu den Bedürfnissen deines Kindes passen!
+                    Unsere Ki hat automatisch die Sitter gefunden, die am besten zu den Bedürfnissen deines Kindes
+                    passen!
                   </p>
                 </div>
               </div>
@@ -158,7 +162,10 @@ const SitterSearch = () => {
                   <p className="text-xs text-amber-700 mt-0.5 leading-relaxed">
                     Vervollständige das Profil, damit wir passendere Fachkräfte empfehlen können.
                   </p>
-                  <a href="/eltern/profil" className="text-xs font-semibold text-primary hover:underline mt-1 inline-block">
+                  <a
+                    href="/eltern/profil"
+                    className="text-xs font-semibold text-primary hover:underline mt-1 inline-block"
+                  >
                     Profil bearbeiten →
                   </a>
                 </div>
@@ -204,7 +211,12 @@ const SitterSearch = () => {
                   <SheetTitle>Filter</SheetTitle>
                 </SheetHeader>
                 <div className="mt-4">
-                  <SitterSearchFilters filters={filters} onChange={setFilters} onReset={resetFilters} showFavoritesFilter={!!user} />
+                  <SitterSearchFilters
+                    filters={filters}
+                    onChange={setFilters}
+                    onReset={resetFilters}
+                    showFavoritesFilter={!!user}
+                  />
                 </div>
                 <Button className="w-full mt-6 rounded-xl" onClick={() => setMobileFiltersOpen(false)}>
                   {displaySitters.length} Ergebnisse anzeigen
@@ -218,7 +230,12 @@ const SitterSearch = () => {
         <div className="lg:grid lg:grid-cols-4 lg:gap-6">
           <div className="hidden lg:block lg:col-span-1">
             <div className="bg-card rounded-[1.5rem] border border-border p-4 shadow-sm sticky top-4">
-              <SitterSearchFilters filters={filters} onChange={setFilters} onReset={resetFilters} showFavoritesFilter={!!user} />
+              <SitterSearchFilters
+                filters={filters}
+                onChange={setFilters}
+                onReset={resetFilters}
+                showFavoritesFilter={!!user}
+              />
             </div>
           </div>
 
@@ -241,7 +258,12 @@ const SitterSearch = () => {
                   </SelectContent>
                 </Select>
                 {activeFilterCount > 0 && (
-                  <Button variant="ghost" size="sm" onClick={resetFilters} className="text-xs h-7 px-2 text-muted-foreground">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={resetFilters}
+                    className="text-xs h-7 px-2 text-muted-foreground"
+                  >
                     <X className="w-3 h-3 mr-1" /> Filter löschen
                   </Button>
                 )}
@@ -268,20 +290,22 @@ const SitterSearch = () => {
 
             {!matchLoading && (
               <AnimatePresence>
-                {displaySitters.map(({ sitter, score, matchedNeeds, isFullMatch, radiusOk, skillsOk, languageMatch }) => (
-                  <SitterCard
-                    key={sitter.id}
-                    sitter={sitter}
-                    matchScore={score}
-                    matchedNeeds={matchedNeeds}
-                    isFullMatch={isFullMatch}
-                    radiusOk={radiusOk}
-                    skillsOk={skillsOk}
-                    isFavorite={isFavorite(sitter.id)}
-                    onToggleFavorite={toggleFavorite}
-                    languageMatch={languageMatch}
-                  />
-                ))}
+                {displaySitters.map(
+                  ({ sitter, score, matchedNeeds, isFullMatch, radiusOk, skillsOk, languageMatch }) => (
+                    <SitterCard
+                      key={sitter.id}
+                      sitter={sitter}
+                      matchScore={score}
+                      matchedNeeds={matchedNeeds}
+                      isFullMatch={isFullMatch}
+                      radiusOk={radiusOk}
+                      skillsOk={skillsOk}
+                      isFavorite={isFavorite(sitter.id)}
+                      onToggleFavorite={toggleFavorite}
+                      languageMatch={languageMatch}
+                    />
+                  ),
+                )}
               </AnimatePresence>
             )}
 
