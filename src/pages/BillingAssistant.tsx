@@ -1937,39 +1937,6 @@ ${parentName}
           )}
 
 
-
-          {/* ───── SEKTION: ABRECHNUNG ERSTELLEN & EINREICHEN (NEU) ───── */}
-          <div className="pt-2">
-            <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-3">
-              Abrechnung erstellen & einreichen
-            </p>
-
-            <button
-              onClick={() => setShowCreateBilling(true)}
-              className="w-full flex items-center gap-3 p-4 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-[2rem] hover:shadow-lg transition-all mb-3"
-            >
-              <div className="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
-                <Sparkles className="w-5 h-5" />
-              </div>
-              <div className="text-left flex-1">
-                <p className="text-sm font-black">Neue Abrechnung erstellen</p>
-                <p className="text-[11px] opacity-90 font-medium">
-                  Sitter wählen · Einsätze bündeln · Mit Unterschrift einreichen
-                </p>
-              </div>
-              <ChevronDown className="w-4 h-4 -rotate-90 opacity-80" />
-            </button>
-
-            <SubmittedBillingsList reloadKey={submittedReloadKey} />
-
-            <div className="mt-4">
-              <InsuranceContactCard
-                defaultInsuranceName={selectedChild?.health_insurance ?? null}
-                childName={selectedChild?.first_name ?? null}
-              />
-            </div>
-          </div>
-
           {/* ───── 125€ VERFALLS-WÄCHTER ───── */}
           <EntlastungsbetragGuard />
 
