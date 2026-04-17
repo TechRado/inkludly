@@ -782,6 +782,8 @@ function ParentView() {
   const [paidRecords, setPaidRecords] = useState<Set<string>>(new Set());
   const [showTrackingDialog, setShowTrackingDialog] = useState(false);
   const [trackingsReloadKey, setTrackingsReloadKey] = useState(0);
+  const [showCreateBilling, setShowCreateBilling] = useState(false);
+  const [submittedReloadKey, setSubmittedReloadKey] = useState(0);
   const [decrypting, setDecrypting] = useState(false);
 
   // Filter state
