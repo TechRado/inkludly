@@ -113,6 +113,22 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
     });
 
     setTrackings(mapped);
+
+    // Load cancellations to show "Wieder offen" badge for sitter
+    const trackingIds = mapped.map((m) => m.id);
+    if (trackingIds.length > 0) {
+      const { data: cancels } = await supabase
+        .from("billing_cancellations" as never)
+        .select("source_id")
+        .eq("source_type", "manual_tracking")
+        .in("source_id", trackingIds);
+      if (cancels) {
+        setCancelledIds(
+          new Set((cancels as { source_id: string }[]).map((c) => c.source_id)),
+        );
+      }
+    }
+
     setLoading(false);
   };
 
