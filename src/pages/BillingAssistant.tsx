@@ -1488,6 +1488,26 @@ ${parentName}
 
           {/* Stammdaten section removed — data pulled automatically from child profile */}
 
+          {/* ───── SEKTION: EINSÄTZE LOGGEN ───── */}
+          <div className="pt-2">
+            <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-3">
+              Einsätze loggen
+            </p>
+            <button
+              onClick={() => setShowTrackingDialog(true)}
+              className="w-full flex items-center gap-3 p-4 bg-white border-[3px] border-slate-100 hover:border-emerald-300 rounded-[2rem] transition-all hover:shadow-sm mb-4"
+            >
+              <div className="w-10 h-10 rounded-2xl bg-emerald-50 flex items-center justify-center shrink-0">
+                <ClipboardEdit className="w-5 h-5 text-emerald-600" />
+              </div>
+              <div className="text-left flex-1">
+                <p className="text-sm font-black text-slate-700">Stunden manuell erfassen</p>
+                <p className="text-[11px] text-slate-400 font-medium">Vergangenen Einsatz nachtragen</p>
+              </div>
+              <ChevronDown className="w-4 h-4 text-slate-300 -rotate-90" />
+            </button>
+          </div>
+
           {/* SECTION: AKTIVE EINSÄTZE (completed only) */}
           <Section
             label={`Buchungen (${filteredBookings.length})`}
