@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { z } from "zod";
 import { motion } from "framer-motion";
-import { ArrowLeft, FileText, Sparkles, Info, CheckCircle2, Loader2, Heart, Zap } from "lucide-react";
+import { ArrowLeft, FileText, Info, CheckCircle2, Loader2, Heart, Target } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -169,6 +169,17 @@ const PensionApplicationView = () => {
               Herzensarbeit später keine "Dankeschön-Karte", sondern eine{" "}
               <strong>ordentliche Rente</strong> verdient hast! ✨
             </p>
+            <div className="mt-4 p-4 rounded-2xl bg-white/80 border-l-4 border-emerald-500">
+              <div className="flex items-center gap-2 mb-1.5">
+                <Target className="w-4 h-4 text-emerald-600" />
+                <p className="text-xs font-black uppercase text-emerald-700 tracking-wide">Das Ziel</p>
+              </div>
+              <p className="text-sm text-slate-700 leading-relaxed">
+                Die Pflegekasse deines Kindes zahlt für dich <strong>Rentenbeiträge</strong>, als hättest du
+                einen Job, weil du die Pflege übernimmst. Das kann deine spätere Rente um{" "}
+                <strong>mehrere hundert Euro pro Monat</strong> erhöhen.
+              </p>
+            </div>
             {alreadyGenerated && (
               <div className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 bg-white rounded-full text-xs font-black text-emerald-700">
                 <CheckCircle2 className="w-3.5 h-3.5" /> Bereits einmal generiert — du kannst neu erstellen
@@ -176,28 +187,6 @@ const PensionApplicationView = () => {
             )}
           </motion.div>
 
-          {/* Beam-Logic Hinweis */}
-          <div className="p-4 rounded-2xl bg-sky-50 border border-sky-200 mb-3 flex gap-3">
-            <Zap className="w-5 h-5 text-sky-600 shrink-0 mt-0.5" />
-            <div>
-              <p className="text-xs font-black text-sky-900">Der 887€-Trick</p>
-              <p className="text-xs text-sky-800 mt-1 leading-relaxed">
-                Wir "beamen" Geld vom <strong>Heim-Topf</strong> (Kurzzeitpflege) in deinen Sitter-Pot.
-                Legales System-Dribbling für mehr Hilfe zu Hause.
-              </p>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 mb-5 flex gap-3">
-            <Sparkles className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-            <div>
-              <p className="text-xs font-black text-emerald-900">Trade-Off</p>
-              <p className="text-xs text-emerald-800 mt-1 leading-relaxed">
-                Tausche <strong>100€ Bargeld</strong> gegen <strong>250€ Sitter-Gutschein</strong>.
-                Netto-Gewinn: <strong>+150€ Entlastungswert</strong>.
-              </p>
-            </div>
-          </div>
 
           {/* Formular */}
           <div className="bg-white rounded-[2rem] border-2 border-slate-100 p-5 space-y-5">
