@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Download, FileText, Loader2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
+import confetti from "canvas-confetti";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,6 +16,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
+type SubmissionStatus = "generated" | "submitted" | "paid";
+
 interface SubmittedRow {
   id: string;
   created_at: string;
@@ -24,7 +27,29 @@ interface SubmittedRow {
   period_end: string | null;
   pdf_file_path: string | null;
   sitter_name: string;
+  submission_status: SubmissionStatus;
 }
+
+const STATUS_META: Record<SubmissionStatus, { label: string; emoji: string; classes: string; next: SubmissionStatus }> = {
+  generated: {
+    label: "Generiert",
+    emoji: "🔵",
+    classes: "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200",
+    next: "submitted",
+  },
+  submitted: {
+    label: "Eingereicht",
+    emoji: "🟡",
+    classes: "bg-amber-100 text-amber-700 border-amber-200 hover:bg-amber-200",
+    next: "paid",
+  },
+  paid: {
+    label: "Bezahlt",
+    emoji: "🟢",
+    classes: "bg-emerald-100 text-emerald-700 border-emerald-200 hover:bg-emerald-200",
+    next: "generated",
+  },
+};
 
 interface Props {
   reloadKey?: number;
@@ -54,11 +79,12 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
     setLoading(true);
 
     // Get billing_history with their submissions to derive sitter_profile_id
-    const { data: history, error } = await supabase
+    const { data: historyRaw, error } = await supabase
       .from("billing_history")
-      .select("id, created_at, total_amount, booking_count, period_start, period_end, pdf_file_path")
+      .select("id, created_at, total_amount, booking_count, period_start, period_end, pdf_file_path, submission_status")
       .eq("parent_id", user.id)
       .order("created_at", { ascending: false });
+    const history = historyRaw as unknown as Array<Record<string, unknown>> | null;
 
     if (error || !history) {
       setRows([]);
@@ -73,7 +99,7 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
     }
 
     // Find sitter_profile_id per billing_history via billing_submissions
-    const billingIds = history.map((h) => h.id);
+    const billingIds = history.map((h) => h.id as string);
     const { data: subs } = await supabase
       .from("billing_submissions" as never)
       .select("billing_history_id, sitter_profile_id")
@@ -103,16 +129,17 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
 
     // Only show rows that have submissions (= new workflow)
     const enriched: SubmittedRow[] = history
-      .filter((h) => sitterByBilling.has(h.id))
+      .filter((h) => sitterByBilling.has(h.id as string))
       .map((h) => ({
-        id: h.id,
-        created_at: h.created_at,
+        id: h.id as string,
+        created_at: h.created_at as string,
         total_amount: Number(h.total_amount ?? 0),
-        booking_count: h.booking_count ?? 0,
-        period_start: h.period_start,
-        period_end: h.period_end,
-        pdf_file_path: h.pdf_file_path,
-        sitter_name: nameMap.get(sitterByBilling.get(h.id)!) ?? "Sitter",
+        booking_count: (h.booking_count as number) ?? 0,
+        period_start: (h.period_start as string | null) ?? null,
+        period_end: (h.period_end as string | null) ?? null,
+        pdf_file_path: (h.pdf_file_path as string | null) ?? null,
+        sitter_name: nameMap.get(sitterByBilling.get(h.id as string)!) ?? "Sitter",
+        submission_status: ((h.submission_status as SubmissionStatus) ?? "generated") as SubmissionStatus,
       }));
 
     setRows(enriched);
@@ -232,6 +259,45 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
     }
   };
 
+  const cycleStatus = async (row: SubmittedRow) => {
+    const next = STATUS_META[row.submission_status].next;
+    // optimistic update
+    setRows((prev) => prev.map((x) => (x.id === row.id ? { ...x, submission_status: next } : x)));
+
+    const patch: Record<string, unknown> = { submission_status: next };
+    if (next === "paid") {
+      patch.paid_at = new Date().toISOString();
+      patch.is_paid = true;
+    } else if (row.submission_status === "paid") {
+      // moving away from paid
+      patch.paid_at = null;
+      patch.is_paid = false;
+    }
+
+    const { error } = await supabase
+      .from("billing_history")
+      .update(patch as never)
+      .eq("id", row.id);
+
+    if (error) {
+      // revert
+      setRows((prev) =>
+        prev.map((x) => (x.id === row.id ? { ...x, submission_status: row.submission_status } : x)),
+      );
+      toast.error("Status konnte nicht aktualisiert werden.");
+      return;
+    }
+
+    if (next === "paid") {
+      confetti({ particleCount: 80, spread: 70, origin: { y: 0.7 } });
+      toast.success("🎉 Geld ist da! Glückwunsch!");
+    } else if (next === "submitted") {
+      toast.success("Status: Eingereicht 📮");
+    } else {
+      toast.success("Status zurückgesetzt");
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center gap-2 text-xs text-slate-400 py-3">
@@ -268,6 +334,14 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
             <p className="text-[11px] text-slate-400 font-medium truncate">
               {r.booking_count} Einsätze · {r.total_amount.toFixed(2).replace(".", ",")} € · Generiert am {fmtDate(r.created_at)}
             </p>
+            <button
+              onClick={() => cycleStatus(r)}
+              title="Klicken, um Status zu wechseln"
+              className={`mt-1.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black border transition-colors ${STATUS_META[r.submission_status].classes}`}
+            >
+              <span>{STATUS_META[r.submission_status].emoji}</span>
+              {STATUS_META[r.submission_status].label}
+            </button>
           </div>
           <button
             onClick={() => downloadPdf(r)}
