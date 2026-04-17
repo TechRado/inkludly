@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
-import { Search, Loader2, Clock, CheckCircle2, XCircle, AlertCircle, ClipboardList } from "lucide-react";
+import { Search, Loader2, Clock, CheckCircle2, XCircle, AlertCircle, ClipboardList, Undo2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { motion, AnimatePresence } from "framer-motion";
@@ -53,6 +53,7 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
   const [confirming, setConfirming] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [rejectTarget, setRejectTarget] = useState<Tracking | null>(null);
+  const [cancelledIds, setCancelledIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (user) fetchTrackings();
@@ -112,6 +113,22 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
     });
 
     setTrackings(mapped);
+
+    // Load cancellations to show "Wieder offen" badge for sitter
+    const trackingIds = mapped.map((m) => m.id);
+    if (trackingIds.length > 0) {
+      const { data: cancels } = await supabase
+        .from("billing_cancellations" as never)
+        .select("source_id")
+        .eq("source_type", "manual_tracking")
+        .in("source_id", trackingIds);
+      if (cancels) {
+        setCancelledIds(
+          new Set((cancels as { source_id: string }[]).map((c) => c.source_id)),
+        );
+      }
+    }
+
     setLoading(false);
   };
 
@@ -306,6 +323,7 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
               const isPending = t.status === "pending_confirmation";
               const isConfirmed = t.status === "confirmed";
               const isRejected = t.status === "rejected";
+              const wasCancelled = isSitter && cancelledIds.has(t.id);
 
               return (
                 <motion.div
@@ -323,6 +341,14 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
                       </p>
                       {t.notes && (
                         <p className="text-[11px] text-slate-400 italic mt-1 line-clamp-2">"{t.notes}"</p>
+                      )}
+                      {wasCancelled && (
+                        <span
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[10px] font-black whitespace-nowrap mt-2"
+                          title="Die Eltern haben die zuvor eingereichte Abrechnung storniert. Diese Stunden sind wieder offen."
+                        >
+                          <Undo2 className="w-3 h-3" /> Wieder offen — Storno durch Eltern
+                        </span>
                       )}
                     </div>
 
