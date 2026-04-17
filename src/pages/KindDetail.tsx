@@ -63,6 +63,8 @@ const KindDetail = () => {
   const [editBirthYear, setEditBirthYear] = useState("");
   const [editCareLevel, setEditCareLevel] = useState("");
   const [editInsurance, setEditInsurance] = useState("");
+  const [insuranceOpen, setInsuranceOpen] = useState(false);
+  const [showManualInsurance, setShowManualInsurance] = useState(false);
   const [editInsuranceNr, setEditInsuranceNr] = useState("");
   const [editComm, setEditComm] = useState<CommunicationType[]>([]);
   const [editNotes, setEditNotes] = useState("");
