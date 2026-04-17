@@ -81,10 +81,9 @@ const ElternProfile = () => {
   const fetchData = async () => {
     if (!user) return;
     setLoading(true);
-    const [profileRes, childrenRes, bookingsRes] = await Promise.all([
+    const [profileRes, childrenRes] = await Promise.all([
       supabase.from("profiles").select("*").eq("user_id", user.id).single(),
       supabase.from("children").select("*").eq("parent_id", user.id).order("created_at"),
-      supabase.from("bookings").select("total_price").eq("parent_id", user.id).eq("status", "completed"),
     ]);
     if (profileRes.data) {
       const p = profileRes.data;
@@ -93,16 +92,12 @@ const ElternProfile = () => {
       setEditCity(p.city || "");
       setEditBio(p.bio || "");
       setBioChanged(false);
-      setEditExternalSpent(String((p as any).external_spent ?? 0));
-      setBoostActive((p as any).budget_boost_active ?? false);
       setSelectedLanguages((p as any).languages ?? []);
       setSelectedNativeLanguages((p as any).native_languages ?? []);
     }
     if (childrenRes.data) {
       setChildren(childrenRes.data);
-      // Lazy-migrate: encrypt any unencrypted child fields in background
       migrateChildEncryption(user.id).catch(() => {});
-      // Check health data consent
       supabase.from("health_data_consents")
         .select("revoked_at")
         .eq("user_id", user.id)
@@ -112,23 +107,17 @@ const ElternProfile = () => {
           setHasHealthConsent(!!data && !data.revoked_at);
         });
     }
-    if (bookingsRes.data) {
-      setCompletedTotal(bookingsRes.data.reduce((sum, b) => sum + (b.total_price || 0), 0));
-    }
     setLoading(false);
   };
 
   const handleSaveProfile = async () => {
     if (!user || !profile) return;
-    const extSpent = parseFloat(editExternalSpent) || 0;
     const { error } = await supabase
       .from("profiles")
       .update({
         postal_code: editPostalCode,
         city: editCity,
         bio: editBio,
-        external_spent: extSpent,
-        budget_boost_active: boostActive,
         languages: selectedLanguages,
         native_languages: selectedNativeLanguages,
       } as any)
@@ -140,26 +129,6 @@ const ElternProfile = () => {
       setIsEditing(false);
       setBioChanged(false);
       fetchData();
-    }
-  };
-
-  const handleBoostToggle = async (newVal: boolean) => {
-    if (!user || !profile) return;
-    setBoostActive(newVal);
-    const { error } = await supabase
-      .from("profiles")
-      .update({ budget_boost_active: newVal } as any)
-      .eq("user_id", user.id);
-    if (error) {
-      toast.error("Fehler beim Speichern");
-      setBoostActive(!newVal);
-      return;
-    }
-    if (newVal) {
-      confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 }, colors: ["#4A7FB5", "#8FAE7E", "#F4A261"] });
-      toast.success("Glückwunsch! Dein Budget wurde auf 2.499 € erhöht.");
-    } else {
-      toast("Budget-Boost deaktiviert. Basis-Budget: 1.612 €");
     }
   };
 
@@ -244,16 +213,6 @@ const ElternProfile = () => {
   };
 
   const toggleSection = (id: string) => setExpandedSection(expandedSection === id ? null : id);
-
-  const BUDGET_BASE = 1612;
-  const BUDGET_BOOST = 887;
-  const budgetTotal = boostActive ? BUDGET_BASE + BUDGET_BOOST : BUDGET_BASE;
-  const externalSpent = parseFloat(editExternalSpent) || 0;
-  const budgetUsed = externalSpent + completedTotal;
-  const budgetRemaining = Math.max(0, budgetTotal - budgetUsed);
-  const budgetPercent = budgetTotal > 0 ? Math.min((budgetUsed / budgetTotal) * 100, 110) : 0;
-  const barColor = budgetPercent >= 100 ? "bg-rose-500" : budgetPercent >= 90 ? "bg-amber-500" : "bg-emerald-500";
-  const barTextColor = budgetPercent >= 100 ? "text-rose-600" : budgetPercent >= 90 ? "text-amber-600" : "text-emerald-600";
 
   if (loading) {
     return (
