@@ -760,6 +760,7 @@ export type Database = {
           pioneer_status: string
           plans_verhinderungspflege: boolean
           postal_code: string | null
+          preferred_insurance_key: string | null
           rv_number: string | null
           signature_data: string | null
           smart_trade_willing: boolean
@@ -796,6 +797,7 @@ export type Database = {
           pioneer_status?: string
           plans_verhinderungspflege?: boolean
           postal_code?: string | null
+          preferred_insurance_key?: string | null
           rv_number?: string | null
           signature_data?: string | null
           smart_trade_willing?: boolean
@@ -832,6 +834,7 @@ export type Database = {
           pioneer_status?: string
           plans_verhinderungspflege?: boolean
           postal_code?: string | null
+          preferred_insurance_key?: string | null
           rv_number?: string | null
           signature_data?: string | null
           smart_trade_willing?: boolean
