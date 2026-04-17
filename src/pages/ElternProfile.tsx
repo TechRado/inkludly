@@ -16,7 +16,9 @@ import {
   Save,
   ChevronRight,
   ShieldCheck,
+  Pen,
 } from "lucide-react";
+import SignaturePad from "@/components/SignaturePad";
 import AppShell from "@/components/AppShell";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
@@ -525,6 +527,64 @@ const ElternProfile = () => {
                 </div>
               </DialogContent>
             </Dialog>
+          </div>
+        </Section>
+
+        {/* SEKTION: SIGNATUR */}
+        <Section
+          id="signatur"
+          label="Digitale Unterschrift"
+          icon={<Pen className="w-5 h-5" />}
+          iconColor="text-violet-500"
+          expanded={expandedSection === "signatur"}
+          onToggle={() => toggleSection("signatur")}
+        >
+          <div className="p-6">
+            <p className="text-sm text-slate-500 mb-4">
+              Zeichne deine Unterschrift einmalig. Sie wird automatisch in deine Anträge eingefügt
+              (Verhinderungspflege, Rentenantrag V0060).
+            </p>
+            {profile?.signature_data ? (
+              <div className="space-y-3">
+                <p className="text-xs font-black uppercase text-slate-400 tracking-widest">Gespeicherte Unterschrift</p>
+                <div className="bg-white border-2 border-slate-100 rounded-2xl p-4 inline-block">
+                  <img src={profile.signature_data} alt="Unterschrift" className="max-h-[80px]" />
+                </div>
+                <button
+                  onClick={async () => {
+                    if (!user) return;
+                    const { error } = await supabase
+                      .from("profiles")
+                      .update({ signature_data: null } as any)
+                      .eq("user_id", user.id);
+                    if (!error) {
+                      setProfile((p) => (p ? { ...p, signature_data: null } : p));
+                      toast.success("Unterschrift gelöscht");
+                    }
+                  }}
+                  className="block text-xs font-bold text-rose-500 hover:text-rose-700 transition-colors"
+                >
+                  Unterschrift löschen & neu zeichnen
+                </button>
+              </div>
+            ) : (
+              <SignaturePad
+                onSave={async (base64) => {
+                  if (!user) return;
+                  const { error } = await supabase
+                    .from("profiles")
+                    .update({ signature_data: base64 } as any)
+                    .eq("user_id", user.id);
+                  if (error) {
+                    toast.error("Fehler beim Speichern");
+                  } else {
+                    setProfile((p) => (p ? { ...p, signature_data: base64 } : p));
+                    toast.success("Unterschrift gespeichert ✍️");
+                  }
+                }}
+                initialValue={profile?.signature_data}
+              />
+            )}
           </div>
         </Section>
 

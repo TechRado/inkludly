@@ -117,6 +117,7 @@ const PensionApplicationView = () => {
         careStartDate,
         worksUnder30h,
         healthInsurance: decHealthIns || "",
+        signatureDataUrl: (profile as any)?.signature_data ?? null,
       });
 
       downloadPDF(blob, `Rentenantrag-V0060-${child.first_name}.pdf`);
