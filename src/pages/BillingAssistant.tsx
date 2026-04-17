@@ -1891,6 +1891,43 @@ ${parentName}
           )}
 
 
+
+          {/* ───── SEKTION: ANTRÄGE & FORMULARE ───── */}
+          <div className="pt-2">
+            <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-3">
+              Anträge & Formulare
+            </p>
+            <div className="space-y-3">
+              <button
+                onClick={() => navigate("/antrag-verhinderungspflege")}
+                className="w-full flex items-center gap-3 p-4 bg-white border-[3px] border-slate-100 hover:border-emerald-300 rounded-[2rem] transition-all hover:shadow-sm"
+              >
+                <div className="w-10 h-10 rounded-2xl bg-emerald-50 flex items-center justify-center shrink-0">
+                  <FileSignature className="w-5 h-5 text-emerald-600" />
+                </div>
+                <div className="text-left flex-1">
+                  <p className="text-sm font-black text-slate-700">Antrag Verhinderungspflege</p>
+                  <p className="text-[11px] text-slate-400 font-medium">§39 SGB XI · PDF generieren</p>
+                </div>
+                <ChevronDown className="w-4 h-4 text-slate-300 -rotate-90" />
+              </button>
+
+              <button
+                onClick={() => navigate("/antrag-rentenversicherung")}
+                className="w-full flex items-center gap-3 p-4 bg-white border-[3px] border-slate-100 hover:border-emerald-300 rounded-[2rem] transition-all hover:shadow-sm"
+              >
+                <div className="w-10 h-10 rounded-2xl bg-emerald-50 flex items-center justify-center shrink-0">
+                  <FileBadge className="w-5 h-5 text-emerald-600" />
+                </div>
+                <div className="text-left flex-1">
+                  <p className="text-sm font-black text-slate-700">Antrag Rentenversicherung</p>
+                  <p className="text-[11px] text-slate-400 font-medium">Formular V0060 · PDF generieren</p>
+                </div>
+                <ChevronDown className="w-4 h-4 text-slate-300 -rotate-90" />
+              </button>
+            </div>
+          </div>
+
           {/* Pre-Marketing Pionier */}
           <div className="p-5 bg-gradient-to-r from-violet-50 to-indigo-50 rounded-[2rem] border-2 border-violet-100">
             <div className="flex items-start gap-3">
