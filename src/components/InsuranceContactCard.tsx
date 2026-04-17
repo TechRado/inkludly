@@ -126,10 +126,7 @@ export default function InsuranceContactCard({ defaultInsuranceName, childName }
                   <CommandItem
                     key={c.key}
                     value={c.label}
-                    onSelect={() => {
-                      setSelectedKey(c.key);
-                      setOpen(false);
-                    }}
+                    onSelect={() => handleSelect(c.key)}
                     className="rounded-xl text-sm"
                   >
                     <Check className={cn("mr-2 h-4 w-4", selectedKey === c.key ? "opacity-100" : "opacity-0")} />
