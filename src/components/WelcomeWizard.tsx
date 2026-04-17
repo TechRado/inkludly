@@ -442,4 +442,65 @@ const YesNo = ({
   </div>
 );
 
+const PflegedienstAmountInput = ({
+  value,
+  carePflegegrad,
+  onChange,
+  onConfirm,
+}: {
+  value?: number;
+  carePflegegrad: Pflegegrad;
+  onChange: (v: number) => void;
+  onConfirm: () => void;
+}) => {
+  const max = CARE_BUDGETS_2026[carePflegegrad].sachleistung;
+  const presets = [0, 200, 400, 600, 800, Math.round(max)];
+  const current = Math.max(0, Number(value ?? 0));
+  return (
+    <div className="space-y-4">
+      <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800 leading-snug">
+        ℹ️ Dieser Betrag wird auf dein Bar-Pflegegeld angerechnet (Kombinationsleistung § 38 SGB XI).
+        Volle Sachleistung PG{carePflegegrad}: {formatEuro(max)}/Monat.
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {presets.map((p) => (
+          <button
+            key={p}
+            type="button"
+            onClick={() => onChange(p)}
+            className={`p-3 rounded-2xl border-2 text-sm font-black transition-all ${
+              current === p
+                ? "border-emerald-500 bg-emerald-50 text-emerald-700"
+                : "border-white bg-white/70 text-slate-600 hover:border-emerald-200"
+            }`}
+          >
+            {p === 0 ? "0 €" : formatEuro(p)}
+          </button>
+        ))}
+      </div>
+      <div className="flex items-center gap-2 bg-white/70 rounded-2xl border-2 border-white p-3">
+        <span className="text-xs font-bold text-slate-500">Eigener Wert</span>
+        <input
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={max}
+          value={current || ""}
+          onChange={(e) => onChange(Math.max(0, Math.min(max, Number(e.target.value) || 0)))}
+          className="flex-1 bg-transparent outline-none text-right font-black text-slate-800"
+          placeholder="0"
+        />
+        <span className="text-xs font-bold text-slate-500">€/Mon</span>
+      </div>
+      <button
+        type="button"
+        onClick={onConfirm}
+        className="w-full p-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-sky-500 text-white font-black hover:from-emerald-600 hover:to-sky-600 transition-all"
+      >
+        Weiter →
+      </button>
+    </div>
+  );
+};
+
 export default WelcomeWizard;
