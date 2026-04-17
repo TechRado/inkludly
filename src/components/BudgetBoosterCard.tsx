@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, RefreshCw, FileText, TrendingUp, Info, HelpCircle, ChevronRight } from "lucide-react";
+import { Sparkles, RefreshCw, FileText, TrendingUp, Info, HelpCircle, ChevronRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -204,11 +204,16 @@ const BudgetBoosterCard = ({ profile }: Props) => {
           {/* CTAs */}
           <div className="mt-4 grid grid-cols-2 gap-2">
             <Button
-              onClick={() => navigate("/antrag-verhinderungspflege")}
+              onClick={() => navigate("/antrag-rentenversicherung")}
               variant="outline"
-              className="rounded-2xl font-bold text-xs h-10 bg-white/70 border-emerald-200 hover:bg-white transition-all shadow-sm"
+              className="rounded-2xl font-bold text-xs h-10 bg-white/70 border-emerald-200 hover:bg-white transition-all shadow-sm relative"
             >
               <FileText className="w-3.5 h-3.5 mr-1" /> Rentenantrag
+              {(profile as any)?.pension_application_generated_at && (
+                <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center shadow-md">
+                  <Check className="w-3 h-3 text-white" strokeWidth={3} />
+                </span>
+              )}
             </Button>
             <Button
               onClick={() => navigate("/budget-wizard")}
@@ -217,6 +222,11 @@ const BudgetBoosterCard = ({ profile }: Props) => {
               <RefreshCw className="w-3.5 h-3.5 mr-1" /> Neu berechnen
             </Button>
           </div>
+          {(profile as any)?.pension_application_generated_at && (
+            <p className="text-[10px] text-emerald-600 font-bold text-center mt-2">
+              ✓ Rentenantrag bereits generiert
+            </p>
+          )}
         </div>
       </motion.div>
     </TooltipProvider>
