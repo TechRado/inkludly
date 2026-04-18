@@ -21,14 +21,44 @@ import {
   calculateBudget,
   formatEuro,
 } from "@/lib/careBudgets2026";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
 
 interface Props {
-  profile: (Partial<WizardAnswers> & { wizard_completed?: boolean }) | null;
+  profile: (Partial<WizardAnswers> & { wizard_completed?: boolean; external_spent?: number | null }) | null;
 }
 
 const BudgetBoosterCard = ({ profile }: Props) => {
   const navigate = useNavigate();
-  const breakdown = useMemo(() => calculateBudget(profile ?? {}), [profile]);
+  const { user } = useAuth();
+  const [externalSpent, setExternalSpent] = useState<number>(0);
+
+  // Sammle alle externen Ausgaben dieses Jahres aus billing_submissions + manuell erfasste external_spent.
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    (async () => {
+      const yearStart = new Date(new Date().getFullYear(), 0, 1).toISOString();
+      const { data: subs } = await supabase
+        .from("billing_submissions")
+        .select("amount, billing_history!inner(parent_id, created_at)")
+        .gte("created_at", yearStart);
+      const subsTotal =
+        (subs ?? [])
+          .filter((s: any) => s.billing_history?.parent_id === user.id)
+          .reduce((sum: number, s: any) => sum + (Number(s.amount) || 0), 0) || 0;
+      const manual = Number((profile as any)?.external_spent ?? 0) || 0;
+      if (!cancelled) setExternalSpent(subsTotal + manual);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, (profile as any)?.external_spent]);
+
+  const breakdown = useMemo(
+    () => calculateBudget(profile ?? {}, externalSpent),
+    [profile, externalSpent],
+  );
   const [displayValue, setDisplayValue] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
