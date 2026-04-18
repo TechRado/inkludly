@@ -760,53 +760,24 @@ function ParentView() {
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  const bookingsRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(true);
   const [bookings, setBookings] = useState<CompletedBooking[]>([]);
   const [children, setChildren] = useState<ChildData[]>([]);
   const [selectedChildId, setSelectedChildId] = useState<string>("");
-  const [selectedBookingIds, setSelectedBookingIds] = useState<Set<string>>(new Set());
-  const [copied, setCopied] = useState(false);
-  const [kassenEmail, setKassenEmail] = useState("");
-  const [selectedKasse, setSelectedKasse] = useState("");
-  const [kasseSearch] = useState("");
-  const [showSuccessModal, setShowSuccessModal] = useState(false);
-  const [successAmount, setSuccessAmount] = useState(0);
-  const [billingHistory, setBillingHistory] = useState<BillingRecord[]>([]);
-  const [showBounce, setShowBounce] = useState(false);
   const [expandedSection, setExpandedSection] = useState<string | null>("einsaetze");
   const [showBudgetSettings, setShowBudgetSettings] = useState(false);
   const [budgetInputValue, setBudgetInputValue] = useState("");
-  const [showConfirmModal, setShowConfirmModal] = useState(false);
-  const [generatedPdfBlob, setGeneratedPdfBlob] = useState<Blob | null>(null);
-  const [generatedPdfFilename, setGeneratedPdfFilename] = useState("");
   const [externalExpenses, setExternalExpenses] = useState(0);
-  const [paidRecords, setPaidRecords] = useState<Set<string>>(new Set());
   const [showTrackingDialog, setShowTrackingDialog] = useState(false);
   const [trackingsReloadKey, setTrackingsReloadKey] = useState(0);
   const [showCreateBilling, setShowCreateBilling] = useState(false);
   const [submittedReloadKey, setSubmittedReloadKey] = useState(0);
   const [decrypting, setDecrypting] = useState(false);
 
-  // Filter state
-  const [timeFilter, setTimeFilter] = useState<TimeFilterType>("this_month");
-  const [customDateFrom, setCustomDateFrom] = useState<Date | undefined>(undefined);
-  const [customDateTo, setCustomDateTo] = useState<Date | undefined>(undefined);
-  const [sitterFilter, setSitterFilter] = useState<string | null>(null);
-
   const selectedChild = useMemo(
     () => children.find((c) => c.id === selectedChildId) ?? null,
     [children, selectedChildId],
   );
-
-  useEffect(() => {
-    if (selectedChild?.health_insurance) {
-      const match = KRANKENKASSEN.find((k) => k.toLowerCase() === selectedChild.health_insurance.toLowerCase());
-      setSelectedKasse(match || selectedChild.health_insurance);
-    } else {
-      setSelectedKasse("");
-    }
-  }, [selectedChild]);
 
   useEffect(() => {
     if (!authLoading && user && profile) fetchData();
