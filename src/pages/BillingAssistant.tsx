@@ -1007,11 +1007,8 @@ function ParentView() {
     [selectedBookings],
   );
 
-  // Boost gilt automatisch als aktiv, wenn der User im Wizard angegeben hat,
-  // den Kurzzeitpflege-Transfer NICHT zu kennen, oder ihn explizit aktiviert hat.
-  const boostActive =
-    (profile as any)?.budget_boost_active === true ||
-    (profile as any)?.knows_kurzzeitpflege_transfer === false;
+  // Boost gilt automatisch als aktiv, wenn der User ihn explizit aktiviert hat.
+  const boostActive = (profile as any)?.budget_boost_active === true;
   const budgetMax = BUDGET_BASE + (boostActive ? BUDGET_BOOST : 0);
   const budgetUsed = allYearTotal + externalExpenses;
   const budgetPercent = Math.min((budgetUsed / budgetMax) * 100, 100);
