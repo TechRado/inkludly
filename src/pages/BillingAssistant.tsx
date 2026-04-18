@@ -720,6 +720,7 @@ function ParentView() {
     id: string;
     document_type: string;
     confirmed_at: string;
+    pdf_file_path: string | null;
   }>>([]);
 
   useEffect(() => {
@@ -727,7 +728,7 @@ function ParentView() {
     (async () => {
       const { data } = await supabase
         .from("confirmation_logs")
-        .select("id, document_type, confirmed_at")
+        .select("id, document_type, confirmed_at, pdf_file_path")
         .eq("user_id", user.id)
         .order("confirmed_at", { ascending: false })
         .limit(20);
@@ -739,6 +740,19 @@ function ParentView() {
     Verhinderungspflege: { label: "Antrag Verhinderungspflege", route: "/antrag-verhinderungspflege", Icon: FileSignature },
     V0060: { label: "Antrag Rentenversicherung", route: "/antrag-rentenversicherung", Icon: FileBadge },
     "Pflegekassen-Abrechnung": { label: "Pflegekassen-Abrechnung", route: null, Icon: Receipt },
+  };
+
+  const downloadArchivePdf = async (path: string) => {
+    try {
+      const { data, error } = await supabase.storage
+        .from("billing-pdfs")
+        .createSignedUrl(path, 60);
+      if (error || !data?.signedUrl) throw error ?? new Error("no url");
+      window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    } catch (err) {
+      console.error("[Archive] Download fehlgeschlagen", err);
+      sonnerToast.error("PDF konnte nicht geladen werden.");
+    }
   };
 
   const selectedChild = useMemo(
