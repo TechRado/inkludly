@@ -70,19 +70,6 @@ interface CompletedBooking {
   status: string;
 }
 
-interface BillingRecord {
-  id: string;
-  child_id: string;
-  health_insurance: string;
-  total_amount: number;
-  booking_count: number;
-  period_start: string | null;
-  period_end: string | null;
-  created_at: string;
-  pdf_file_path: string | null;
-  is_paid?: boolean;
-}
-
 /* ─── Sitter types ─── */
 interface SitterEarningBooking {
   id: string;
