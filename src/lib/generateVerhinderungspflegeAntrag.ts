@@ -39,7 +39,7 @@ export interface VerhinderungspflegeData {
   };
 }
 
-export function generateVerhinderungspflegeAntrag(data: VerhinderungspflegeData) {
+export function generateVerhinderungspflegeAntrag(data: VerhinderungspflegeData): Blob {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const pw = 210;
   const ml = 25;
@@ -193,5 +193,16 @@ export function generateVerhinderungspflegeAntrag(data: VerhinderungspflegeData)
     logId: data.confirmation.logId,
   });
 
-  doc.save(`Antrag_Verhinderungspflege_${data.pflegebeduerftiger.name.replace(/\s/g, "_")}.pdf`);
+  return doc.output("blob");
+}
+
+export function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

@@ -522,6 +522,7 @@ export type Database = {
           full_name: string
           id: string
           ip_address: string | null
+          pdf_file_path: string | null
           user_id: string
         }
         Insert: {
@@ -531,6 +532,7 @@ export type Database = {
           full_name: string
           id?: string
           ip_address?: string | null
+          pdf_file_path?: string | null
           user_id: string
         }
         Update: {
@@ -540,6 +542,7 @@ export type Database = {
           full_name?: string
           id?: string
           ip_address?: string | null
+          pdf_file_path?: string | null
           user_id?: string
         }
         Relationships: []
