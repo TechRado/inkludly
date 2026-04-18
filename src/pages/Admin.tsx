@@ -377,7 +377,9 @@ const Admin = () => {
               <h1 className="font-heading text-2xl font-bold">Hallo Papa-Gründer!</h1>
             </div>
             <p className="text-muted-foreground">Hier ist der Puls deiner Community.</p>
-          </div>
+            <Button variant="outline" size="sm" className="mt-2" onClick={() => navigate("/admin/audit-log")}>
+              <ShieldCheck className="w-4 h-4 mr-1" /> Audit-Log (DSGVO)
+            </Button>
           <div className="w-full md:w-72 space-y-2">
             <div className="flex justify-between text-sm font-medium">
               <span className="flex items-center gap-1">
