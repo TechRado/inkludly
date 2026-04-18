@@ -312,7 +312,7 @@ const AntragVerhinderungspflege = () => {
             </section>
 
             {/* Download */}
-            <Button onClick={handleGenerate} disabled={generating} className="w-full h-12 text-base" size="lg">
+            <Button onClick={handleClickGenerate} disabled={generating} className="w-full h-12 text-base" size="lg">
               {generating ? (
                 <><Loader2 className="w-5 h-5 animate-spin mr-2" />PDF wird erstellt...</>
               ) : (
@@ -321,6 +321,13 @@ const AntragVerhinderungspflege = () => {
             </Button>
           </div>
         </div>
+
+      <SubmitConfirmationModal
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        documentType="Verhinderungspflege-Antrag"
+        onConfirmed={handleConfirmed}
+      />
     </AppShell>
   );
 };

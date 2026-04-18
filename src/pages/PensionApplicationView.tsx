@@ -15,6 +15,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { generatePensionApplicationPDF, downloadPDF } from "@/lib/generatePensionApplication";
 import { decryptField } from "@/lib/encryption";
+import SubmitConfirmationModal, { type ConfirmationLog } from "@/components/SubmitConfirmationModal";
 
 const schema = z.object({
   rvNumber: z
@@ -44,6 +45,7 @@ const PensionApplicationView = () => {
   const [worksUnder30h, setWorksUnder30h] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   useEffect(() => {
     if (!loading && !user) navigate("/auth");
@@ -69,7 +71,7 @@ const PensionApplicationView = () => {
       });
   }, [user]);
 
-  const handleGenerate = async () => {
+  const handleClickGenerate = () => {
     setErrors({});
     const parsed = schema.safeParse({ rvNumber, childId, careStartDate, worksUnder30h });
     if (!parsed.success) {
@@ -79,7 +81,10 @@ const PensionApplicationView = () => {
       toast.error("Bitte alle Felder korrekt ausfüllen.");
       return;
     }
+    setConfirmOpen(true);
+  };
 
+  const handleConfirmed = async (log: ConfirmationLog) => {
     const child = children.find((c) => c.id === childId);
     if (!child || !profile || !user) return;
 
@@ -107,7 +112,7 @@ const PensionApplicationView = () => {
       // Generate PDF
       const blob = await generatePensionApplicationPDF({
         parentName: profile.full_name || "—",
-        parentAddress: "", // not in profile schema
+        parentAddress: "",
         parentCity: profile.city || "",
         parentPostalCode: profile.postal_code || "",
         rvNumber: rvNumber.trim(),
@@ -117,12 +122,16 @@ const PensionApplicationView = () => {
         careStartDate,
         worksUnder30h,
         healthInsurance: decHealthIns || "",
-        signatureDataUrl: (profile as any)?.signature_data ?? null,
+        confirmation: {
+          fullName: log.fullName,
+          confirmedAt: new Date(log.confirmedAt),
+          logId: log.id,
+        },
       });
 
       downloadPDF(blob, `Rentenantrag-V0060-${child.first_name}.pdf`);
       toast.success("Bäm! Dein Antrag ist fertig. 🚀", {
-        description: "PDF wurde heruntergeladen — jetzt nur noch unterschreiben & abschicken.",
+        description: "PDF wurde heruntergeladen — jetzt nur noch abschicken.",
       });
 
       setTimeout(() => navigate("/dashboard"), 1500);
