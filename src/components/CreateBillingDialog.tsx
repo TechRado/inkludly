@@ -13,6 +13,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { decryptField } from "@/lib/encryption";
 import { generateSitterBillingPdf, type SitterBillingEntry } from "@/lib/generateSitterBillingPdf";
+import {
+  VERHINDERUNGSPFLEGE_YEARLY,
+  VP_MAX_YEARLY,
+  ENTLASTUNGSBETRAG_MONTHLY,
+} from "@/lib/careBudgets2026";
 import { toast } from "sonner";
 import { Loader2, ArrowRight, ArrowLeft, FileSignature, AlertTriangle, CheckCircle, User as UserIcon, Baby, ListChecks, Shield } from "lucide-react";
 
