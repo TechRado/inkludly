@@ -45,7 +45,7 @@ export interface WizardAnswers {
   care_level: Pflegegrad;
   uses_entlastungsbetrag: "yes" | "partially" | "no";
   plans_verhinderungspflege: boolean;
-  knows_kurzzeitpflege_transfer: boolean;
+  
   works_under_30h: boolean;
 }
 
