@@ -268,14 +268,29 @@ const BudgetBoosterCard = ({ profile }: Props) => {
                     <div className="mt-3 p-4 rounded-2xl bg-emerald-50 border border-emerald-100">
                       <div className="flex items-center justify-between mb-1">
                         <p className="text-xs font-black text-emerald-700">Dein Sitter-Budget 🎯</p>
-                        <p className="text-lg font-black text-emerald-700">{formatEuro(breakdown.vp)}</p>
+                        <p className="text-lg font-black text-emerald-700">
+                          {formatEuro(breakdown.vpRemaining)}
+                          <span className="text-[10px] text-slate-500 font-bold ml-1">
+                            / {formatEuro(breakdown.vp)}
+                          </span>
+                        </p>
                       </div>
                       <p className="text-[10px] text-slate-600 leading-snug">
                         Gemeinsamer Jahresbetrag § 42a SGB XI — flexibel für Verhinderungs- und Kurzzeitpflege nutzbar.
                       </p>
+                      {breakdown.vpSpent > 0 && (
+                        <p className="mt-2 text-[10px] text-slate-600 font-medium leading-snug">
+                          Bereits abgerechnet: <span className="font-black">{formatEuro(breakdown.vpSpent)}</span>
+                        </p>
+                      )}
                       {breakdown.vp < GEMEINSAMER_JAHRESBETRAG && (
                         <p className="mt-2 text-[10px] text-amber-700 font-medium leading-snug">
                           ⚠️ Bereits teilweise genutzt — Restwert wird angezeigt.
+                        </p>
+                      )}
+                      {breakdown.vpRemaining === 0 && (
+                        <p className="mt-2 text-[10px] text-rose-600 font-black leading-snug">
+                          ⚠️ Budget aufgebraucht!
                         </p>
                       )}
                       <p className="mt-2 text-[10px] text-slate-500 leading-snug">
