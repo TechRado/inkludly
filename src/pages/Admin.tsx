@@ -288,7 +288,7 @@ const Admin = () => {
 
       try {
         const { logAccess } = await import("@/lib/auditLog");
-        await logAccess("test_reset_parent_data", "profile", resetUser.profile_id, {
+        await logAccess("test_reset_parent_data" as any, "profile" as any, resetUser.profile_id, {
           parent_name: resetUser.full_name,
         });
       } catch {}
