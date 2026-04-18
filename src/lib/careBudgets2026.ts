@@ -19,13 +19,14 @@ export const CARE_BUDGETS_2026: Record<Pflegegrad, CareBudget> = {
 };
 
 // Mindest-Schwelle für "Budget optimiert" Badge – pflegegradabhängig
-// Basiert auf: Entlastungsbetrag (1.500€) + Verhinderungspflege (1.854€)
-// als realistisch erreichbares Basispotenzial pro Pflegegrad
+// Logik: Entlastungsbetrag (1.500€) + Verhinderungspflege-Vollausschöpfung (2.499€)
+// + anteiliger Pflegedienst-Booster (40% Sachleistung) als realistisches Ziel.
+// Höhere Pflegegrade haben größere Sachleistungstöpfe → ambitioniertere Schwelle.
 export const OPTIMIZED_THRESHOLD: Record<Pflegegrad, number> = {
-  2: 3354,   // 1.500 + 1.854
-  3: 3354,   // 1.500 + 1.854
-  4: 3354,   // 1.500 + 1.854 + möglicher Pflegedienst-Booster macht mehr Sinn
-  5: 3354,   // 1.500 + 1.854
+  2: 3354,   // 1.500 + 1.854 (Basis-VP, kleiner Sachleistungstopf 761€/Mo)
+  3: 4500,   // 1.500 + 2.499 (volle VP) + ~500 Booster-Anteil (1.432€/Mo Topf)
+  4: 5500,   // 1.500 + 2.499 + ~1.500 Booster-Anteil (1.778€/Mo Topf)
+  5: 6500,   // 1.500 + 2.499 + ~2.500 Booster-Anteil (2.205€/Mo Topf)
 };
 // Hinweis: Mit aktivem Pflegedienst-Booster (§ 45a) steigt die Schwelle
 // automatisch durch höheres total – kein separater Threshold nötig.
