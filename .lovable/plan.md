@@ -1,113 +1,134 @@
 
 
-## Plan: Legal Hardening + Trust Layer (7 Module)
+## Plan: Confirmation-Gate statt Signatur-Injektion
 
-Großes Paket — ich gruppiere es in **3 Migrations-Wellen**, damit wir nach jedem Block testen können und nicht alles auf einmal kippt. Du kannst die Wellen einzeln approven oder das gesamte Paket auf einmal.
+Ich ersetze die alte Bild-Signatur-Logik durch einen rechtssicheren **expliziten Bestätigungs-Flow** mit Audit-Trail, Datenbank-Log und Klartext-Footer auf jeder PDF-Seite.
 
----
+### 1. Neue Tabelle `confirmation_logs` (Migration)
 
-### Welle 1 — Quick Wins (kein DB-Schema, sofort sichtbar)
-
-**Modul 7: Globaler Footer + RDG-Hinweis**
-- `Footer.tsx` existiert bereits, wird aber nur auf Index/Eltern-Landings genutzt
-- Auf allen App-Seiten (`Dashboard`, `Buchungen`, `BillingAssistant`, `KindDetail`, `Termine`, `Nachrichten`, `SitterSuche`, `SitterDetail`) im `AppShell` global einbinden
-- RDG-Disclaimer als zusätzliche Zeile im Footer ergänzen: *„inkludly ist eine Plattform zur Unterstützung der Organisation von Betreuung. Wir erbringen keine Pflegeleistungen und keine Rechtsberatung im Sinne des RDG."*
-
-**Modul 1: Confirmation-Gate vor PDF-Generierung**
-- In `CreateBillingDialog.tsx` neuer Schritt **vor** dem PDF-Export: Review-Karte mit 3 Pflicht-Checkboxen (Zeiten korrekt / kein Rechts-Tool / Betrugs-Hinweis)
-- Button „PDF generieren" ist `disabled` bis alle 3 Boxen aktiv
-- Im PDF-Footer wird ein Hash der Bestätigung + Timestamp hinterlegt (für Beweisbarkeit)
-
----
-
-### Welle 2 — Validierungs- & UX-Schicht (kleine DB-Erweiterung)
-
-**Modul 3: Plausibilitäts-Check beim Stunden-Loggen**
-- Validierung in `ManualTrackingDialog.tsx` (und `BookingManager` für End-Zeit):
-  1. `date + end_time` darf nicht > `now()` sein
-  2. `endMinutes - startMinutes` ≤ 600 (10 h)
-  3. Overlap-Check: Query auf `manual_trackings` + `bookings` für denselben `sitter_profile_id` am selben Datum mit Zeit-Überschneidung
-- Klare deutsche Fehlermeldungen via Toast + Inline-Hinweis
-
-**Modul 4: Offizielles Deckblatt im PDF**
-- `generateSitterBillingPdf.ts` erweitern: vor der bestehenden Tabelle eine **erste Seite** als Anschreiben:
-  - Briefkopf-Layout (Empfänger oben, Absender oben rechts)
-  - Betreff: „Antrag auf Erstattung gemäß § 39 / § 45a SGB XI"
-  - Standardtext mit Platzhaltern (Kasse, Versichertennummer, Zeitraum)
-  - Datum + Unterschriften-Hinweis
-- Bestehender Inhalt rückt auf Seite 2
-
-**Modul 5: Dynamic Budget Warning**
-- In `CreateBillingDialog.tsx` (Schritt nach Sitter-Auswahl, vor PDF):
-  - Aus `careBudgets2026.ts` das jährliche Budget für § 39 / § 45a holen
-  - Aus `billing_history` bereits eingereichte Beträge des laufenden Jahres summieren
-  - Wenn `(eingereicht + neuer Betrag) > Jahresbudget` → Amber-Warnbanner mit konkretem Restbudget und Risiko-Hinweis
-  - Nicht-blockierend (User kann trotzdem fortfahren — nur Warnung)
-
----
-
-### Welle 3 — Datenbank-Module (zwei neue Tabellen + Spalte)
-
-**Modul 2: Audit-Log (DSGVO Art. 5 Abs. 2)**
-
-Migration:
 ```sql
-CREATE TABLE public.audit_logs (
+CREATE TABLE public.confirmation_logs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  timestamp timestamptz NOT NULL DEFAULT now(),
   user_id uuid NOT NULL,
-  action text NOT NULL,           -- 'view_child_diagnosis' | 'view_sitter_certificate' | 'generate_billing_pdf' | 'view_insurance_number'
-  target_type text NOT NULL,      -- 'child' | 'sitter_document' | 'billing'
-  target_id uuid,
-  metadata jsonb DEFAULT '{}'::jsonb
+  full_name text NOT NULL,
+  document_type text NOT NULL,
+  confirmed_at timestamptz NOT NULL DEFAULT now(),
+  ip_address text,
+  app_version text NOT NULL DEFAULT 'unknown'
 );
-ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
--- User darf eigene Logs sehen, Admin alles, Insert nur eigene
+ALTER TABLE public.confirmation_logs ENABLE ROW LEVEL SECURITY;
+
+-- INSERT: nur eigene Zeilen
+CREATE POLICY "insert_own" ON public.confirmation_logs
+  FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id);
+-- SELECT: eigene Zeilen + Admins
+CREATE POLICY "select_own" ON public.confirmation_logs
+  FOR SELECT TO authenticated USING (auth.uid() = user_id OR is_admin(auth.uid()));
+-- KEINE UPDATE-/DELETE-Policy → nicht erlaubt für End-User
 ```
 
-- Helper `src/lib/auditLog.ts`: `logAccess(action, targetType, targetId, metadata?)`
-- Trigger-Punkte:
-  - `KindDetail.tsx` beim Anzeigen entschlüsselter Diagnosen
-  - `Admin.tsx` beim Öffnen eines Sitter-Zertifikats
-  - `CreateBillingDialog.tsx` bei PDF-Generierung
-  - `BillingAssistant.tsx` beim Anzeigen von Versichertennummern
+### 2. Neue Komponente `src/components/SubmitConfirmationModal.tsx`
 
-**Modul 6: KI- vs. Manuell-Verifizierung**
+Wiederverwendbare Modal-Komponente (basierend auf shadcn `Dialog`) mit Props:
 
-Migration:
-```sql
-ALTER TABLE public.sitter_profiles
-  ADD COLUMN verification_status text NOT NULL DEFAULT 'pending'
-  CHECK (verification_status IN ('pending','ai_pre_verified','manual_approved'));
+```ts
+type Props = {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  documentType: string;                            // z.B. "Verhinderungspflege-Antrag" | "V0060"
+  onConfirmed: (log: { id: string; confirmedAt: string; fullName: string }) => Promise<void> | void;
+};
 ```
-- `verify-certificate` Edge Function setzt nach erfolgreicher KI-Prüfung Status auf `ai_pre_verified`
-- Admin-Approval in `Admin.tsx` setzt `manual_approved`
-- `SitterCard.tsx` & `SitterDetail.tsx`:
-  - `manual_approved` → grünes „Verifiziert"-Badge (wie bisher)
-  - `ai_pre_verified` → gelbes Badge „KI-vorgeprüft" + Tooltip *„Wir empfehlen eine zusätzliche Sichtung beim Kennenlernen."*
-  - `pending` → kein Badge
 
----
+Inhalt (alles deutsch, mobile-responsive, `onClick`-Handler — kein `<form>`):
 
-### Geänderte/neue Dateien (Übersicht)
+- **Titel**: „Antrag bestätigen"
+- **Legal-Text-Block** (grau hinterlegt, nicht editierbar): zitiert den User-Namen aus `useAuth().profile.full_name` und enthält den vorgegebenen Passus (Wahrheit/Vollständigkeit, Autorisierung, rechtliche Konsequenzen)
+- **Pflicht-Checkbox** „Ich habe die obige Erklärung gelesen und stimme ausdrücklich zu."
+- **Buttons**: „Abbrechen" (schließt) + „Antrag verbindlich absenden" (`disabled` bis Checkbox aktiv)
+- **Hinweis** unter den Buttons (klein, grau): „Diese Bestätigung wird mit Zeitstempel gespeichert."
 
-| Welle | Datei | Änderung |
-|---|---|---|
-| 1 | `src/components/Footer.tsx` | RDG-Disclaimer ergänzen |
-| 1 | `src/components/AppShell.tsx` | Globaler Footer-Mount |
-| 1 | `src/components/CreateBillingDialog.tsx` | Review-Step mit 3 Checkboxen |
-| 2 | `src/components/ManualTrackingDialog.tsx` | Future/Max-10h/Overlap-Validierung |
-| 2 | `src/components/BookingManager.tsx` | Gleiche Validierung beim Tracking-Stop |
-| 2 | `src/lib/generateSitterBillingPdf.ts` | Deckblatt-Seite |
-| 2 | `src/components/CreateBillingDialog.tsx` | Budget-Warning-Banner |
-| 3 | `supabase/migrations/<ts>_audit_logs.sql` | Neue Tabelle + RLS |
-| 3 | `supabase/migrations/<ts>_verification_status.sql` | Neue Spalte |
-| 3 | `src/lib/auditLog.ts` | Helper |
-| 3 | `src/pages/KindDetail.tsx`, `Admin.tsx`, `BillingAssistant.tsx`, `CreateBillingDialog.tsx` | Audit-Calls |
-| 3 | `supabase/functions/verify-certificate/index.ts` | Status auf `ai_pre_verified` setzen |
-| 3 | `src/components/SitterCard.tsx`, `SitterDetail.tsx`, `VerifiedBadge.tsx` | Drei-stufiges Badge |
+**Klick auf „Antrag verbindlich absenden":**
+1. IP best-effort via `fetch("https://api.ipify.org?format=json")` (mit try/catch → null bei Fehler)
+2. App-Version aus `import.meta.env.VITE_APP_VERSION ?? "1.0.0"`
+3. `INSERT` in `confirmation_logs` → bei Erfolg `onConfirmed(log)`
+4. Bei Fehler: Toast „Bestätigung konnte nicht gespeichert werden. Bitte versuche es erneut oder kontaktiere den Support." + `console.error` mit vollem Detail. **Kein PDF, kein Versand.**
 
-### Empfehlung
+### 3. Alte Signatur-Injektion entfernen
 
-Ich starte mit **Welle 1** (Footer + Confirmation-Gate) — größter sichtbarer Legal-Impact, null Risiko. Danach Welle 2 + 3 nacheinander. Falls du alle 3 Wellen in einem Rutsch willst, sag „alle Wellen", sonst bestätige Welle 1.
+| Datei | Änderung |
+|---|---|
+| `src/lib/generateVerhinderungspflegeAntrag.ts` | `signatureDataUrl` aus Interface entfernen, `addImage(...)`-Block (Z. 183–193) löschen, neue Confirmation-Footer-Daten als Pflicht-Felder ergänzen |
+| `src/lib/generatePensionApplication.ts` | Gleiches: `signatureDataUrl`-Embed löschen, Footer-Felder ergänzen |
+| `src/lib/generateSitterBillingPdf.ts` | `parentSignature` / `sitterSignature` Embeds entfernen, durch Klartext-Footer ersetzen |
+| `src/pages/AntragVerhinderungspflege.tsx` | `signatureDataUrl`-Übergabe weg, Modal vor `generateVerhinderungspflegeAntrag()` einschalten |
+| `src/pages/PensionApplicationView.tsx` | Gleiches für V0060 |
+| `src/components/CreateBillingDialog.tsx` | `parentSignature`/`sitterSignature`-Übergabe weg, Modal als zusätzlicher Schritt vor Generate (zusätzlich zum bestehenden 3-Checkboxen-Gate, welches bestehen bleibt) |
+
+**SignaturePad bleibt erhalten** in `ElternProfile.tsx`, `SitterProfile.tsx`, `BillingAssistant.tsx` — User kann weiter speichern, wird aber nirgends mehr in PDFs injiziert. Im Profil ein Hinweis-Banner: „Hinweis: Deine Unterschrift wird nicht mehr automatisch in PDFs eingefügt. Anträge werden jetzt über eine explizite Bestätigung autorisiert."
+
+### 4. Neuer Klartext-Footer auf JEDER PDF-Seite
+
+Neuer gemeinsamer Helper `src/lib/pdfFooter.ts`:
+
+```ts
+export function drawConfirmationFooter(doc: jsPDF, opts: {
+  fullName: string;
+  confirmedAt: Date;
+  logId: string;
+  appName?: string;          // default "inkludly"
+}) {
+  const totalPages = doc.getNumberOfPages();
+  for (let i = 1; i <= totalPages; i++) {
+    doc.setPage(i);
+    // 4-zeiliger Footer am unteren Rand, hellgrau, 7pt
+    // "Elektronisch autorisiert durch: <name>"
+    // "Autorisierungszeitpunkt: DD.MM.YYYY HH:MM:SS UTC"
+    // "Dokument-ID: <uuid>"
+    // "Erstellt mit: inkludly – kein handschriftliches Dokument"
+  }
+}
+```
+
+- Wird **am Ende** jeder PDF-Generierung (`generateVerhinderungspflegeAntrag`, `generatePensionApplication`, `generateSitterBillingPdf`) aufgerufen → garantiert, dass alle Seiten (auch durch `addPage` später hinzugefügte) den Footer bekommen
+- Für `pdf-lib` (Pension) zusätzliche kleine Variante mit `pages.forEach`
+- Bestehender SpezialSitter/inkludly-Footer wird durch diesen ersetzt (kein Doppelfooter)
+
+### 5. Flow-Verdrahtung in den 3 Aufrufstellen
+
+```text
+[Klick "Generieren"]
+       │
+       ▼
+[Validierung wie bisher]
+       │
+       ▼
+[SubmitConfirmationModal öffnen]
+       │
+       ▼  (Checkbox + Button)
+[INSERT confirmation_logs] ──fail──> Toast + Abbruch
+       │ ok (id, confirmedAt)
+       ▼
+[PDF-Generator mit { fullName, confirmedAt, logId } im Footer]
+       │
+       ▼
+[Download / weitere Aktionen]
+```
+
+### Geänderte/neue Dateien
+
+| Typ | Datei |
+|---|---|
+| neu | `supabase/migrations/<ts>_confirmation_logs.sql` |
+| neu | `src/components/SubmitConfirmationModal.tsx` |
+| neu | `src/lib/pdfFooter.ts` |
+| edit | `src/lib/generateVerhinderungspflegeAntrag.ts` |
+| edit | `src/lib/generatePensionApplication.ts` |
+| edit | `src/lib/generateSitterBillingPdf.ts` |
+| edit | `src/pages/AntragVerhinderungspflege.tsx` |
+| edit | `src/pages/PensionApplicationView.tsx` |
+| edit | `src/components/CreateBillingDialog.tsx` |
+| edit | `src/pages/ElternProfile.tsx` (Info-Banner über SignaturePad) |
+
+Kein Breaking Change für Tabelle `profiles.signature_data` — Spalte bleibt bestehen, wird nur nicht mehr als PDF-Quelle verwendet.
 
