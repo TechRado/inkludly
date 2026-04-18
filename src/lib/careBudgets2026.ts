@@ -18,6 +18,18 @@ export const CARE_BUDGETS_2026: Record<Pflegegrad, CareBudget> = {
   5: { pflegegeld: 947, sachleistung: 2205, maxUmwandlung: 882.0 },
 };
 
+// Mindest-Schwelle für "Budget optimiert" Badge – pflegegradabhängig
+// Basiert auf: Entlastungsbetrag (1.500€) + Verhinderungspflege (1.854€)
+// als realistisch erreichbares Basispotenzial pro Pflegegrad
+export const OPTIMIZED_THRESHOLD: Record<Pflegegrad, number> = {
+  2: 3354,   // 1.500 + 1.854
+  3: 3354,   // 1.500 + 1.854
+  4: 3354,   // 1.500 + 1.854 + möglicher Pflegedienst-Booster macht mehr Sinn
+  5: 3354,   // 1.500 + 1.854
+};
+// Hinweis: Mit aktivem Pflegedienst-Booster (§ 45a) steigt die Schwelle
+// automatisch durch höheres total – kein separater Threshold nötig.
+
 // Konstante Budgets unabhängig vom Pflegegrad
 export const ENTLASTUNGSBETRAG_MONTHLY = 125;        // 1.500€/Jahr
 export const VERHINDERUNGSPFLEGE_YEARLY = 1612;
