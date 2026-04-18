@@ -309,7 +309,11 @@ export default function AdminAuditLog() {
                   {rows.map((r) => {
                     const meta = ACTION_LABELS[r.action];
                     return (
-                      <TableRow key={r.id}>
+                      <TableRow
+                        key={r.id}
+                        className="cursor-pointer"
+                        onClick={() => setSelected(r)}
+                      >
                         <TableCell className="whitespace-nowrap text-xs">
                           {new Date(r.timestamp).toLocaleString("de-DE")}
                         </TableCell>
