@@ -380,6 +380,7 @@ const Admin = () => {
             <Button variant="outline" size="sm" className="mt-2" onClick={() => navigate("/admin/audit-log")}>
               <ShieldCheck className="w-4 h-4 mr-1" /> Audit-Log (DSGVO)
             </Button>
+          </div>
           <div className="w-full md:w-72 space-y-2">
             <div className="flex justify-between text-sm font-medium">
               <span className="flex items-center gap-1">
