@@ -23,7 +23,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Loader2, Download, Search, ShieldCheck, ArrowLeft } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Loader2, Download, Search, ShieldCheck, ArrowLeft, ExternalLink, Copy } from "lucide-react";
 import { toast } from "sonner";
 
 type AuditAction =
