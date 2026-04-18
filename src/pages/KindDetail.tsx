@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import type { Database } from "@/integrations/supabase/types";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 import { encryptField, decryptField, isEncrypted } from "@/lib/encryption";
+import { logAccess } from "@/lib/auditLog";
 import { Skeleton } from "@/components/ui/skeleton";
 import LanguagePicker from "@/components/LanguagePicker";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
