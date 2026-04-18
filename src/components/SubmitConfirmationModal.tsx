@@ -109,35 +109,50 @@ export default function SubmitConfirmationModal({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !submitting && onOpenChange(o)}>
-      <DialogContent className="rounded-2xl max-w-lg max-h-[90vh] overflow-y-auto">
+      <DialogContent className="rounded-[2rem] border-2 border-emerald-100 max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-lg font-bold">
-            <ShieldCheck className="w-5 h-5 text-primary" />
-            Antrag bestätigen
-          </DialogTitle>
-          <DialogDescription>
-            Rechtsverbindliche Erklärung — bitte sorgfältig lesen.
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-5 h-5 text-emerald-600" />
+            </div>
+            <div className="flex flex-col">
+              <span className="text-[10px] font-black uppercase tracking-widest text-emerald-700">
+                Rechtsverbindlich
+              </span>
+              <DialogTitle className="text-xl font-black text-slate-800">
+                Antrag bestätigen
+              </DialogTitle>
+            </div>
+          </div>
+          <DialogDescription className="text-sm text-slate-500 pt-1">
+            Bitte sorgfältig lesen — diese Erklärung ist verbindlich.
           </DialogDescription>
         </DialogHeader>
 
         <div
-          className="rounded-xl border border-border bg-muted/60 p-4 text-sm leading-relaxed text-foreground/90 select-text"
+          className="rounded-2xl bg-emerald-50/50 border border-emerald-100 p-4 text-sm leading-relaxed text-slate-700 select-text"
           aria-readonly
         >
-          Ich, <strong>{fullName}</strong>, bestätige hiermit, dass alle Angaben in diesem Antrag
+          Ich, <strong className="text-emerald-700 font-black">{fullName}</strong>, bestätige hiermit, dass alle Angaben in diesem Antrag
           wahrheitsgemäß, vollständig und korrekt sind. Ich autorisiere die Übermittlung dieses
           Antrags in meinem Namen. Mir ist bewusst, dass falsche Angaben gegenüber Behörden und
           Pflegekassen rechtliche Konsequenzen haben können.
         </div>
 
-        <label className="flex items-start gap-3 p-3 rounded-xl border border-border hover:border-foreground/20 cursor-pointer transition-colors">
+        <label
+          className={`flex items-start gap-3 p-3 rounded-2xl border-2 cursor-pointer transition-colors ${
+            agreed
+              ? "border-emerald-300 bg-emerald-50/50"
+              : "border-slate-100 hover:border-emerald-200 hover:bg-emerald-50/30"
+          }`}
+        >
           <Checkbox
             checked={agreed}
             onCheckedChange={(v) => setAgreed(v === true)}
             disabled={submitting}
             className="mt-0.5"
           />
-          <span className="text-sm text-foreground/90 leading-relaxed">
+          <span className="text-sm font-medium text-slate-700 leading-relaxed">
             Ich habe die obige Erklärung gelesen und stimme ausdrücklich zu.
           </span>
         </label>
@@ -148,6 +163,7 @@ export default function SubmitConfirmationModal({
             onClick={() => onOpenChange(false)}
             disabled={submitting}
             type="button"
+            className="rounded-2xl text-slate-500"
           >
             Abbrechen
           </Button>
@@ -155,6 +171,7 @@ export default function SubmitConfirmationModal({
             type="button"
             onClick={handleSubmit}
             disabled={!agreed || submitting}
+            className="h-12 rounded-2xl font-black bg-emerald-600 hover:bg-emerald-700 shadow-lg shadow-emerald-200 text-white"
           >
             {submitting ? (
               <>
@@ -162,13 +179,13 @@ export default function SubmitConfirmationModal({
                 Wird bestätigt…
               </>
             ) : (
-              "Antrag verbindlich absenden"
+              "🚀 Verbindlich absenden"
             )}
           </Button>
         </div>
 
-        <p className="text-[11px] text-muted-foreground text-center">
-          Diese Bestätigung wird mit Zeitstempel gespeichert.
+        <p className="text-[11px] text-slate-400 text-center">
+          🔒 Diese Bestätigung wird mit Zeitstempel gespeichert.
         </p>
       </DialogContent>
     </Dialog>
