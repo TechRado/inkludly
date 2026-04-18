@@ -1,44 +1,38 @@
 
-## Plan: SubmitConfirmationModal ins Inkludly-Design bringen
+## Plan: § 42a SGB XI – Gemeinsamer Jahresbetrag (3.539 €) integrieren
 
-Datei: `src/components/SubmitConfirmationModal.tsx`
+Ab 01.07.2025 sind Verhinderungspflege (1.854 €) und Kurzzeitpflege (1.032 €) zu einem **gemeinsamen Jahresbetrag von 3.539 €** zusammengeführt. Wizard, Booster-Card und Berechnungslogik anpassen — Kurzzeit-Transfer-Step entfällt komplett.
 
-### Ist-Zustand
-Generisches shadcn/ui-Look: graue Muted-Box, Standard-Button, kein Emerald, keine `rounded-[2rem]`-Cards, keine `font-black`-Headlines — bricht visuell mit V0060-Seite, BudgetBoosterCard etc.
+### Datei 1: `src/lib/careBudgets2026.ts`
+- Neue Konstante `GEMEINSAMER_JAHRESBETRAG = 3539` einführen
+- Legacy-Konstanten (`VERHINDERUNGSPFLEGE_YEARLY`, `KURZZEITPFLEGE_TRANSFER`) bleiben für DB-Kompatibilität, `VP_MAX_YEARLY` zeigt jetzt auf den gemeinsamen Betrag
+- `calculateBudget()`: VP-Berechnung nutzt nur noch `GEMEINSAMER_JAHRESBETRAG` (mit 50%-Abschlag wenn `plans_verhinderungspflege === true`). `knows_kurzzeitpflege_transfer` wird nicht mehr ausgewertet
 
-### Design-Anpassungen (nur Styling, keine Logik-Änderung)
+### Datei 2: `src/pages/WelcomeWizard.tsx`
+- Import um `GEMEINSAMER_JAHRESBETRAG` und `ENTLASTUNGSBETRAG_MONTHLY` erweitern
+- `StepId`-Typ und `stepOrder`-Array: `"kurzzeit"` entfernen → Wizard hat jetzt **7 Steps statt 8**
+- Kompletten `kurzzeit` StepCard-Block löschen (Sitter-Bonus 1.032 €)
+- VP-StepCard: Subtitle dynamisch auf `${formatEuro(GEMEINSAMER_JAHRESBETRAG)}` mit § 42a-Hinweis
+- PG-Karten in care_level-Step: `jahresbudget = GEMEINSAMER_JAHRESBETRAG + (ENTLASTUNGSBETRAG_MONTHLY * 12)` → 5.039 €
+- `WizardAnswers.knows_kurzzeitpflege_transfer` **bleibt im Interface** (DB-Kompatibilität)
 
-**Dialog-Container**
-- `rounded-[2rem]` statt `rounded-2xl`
-- Border `border-2 border-emerald-100`
+### Datei 3: `src/components/BudgetBoosterCard.tsx`
+- Import um `GEMEINSAMER_JAHRESBETRAG` erweitern
+- Kombi-Zeile (grüne Box mit VP + KZP-Breakdown) ersetzen durch eine schlanke „Dein Sitter-Budget 🎯"-Box, die `breakdown.vp` als Hauptwert + § 42a-Hinweis zeigt
+- Warn-Hinweis wenn `breakdown.vp < GEMEINSAMER_JAHRESBETRAG` (= bereits teilweise genutzt)
+- RowWithInfo „Verhinderungspflege" auf neuen § 42a-Wortlaut updaten
 
-**Header**
-- `ShieldCheck`-Icon in emerald-100-Badge-Box (8×8 rounded-xl), Icon `text-emerald-600`
-- Eyebrow-Label `text-[10px] font-black uppercase tracking-widest text-emerald-700`: „Rechtsverbindlich"
-- Titel `text-xl font-black text-slate-800`: „Antrag bestätigen"
-- Description `text-sm text-slate-500`
-
-**Erklärungs-Box**
-- `rounded-2xl bg-emerald-50/50 border border-emerald-100 p-4`
-- Text `text-sm text-slate-700 leading-relaxed`
-- `<strong>` Name in `text-emerald-700 font-black`
-
-**Checkbox-Label**
-- `rounded-2xl border-2 border-slate-100 hover:border-emerald-200 hover:bg-emerald-50/30`
-- Bei `agreed=true` → `border-emerald-300 bg-emerald-50/50`
-- Text `font-medium text-slate-700`
-
-**Buttons**
-- Abbrechen: `variant="ghost"` mit `rounded-2xl text-slate-500`
-- Submit: `h-12 rounded-2xl font-black bg-emerald-600 hover:bg-emerald-700 shadow-lg shadow-emerald-200`
-- Submit-Text: „🚀 Verbindlich absenden" (mit Rocket-Emoji passend zu V0060-Toast)
-
-**Footer-Hinweis**
-- `text-[11px] text-slate-400 text-center` mit kleinem 🔒-Emoji vorab
+### Verifizierungs-Checkliste nach Implementierung
+- Wizard hat 7 Steps, kein „Kurzzeitpflege-Transfer"
+- Keine sichtbaren Beträge mehr: 887 €, 1.032 €, 2.886 €
+- Maximales Jahres-Budget überall: **5.039 €** (3.539 € Sitter + 1.500 € Entlastung)
+- DB-Schema, SubmitConfirmationModal und PDF-Generierung unverändert
 
 ### Geänderte Dateien
 | Typ | Datei |
 |---|---|
-| edit | `src/components/SubmitConfirmationModal.tsx` (nur JSX/Tailwind-Klassen) |
+| edit | `src/lib/careBudgets2026.ts` |
+| edit | `src/pages/WelcomeWizard.tsx` |
+| edit | `src/components/BudgetBoosterCard.tsx` |
 
-Keine neuen Imports, keine Logik, keine Migration. Wirkt automatisch in allen 3 Flows (V0060, Verhinderungspflege, Pflegekassen-Abrechnung).
+Keine Migration, keine neuen Routen, keine Schema-Änderungen.
