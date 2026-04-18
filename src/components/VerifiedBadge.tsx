@@ -1,4 +1,4 @@
-import { BadgeCheck } from "lucide-react";
+import { BadgeCheck, Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
 import {
   Tooltip,
@@ -8,31 +8,71 @@ import {
 } from "@/components/ui/tooltip";
 import { CheckCircle2, XCircle } from "lucide-react";
 
+export type VerificationStatus = "pending" | "ai_pre_verified" | "manual_approved";
+
 interface VerifiedBadgeProps {
+  /** @deprecated use verificationStatus */
   isVerified?: boolean | null;
+  verificationStatus?: VerificationStatus | null;
   fullName?: string | null;
   experienceYears?: number | null;
   size?: "sm" | "md";
-  /** @deprecated No longer used — badge shows based on isVerified */
   trustScore?: number;
 }
 
 export default function VerifiedBadge({
   isVerified,
+  verificationStatus,
   fullName,
   experienceYears,
   size = "md",
 }: VerifiedBadgeProps) {
+  // Backwards-compat: leite Status aus is_verified ab, wenn verificationStatus fehlt
+  const status: VerificationStatus =
+    verificationStatus ?? (isVerified ? "manual_approved" : "pending");
+
+  if (status === "pending") return null;
+
+  const iconSize = size === "sm" ? "w-4 h-4" : "w-5 h-5";
+
+  if (status === "ai_pre_verified") {
+    return (
+      <TooltipProvider delayDuration={200}>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <motion.span
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ type: "spring", stiffness: 400, damping: 15 }}
+              className="inline-flex flex-shrink-0 bg-white rounded-full p-[1px] shadow"
+            >
+              <Sparkles
+                className={`${iconSize} text-amber-500 drop-shadow-[0_0_4px_hsl(45_93%_47%/0.4)]`}
+                fill="currentColor"
+                stroke="white"
+                strokeWidth={1.5}
+              />
+            </motion.span>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" className="max-w-[260px]">
+            <p className="font-bold text-xs mb-1">✨ KI-vorgeprüft</p>
+            <p className="text-[11px] text-muted-foreground">
+              Dokumente wurden automatisch von unserer KI gelesen, aber noch nicht
+              manuell freigegeben. Wir empfehlen eine zusätzliche Sichtung beim
+              persönlichen Kennenlernen.
+            </p>
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+    );
+  }
+
+  // manual_approved
   const criteria = [
-    { label: "Geprüfte Dokumente", met: !!isVerified },
+    { label: "Manuell freigegeben", met: true },
     { label: "Name hinterlegt", met: !!fullName },
     { label: "Erfahrung angegeben", met: (experienceYears ?? 0) > 0 },
   ];
-
-  // Badge shows when verified — the central trust indicator
-  if (!isVerified) return null;
-
-  const iconSize = size === "sm" ? "w-4 h-4" : "w-5 h-5";
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -53,7 +93,9 @@ export default function VerifiedBadge({
           </motion.span>
         </TooltipTrigger>
         <TooltipContent side="bottom" className="max-w-[240px]">
-          <p className="font-bold text-xs mb-1.5">✓ Identität und Fachzeugnisse durch inkludly-KI und Administration erfolgreich geprüft.</p>
+          <p className="font-bold text-xs mb-1.5">
+            ✓ Manuell verifiziert durch inkludly-Team.
+          </p>
           <ul className="space-y-0.5">
             {criteria.map((c) => (
               <li key={c.label} className="flex items-center gap-1.5 text-[11px]">
