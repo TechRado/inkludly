@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { validateTrackingTime } from "@/lib/trackingValidation";
 
 interface Partner {
   id: string;
@@ -107,16 +108,6 @@ const ManualTrackingDialog = ({ open, onOpenChange, onCreated }: ManualTrackingD
       return;
     }
 
-    if (endTime <= startTime) {
-      toast.error("Endzeit muss nach der Startzeit liegen.");
-      return;
-    }
-
-    if (date > new Date()) {
-      toast.error("Datum darf nicht in der Zukunft liegen.");
-      return;
-    }
-
     setLoading(true);
 
     let parent_id: string;
@@ -137,6 +128,17 @@ const ManualTrackingDialog = ({ open, onOpenChange, onCreated }: ManualTrackingD
     }
 
     const dateStr = format(date, "yyyy-MM-dd");
+
+    // Plausibility check (future, max 10h, overlap)
+    const validation = await validateTrackingTime(
+      { date: dateStr, startTime, endTime },
+      sitter_profile_id,
+    );
+    if (!validation.ok) {
+      toast.error(validation.error ?? "Ungültiger Zeitraum.");
+      setLoading(false);
+      return;
+    }
 
     const insertData: any = {
       parent_id,

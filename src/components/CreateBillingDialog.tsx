@@ -13,6 +13,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { decryptField } from "@/lib/encryption";
 import { generateSitterBillingPdf, type SitterBillingEntry } from "@/lib/generateSitterBillingPdf";
+import {
+  VERHINDERUNGSPFLEGE_YEARLY,
+  VP_MAX_YEARLY,
+  ENTLASTUNGSBETRAG_MONTHLY,
+} from "@/lib/careBudgets2026";
 import { toast } from "sonner";
 import { Loader2, ArrowRight, ArrowLeft, FileSignature, AlertTriangle, CheckCircle, User as UserIcon, Baby, ListChecks, Shield } from "lucide-react";
 
@@ -88,6 +93,9 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
 
   const [entries, setEntries] = useState<OpenEntry[]>([]);
   const [selectedEntryKeys, setSelectedEntryKeys] = useState<Set<string>>(new Set());
+
+  // Dynamic budget warning (Modul 5)
+  const [yearlySubmittedTotal, setYearlySubmittedTotal] = useState<number>(0);
 
   const selectedChild = useMemo(
     () => children.find((c) => c.id === selectedChildId) ?? null,
@@ -294,6 +302,25 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
   useEffect(() => {
     if (open && step === 2) loadSitters();
   }, [open, step, loadSitters]);
+
+  /* ─── Load yearly submitted total for budget warning (Step 4) ─── */
+  useEffect(() => {
+    if (!open || step !== 4 || !user || !selectedChild) return;
+    (async () => {
+      const yearStart = `${new Date().getFullYear()}-01-01`;
+      const { data } = await supabase
+        .from("billing_history")
+        .select("total_amount, period_start")
+        .eq("parent_id", user.id)
+        .eq("child_id", selectedChild.id)
+        .gte("period_start", yearStart);
+      const sum = (data ?? []).reduce(
+        (s: number, r: { total_amount: number | null }) => s + Number(r.total_amount ?? 0),
+        0,
+      );
+      setYearlySubmittedTotal(sum);
+    })();
+  }, [open, step, user, selectedChild]);
 
   /* ─── Filter entries by selected sitter for step 3 ─── */
   const sitterEntries = useMemo(
@@ -664,7 +691,37 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
               </div>
             )}
 
-            {/* Summary */}
+            {/* Dynamic Budget Warning (Modul 5) — non-blocking */}
+            {(() => {
+              // Annual budget for VP (§ 39) — uses VP_MAX if combination unknown
+              const yearlyBudget = VP_MAX_YEARLY + ENTLASTUNGSBETRAG_MONTHLY * 12;
+              const projected = yearlySubmittedTotal + totalAmount;
+              const remaining = yearlyBudget - yearlySubmittedTotal;
+              if (projected <= yearlyBudget) return null;
+              const overshoot = projected - yearlyBudget;
+              return (
+                <div className="p-4 bg-amber-50 rounded-2xl border-2 border-amber-200 flex items-start gap-3">
+                  <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                  <div className="flex-1 space-y-1">
+                    <p className="text-xs font-black text-amber-900">
+                      Achtung: Simuliertes Jahresbudget überschritten
+                    </p>
+                    <p className="text-[11px] text-amber-800 leading-relaxed">
+                      Bereits eingereicht in {new Date().getFullYear()}: <strong>{yearlySubmittedTotal.toFixed(2).replace(".", ",")} €</strong>
+                      <br />
+                      Restbudget (§ 39 + § 45a kombiniert): <strong>{Math.max(0, remaining).toFixed(2).replace(".", ",")} €</strong>
+                      <br />
+                      Diese Abrechnung würde das Budget um <strong>{overshoot.toFixed(2).replace(".", ",")} €</strong> übersteigen.
+                    </p>
+                    <p className="text-[11px] text-amber-700 italic">
+                      Es besteht das Risiko, dass die Pflegekasse diesen Betrag teilweise oder ganz nicht erstattet. Dies ist nur eine Simulation — die finale Entscheidung trifft deine Kasse.
+                    </p>
+                  </div>
+                </div>
+              );
+            })()}
+
+
             <div className="p-4 bg-slate-50 rounded-2xl space-y-2">
               <Row label="Kind" value={selectedChild.first_name} />
               <Row label="Sitter:in" value={selectedSitter.name} />
