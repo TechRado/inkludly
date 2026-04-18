@@ -155,18 +155,6 @@ function Section({
 }
 
 /* ─── Filter Chip ─── */
-function Chip({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`px-4 py-2 rounded-full text-xs font-black transition-all whitespace-nowrap ${
-        active ? "bg-slate-800 text-white shadow-sm" : "bg-slate-100 text-slate-500 hover:bg-slate-200"
-      }`}
-    >
-      {label}
-    </button>
-  );
-}
 
 /* ─── Helpers ─── */
 const calcHours = (start: string, end: string) => {
