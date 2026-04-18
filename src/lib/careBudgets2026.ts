@@ -29,9 +29,17 @@ export const OPTIMIZED_THRESHOLD: Record<Pflegegrad, number> = {
 };
 
 export const ENTLASTUNGSBETRAG_MONTHLY = 125;
+
+// § 42a SGB XI – Gemeinsamer Jahresbetrag (gültig ab 01.07.2025)
+// Verhinderungspflege und Kurzzeitpflege sind zu EINEM flexiblen
+// Topf zusammengeführt. Kein Transfer mehr nötig.
+export const GEMEINSAMER_JAHRESBETRAG = 3539;
+
+// Legacy-Konstanten – werden nicht mehr in Berechnungen genutzt
+// aber bleiben für Kompatibilität erhalten
 export const VERHINDERUNGSPFLEGE_YEARLY = 1854;
 export const KURZZEITPFLEGE_TRANSFER = 1032;
-export const VP_MAX_YEARLY = VERHINDERUNGSPFLEGE_YEARLY + KURZZEITPFLEGE_TRANSFER; // 2.886€
+export const VP_MAX_YEARLY = GEMEINSAMER_JAHRESBETRAG;
 
 export interface WizardAnswers {
   care_level: Pflegegrad;
@@ -68,10 +76,11 @@ export function calculateBudget(a: Partial<WizardAnswers>): BudgetBreakdown {
   if (a.uses_entlastungsbetrag === "no") entlastung = ENTLASTUNGSBETRAG_MONTHLY * 12;
   else if (a.uses_entlastungsbetrag === "partially") entlastung = (ENTLASTUNGSBETRAG_MONTHLY * 12) / 2;
 
-  // Verhinderungspflege: Basis + KZP-Transfer
-  const vpBase = a.knows_kurzzeitpflege_transfer === false ? VP_MAX_YEARLY : VERHINDERUNGSPFLEGE_YEARLY;
+  // § 42a SGB XI: Ein gemeinsamer Jahresbetrag für VP + KZP
   // Wenn bereits teilweise genutzt: konservative 50%-Schätzung
-  const vp = a.plans_verhinderungspflege === true ? Math.round(vpBase * 0.5) : vpBase;
+  const vp = a.plans_verhinderungspflege === true
+    ? Math.round(GEMEINSAMER_JAHRESBETRAG * 0.5)
+    : GEMEINSAMER_JAHRESBETRAG;
 
   // § 38 SGB XI Kombinationsleistung
   const usesService = a.uses_pflegedienst === true;

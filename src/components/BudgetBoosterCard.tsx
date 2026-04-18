@@ -19,6 +19,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import {
   CARE_BUDGETS_2026,
+  GEMEINSAMER_JAHRESBETRAG,
   type Pflegegrad,
   type WizardAnswers,
   calculateBudget,
@@ -260,8 +261,26 @@ const BudgetBoosterCard = ({ profile }: Props) => {
                     <RowWithInfo
                       label="Verhinderungspflege"
                       value={breakdown.vp}
-                      info="Dein Haupt-Budget für Sitter (inkl. Kurzzeitpflege-Bonus)."
+                      info="Gemeinsamer Jahresbetrag § 42a SGB XI — flexibel für Verhinderungs- und Kurzzeitpflege nutzbar."
                     />
+
+                    <div className="mt-3 p-4 rounded-2xl bg-emerald-50 border border-emerald-100">
+                      <div className="flex items-center justify-between mb-1">
+                        <p className="text-xs font-black text-emerald-700">Dein Sitter-Budget 🎯</p>
+                        <p className="text-lg font-black text-emerald-700">{formatEuro(breakdown.vp)}</p>
+                      </div>
+                      <p className="text-[10px] text-slate-600 leading-snug">
+                        Gemeinsamer Jahresbetrag § 42a SGB XI — flexibel für Verhinderungs- und Kurzzeitpflege nutzbar.
+                      </p>
+                      {breakdown.vp < GEMEINSAMER_JAHRESBETRAG && (
+                        <p className="mt-2 text-[10px] text-amber-700 font-medium leading-snug">
+                          ⚠️ Bereits teilweise genutzt — Restwert wird angezeigt.
+                        </p>
+                      )}
+                      <p className="mt-2 text-[10px] text-slate-500 leading-snug">
+                        Das beste Budget für deine inkludly-Sitter — kein Cash, direkt mit der Kasse abgerechnet.
+                      </p>
+                    </div>
                     {breakdown.umwandlung > 0 && (
                       <RowWithInfo
                         label="Pflegedienst-Booster (§ 45a)"
