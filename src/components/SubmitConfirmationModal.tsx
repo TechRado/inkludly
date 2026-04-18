@@ -19,11 +19,19 @@ export interface ConfirmationLog {
   fullName: string;
 }
 
+export interface PreviewItem {
+  label: string;
+  value: string;
+  highlight?: boolean;
+}
+
 interface Props {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   /** e.g. "Verhinderungspflege-Antrag" | "V0060" | "Pflegekassen-Abrechnung" */
   documentType: string;
+  /** Optional: key data shown above the legal text (Empfänger, Zeitraum, Betrag …). */
+  previewItems?: PreviewItem[];
   /** Called only after the confirmation row was successfully written. */
   onConfirmed: (log: ConfirmationLog) => Promise<void> | void;
 }
