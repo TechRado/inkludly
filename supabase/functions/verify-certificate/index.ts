@@ -390,12 +390,28 @@ serve(async (req) => {
       .update({ validation_status: documentStatus })
       .eq("id", document_id);
 
-    // If auto-verified, also set sitter profile as verified
+    // KI-Vorprüfung: setze verification_status auf 'ai_pre_verified' (manuelle Freigabe folgt durch Admin)
     if (verificationStatus === "verified") {
       await supabase
         .from("sitter_profiles")
-        .update({ is_verified: true })
+        .update({
+          is_verified: true,
+          verification_status: "ai_pre_verified",
+        })
         .eq("id", sitter_profile_id);
+    } else if (documentStatus === "ai_checked") {
+      // Auch Teil-Treffer als KI-vorgeprüft markieren (sofern nicht schon manual_approved)
+      const { data: spRow } = await supabase
+        .from("sitter_profiles")
+        .select("verification_status")
+        .eq("id", sitter_profile_id)
+        .maybeSingle();
+      if (spRow?.verification_status !== "manual_approved") {
+        await supabase
+          .from("sitter_profiles")
+          .update({ verification_status: "ai_pre_verified" })
+          .eq("id", sitter_profile_id);
+      }
     }
 
     // --- Skill suggestion logic ---

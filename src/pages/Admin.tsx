@@ -274,7 +274,22 @@ const Admin = () => {
     if (error) {
       toast.error("Fehler: " + error.message);
     } else {
-      toast.success("KI-Check bestätigt");
+      // Sitter-Profil auf manuell freigegeben setzen
+      await supabase
+        .from("sitter_profiles")
+        .update({ is_verified: true, verification_status: "manual_approved" })
+        .eq("id", v.sitter_profile_id);
+
+      // Audit-Log: Admin hat Sitter manuell freigegeben
+      try {
+        const { logAccess } = await import("@/lib/auditLog");
+        await logAccess("approve_sitter_document", "sitter_profile", v.sitter_profile_id, {
+          verification_id: v.id,
+          confidence: v.confidence_score,
+        });
+      } catch {}
+
+      toast.success("Sitter manuell freigegeben");
       fetchData();
     }
     setSubmitting(false);
@@ -288,6 +303,17 @@ const Admin = () => {
   const getDocFileUrl = (filePath: string) => {
     const { data } = supabase.storage.from("sitter-documents").getPublicUrl(filePath);
     return data?.publicUrl || "#";
+  };
+
+  const openSitterDoc = async (doc: DocRow) => {
+    try {
+      const { logAccess } = await import("@/lib/auditLog");
+      await logAccess("view_sitter_certificate", "sitter_document", doc.id, {
+        document_type: doc.document_type,
+        sitter_profile_id: doc.sitter_profile_id,
+      });
+    } catch {}
+    window.open(getDocFileUrl(doc.file_path), "_blank");
   };
 
   // --- Computed ---
@@ -465,7 +491,7 @@ const Admin = () => {
                             {new Date(d.created_at).toLocaleDateString("de-DE")}
                           </TableCell>
                           <TableCell className="text-right space-x-1">
-                            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => window.open(getDocFileUrl(d.file_path), "_blank")}>
+                            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openSitterDoc(d)}>
                               <Eye className="w-4 h-4" />
                             </Button>
                             {d.validation_status !== "validated" && (

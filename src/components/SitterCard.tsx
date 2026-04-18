@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MapPin, CheckCircle2, Heart, BadgeCheck, ShieldCheck, Languages } from "lucide-react";
+import { MapPin, CheckCircle2, Heart, BadgeCheck, ShieldCheck, Languages, Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
 import {
   Tooltip,
@@ -63,7 +63,10 @@ export default function SitterCard({ sitter, matchScore, matchedNeeds, isFullMat
   const educations: { label: string; education_type: string }[] = sitter.sitter_educations || [];
   const validEducations = educations.filter((edu) => edu.label);
   const hasMatchReasons = matchedNeeds.length > 0;
-  const isVerified = sitter.is_verified === true;
+  const verificationStatus: "pending" | "ai_pre_verified" | "manual_approved" =
+    sitter.verification_status ?? (sitter.is_verified === true ? "manual_approved" : "pending");
+  const isManualApproved = verificationStatus === "manual_approved";
+  const isAiPreVerified = verificationStatus === "ai_pre_verified";
   const isCareerChanger = sitter.is_career_changer === true;
   const expYears = sitter.experience_years || 0;
 
@@ -139,7 +142,7 @@ export default function SitterCard({ sitter, matchScore, matchedNeeds, isFullMat
                 className="w-full h-full object-cover"
               />
             </div>
-            {isVerified && (
+            {isManualApproved && (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span className="absolute -bottom-1 -right-1 inline-flex bg-white rounded-full p-[1px] shadow">
@@ -152,7 +155,27 @@ export default function SitterCard({ sitter, matchScore, matchedNeeds, isFullMat
                   </span>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">
-                  <p className="text-xs">Verifizierte Fachkraft</p>
+                  <p className="text-xs">Manuell verifizierte Fachkraft</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
+            {isAiPreVerified && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="absolute -bottom-1 -right-1 inline-flex bg-white rounded-full p-[1px] shadow">
+                    <Sparkles
+                      className="w-4 h-4 text-amber-500 drop-shadow-[0_0_4px_hsl(45_93%_47%/0.4)]"
+                      fill="currentColor"
+                      stroke="white"
+                      strokeWidth={1.5}
+                    />
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" className="max-w-[240px]">
+                  <p className="text-xs font-semibold">✨ KI-vorgeprüft</p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    Wir empfehlen eine zusätzliche Sichtung beim Kennenlernen.
+                  </p>
                 </TooltipContent>
               </Tooltip>
             )}

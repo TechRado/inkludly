@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import type { Database } from "@/integrations/supabase/types";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 import { encryptField, decryptField, isEncrypted } from "@/lib/encryption";
+import { logAccess } from "@/lib/auditLog";
 import { Skeleton } from "@/components/ui/skeleton";
 import LanguagePicker from "@/components/LanguagePicker";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -121,6 +122,12 @@ const KindDetail = () => {
       setEditNativeLanguages((decChild as any).native_languages || []);
       setEditLanguages((decChild as any).languages || []);
       setDecrypting(false);
+
+      // DSGVO Art. 5 Abs. 2 — Zugriff auf Gesundheitsdaten/Versichertennr. protokollieren
+      logAccess("view_child_diagnosis", "child", decChild.id, {
+        has_insurance_nr: !!decInsNr,
+        has_notes: !!decNotes,
+      });
     }
     if (needsRes.data) {
       setEditCareNeeds(needsRes.data.map((n) => n.care_need_type) as CareNeedType[]);

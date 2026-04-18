@@ -56,6 +56,36 @@ export type Database = {
           },
         ]
       }
+      audit_logs: {
+        Row: {
+          action: string
+          id: string
+          metadata: Json
+          target_id: string | null
+          target_type: string
+          timestamp: string
+          user_id: string
+        }
+        Insert: {
+          action: string
+          id?: string
+          metadata?: Json
+          target_id?: string | null
+          target_type: string
+          timestamp?: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          id?: string
+          metadata?: Json
+          target_id?: string | null
+          target_type?: string
+          timestamp?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       availability_slots: {
         Row: {
           created_at: string
@@ -1101,6 +1131,7 @@ export type Database = {
           setting_preference: string[] | null
           tax_id: string | null
           updated_at: string
+          verification_status: string
         }
         Insert: {
           address?: string | null
@@ -1122,6 +1153,7 @@ export type Database = {
           setting_preference?: string[] | null
           tax_id?: string | null
           updated_at?: string
+          verification_status?: string
         }
         Update: {
           address?: string | null
@@ -1143,6 +1175,7 @@ export type Database = {
           setting_preference?: string[] | null
           tax_id?: string | null
           updated_at?: string
+          verification_status?: string
         }
         Relationships: [
           {
