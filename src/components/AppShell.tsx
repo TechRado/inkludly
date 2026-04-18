@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useUnreadCount } from "@/hooks/useUnreadCount";
 import { cn } from "@/lib/utils";
+import Footer from "@/components/Footer";
 
 interface AppShellProps {
   children: ReactNode;
@@ -108,11 +109,7 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
         >
           {children}
         </motion.div>
-        {user && (
-          <p className="text-[11px] text-muted-foreground/50 text-center py-3">
-            Von einem Papa für unsere Community. Gemeinsam für unsere besonderen Kinder. 💛
-          </p>
-        )}
+        <Footer />
       </main>
 
       {/* Bottom Tab Bar */}

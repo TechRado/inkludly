@@ -14,7 +14,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { decryptField } from "@/lib/encryption";
 import { generateSitterBillingPdf, type SitterBillingEntry } from "@/lib/generateSitterBillingPdf";
 import { toast } from "sonner";
-import { Loader2, ArrowRight, ArrowLeft, FileSignature, AlertTriangle, CheckCircle, User as UserIcon, Baby, ListChecks } from "lucide-react";
+import { Loader2, ArrowRight, ArrowLeft, FileSignature, AlertTriangle, CheckCircle, User as UserIcon, Baby, ListChecks, Shield } from "lucide-react";
 
 interface ChildLite {
   id: string;
@@ -70,9 +70,15 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
   const { user, profile } = useAuth();
   const navigate = useNavigate();
 
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  // Confirmation gate (Step 5)
+  const [confirmTimes, setConfirmTimes] = useState(false);
+  const [confirmNoLegalAdvice, setConfirmNoLegalAdvice] = useState(false);
+  const [confirmFraudAware, setConfirmFraudAware] = useState(false);
+  const allConfirmed = confirmTimes && confirmNoLegalAdvice && confirmFraudAware;
 
   const [children, setChildren] = useState<ChildLite[]>([]);
   const [selectedChildId, setSelectedChildId] = useState<string>(initialChildId ?? "");
@@ -105,6 +111,9 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
       setSelectedSitterId("");
       setEntries([]);
       setSelectedEntryKeys(new Set());
+      setConfirmTimes(false);
+      setConfirmNoLegalAdvice(false);
+      setConfirmFraudAware(false);
     }
   }, [open, initialChildId]);
 
@@ -461,13 +470,13 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
             Neue Abrechnung erstellen
           </DialogTitle>
           <DialogDescription>
-            Schritt {step} von 4 · {step === 1 ? "Kind wählen" : step === 2 ? "Sitter wählen" : step === 3 ? "Einsätze auswählen" : "Bestätigen & einreichen"}
+            Schritt {step} von 5 · {step === 1 ? "Kind wählen" : step === 2 ? "Sitter wählen" : step === 3 ? "Einsätze auswählen" : step === 4 ? "Zusammenfassung" : "Rechtliche Bestätigung"}
           </DialogDescription>
         </DialogHeader>
 
         {/* Step indicator */}
         <div className="flex gap-1.5 my-2">
-          {[1, 2, 3, 4].map((n) => (
+          {[1, 2, 3, 4, 5].map((n) => (
             <div
               key={n}
               className={`h-1.5 flex-1 rounded-full ${n <= step ? "bg-emerald-500" : "bg-slate-200"}`}
@@ -669,13 +678,68 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
           </div>
         )}
 
+        {/* STEP 5: Confirmation Gate */}
+        {step === 5 && selectedChild && selectedSitter && (
+          <div className="space-y-4">
+            <div className="p-4 bg-amber-50 rounded-2xl border-2 border-amber-200">
+              <p className="text-sm font-black text-amber-900 mb-1 flex items-center gap-2">
+                <Shield className="w-4 h-4" /> Rechtliche Bestätigung
+              </p>
+              <p className="text-xs text-amber-800 leading-relaxed">
+                Bitte bestätige die folgenden Punkte. Erst dann kann der Antrag rechtssicher generiert werden.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <label className="flex items-start gap-3 p-3 rounded-xl border-2 border-slate-100 hover:border-slate-200 cursor-pointer transition-colors">
+                <Checkbox
+                  checked={confirmTimes}
+                  onCheckedChange={(v) => setConfirmTimes(v === true)}
+                  className="mt-0.5"
+                />
+                <span className="text-xs text-slate-700 leading-relaxed">
+                  Ich bestätige, dass die <strong>geloggten Zeiten korrekt</strong> sind und die Leistungen tatsächlich erbracht wurden.
+                </span>
+              </label>
+
+              <label className="flex items-start gap-3 p-3 rounded-xl border-2 border-slate-100 hover:border-slate-200 cursor-pointer transition-colors">
+                <Checkbox
+                  checked={confirmNoLegalAdvice}
+                  onCheckedChange={(v) => setConfirmNoLegalAdvice(v === true)}
+                  className="mt-0.5"
+                />
+                <span className="text-xs text-slate-700 leading-relaxed">
+                  Ich verstehe, dass <strong>inkludly nur ein technisches Hilfsmittel</strong> ist und <strong>keine Rechts- oder Versicherungsberatung</strong> ersetzt.
+                </span>
+              </label>
+
+              <label className="flex items-start gap-3 p-3 rounded-xl border-2 border-slate-100 hover:border-slate-200 cursor-pointer transition-colors">
+                <Checkbox
+                  checked={confirmFraudAware}
+                  onCheckedChange={(v) => setConfirmFraudAware(v === true)}
+                  className="mt-0.5"
+                />
+                <span className="text-xs text-slate-700 leading-relaxed">
+                  Mir ist bewusst, dass <strong>vorsätzlich falsche Angaben</strong> den <strong>Tatbestand des Betrugs</strong> (§ 263 StGB) erfüllen können.
+                </span>
+              </label>
+            </div>
+
+            {!allConfirmed && (
+              <p className="text-[11px] text-slate-400 text-center">
+                Bitte alle drei Punkte bestätigen, um fortzufahren.
+              </p>
+            )}
+          </div>
+        )}
+
         {/* Footer buttons */}
         <div className="flex items-center justify-between pt-2 gap-2">
           <Button
             variant="ghost"
             onClick={() => {
               if (step === 1) onOpenChange(false);
-              else setStep((s) => (s - 1) as 1 | 2 | 3 | 4);
+              else setStep((s) => (s - 1) as 1 | 2 | 3 | 4 | 5);
             }}
             disabled={submitting}
           >
@@ -683,9 +747,9 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
             {step === 1 ? "Abbrechen" : "Zurück"}
           </Button>
 
-          {step < 4 ? (
+          {step < 5 ? (
             <Button
-              onClick={() => setStep((s) => (s + 1) as 1 | 2 | 3 | 4)}
+              onClick={() => setStep((s) => (s + 1) as 1 | 2 | 3 | 4 | 5)}
               disabled={
                 loading ||
                 (step === 1 && !selectedChildId) ||
@@ -700,7 +764,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
           ) : (
             <Button
               onClick={handleSubmit}
-              disabled={submitting || selectedEntries.length === 0}
+              disabled={submitting || selectedEntries.length === 0 || !allConfirmed}
               className="bg-emerald-600 hover:bg-emerald-700 text-white"
             >
               {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
