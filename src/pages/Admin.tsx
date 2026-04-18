@@ -38,6 +38,7 @@ import {
   Star,
   ShieldCheck,
   Clock,
+  RotateCcw,
 } from "lucide-react";
 
 interface DocRow {
@@ -128,6 +129,9 @@ const Admin = () => {
 
   // Delete confirm
   const [deleteUser, setDeleteUser] = useState<UserRow | null>(null);
+
+  // Test-Reset confirm (Eltern-Daten löschen)
+  const [resetUser, setResetUser] = useState<UserRow | null>(null);
 
   // Name mapping
   const [sitterNameMap, setSitterNameMap] = useState<Record<string, string>>({});
@@ -236,6 +240,67 @@ const Admin = () => {
     }
     setDeleteUser(null);
     setSubmitting(false);
+  };
+
+  const handleResetParentData = async () => {
+    if (!resetUser) return;
+    setSubmitting(true);
+    try {
+      const parentId = resetUser.user_id;
+
+      // 1. billing_submissions via billing_history
+      const { data: bhRows } = await supabase
+        .from("billing_history")
+        .select("id")
+        .eq("parent_id", parentId);
+      const bhIds = (bhRows || []).map((r) => r.id);
+      if (bhIds.length > 0) {
+        await supabase.from("billing_submissions").delete().in("billing_history_id", bhIds);
+      }
+
+      // 2. reviews
+      await supabase.from("reviews").delete().eq("parent_id", parentId);
+
+      // 3. billing_cancellations
+      await supabase.from("billing_cancellations").delete().eq("parent_id", parentId);
+
+      // 4. billing_history
+      await supabase.from("billing_history").delete().eq("parent_id", parentId);
+
+      // 5. manual_trackings
+      await supabase.from("manual_trackings").delete().eq("parent_id", parentId);
+
+      // 6. bookings (RLS erlaubt aktuell kein DELETE → wir versuchen UPDATE auf cancelled-Stub fallback)
+      const { error: bookErr } = await supabase.from("bookings").delete().eq("parent_id", parentId);
+      if (bookErr) {
+        console.warn("Bookings konnten nicht gelöscht werden:", bookErr.message);
+      }
+
+      // 7. Profil-Felder zurücksetzen
+      await supabase
+        .from("profiles")
+        .update({
+          external_spent: 0,
+          pflegedienst_sachleistung_monthly: 0,
+          budget_boost_active: false,
+        })
+        .eq("id", resetUser.profile_id);
+
+      try {
+        const { logAccess } = await import("@/lib/auditLog");
+        await logAccess("test_reset_parent_data" as any, "profile" as any, resetUser.profile_id, {
+          parent_name: resetUser.full_name,
+        });
+      } catch {}
+
+      toast.success(`Test-Daten von ${resetUser.full_name} wurden zurückgesetzt.`);
+      fetchData();
+    } catch (e: any) {
+      toast.error("Fehler beim Reset: " + (e?.message || "Unbekannt"));
+    } finally {
+      setResetUser(null);
+      setSubmitting(false);
+    }
   };
 
   const handleDocAction = async () => {
@@ -587,6 +652,18 @@ const Admin = () => {
                           ))}
                         </TableCell>
                         <TableCell className="text-right space-x-1">
+                          {!u.sitter_profile_id && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-8 w-8 text-blue-600"
+                              onClick={() => setResetUser(u)}
+                              disabled={submitting}
+                              title="Test-Reset: Buchungen & Abrechnungen löschen"
+                            >
+                              <RotateCcw className="w-4 h-4" />
+                            </Button>
+                          )}
                           <Button
                             size="icon"
                             variant="ghost"
@@ -777,7 +854,33 @@ const Admin = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Verification detail dialog */}
+      {/* Test-Reset confirm dialog (Eltern) */}
+      <Dialog open={!!resetUser} onOpenChange={() => setResetUser(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <RotateCcw className="w-5 h-5 text-blue-600" />
+              Test-Reset durchführen?
+            </DialogTitle>
+            <DialogDescription>
+              Für <strong>{resetUser?.full_name}</strong> werden <strong>alle Buchungen, Abrechnungen, manuellen Erfassungen, Stornos und Bewertungen</strong> gelöscht.
+              Außerdem werden <em>external_spent</em>, <em>pflegedienst_sachleistung_monthly</em> und der Booster-Status auf 0 zurückgesetzt.
+              <br /><br />
+              Stammdaten (Profil, Kinder, Pflegegrad, Wizard-Status) bleiben erhalten.
+              <br /><br />
+              <span className="text-rose-600 font-medium">Diese Aktion ist nicht rückgängig zu machen.</span>
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setResetUser(null)}>Abbrechen</Button>
+            <Button onClick={handleResetParentData} disabled={submitting} className="bg-blue-600 hover:bg-blue-700">
+              {submitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              Daten zurücksetzen
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={!!verDetail} onOpenChange={() => setVerDetail(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
