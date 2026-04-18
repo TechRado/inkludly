@@ -44,25 +44,6 @@ import { ClipboardEdit, FileSignature, FileBadge } from "lucide-react";
 import { calculateBudget } from "@/lib/careBudgets2026";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
-const DAYS_FULL = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
-
-const KRANKENKASSEN = [
-  "Techniker Krankenkasse (TK)",
-  "Barmer",
-  "DAK-Gesundheit",
-  "AOK Bayern",
-  "AOK Plus",
-  "AOK Baden-Württemberg",
-  "AOK Rheinland/Hamburg",
-  "AOK Nordwest",
-  "IKK classic",
-  "Knappschaft",
-  "hkk Krankenkasse",
-  "Debeka (Privat)",
-  "Allianz (Privat)",
-  "Sonstige / Private Krankenkasse",
-];
-
 type TimeFilterType = "this_month" | "last_month" | "this_year" | "custom";
 
 interface ChildData {
