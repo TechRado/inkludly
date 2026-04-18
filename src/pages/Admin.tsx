@@ -281,7 +281,6 @@ const Admin = () => {
         .from("profiles")
         .update({
           external_spent: 0,
-          pflegedienst_sachleistung_monthly: 0,
           budget_boost_active: false,
         })
         .eq("id", resetUser.profile_id);
