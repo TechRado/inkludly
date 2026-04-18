@@ -693,7 +693,37 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
               </div>
             )}
 
-            {/* Summary */}
+            {/* Dynamic Budget Warning (Modul 5) — non-blocking */}
+            {(() => {
+              // Annual budget for VP (§ 39) — uses VP_MAX if combination unknown
+              const yearlyBudget = VP_MAX_YEARLY + ENTLASTUNGSBETRAG_MONTHLY * 12;
+              const projected = yearlySubmittedTotal + totalAmount;
+              const remaining = yearlyBudget - yearlySubmittedTotal;
+              if (projected <= yearlyBudget) return null;
+              const overshoot = projected - yearlyBudget;
+              return (
+                <div className="p-4 bg-amber-50 rounded-2xl border-2 border-amber-200 flex items-start gap-3">
+                  <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                  <div className="flex-1 space-y-1">
+                    <p className="text-xs font-black text-amber-900">
+                      Achtung: Simuliertes Jahresbudget überschritten
+                    </p>
+                    <p className="text-[11px] text-amber-800 leading-relaxed">
+                      Bereits eingereicht in {new Date().getFullYear()}: <strong>{yearlySubmittedTotal.toFixed(2).replace(".", ",")} €</strong>
+                      <br />
+                      Restbudget (§ 39 + § 45a kombiniert): <strong>{Math.max(0, remaining).toFixed(2).replace(".", ",")} €</strong>
+                      <br />
+                      Diese Abrechnung würde das Budget um <strong>{overshoot.toFixed(2).replace(".", ",")} €</strong> übersteigen.
+                    </p>
+                    <p className="text-[11px] text-amber-700 italic">
+                      Es besteht das Risiko, dass die Pflegekasse diesen Betrag teilweise oder ganz nicht erstattet. Dies ist nur eine Simulation — die finale Entscheidung trifft deine Kasse.
+                    </p>
+                  </div>
+                </div>
+              );
+            })()}
+
+
             <div className="p-4 bg-slate-50 rounded-2xl space-y-2">
               <Row label="Kind" value={selectedChild.first_name} />
               <Row label="Sitter:in" value={selectedSitter.name} />
