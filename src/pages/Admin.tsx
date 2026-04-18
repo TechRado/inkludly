@@ -38,6 +38,7 @@ import {
   Star,
   ShieldCheck,
   Clock,
+  RotateCcw,
 } from "lucide-react";
 
 interface DocRow {
