@@ -1,4 +1,5 @@
 import jsPDF from "jspdf";
+import { drawConfirmationFooter } from "./pdfFooter";
 
 export interface VerhinderungspflegeData {
   pflegebeduerftiger: {
@@ -29,7 +30,12 @@ export interface VerhinderungspflegeData {
   };
   unterschriftsdatum: string;
   antragstellerName: string;
-  signatureDataUrl?: string | null;
+  /** Required: legal confirmation written to confirmation_logs before generation. */
+  confirmation: {
+    fullName: string;
+    confirmedAt: Date;
+    logId: string;
+  };
 }
 
 export function generateVerhinderungspflegeAntrag(data: VerhinderungspflegeData) {
@@ -162,51 +168,29 @@ export function generateVerhinderungspflegeAntrag(data: VerhinderungspflegeData)
   doc.text(lines, ml, y + 3);
   y += lines.length * 4 + 8;
 
-  // Section 5: Unterschrift
+  // Section 5: Erklärung (no handwritten signature anymore)
   drawLine(y); y += 10;
   setFont("bold", 11);
   doc.setTextColor(0);
-  doc.text("5. Erklärung und Unterschrift", ml, y);
+  doc.text("5. Erklärung", ml, y);
   y += 7;
 
   setFont("normal", 9);
   doc.setTextColor(60);
-  const erklaerung = "Ich versichere, dass die vorstehenden Angaben wahrheitsgemäß sind. Mir ist bekannt, dass zu Unrecht erhaltene Leistungen zurückzuzahlen sind.";
+  const erklaerung = "Ich versichere, dass die vorstehenden Angaben wahrheitsgemäß sind. Mir ist bekannt, dass zu Unrecht erhaltene Leistungen zurückzuzahlen sind. Dieses Dokument wurde elektronisch autorisiert — die Autorisierungs-Details sind im Fußzeilen-Block dieses Dokuments aufgeführt.";
   const elines = doc.splitTextToSize(erklaerung, cw);
   doc.text(elines, ml, y);
-  y += elines.length * 4.5 + 12;
+  y += elines.length * 4.5 + 8;
 
-  // Signature line
   labelValue("Ort, Datum", data.unterschriftsdatum, ml, ml, y + 4);
-  y += 15;
+  y += 11;
 
-  // Embed signature image (if available) just above the signature line
-  if (data.signatureDataUrl && data.signatureDataUrl.startsWith("data:image")) {
-    try {
-      const sigW = 50;
-      const sigH = 18;
-      const sigX = pw - mr - sigW;
-      doc.addImage(data.signatureDataUrl, "PNG", sigX, y - sigH + 2, sigW, sigH);
-    } catch {
-      // ignore — fall back to empty signature line
-    }
-  }
-
-  drawLine(y);
-  y += 5;
-  setFont("normal", 8);
-  doc.setTextColor(100);
-  doc.text("Unterschrift des Antragstellers / der Antragstellerin", ml, y);
-  if (data.antragstellerName) {
-    setFont("normal", 9);
-    doc.setTextColor(0);
-    doc.text(data.antragstellerName, pw - mr, y, { align: "right" });
-  }
-
-  // Footer
-  setFont("normal", 7);
-  doc.setTextColor(150);
-  doc.text("Erstellt mit SpezialSitter · www.spezialsitter.de", ml, 285);
+  // Footer (every page) — replaces previous brand footer + handwritten signature
+  drawConfirmationFooter(doc, {
+    fullName: data.confirmation.fullName || data.antragstellerName,
+    confirmedAt: data.confirmation.confirmedAt,
+    logId: data.confirmation.logId,
+  });
 
   doc.save(`Antrag_Verhinderungspflege_${data.pflegebeduerftiger.name.replace(/\s/g, "_")}.pdf`);
 }

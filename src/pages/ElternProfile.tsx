@@ -540,9 +540,14 @@ const ElternProfile = () => {
           onToggle={() => toggleSection("signatur")}
         >
           <div className="p-6">
+            <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed">
+              <strong>Hinweis:</strong> Deine Unterschrift wird <strong>nicht mehr automatisch in PDFs eingefügt</strong>.
+              Anträge (Verhinderungspflege, Rentenantrag V0060, Pflegekassen-Abrechnung) werden jetzt über eine
+              ausdrückliche elektronische Bestätigung autorisiert. Du kannst deine Unterschrift hier weiterhin für
+              eigene Zwecke speichern.
+            </div>
             <p className="text-sm text-slate-500 mb-4">
-              Zeichne deine Unterschrift einmalig. Sie wird automatisch in deine Anträge eingefügt
-              (Verhinderungspflege, Rentenantrag V0060).
+              Optional: Zeichne deine Unterschrift einmalig zur eigenen Verwendung.
             </p>
             {profile?.signature_data ? (
               <div className="space-y-3">

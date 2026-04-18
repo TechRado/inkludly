@@ -18,6 +18,7 @@ import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { Link } from "react-router-dom";
 import { generateVerhinderungspflegeAntrag, type VerhinderungspflegeData } from "@/lib/generateVerhinderungspflegeAntrag";
+import SubmitConfirmationModal, { type ConfirmationLog } from "@/components/SubmitConfirmationModal";
 
 const AntragVerhinderungspflege = () => {
   const { user, profile, roles, loading: authLoading } = useAuth();
@@ -48,6 +49,7 @@ const AntragVerhinderungspflege = () => {
   const [kostenGesamt, setKostenGesamt] = useState("");
 
   const [generating, setGenerating] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   // Pre-fill from profile
   useEffect(() => {
@@ -64,15 +66,16 @@ const AntragVerhinderungspflege = () => {
     }
   }, [authLoading, user, roles, navigate]);
 
-  const handleGenerate = () => {
-    // Validation
+  const handleClickGenerate = () => {
     if (!pbName || !pflegegrad || !pflegekasse || !zeitraumVon || !zeitraumBis || !epName || !kostenGesamt) {
       toast({ title: "Bitte fülle alle Pflichtfelder aus.", variant: "destructive" });
       return;
     }
+    setConfirmOpen(true);
+  };
 
+  const handleConfirmed = (log: ConfirmationLog) => {
     setGenerating(true);
-
     try {
       const data: VerhinderungspflegeData = {
         pflegebeduerftiger: {
@@ -86,8 +89,8 @@ const AntragVerhinderungspflege = () => {
           versichertennummer,
         },
         zeitraum: {
-          von: format(zeitraumVon, "dd.MM.yyyy"),
-          bis: format(zeitraumBis, "dd.MM.yyyy"),
+          von: format(zeitraumVon!, "dd.MM.yyyy"),
+          bis: format(zeitraumBis!, "dd.MM.yyyy"),
         },
         grund,
         ersatzpflegeperson: {
@@ -103,11 +106,14 @@ const AntragVerhinderungspflege = () => {
         },
         unterschriftsdatum: format(new Date(), "dd.MM.yyyy"),
         antragstellerName: profile?.full_name ?? "",
-        signatureDataUrl: (profile as any)?.signature_data ?? null,
+        confirmation: {
+          fullName: log.fullName,
+          confirmedAt: new Date(log.confirmedAt),
+          logId: log.id,
+        },
       };
 
       generateVerhinderungspflegeAntrag(data);
-
       toast({ title: "PDF erstellt!", description: "Der Download wurde gestartet." });
     } catch {
       toast({ title: "Fehler bei der PDF-Erstellung.", variant: "destructive" });
@@ -306,7 +312,7 @@ const AntragVerhinderungspflege = () => {
             </section>
 
             {/* Download */}
-            <Button onClick={handleGenerate} disabled={generating} className="w-full h-12 text-base" size="lg">
+            <Button onClick={handleClickGenerate} disabled={generating} className="w-full h-12 text-base" size="lg">
               {generating ? (
                 <><Loader2 className="w-5 h-5 animate-spin mr-2" />PDF wird erstellt...</>
               ) : (
@@ -315,6 +321,13 @@ const AntragVerhinderungspflege = () => {
             </Button>
           </div>
         </div>
+
+      <SubmitConfirmationModal
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        documentType="Verhinderungspflege-Antrag"
+        onConfirmed={handleConfirmed}
+      />
     </AppShell>
   );
 };

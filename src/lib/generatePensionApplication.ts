@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, PDFFont, PDFPage } from "pdf-lib";
+import { drawConfirmationFooterPdfLib } from "./pdfFooter";
 
 export interface PensionApplicationData {
   parentName: string;
@@ -12,7 +13,12 @@ export interface PensionApplicationData {
   careStartDate: string; // YYYY-MM-DD
   worksUnder30h: boolean;
   healthInsurance: string;
-  signatureDataUrl?: string | null;
+  /** Required: legal confirmation written to confirmation_logs before generation. */
+  confirmation: {
+    fullName: string;
+    confirmedAt: Date;
+    logId: string;
+  };
 }
 
 const A4 = { w: 595.28, h: 841.89 };
@@ -126,20 +132,18 @@ async function buildFormPage(pdf: PDFDocument, data: PensionApplicationData) {
   drawCheckbox(page, bold, M, y, true, "Die Pflege erfolgt nicht erwerbsmäßig.");
   y -= 36;
 
-  // Unterschrift
+  // Erklärung (kein handschriftliches Feld mehr)
   page.drawLine({ start: { x: M, y }, end: { x: A4.w - M, y }, thickness: 0.5, color: rgb(0.7, 0.7, 0.7) });
-  y -= 20;
-  drawBox(page, M, y - 50, colW, 60);
-  drawLabel(page, font, "Ort, Datum", M + 6, y - 10);
-  drawValue(page, bold, `${data.parentCity}, ${formatDateDE(new Date().toISOString().slice(0, 10))}`, M + 6, y - 38);
-
-  drawBox(page, M + colW + 10, y - 50, colW, 60);
-  drawLabel(page, font, "Unterschrift Pflegeperson", M + colW + 16, y - 10);
-
-  // Footer
-  page.drawText("Generiert über inkludly · Bitte ausgefüllt unterschrieben an die Pflegekasse senden.", {
-    x: M, y: 30, size: 8, font, color: rgb(0.5, 0.5, 0.5),
+  y -= 16;
+  page.drawText("Ort, Datum:", { x: M, y, size: 9, font, color: rgb(0.4, 0.4, 0.4) });
+  page.drawText(`${data.parentCity}, ${formatDateDE(new Date().toISOString().slice(0, 10))}`, {
+    x: M + 70, y, size: 11, font: bold,
   });
+  y -= 18;
+  page.drawText(
+    "Dieses Dokument wurde elektronisch autorisiert. Autorisierungs-Details siehe Fußzeile.",
+    { x: M, y, size: 9, font, color: rgb(0.45, 0.45, 0.45) },
+  );
 }
 
 async function buildLetterPage(pdf: PDFDocument, data: PensionApplicationData) {
@@ -208,35 +212,19 @@ async function buildLetterPage(pdf: PDFDocument, data: PensionApplicationData) {
     y -= 16;
   }
 
-  y -= 40;
+  y -= 30;
 
-  // Embed signature image (if available) just above the signature line
-  if (data.signatureDataUrl && data.signatureDataUrl.startsWith("data:image")) {
-    try {
-      const base64 = data.signatureDataUrl.split(",")[1] ?? "";
-      const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-      const isPng = data.signatureDataUrl.includes("image/png");
-      const img = isPng ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes);
-      const sigW = 140;
-      const sigH = 50;
-      page.drawImage(img, { x: M, y: y, width: sigW, height: sigH });
-    } catch {
-      // ignore — fall back to empty signature line
-    }
-  }
-
-  page.drawLine({ start: { x: M, y }, end: { x: M + 220, y }, thickness: 0.5 });
+  // Klartext-Autorisierung statt Unterschriftsbild
+  page.drawText(data.parentName, { x: M, y, size: 11, font: bold });
   y -= 14;
-  page.drawText(data.parentName, { x: M, y, size: 10, font });
+  page.drawText(
+    "(elektronisch autorisiert — siehe Fußzeile)",
+    { x: M, y, size: 9, font, color: rgb(0.45, 0.45, 0.45) },
+  );
 
   // Anlage
-  y -= 40;
+  y -= 30;
   page.drawText("Anlage: Ausgefüllter Fragebogen V0060", { x: M, y, size: 10, font: bold });
-
-  // Footer
-  page.drawText("Generiert über inkludly", {
-    x: M, y: 30, size: 8, font, color: rgb(0.5, 0.5, 0.5),
-  });
 }
 
 export async function generatePensionApplicationPDF(data: PensionApplicationData): Promise<Blob> {
@@ -247,6 +235,13 @@ export async function generatePensionApplicationPDF(data: PensionApplicationData
   // Letter first (Anschreiben), then Form (V0060)
   await buildLetterPage(pdf, data);
   await buildFormPage(pdf, data);
+
+  // Confirmation footer on every page (replaces previous brand footer)
+  await drawConfirmationFooterPdfLib(pdf, {
+    fullName: data.confirmation.fullName || data.parentName,
+    confirmedAt: data.confirmation.confirmedAt,
+    logId: data.confirmation.logId,
+  });
 
   const bytes = await pdf.save();
   return new Blob([bytes as BlobPart], { type: "application/pdf" });

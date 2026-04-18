@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { drawConfirmationFooter } from "./pdfFooter";
 
 export interface SitterBillingEntry {
   date: string;        // ISO date "YYYY-MM-DD"
@@ -35,8 +36,12 @@ export interface SitterBillingInput {
   periodStart: string;  // ISO date
   periodEnd: string;    // ISO date
   entries: SitterBillingEntry[];
-  parentSignature?: string | null;  // dataURL
-  sitterSignature?: string | null;  // dataURL
+  /** Required: legal confirmation written to confirmation_logs before generation. */
+  confirmation: {
+    fullName: string;
+    confirmedAt: Date;
+    logId: string;
+  };
 }
 
 const fmtDate = (iso: string) => {
@@ -277,61 +282,30 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
     y = 25;
   }
 
-  // Signatures: two columns
+  // Erklärung (replaces handwritten signatures)
   setFont("bold", 11);
   doc.setTextColor(0);
-  doc.text("Unterschriften", ml, y); y += 6;
-  setFont("normal", 8);
-  doc.setTextColor(100);
-  doc.text(
-    "Mit den Unterschriften wird die ordnungsgemäße Erbringung der oben aufgeführten Leistungen bestätigt.",
-    ml, y, { maxWidth: cw },
-  ); y += 8;
+  doc.text("Erklärung", ml, y); y += 6;
+  setFont("normal", 9);
+  doc.setTextColor(60);
+  const erklaerungLines = doc.splitTextToSize(
+    "Pflegeperson und Ersatzpflegeperson bestätigen die ordnungsgemäße Erbringung der oben aufgeführten Leistungen. Dieses Dokument wurde elektronisch autorisiert — Details zur Autorisierung sind im Fußzeilen-Block jeder Seite aufgeführt.",
+    cw,
+  );
+  doc.text(erklaerungLines, ml, y);
+  y += erklaerungLines.length * 4.5 + 6;
 
-  const colW = (cw - 10) / 2;
-  const col1X = ml;
-  const col2X = ml + colW + 10;
-  const sigBoxTop = y;
-  const sigBoxH = 30;
-
-  // Embed signatures (if provided)
-  const tryAddSignature = (dataUrl: string | null | undefined, x: number) => {
-    if (!dataUrl || !dataUrl.startsWith("data:image")) return false;
-    try {
-      const w = colW - 4;
-      const h = sigBoxH - 4;
-      doc.addImage(dataUrl, "PNG", x + 2, sigBoxTop + 2, w, h);
-      return true;
-    } catch {
-      return false;
-    }
-  };
-
-  tryAddSignature(data.parentSignature, col1X);
-  tryAddSignature(data.sitterSignature, col2X);
-
-  // Signature lines
-  y = sigBoxTop + sigBoxH;
-  doc.setDrawColor(0);
-  doc.setLineWidth(0.3);
-  doc.line(col1X, y, col1X + colW, y);
-  doc.line(col2X, y, col2X + colW, y);
-
-  y += 4;
-  setFont("normal", 8);
-  doc.setTextColor(100);
-  doc.text("Unterschrift Pflegeperson", col1X, y);
-  doc.text("Unterschrift Ersatzpflegeperson", col2X, y);
-  y += 4;
   setFont("normal", 9);
   doc.setTextColor(0);
-  doc.text(data.parent.name || "—", col1X, y);
-  doc.text(data.sitter.name || "—", col2X, y);
+  doc.text(`Pflegeperson: ${data.parent.name || "—"}`, ml, y); y += 5;
+  doc.text(`Ersatzpflegeperson: ${data.sitter.name || "—"}`, ml, y);
 
-  // Footer
-  setFont("normal", 7);
-  doc.setTextColor(150);
-  doc.text("Erstellt mit SpezialSitter · www.spezialsitter.de", ml, ph - 10);
+  // Confirmation footer (every page) — replaces previous brand footer + handwritten signatures
+  drawConfirmationFooter(doc, {
+    fullName: data.confirmation.fullName || data.parent.name,
+    confirmedAt: data.confirmation.confirmedAt,
+    logId: data.confirmation.logId,
+  });
 
   const safeName = (data.sitter.name || "Sitter").replace(/[^a-zA-Z0-9_-]/g, "_");
   const filename = `Leistungsnachweis_${safeName}_${data.periodStart}_${data.periodEnd}.pdf`;

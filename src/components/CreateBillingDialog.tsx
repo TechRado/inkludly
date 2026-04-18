@@ -19,6 +19,7 @@ import {
   VP_MAX_YEARLY,
   ENTLASTUNGSBETRAG_MONTHLY,
 } from "@/lib/careBudgets2026";
+import SubmitConfirmationModal, { type ConfirmationLog } from "@/components/SubmitConfirmationModal";
 import { toast } from "sonner";
 import { Loader2, ArrowRight, ArrowLeft, FileSignature, AlertTriangle, CheckCircle, User as UserIcon, Baby, ListChecks, Shield } from "lucide-react";
 
@@ -85,6 +86,9 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
   const [confirmNoLegalAdvice, setConfirmNoLegalAdvice] = useState(false);
   const [confirmFraudAware, setConfirmFraudAware] = useState(false);
   const allConfirmed = confirmTimes && confirmNoLegalAdvice && confirmFraudAware;
+
+  // Final legal confirmation modal (writes confirmation_logs)
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const [children, setChildren] = useState<ChildLite[]>([]);
   const [selectedChildId, setSelectedChildId] = useState<string>(initialChildId ?? "");
@@ -352,8 +356,15 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
     });
   };
 
-  /* ─── Submit (PDF + storage + DB) ─── */
-  const handleSubmit = async () => {
+  /* ─── Open final confirmation modal (writes confirmation_logs) ─── */
+  const handleSubmitClick = () => {
+    if (!user || !selectedChild || !selectedSitter || selectedEntries.length === 0) return;
+    if (!allConfirmed) return;
+    setConfirmOpen(true);
+  };
+
+  /* ─── Submit (PDF + storage + DB) — runs only after confirmation_logs row exists ─── */
+  const handleSubmit = async (log: ConfirmationLog) => {
     if (!user || !selectedChild || !selectedSitter || selectedEntries.length === 0) return;
     setSubmitting(true);
     try {
@@ -396,8 +407,11 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         periodStart,
         periodEnd,
         entries: pdfEntries,
-        parentSignature: profile?.signature_data ?? null,
-        sitterSignature: selectedSitter.signature_data,
+        confirmation: {
+          fullName: log.fullName,
+          confirmedAt: new Date(log.confirmedAt),
+          logId: log.id,
+        },
       });
 
       // Insert billing_history first
@@ -830,7 +844,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
             </Button>
           ) : (
             <Button
-              onClick={handleSubmit}
+              onClick={handleSubmitClick}
               disabled={submitting || selectedEntries.length === 0 || !allConfirmed}
               className="bg-emerald-600 hover:bg-emerald-700 text-white"
             >
@@ -840,6 +854,13 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
           )}
         </div>
       </DialogContent>
+
+      <SubmitConfirmationModal
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        documentType="Pflegekassen-Abrechnung"
+        onConfirmed={handleSubmit}
+      />
     </Dialog>
   );
 }
