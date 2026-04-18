@@ -77,6 +77,7 @@ export default function AdminAuditLog() {
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [userNames, setUserNames] = useState<Record<string, string>>({});
+  const [selected, setSelected] = useState<AuditRow | null>(null);
 
   const isAdmin = roles.includes("admin");
 
