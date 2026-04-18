@@ -863,7 +863,7 @@ const Admin = () => {
             </DialogTitle>
             <DialogDescription>
               Für <strong>{resetUser?.full_name}</strong> werden <strong>alle Buchungen, Abrechnungen, manuellen Erfassungen, Stornos und Bewertungen</strong> gelöscht.
-              Außerdem werden <em>external_spent</em>, <em>pflegedienst_sachleistung_monthly</em> und der Booster-Status auf 0 zurückgesetzt.
+              Außerdem werden <em>external_spent</em> und der Booster-Status auf 0 zurückgesetzt.
               <br /><br />
               Stammdaten (Profil, Kinder, Pflegegrad, Wizard-Status) bleiben erhalten.
               <br /><br />

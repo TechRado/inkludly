@@ -46,9 +46,6 @@ export interface WizardAnswers {
   uses_entlastungsbetrag: "yes" | "partially" | "no";
   plans_verhinderungspflege: boolean;
   knows_kurzzeitpflege_transfer: boolean;
-  uses_pflegedienst: boolean;
-  pflegedienst_sachleistung_monthly: number;
-  smart_trade_willing: boolean;
   works_under_30h: boolean;
 }
 
