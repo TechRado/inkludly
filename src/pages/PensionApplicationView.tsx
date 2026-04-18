@@ -317,6 +317,13 @@ const PensionApplicationView = () => {
           </div>
         </div>
       </TooltipProvider>
+
+      <SubmitConfirmationModal
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        documentType="V0060"
+        onConfirmed={handleConfirmed}
+      />
     </AppShell>
   );
 };
