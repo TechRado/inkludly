@@ -434,7 +434,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
       // DSGVO Art. 5 Abs. 2 — PDF-Generierung mit Gesundheitsdaten protokollieren
       logAccess("generate_billing_pdf", "billing", billingRow.id, {
         child_id: selectedChild.id,
-        sitter_profile_id: selectedSitter.id,
+        sitter_profile_id: selectedSitter.sitter_profile_id,
         entries_count: selectedEntries.length,
         period_start: periodStart,
         period_end: periodEnd,
