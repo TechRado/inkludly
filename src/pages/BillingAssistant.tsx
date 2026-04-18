@@ -716,6 +716,30 @@ function ParentView() {
   const [showCreateBilling, setShowCreateBilling] = useState(false);
   const [submittedReloadKey, setSubmittedReloadKey] = useState(0);
   const [decrypting, setDecrypting] = useState(false);
+  const [antragArchive, setAntragArchive] = useState<Array<{
+    id: string;
+    document_type: string;
+    confirmed_at: string;
+  }>>([]);
+
+  useEffect(() => {
+    if (!user) return;
+    (async () => {
+      const { data } = await supabase
+        .from("confirmation_logs")
+        .select("id, document_type, confirmed_at")
+        .eq("user_id", user.id)
+        .order("confirmed_at", { ascending: false })
+        .limit(20);
+      if (data) setAntragArchive(data as any);
+    })();
+  }, [user, submittedReloadKey]);
+
+  const ANTRAG_META: Record<string, { label: string; route: string | null; Icon: any }> = {
+    Verhinderungspflege: { label: "Antrag Verhinderungspflege", route: "/antrag-verhinderungspflege", Icon: FileSignature },
+    V0060: { label: "Antrag Rentenversicherung", route: "/antrag-rentenversicherung", Icon: FileBadge },
+    "Pflegekassen-Abrechnung": { label: "Pflegekassen-Abrechnung", route: null, Icon: Receipt },
+  };
 
   const selectedChild = useMemo(
     () => children.find((c) => c.id === selectedChildId) ?? null,
@@ -1052,40 +1076,81 @@ function ParentView() {
           {/* ───── 125€ VERFALLS-WÄCHTER ───── */}
           <EntlastungsbetragGuard />
 
-          {/* ───── SEKTION: ANTRÄGE & FORMULARE ───── */}
+          {/* ───── SEKTION: ANTRÄGE-ARCHIV ───── */}
           <div className="pt-2">
             <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-3">
-              Anträge & Formulare
+              Anträge-Archiv
             </p>
-            <div className="space-y-3">
-              <button
-                onClick={() => navigate("/antrag-verhinderungspflege")}
-                className="w-full flex items-center gap-3 p-4 bg-white border-[3px] border-slate-100 hover:border-emerald-300 rounded-[2rem] transition-all hover:shadow-sm"
-              >
-                <div className="w-10 h-10 rounded-2xl bg-emerald-50 flex items-center justify-center shrink-0">
-                  <FileSignature className="w-5 h-5 text-emerald-600" />
+            {antragArchive.length === 0 ? (
+              <div className="p-5 bg-white border-[3px] border-dashed border-slate-200 rounded-[2rem] text-center space-y-3">
+                <p className="text-sm font-bold text-slate-500">Noch keine Anträge erstellt</p>
+                <div className="flex flex-col gap-2">
+                  <button
+                    onClick={() => navigate("/antrag-verhinderungspflege")}
+                    className="text-xs font-black text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-4 py-2.5 rounded-2xl transition-colors"
+                  >
+                    + Verhinderungspflege erstellen
+                  </button>
+                  <button
+                    onClick={() => navigate("/antrag-rentenversicherung")}
+                    className="text-xs font-black text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-4 py-2.5 rounded-2xl transition-colors"
+                  >
+                    + Rentenversicherung erstellen
+                  </button>
                 </div>
-                <div className="text-left flex-1">
-                  <p className="text-sm font-black text-slate-700">Antrag Verhinderungspflege</p>
-                  <p className="text-[11px] text-slate-400 font-medium">§39 SGB XI · PDF generieren</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {antragArchive.map((entry) => {
+                  const meta = ANTRAG_META[entry.document_type] ?? {
+                    label: entry.document_type,
+                    route: null,
+                    Icon: FileText,
+                  };
+                  const Icon = meta.Icon;
+                  const date = new Date(entry.confirmed_at);
+                  const dateStr = date.toLocaleDateString("de-DE", {
+                    day: "2-digit",
+                    month: "2-digit",
+                    year: "numeric",
+                  }) + " · " + date.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+                  const clickable = !!meta.route;
+                  return (
+                    <button
+                      key={entry.id}
+                      onClick={() => meta.route && navigate(meta.route)}
+                      disabled={!clickable}
+                      className={`w-full flex items-center gap-3 p-3.5 bg-white border-[3px] border-slate-100 rounded-[2rem] transition-all text-left ${
+                        clickable ? "hover:border-emerald-300 hover:shadow-sm cursor-pointer" : "opacity-90 cursor-default"
+                      }`}
+                    >
+                      <div className="w-10 h-10 rounded-2xl bg-emerald-50 flex items-center justify-center shrink-0">
+                        <Icon className="w-5 h-5 text-emerald-600" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-black text-slate-700 truncate">{meta.label}</p>
+                        <p className="text-[11px] text-slate-400 font-medium">{dateStr}</p>
+                      </div>
+                      {clickable && <ChevronDown className="w-4 h-4 text-slate-300 -rotate-90 shrink-0" />}
+                    </button>
+                  );
+                })}
+                <div className="flex gap-2 pt-2">
+                  <button
+                    onClick={() => navigate("/antrag-verhinderungspflege")}
+                    className="flex-1 text-[11px] font-black text-slate-500 hover:text-emerald-700 bg-slate-50 hover:bg-emerald-50 px-3 py-2 rounded-2xl transition-colors"
+                  >
+                    + Verhinderungspflege
+                  </button>
+                  <button
+                    onClick={() => navigate("/antrag-rentenversicherung")}
+                    className="flex-1 text-[11px] font-black text-slate-500 hover:text-emerald-700 bg-slate-50 hover:bg-emerald-50 px-3 py-2 rounded-2xl transition-colors"
+                  >
+                    + Rentenversicherung
+                  </button>
                 </div>
-                <ChevronDown className="w-4 h-4 text-slate-300 -rotate-90" />
-              </button>
-
-              <button
-                onClick={() => navigate("/antrag-rentenversicherung")}
-                className="w-full flex items-center gap-3 p-4 bg-white border-[3px] border-slate-100 hover:border-emerald-300 rounded-[2rem] transition-all hover:shadow-sm"
-              >
-                <div className="w-10 h-10 rounded-2xl bg-emerald-50 flex items-center justify-center shrink-0">
-                  <FileBadge className="w-5 h-5 text-emerald-600" />
-                </div>
-                <div className="text-left flex-1">
-                  <p className="text-sm font-black text-slate-700">Antrag Rentenversicherung</p>
-                  <p className="text-[11px] text-slate-400 font-medium">Formular V0060 · PDF generieren</p>
-                </div>
-                <ChevronDown className="w-4 h-4 text-slate-300 -rotate-90" />
-              </button>
-            </div>
+              </div>
+            )}
           </div>
 
           {/* Pre-Marketing Pionier */}
