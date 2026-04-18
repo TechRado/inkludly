@@ -652,6 +652,18 @@ const Admin = () => {
                           ))}
                         </TableCell>
                         <TableCell className="text-right space-x-1">
+                          {!u.sitter_profile_id && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-8 w-8 text-blue-600"
+                              onClick={() => setResetUser(u)}
+                              disabled={submitting}
+                              title="Test-Reset: Buchungen & Abrechnungen löschen"
+                            >
+                              <RotateCcw className="w-4 h-4" />
+                            </Button>
+                          )}
                           <Button
                             size="icon"
                             variant="ghost"
