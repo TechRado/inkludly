@@ -44,8 +44,6 @@ import { ClipboardEdit, FileSignature, FileBadge } from "lucide-react";
 import { calculateBudget } from "@/lib/careBudgets2026";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
-type TimeFilterType = "this_month" | "last_month" | "this_year" | "custom";
-
 interface ChildData {
   id: string;
   first_name: string;
