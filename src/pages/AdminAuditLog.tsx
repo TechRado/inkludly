@@ -350,6 +350,113 @@ export default function AdminAuditLog() {
           </CardContent>
         </Card>
       </div>
+
+      <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Audit-Eintrag</DialogTitle>
+            <DialogDescription>
+              Vollständige Details zu diesem Zugriff. Logs sind unveränderlich.
+            </DialogDescription>
+          </DialogHeader>
+
+          {selected && (() => {
+            const meta = ACTION_LABELS[selected.action];
+            const targetLink =
+              selected.target_id && selected.target_type === "child"
+                ? `/kind/${selected.target_id}`
+                : selected.target_id && selected.target_type === "sitter_profile"
+                  ? `/fachkraft/${selected.target_id}`
+                  : selected.target_type === "sitter_document"
+                    ? `/admin`
+                    : selected.target_type === "billing"
+                      ? `/admin`
+                      : null;
+            const targetLabel =
+              selected.target_type === "child"
+                ? "Kind-Profil öffnen"
+                : selected.target_type === "sitter_profile"
+                  ? "Sitter-Profil öffnen"
+                  : selected.target_type === "sitter_document"
+                    ? "Im Admin öffnen"
+                    : selected.target_type === "billing"
+                      ? "Im Admin öffnen"
+                      : null;
+            return (
+              <div className="space-y-4 text-sm">
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="text-muted-foreground">Zeit</div>
+                  <div className="col-span-2">{new Date(selected.timestamp).toLocaleString("de-DE")}</div>
+
+                  <div className="text-muted-foreground">Aktion</div>
+                  <div className="col-span-2">
+                    {meta ? (
+                      <span className={`inline-flex rounded px-2 py-0.5 text-xs ${meta.color}`}>
+                        {meta.label}
+                      </span>
+                    ) : (
+                      selected.action
+                    )}
+                  </div>
+
+                  <div className="text-muted-foreground">User</div>
+                  <div className="col-span-2">
+                    <div className="font-medium">{userNames[selected.user_id] ?? "—"}</div>
+                    <div className="font-mono text-xs text-muted-foreground break-all">
+                      {selected.user_id}
+                    </div>
+                  </div>
+
+                  <div className="text-muted-foreground">Ziel</div>
+                  <div className="col-span-2">
+                    <div>{selected.target_type}</div>
+                    {selected.target_id && (
+                      <div className="font-mono text-xs text-muted-foreground break-all">
+                        {selected.target_id}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="text-muted-foreground text-xs">Metadata (JSON)</div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        navigator.clipboard.writeText(JSON.stringify(selected.metadata ?? {}, null, 2));
+                        toast.success("In Zwischenablage kopiert");
+                      }}
+                    >
+                      <Copy className="h-3 w-3 mr-1" /> Kopieren
+                    </Button>
+                  </div>
+                  <pre className="bg-muted rounded p-3 text-xs overflow-auto max-h-64 font-mono">
+                    {JSON.stringify(selected.metadata ?? {}, null, 2)}
+                  </pre>
+                </div>
+
+                <DialogFooter className="gap-2 sm:gap-2">
+                  {targetLink && targetLabel && (
+                    <Button
+                      onClick={() => {
+                        setSelected(null);
+                        navigate(targetLink);
+                      }}
+                    >
+                      <ExternalLink className="h-4 w-4 mr-1" /> {targetLabel}
+                    </Button>
+                  )}
+                  <Button variant="outline" onClick={() => setSelected(null)}>
+                    Schließen
+                  </Button>
+                </DialogFooter>
+              </div>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
     </AppShell>
   );
 }
