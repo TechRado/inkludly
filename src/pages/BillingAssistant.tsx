@@ -707,7 +707,7 @@ function ParentView() {
   const [bookings, setBookings] = useState<CompletedBooking[]>([]);
   const [children, setChildren] = useState<ChildData[]>([]);
   const [selectedChildId, setSelectedChildId] = useState<string>("");
-  const [expandedSection, setExpandedSection] = useState<string | null>("einsaetze");
+  
   const [showBudgetSettings, setShowBudgetSettings] = useState(false);
   const [budgetInputValue, setBudgetInputValue] = useState("");
   const [externalExpenses, setExternalExpenses] = useState(0);
