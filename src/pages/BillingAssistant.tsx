@@ -937,8 +937,104 @@ function ParentView() {
     }
   };
 
-  const toggleSection = (id: string) => setExpandedSection(expandedSection === id ? null : id);
+  const _toggleSection = (id: string) => setExpandedSection(expandedSection === id ? null : id);
+  void _toggleSection;
 
+  if (loading) {
+    return (
+      <AppShell title="Abrechnung">
+        <div className="flex items-center justify-center pt-32">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+      </AppShell>
+    );
+  }
+
+  return (
+    <>
+      <AppShell title="Abrechnung">
+        <div className="px-4 pt-2 pb-8 space-y-5 max-w-2xl mx-auto">
+          {/* Header */}
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-emerald-50 flex items-center justify-center shadow-sm">
+              <Receipt className="w-7 h-7 text-emerald-600" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-black text-slate-800 tracking-tight">Abrechnungs-Center</h1>
+              <p className="text-sm text-slate-400 font-medium">Budget · Stunden · Anträge</p>
+            </div>
+          </div>
+
+          {/* Sitter-Budget — Single Bar */}
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+            className="p-7 bg-emerald-50 rounded-[2.5rem] border-[3px] border-emerald-100 relative"
+          >
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-[10px] font-black uppercase text-emerald-600 tracking-widest" title="Gemeinsamer Jahresbetrag § 42a SGB XI">
+                Dein Sitter-Budget · {currentYear}
+              </p>
+              <button
+                onClick={() => {
+                  setBudgetInputValue(externalExpenses > 0 ? String(externalExpenses) : "");
+                  setShowBudgetSettings(true);
+                }}
+                className="w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center hover:bg-emerald-200 transition-colors"
+                aria-label="Externe Ausgaben anpassen"
+              >
+                <Settings className="w-3.5 h-3.5 text-emerald-600" />
+              </button>
+            </div>
+
+            <div className="flex items-end justify-between">
+              <p className="text-4xl font-black text-emerald-700 leading-none">
+                {budgetRemaining.toFixed(0).replace(".", ",")} €
+              </p>
+              <span className="text-xs font-bold text-emerald-500">
+                von {budgetMax.toFixed(0).replace(".", ",")} €
+              </span>
+            </div>
+
+            <div className="mt-4 h-3 bg-emerald-100 rounded-full overflow-hidden">
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{ width: `${budgetPercent}%` }}
+                transition={{ duration: 0.8, ease: "easeOut" }}
+                className="h-full bg-emerald-500 rounded-full"
+              />
+            </div>
+
+            <p className="text-[11px] font-bold text-emerald-600 mt-3">
+              {budgetUsed.toFixed(0).replace(".", ",")} € verbraucht
+            </p>
+            {budgetUsed >= budgetMax && (
+              <p className="text-[11px] font-bold text-rose-500 mt-1">
+                ⚠️ Budget aufgebraucht!
+              </p>
+            )}
+          </motion.div>
+
+          {/* Compact child pill selector — only shown when multiple children */}
+          {children.length > 1 && (
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[10px] font-black uppercase text-slate-400">Kind:</span>
+              {children.map((c) => (
+                <button
+                  key={c.id}
+                  onClick={() => setSelectedChildId(c.id)}
+                  className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
+                    selectedChildId === c.id
+                      ? "bg-emerald-600 text-white shadow-sm"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  }`}
+                >
+                  {c.first_name}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* ───── SEKTION: ABRECHNUNG ERSTELLEN & EINREICHEN (HAUPT-CTA) ───── */}
           <div className="pt-2">
