@@ -52,11 +52,10 @@ import InsuranceContactCard from "@/components/InsuranceContactCard";
 import EntlastungsbetragGuard from "@/components/EntlastungsbetragGuard";
 import ReferralCard from "@/components/ReferralCard";
 import { ClipboardEdit, FileSignature, FileBadge, Sparkles } from "lucide-react";
+import { calculateBudget, GEMEINSAMER_JAHRESBETRAG } from "@/lib/careBudgets2026";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const DAYS_FULL = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
-const BUDGET_BASE = 1612;
-const BUDGET_BOOST = 887;
 
 const KRANKENKASSEN = [
   "Techniker Krankenkasse (TK)",
