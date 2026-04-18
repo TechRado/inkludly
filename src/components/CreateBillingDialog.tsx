@@ -859,6 +859,45 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         documentType="Pflegekassen-Abrechnung"
+        previewItems={
+          selectedChild && selectedSitter
+            ? (() => {
+                const sortedDates = [...selectedEntries].map((e) => e.date).sort();
+                const periodStart = sortedDates[0];
+                const periodEnd = sortedDates[sortedDates.length - 1];
+                const fmt = (d?: string) =>
+                  d ? new Date(d).toLocaleDateString("de-DE") : "—";
+                return [
+                  {
+                    label: "Empfänger",
+                    value: selectedChild.health_insurance || KRANKENKASSEN_FALLBACK,
+                  },
+                  { label: "Kind", value: selectedChild.first_name },
+                  { label: "Sitter:in", value: selectedSitter.name },
+                  {
+                    label: "Zeitraum",
+                    value:
+                      periodStart && periodEnd
+                        ? periodStart === periodEnd
+                          ? fmt(periodStart)
+                          : `${fmt(periodStart)} – ${fmt(periodEnd)}`
+                        : "—",
+                  },
+                  {
+                    label: "Einsätze",
+                    value: `${selectedEntries.length} · ${totalHours
+                      .toFixed(2)
+                      .replace(".", ",")} h`,
+                  },
+                  {
+                    label: "Gesamtbetrag",
+                    value: `${totalAmount.toFixed(2).replace(".", ",")} €`,
+                    highlight: true,
+                  },
+                ];
+              })()
+            : undefined
+        }
         onConfirmed={handleSubmit}
       />
     </Dialog>
