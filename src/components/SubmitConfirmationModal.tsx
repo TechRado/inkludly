@@ -138,6 +138,32 @@ export default function SubmitConfirmationModal({
           </DialogDescription>
         </DialogHeader>
 
+        {previewItems && previewItems.length > 0 && (
+          <div className="rounded-2xl border-2 border-slate-100 bg-white p-4">
+            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-3">
+              Vorschau · Antragsdaten
+            </p>
+            <div className="flex flex-col gap-2">
+              {previewItems.map((item, i) => (
+                <div key={i} className="flex items-start justify-between gap-3">
+                  <span className="text-xs text-slate-400 font-bold shrink-0">
+                    {item.label}
+                  </span>
+                  <span
+                    className={`text-sm text-right break-words min-w-0 ${
+                      item.highlight
+                        ? "font-black text-emerald-600"
+                        : "font-bold text-slate-700"
+                    }`}
+                  >
+                    {item.value}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div
           className="rounded-2xl bg-emerald-50/50 border border-emerald-100 p-4 text-sm leading-relaxed text-slate-700 select-text"
           aria-readonly
