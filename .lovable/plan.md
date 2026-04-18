@@ -1,24 +1,25 @@
 
-## Plan: V0060-Seite – „Das Ziel"-Box mit PG-Tabelle ersetzen + Versand-Disclaimer
+## Plan: Pflegedienst-Hinweis in CTA-Button umwandeln
 
-Datei: `src/pages/PensionApplicationView.tsx` (Route `/antrag-rentenversicherung`).
+Datei: `src/components/BudgetBoosterCard.tsx`, Zeilen 274–281.
 
-### Änderung 1 — „Das Ziel"-Box neu strukturieren
-In der Hero-Card den bestehenden Text-Absatz innerhalb der `bg-white/80`-Box („Die Pflegekasse deines Kindes zahlt für dich Rentenbeiträge…") durch den neuen Block ersetzen:
-- Einleitungssatz („Der Staat tut so, als ob du …")
-- Tabelle mit 4 Zeilen (PG 2–5) inkl. Als-ob-Gehalt, Beitrag der Kasse, resultierende Rente/Monat pro Pflegejahr
-- Footnote-Text mit Beispielrechnung (5 J. PG 3 = +70 €) + Quelle BMG 2026
+### Änderung
+Den passiven Info-Hinweis („Pflegedienst-Booster nicht aktiv …") durch einen klickbaren CTA-Button ersetzen, der zum Budget-Wizard (`/budget-wizard`) navigiert.
 
-Header „Das Ziel" mit `Target`-Icon bleibt unverändert.
+**Neuer Inhalt:**
+- Gepunkteter emerald-grüner Rand, hellgrüner Hintergrund mit Hover-State
+- 🔓-Icon links in abgerundeter emerald-100 Box
+- Headline „Noch mehr rausholen?" + Subtext zum § 45a-Booster
+- Pfeil → rechts als visueller Klick-Hinweis
 
-### Änderung 2 — Versand-Disclaimer ergänzen
-Direkt **unterhalb** der „Das Ziel"-Box (also nach `</div>` der weißen Box, innerhalb der Hero-Card) eine neue amber-Box einfügen mit dem Hinweis, dass das V0060 per Post an die DRV geschickt werden muss (keine digitale Einreichung).
-
-Der bisherige amber-Hinweis weiter unten („Hinweis: Die tatsächliche Rentensteigerung hängt von Pflegegrad …") **bleibt erhalten** — er adressiert ein anderes Thema (Unverbindlichkeit der Berechnung).
+### Voraussetzungen (bereits erfüllt)
+- `navigate` ist via `useNavigate()` in Zeile 33 schon initialisiert
+- Route `/budget-wizard` existiert in `App.tsx` (Zeile 62, mapped auf `WelcomeWizard`)
+- Keine neuen Imports nötig
 
 ### Geänderte Dateien
 | Typ | Datei |
 |---|---|
-| edit | `src/pages/PensionApplicationView.tsx` |
+| edit | `src/components/BudgetBoosterCard.tsx` (nur Zeilen 274–281) |
 
-Keine neuen Imports, keine Migration, kein State-Change.
+Keine Migration, kein State, kein neuer Import.
