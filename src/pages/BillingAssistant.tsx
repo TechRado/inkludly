@@ -1129,24 +1129,47 @@ function ParentView() {
                     year: "numeric",
                   }) + " · " + date.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
                   const clickable = !!meta.route;
+                  const hasPdf = !!entry.pdf_file_path;
                   return (
-                    <button
+                    <div
                       key={entry.id}
-                      onClick={() => meta.route && navigate(meta.route)}
-                      disabled={!clickable}
-                      className={`w-full flex items-center gap-3 p-3.5 bg-white border-[3px] border-slate-100 rounded-[2rem] transition-all text-left ${
-                        clickable ? "hover:border-emerald-300 hover:shadow-sm cursor-pointer" : "opacity-90 cursor-default"
-                      }`}
+                      className="w-full flex items-center gap-2 p-3.5 bg-white border-[3px] border-slate-100 rounded-[2rem] hover:border-emerald-300 hover:shadow-sm transition-all"
                     >
-                      <div className="w-10 h-10 rounded-2xl bg-emerald-50 flex items-center justify-center shrink-0">
-                        <Icon className="w-5 h-5 text-emerald-600" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-black text-slate-700 truncate">{meta.label}</p>
-                        <p className="text-[11px] text-slate-400 font-medium">{dateStr}</p>
-                      </div>
-                      {clickable && <ChevronDown className="w-4 h-4 text-slate-300 -rotate-90 shrink-0" />}
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => meta.route && navigate(meta.route)}
+                        disabled={!clickable}
+                        className={`flex items-center gap-3 flex-1 min-w-0 text-left ${clickable ? "cursor-pointer" : "cursor-default"}`}
+                      >
+                        <div className="w-10 h-10 rounded-2xl bg-emerald-50 flex items-center justify-center shrink-0">
+                          <Icon className="w-5 h-5 text-emerald-600" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-black text-slate-700 truncate">{meta.label}</p>
+                          <p className="text-[11px] text-slate-400 font-medium">{dateStr}</p>
+                        </div>
+                      </button>
+                      {hasPdf && (
+                        <button
+                          type="button"
+                          onClick={() => downloadArchivePdf(entry.pdf_file_path!)}
+                          title="PDF herunterladen"
+                          className="w-9 h-9 rounded-2xl bg-emerald-600 hover:bg-emerald-700 flex items-center justify-center shrink-0 transition-colors"
+                        >
+                          <Download className="w-4 h-4 text-white" />
+                        </button>
+                      )}
+                      {clickable && (
+                        <button
+                          type="button"
+                          onClick={() => meta.route && navigate(meta.route)}
+                          title="Neu erstellen"
+                          className="w-9 h-9 rounded-2xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center shrink-0 transition-colors"
+                        >
+                          <ChevronDown className="w-4 h-4 text-slate-500 -rotate-90" />
+                        </button>
+                      )}
+                    </div>
                   );
                 })}
                 <div className="flex gap-2 pt-2">
