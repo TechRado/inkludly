@@ -716,6 +716,30 @@ function ParentView() {
   const [showCreateBilling, setShowCreateBilling] = useState(false);
   const [submittedReloadKey, setSubmittedReloadKey] = useState(0);
   const [decrypting, setDecrypting] = useState(false);
+  const [antragArchive, setAntragArchive] = useState<Array<{
+    id: string;
+    document_type: string;
+    confirmed_at: string;
+  }>>([]);
+
+  useEffect(() => {
+    if (!user) return;
+    (async () => {
+      const { data } = await supabase
+        .from("confirmation_logs")
+        .select("id, document_type, confirmed_at")
+        .eq("user_id", user.id)
+        .order("confirmed_at", { ascending: false })
+        .limit(20);
+      if (data) setAntragArchive(data as any);
+    })();
+  }, [user, submittedReloadKey]);
+
+  const ANTRAG_META: Record<string, { label: string; route: string | null; Icon: any }> = {
+    Verhinderungspflege: { label: "Antrag Verhinderungspflege", route: "/antrag-verhinderungspflege", Icon: FileSignature },
+    V0060: { label: "Antrag Rentenversicherung", route: "/antrag-rentenversicherung", Icon: FileBadge },
+    "Pflegekassen-Abrechnung": { label: "Pflegekassen-Abrechnung", route: null, Icon: Receipt },
+  };
 
   const selectedChild = useMemo(
     () => children.find((c) => c.id === selectedChildId) ?? null,
