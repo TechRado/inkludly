@@ -1,0 +1,342 @@
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import AppShell from "@/components/AppShell";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Loader2, Download, Search, ShieldCheck, ArrowLeft } from "lucide-react";
+import { toast } from "sonner";
+
+type AuditAction =
+  | "all"
+  | "view_child_diagnosis"
+  | "view_child_insurance"
+  | "view_sitter_certificate"
+  | "generate_billing_pdf"
+  | "approve_sitter_document";
+
+interface AuditRow {
+  id: string;
+  timestamp: string;
+  user_id: string;
+  action: string;
+  target_type: string;
+  target_id: string | null;
+  metadata: Record<string, unknown>;
+}
+
+const ACTION_LABELS: Record<string, { label: string; color: string }> = {
+  view_child_diagnosis: { label: "Diagnose angesehen", color: "bg-amber-100 text-amber-800" },
+  view_child_insurance: { label: "Versicherten-Nr angesehen", color: "bg-amber-100 text-amber-800" },
+  view_sitter_certificate: { label: "Zertifikat geöffnet", color: "bg-blue-100 text-blue-800" },
+  generate_billing_pdf: { label: "Abrechnungs-PDF generiert", color: "bg-emerald-100 text-emerald-800" },
+  approve_sitter_document: { label: "Dokument freigegeben", color: "bg-violet-100 text-violet-800" },
+};
+
+const escapeCsv = (val: unknown): string => {
+  const s = val === null || val === undefined ? "" : String(val);
+  if (/[",\n;]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+  return s;
+};
+
+export default function AdminAuditLog() {
+  const { user, loading: authLoading, roles } = useAuth();
+  const navigate = useNavigate();
+
+  const [loading, setLoading] = useState(true);
+  const [rows, setRows] = useState<AuditRow[]>([]);
+  const [actionFilter, setActionFilter] = useState<AuditAction>("all");
+  const [userIdFilter, setUserIdFilter] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const [userNames, setUserNames] = useState<Record<string, string>>({});
+
+  const isAdmin = roles.includes("admin");
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      navigate("/auth");
+      return;
+    }
+    if (!isAdmin) {
+      navigate("/dashboard");
+    }
+  }, [authLoading, user, isAdmin, navigate]);
+
+  const fetchLogs = async () => {
+    setLoading(true);
+    try {
+      let q = supabase
+        .from("audit_logs")
+        .select("id, timestamp, user_id, action, target_type, target_id, metadata")
+        .order("timestamp", { ascending: false })
+        .limit(500);
+
+      if (actionFilter !== "all") q = q.eq("action", actionFilter);
+      if (userIdFilter.trim()) q = q.eq("user_id", userIdFilter.trim());
+      if (fromDate) q = q.gte("timestamp", new Date(fromDate).toISOString());
+      if (toDate) {
+        const end = new Date(toDate);
+        end.setHours(23, 59, 59, 999);
+        q = q.lte("timestamp", end.toISOString());
+      }
+
+      const { data, error } = await q;
+      if (error) throw error;
+
+      const list = (data ?? []) as AuditRow[];
+      setRows(list);
+
+      const ids = Array.from(new Set(list.map((r) => r.user_id)));
+      if (ids.length) {
+        const { data: profs } = await supabase
+          .from("profiles")
+          .select("user_id, full_name")
+          .in("user_id", ids);
+        const map: Record<string, string> = {};
+        (profs ?? []).forEach((p) => {
+          map[p.user_id] = p.full_name || "—";
+        });
+        setUserNames(map);
+      }
+    } catch (e) {
+      console.error(e);
+      toast.error("Audit-Logs konnten nicht geladen werden");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isAdmin) fetchLogs();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAdmin]);
+
+  const handleExport = () => {
+    if (!rows.length) {
+      toast.info("Keine Daten zum Exportieren");
+      return;
+    }
+    const header = ["Zeitstempel", "User-ID", "Name", "Aktion", "Target-Typ", "Target-ID", "Metadata"];
+    const lines = [header.map(escapeCsv).join(",")];
+    rows.forEach((r) => {
+      lines.push(
+        [
+          new Date(r.timestamp).toISOString(),
+          r.user_id,
+          userNames[r.user_id] ?? "",
+          r.action,
+          r.target_type,
+          r.target_id ?? "",
+          JSON.stringify(r.metadata ?? {}),
+        ]
+          .map(escapeCsv)
+          .join(","),
+      );
+    });
+    const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `audit-log-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("CSV-Export gestartet");
+  };
+
+  const handleReset = () => {
+    setActionFilter("all");
+    setUserIdFilter("");
+    setFromDate("");
+    setToDate("");
+  };
+
+  const summary = useMemo(() => {
+    const byAction: Record<string, number> = {};
+    rows.forEach((r) => {
+      byAction[r.action] = (byAction[r.action] ?? 0) + 1;
+    });
+    return byAction;
+  }, [rows]);
+
+  if (authLoading || !isAdmin) {
+    return (
+      <AppShell>
+        <div className="flex items-center justify-center py-32">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </AppShell>
+    );
+  }
+
+  return (
+    <AppShell>
+      <div className="container mx-auto max-w-6xl px-4 py-8 space-y-6">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" size="sm" onClick={() => navigate("/admin")}>
+              <ArrowLeft className="h-4 w-4 mr-1" /> Admin
+            </Button>
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-6 w-6 text-primary" />
+              <h1 className="text-2xl font-semibold">Audit-Log</h1>
+            </div>
+          </div>
+          <Button onClick={handleExport} disabled={!rows.length}>
+            <Download className="h-4 w-4 mr-1" /> CSV-Export
+          </Button>
+        </div>
+
+        <p className="text-sm text-muted-foreground">
+          DSGVO Art. 5 Abs. 2 — Rechenschaftspflicht. Zugriffe auf Gesundheitsdaten, Versichertennummern
+          und Sitter-Zertifikate werden hier protokolliert. Logs sind unveränderlich.
+        </p>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Filter</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
+              <div>
+                <Label htmlFor="action">Aktion</Label>
+                <Select value={actionFilter} onValueChange={(v) => setActionFilter(v as AuditAction)}>
+                  <SelectTrigger id="action">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Alle Aktionen</SelectItem>
+                    {Object.entries(ACTION_LABELS).map(([k, v]) => (
+                      <SelectItem key={k} value={k}>
+                        {v.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="userId">User-ID (UUID)</Label>
+                <Input
+                  id="userId"
+                  placeholder="z. B. 1234abcd-…"
+                  value={userIdFilter}
+                  onChange={(e) => setUserIdFilter(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label htmlFor="from">Von</Label>
+                <Input id="from" type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+              </div>
+              <div>
+                <Label htmlFor="to">Bis</Label>
+                <Input id="to" type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} />
+              </div>
+            </div>
+            <div className="flex gap-2 mt-4">
+              <Button onClick={fetchLogs} disabled={loading}>
+                {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Search className="h-4 w-4 mr-1" />}
+                Suchen
+              </Button>
+              <Button variant="outline" onClick={handleReset}>
+                Zurücksetzen
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {Object.keys(summary).length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {Object.entries(summary).map(([k, v]) => (
+              <Badge key={k} variant="secondary">
+                {ACTION_LABELS[k]?.label ?? k}: {v}
+              </Badge>
+            ))}
+            <Badge>Gesamt: {rows.length}</Badge>
+          </div>
+        )}
+
+        <Card>
+          <CardContent className="p-0">
+            {loading ? (
+              <div className="flex items-center justify-center py-16">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : rows.length === 0 ? (
+              <div className="py-16 text-center text-sm text-muted-foreground">
+                Keine Einträge für diese Filter.
+              </div>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Zeit</TableHead>
+                    <TableHead>User</TableHead>
+                    <TableHead>Aktion</TableHead>
+                    <TableHead>Ziel</TableHead>
+                    <TableHead>Metadata</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((r) => {
+                    const meta = ACTION_LABELS[r.action];
+                    return (
+                      <TableRow key={r.id}>
+                        <TableCell className="whitespace-nowrap text-xs">
+                          {new Date(r.timestamp).toLocaleString("de-DE")}
+                        </TableCell>
+                        <TableCell className="text-xs">
+                          <div className="font-medium">{userNames[r.user_id] ?? "—"}</div>
+                          <div className="text-muted-foreground font-mono">{r.user_id.slice(0, 8)}…</div>
+                        </TableCell>
+                        <TableCell>
+                          {meta ? (
+                            <span className={`inline-flex rounded px-2 py-0.5 text-xs ${meta.color}`}>
+                              {meta.label}
+                            </span>
+                          ) : (
+                            <span className="text-xs">{r.action}</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-xs">
+                          <div>{r.target_type}</div>
+                          {r.target_id && (
+                            <div className="font-mono text-muted-foreground">{r.target_id.slice(0, 8)}…</div>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-xs max-w-xs">
+                          <code className="block truncate text-muted-foreground">
+                            {JSON.stringify(r.metadata ?? {})}
+                          </code>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </AppShell>
+  );
+}
