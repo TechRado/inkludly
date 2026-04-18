@@ -514,6 +514,36 @@ export type Database = {
         }
         Relationships: []
       }
+      confirmation_logs: {
+        Row: {
+          app_version: string
+          confirmed_at: string
+          document_type: string
+          full_name: string
+          id: string
+          ip_address: string | null
+          user_id: string
+        }
+        Insert: {
+          app_version?: string
+          confirmed_at?: string
+          document_type: string
+          full_name: string
+          id?: string
+          ip_address?: string | null
+          user_id: string
+        }
+        Update: {
+          app_version?: string
+          confirmed_at?: string
+          document_type?: string
+          full_name?: string
+          id?: string
+          ip_address?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       conversations: {
         Row: {
           created_at: string
