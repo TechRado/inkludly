@@ -70,9 +70,15 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
   const { user, profile } = useAuth();
   const navigate = useNavigate();
 
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  // Confirmation gate (Step 5)
+  const [confirmTimes, setConfirmTimes] = useState(false);
+  const [confirmNoLegalAdvice, setConfirmNoLegalAdvice] = useState(false);
+  const [confirmFraudAware, setConfirmFraudAware] = useState(false);
+  const allConfirmed = confirmTimes && confirmNoLegalAdvice && confirmFraudAware;
 
   const [children, setChildren] = useState<ChildLite[]>([]);
   const [selectedChildId, setSelectedChildId] = useState<string>(initialChildId ?? "");
@@ -105,6 +111,9 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
       setSelectedSitterId("");
       setEntries([]);
       setSelectedEntryKeys(new Set());
+      setConfirmTimes(false);
+      setConfirmNoLegalAdvice(false);
+      setConfirmFraudAware(false);
     }
   }, [open, initialChildId]);
 
