@@ -71,7 +71,6 @@ const WelcomeWizard = () => {
         care_level: answers.care_level,
         uses_entlastungsbetrag: answers.uses_entlastungsbetrag ?? "no",
         plans_verhinderungspflege: answers.plans_verhinderungspflege ?? false,
-        knows_kurzzeitpflege_transfer: false,
         works_under_30h: answers.works_under_30h ?? false,
         budget_boost_active: true,
       })

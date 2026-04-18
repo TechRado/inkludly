@@ -813,7 +813,6 @@ export type Database = {
           is_blocked: boolean
           is_pioneer: boolean
           is_smoker: boolean | null
-          knows_kurzzeitpflege_transfer: boolean
           languages: string[]
           native_languages: string[]
           pension_application_generated_at: string | null
@@ -848,7 +847,6 @@ export type Database = {
           is_blocked?: boolean
           is_pioneer?: boolean
           is_smoker?: boolean | null
-          knows_kurzzeitpflege_transfer?: boolean
           languages?: string[]
           native_languages?: string[]
           pension_application_generated_at?: string | null
@@ -883,7 +881,6 @@ export type Database = {
           is_blocked?: boolean
           is_pioneer?: boolean
           is_smoker?: boolean | null
-          knows_kurzzeitpflege_transfer?: boolean
           languages?: string[]
           native_languages?: string[]
           pension_application_generated_at?: string | null
