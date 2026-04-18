@@ -1,82 +1,56 @@
 
 
-## Analyse: Abrechnungs-Center — Redundanzen & veraltete Logik
+## Plan: "Anträge & Formulare" entfernen, Archiv zurückbringen
 
-Der Bereich `/abrechnung` ist über die letzten Iterationen organisch gewachsen. Es gibt **zwei parallele Abrechnungs-Workflows**, die sich überlappen, sowie mehrere kleinere Inkonsistenzen.
+### Zielzustand
+1. Die Sektion **"Anträge & Formulare"** mit den zwei großen Buttons (Verhinderungspflege / Rentenversicherung) wird komplett aus dem Abrechnungs-Center entfernt.
+2. An ihrer Stelle erscheint ein **"Anträge-Archiv"** — eine Liste aller bisher vom Nutzer generierten Anträge & Abrechnungen, geladen aus `confirmation_logs`.
 
----
+### Datenquelle
+Die Tabelle `confirmation_logs` enthält bereits alles Nötige:
+- `document_type` (z. B. `V0060`, `Pflegekassen-Abrechnung`, `Verhinderungspflege`)
+- `confirmed_at` (Erstellungs­zeitpunkt)
+- `full_name` (wer bestätigt hat)
+- `user_id` (RLS-gefiltert auf eigene Einträge)
 
-### 🔴 1. Doppelter Abrechnungs-Workflow (größte Redundanz)
+Die Original-PDFs werden **clientseitig** generiert und nicht gespeichert — das Archiv bietet daher pro Eintrag einen **"Neu erstellen"-Link** zur jeweiligen Antragsseite, statt eines Downloads.
 
-Es gibt **zwei voneinander getrennte Wege**, eine Abrechnung zu erstellen:
+### Umsetzung
 
-| Workflow A — „Hauptaktion" | Workflow B — „Buchungen-Sektion" |
+**Datei: `src/pages/BillingAssistant.tsx`** (einzige geänderte Datei)
+
+1. **Zeilen 1055–1089 ersetzen** — Die alte Sektion „Anträge & Formulare" mit den beiden Navigations-Buttons löschen.
+
+2. **Neue Sektion „Anträge-Archiv" einfügen** an derselben Stelle:
+   - Lädt im `ParentView` per `useEffect` alle `confirmation_logs` des aktuellen Nutzers (sortiert nach `confirmed_at` desc, Limit 20).
+   - Mappt `document_type` auf lesbare Labels + Icon + Ziel-Route:
+     | document_type | Label | Route |
+     |---|---|---|
+     | `Verhinderungspflege` | Antrag Verhinderungspflege | `/antrag-verhinderungspflege` |
+     | `V0060` | Antrag Rentenversicherung | `/antrag-rentenversicherung` |
+     | `Pflegekassen-Abrechnung` | Pflegekassen-Abrechnung | (kein Re-Link, nur Anzeige) |
+   - Jede Karte zeigt: Icon · Label · Erstellungsdatum (formatiert `dd.MM.yyyy HH:mm`) · "Neu erstellen"-Pfeil (falls Route existiert).
+   - Wenn keine Einträge vorhanden: kleiner Empty-State „Noch keine Anträge erstellt" + zwei kompakte Action-Buttons („Verhinderungspflege erstellen" / „Rentenversicherung erstellen") als Zugang.
+
+3. **State + Fetch** im `ParentView`:
+   ```ts
+   const [antragArchive, setAntragArchive] = useState<Array<{
+     id: string; document_type: string; confirmed_at: string;
+   }>>([]);
+   ```
+   Fetch erfolgt parallel zu `fetchData()`.
+
+4. **Imports**: `FileSignature` und `FileBadge` bleiben (für Icons im Archiv genutzt). `ChevronDown` ebenfalls.
+
+### Akzeptanzkriterien
+- Sektion „Anträge & Formulare" mit den beiden großen Buttons existiert nicht mehr.
+- Stattdessen erscheint eine Liste der zuletzt erstellten Anträge mit Datum.
+- Klick auf einen Listeneintrag mit zugeordneter Route öffnet die jeweilige Antragsseite (zum Neu-Generieren).
+- Empty-State bietet einen Zugang zur Erstellung neuer Anträge, wenn noch keine existieren.
+- Keine Migration nötig — `confirmation_logs` ist bereits vorhanden und mit RLS auf `user_id` geschützt.
+
+### Geänderte Dateien
+| Typ | Datei |
 |---|---|
-| `CreateBillingDialog` (großer grüner CTA „Neue Abrechnung erstellen") | Buchungen anhaken → „PDF erstellen" → `generatePDF()` |
-| Schreibt in `billing_history` **+ `billing_submissions`** | Schreibt **nur in `billing_history`** (ohne `billing_submissions`) |
-| Markiert Quellen über Submissions als „abgerechnet" | Setzt `bookings.status = 'submitted'` direkt |
-| Erscheint in `SubmittedBillingsList` (Sektion oben) | Erscheint nur im **„Archiv"** unten |
-| Sitter sieht „Wieder offen"-Logik bei Storno | Sitter sieht keine Submissions → Storno-Tracking unvollständig |
-
-**Folge:** Eltern können dieselben Stunden über zwei Wege abrechnen, mit unterschiedlichen Datenstrukturen und unterschiedlichem Sitter-Feedback.
-
-**Empfehlung:** Workflow B (alte Inline-Logik mit Filter-Chips, Auswahl & PDF-Button) entfernen oder als „Quick-Export" auf reinen PDF-Download ohne DB-Schreibvorgang reduzieren. Workflow A ist die jetzt offizielle Quelle der Wahrheit.
-
----
-
-### 🟡 2. Doppelte Historien-Anzeige
-
-- `SubmittedBillingsList` zeigt alle Einreichungen mit Status-Chip (Generiert/Eingereicht/Bezahlt) und Storno
-- Sektion **„Archiv"** (Zeile 1846-1935) zeigt **dieselben** `billing_history`-Records nochmal mit „Geld erhalten?"-Button und PDF-Download
-
-→ Der „Geld erhalten?"-Button im Archiv ist redundant zum Status-Cycle (`generated → submitted → paid`) in `SubmittedBillingsList`.
-
-**Empfehlung:** Sektion „Archiv" entfernen — `SubmittedBillingsList` ist der modernere Ersatz.
-
----
-
-### 🟡 3. „An Krankenkasse senden"-Sektion (Workflow B-Reste)
-
-Zeilen 1742-1843: Diese Sektion erscheint nur, wenn Buchungen über Workflow B ausgewählt wurden. Sie ist:
-- Tot, sobald Workflow B entfernt wird
-- `CreateBillingDialog` hat eigene Versand-Logik (`InsuranceContactCard` direkt darunter erfüllt denselben Zweck)
-
-**Empfehlung:** Mit Workflow B zusammen entfernen.
-
----
-
-### 🟢 4. Veraltete/ungenutzte Variable
-
-```ts
-const boostActive = (profile as any)?.budget_boost_active === true;  // Zeile 1011
-```
-Wird nirgends mehr in der UI gelesen (nur noch im PDF, Zeile 1204). Kann durch direkten Check im PDF ersetzt werden.
-
----
-
-### 🟢 5. Inkonsistente Markierungs-Logik
-
-- Workflow B: setzt `bookings.status = 'submitted'`  
-- Workflow A: prüft `billing_submissions` zur Filterung der bereits abgerechneten Quellen
-
-→ Buchungen, die über Workflow B als „submitted" markiert wurden, tauchen in Workflow A trotzdem als unabgerechnet auf, weil dort `billing_submissions` als Source-of-Truth gilt. **Datenintegritäts-Risiko.**
-
----
-
-### Vorgeschlagene Aufräum-Aktion
-
-| # | Aktion | Aufwand |
-|---|---|---|
-| 1 | **Workflow B entfernen**: Sektionen „Buchungen" (Filter/Selection/PDF-Button) + „An Krankenkasse senden" + zugehörige States/`generatePDF()`/`emailText`/`markBookingsAsSubmitted()` | Groß (~600 Zeilen weg) |
-| 2 | **Sektion „Archiv" entfernen** — `SubmittedBillingsList` übernimmt | Klein |
-| 3 | `boostActive`-Variable inline ins PDF | Trivial |
-| 4 | Filter-Chip Komponente, `KRANKENKASSEN`-Liste, `paidRecords`-State, `markAsPaid()` werden mit Schritt 1+2 obsolet | Mit aufräumen |
-
-**Resultat:** Eine eindeutige UX („Neue Abrechnung erstellen" → `SubmittedBillingsList`), eine einzige Datenquelle (`billing_submissions`), ~700 Zeilen weniger Code, kein Daten-Mismatch mehr.
-
----
-
-### Frage an dich
-
-Soll ich diese Aufräum-Aktion (insbesondere **Schritt 1: Workflow B entfernen**) als nächsten Plan ausarbeiten? Oder möchtest du Workflow B beibehalten — z.B. als „Schnell-PDF ohne Tracking" für besondere Fälle?
+| edit | `src/pages/BillingAssistant.tsx` |
 
