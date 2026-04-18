@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { decryptField } from "@/lib/encryption";
 import { generateSitterBillingPdf, type SitterBillingEntry } from "@/lib/generateSitterBillingPdf";
+import { logAccess } from "@/lib/auditLog";
 import {
   VERHINDERUNGSPFLEGE_YEARLY,
   VP_MAX_YEARLY,
@@ -429,6 +430,15 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         .from("billing_history")
         .update({ pdf_file_path: path })
         .eq("id", billingRow.id);
+
+      // DSGVO Art. 5 Abs. 2 — PDF-Generierung mit Gesundheitsdaten protokollieren
+      logAccess("generate_billing_pdf", "billing", billingRow.id, {
+        child_id: selectedChild.id,
+        sitter_profile_id: selectedSitter.id,
+        entries_count: selectedEntries.length,
+        period_start: periodStart,
+        period_end: periodEnd,
+      });
 
       // Insert billing_submissions
       const submissionRows = selectedEntries.map((e) => ({

@@ -305,6 +305,17 @@ const Admin = () => {
     return data?.publicUrl || "#";
   };
 
+  const openSitterDoc = async (doc: DocRow) => {
+    try {
+      const { logAccess } = await import("@/lib/auditLog");
+      await logAccess("view_sitter_certificate", "sitter_document", doc.id, {
+        document_type: doc.document_type,
+        sitter_profile_id: doc.sitter_profile_id,
+      });
+    } catch {}
+    window.open(getDocFileUrl(doc.file_path), "_blank");
+  };
+
   // --- Computed ---
   const pioneerGoal = 250;
   const currentPioneers = users.filter((u) => u.billing_status === "pioneer_free").length;
@@ -480,7 +491,7 @@ const Admin = () => {
                             {new Date(d.created_at).toLocaleDateString("de-DE")}
                           </TableCell>
                           <TableCell className="text-right space-x-1">
-                            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => window.open(getDocFileUrl(d.file_path), "_blank")}>
+                            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openSitterDoc(d)}>
                               <Eye className="w-4 h-4" />
                             </Button>
                             {d.validation_status !== "validated" && (
