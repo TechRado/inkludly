@@ -272,12 +272,23 @@ const BudgetBoosterCard = ({ profile }: Props) => {
                   </div>
 
                   {!profile?.uses_pflegedienst && (
-                    <div className="mt-2 p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-start gap-2">
-                      <span className="text-base leading-none mt-0.5">ℹ️</span>
-                      <p className="text-[11px] text-slate-600 leading-snug">
-                        <strong>Pflegedienst-Booster nicht aktiv.</strong> Wenn du zusätzlich einen zugelassenen Pflegedienst nutzt, kannst du bis zu 40% deines ungenutzten Sachleistungsbudgets (§ 45a SGB XI) als zusätzliches Betreuungsbudget freischalten.
-                      </p>
-                    </div>
+                    <button
+                      onClick={() => navigate("/budget-wizard")}
+                      className="mt-3 w-full p-3 rounded-2xl border border-dashed border-emerald-300 bg-emerald-50/50 hover:bg-emerald-50 transition-colors text-left flex items-center gap-3"
+                    >
+                      <div className="w-8 h-8 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0 text-base">
+                        🔓
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[11px] font-black text-emerald-700">
+                          Noch mehr rausholen?
+                        </p>
+                        <p className="text-[10px] text-slate-500 leading-snug">
+                          Mit einem Pflegedienst schaltest du zusätzliches Budget frei (§ 45a SGB XI).
+                        </p>
+                      </div>
+                      <span className="text-emerald-500 text-xs font-black shrink-0">→</span>
+                    </button>
                   )}
 
                   {/* Sitter-Hebel ODER Error-State (kein Spielraum) */}
