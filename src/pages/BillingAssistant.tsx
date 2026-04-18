@@ -1006,9 +1006,10 @@ function ParentView() {
     [selectedBookings],
   );
 
-  // Boost gilt automatisch als aktiv, wenn der User ihn explizit aktiviert hat.
+  // Single source of truth: gemeinsamer Jahresbetrag § 42a SGB XI (identisch zur BudgetBoosterCard auf Home).
   const boostActive = (profile as any)?.budget_boost_active === true;
-  const budgetMax = BUDGET_BASE + (boostActive ? BUDGET_BOOST : 0);
+  const breakdown = calculateBudget(profile ?? {});
+  const budgetMax = breakdown.vp;
   const budgetUsed = allYearTotal + externalExpenses;
   const budgetPercent = Math.min((budgetUsed / budgetMax) * 100, 100);
   const budgetRemaining = Math.max(0, budgetMax - budgetUsed);
