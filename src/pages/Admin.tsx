@@ -274,7 +274,22 @@ const Admin = () => {
     if (error) {
       toast.error("Fehler: " + error.message);
     } else {
-      toast.success("KI-Check bestätigt");
+      // Sitter-Profil auf manuell freigegeben setzen
+      await supabase
+        .from("sitter_profiles")
+        .update({ is_verified: true, verification_status: "manual_approved" })
+        .eq("id", v.sitter_profile_id);
+
+      // Audit-Log: Admin hat Sitter manuell freigegeben
+      try {
+        const { logAccess } = await import("@/lib/auditLog");
+        await logAccess("approve_sitter_document", "sitter_profile", v.sitter_profile_id, {
+          verification_id: v.id,
+          confidence: v.confidence_score,
+        });
+      } catch {}
+
+      toast.success("Sitter manuell freigegeben");
       fetchData();
     }
     setSubmitting(false);
