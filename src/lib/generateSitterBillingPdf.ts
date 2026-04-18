@@ -65,6 +65,115 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
     doc.line(ml, yPos, pw - mr, yPos);
   };
 
+  // ============================================================
+  // PAGE 1 — Formelles Anschreiben an die Pflegekasse
+  // ============================================================
+
+  // Absender oben rechts
+  setFont("normal", 9);
+  doc.setTextColor(80);
+  const senderLines = [
+    data.parent.name || "—",
+    data.parent.address || "",
+    [data.parent.plz, data.parent.city].filter(Boolean).join(" "),
+  ].filter(Boolean);
+  let senderY = y;
+  senderLines.forEach((line) => {
+    doc.text(line, pw - mr, senderY, { align: "right" });
+    senderY += 4.5;
+  });
+
+  // Empfänger oben links
+  setFont("normal", 9);
+  doc.setTextColor(100);
+  doc.text("An die Pflegekasse", ml, y); y += 5;
+  setFont("bold", 11);
+  doc.setTextColor(0);
+  doc.text(data.healthInsurance || "[Name der Pflegekasse]", ml, y); y += 5;
+  setFont("normal", 10);
+  doc.setTextColor(80);
+  doc.text("— Sachbearbeitung Verhinderungspflege /", ml, y); y += 4.5;
+  doc.text("  Entlastungsbetrag —", ml, y); y += 12;
+
+  // Datum (rechts)
+  const today = new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "long", year: "numeric" });
+  setFont("normal", 9);
+  doc.setTextColor(80);
+  doc.text(today, pw - mr, y, { align: "right" });
+  y += 10;
+
+  // Betreff
+  setFont("bold", 12);
+  doc.setTextColor(0);
+  doc.text("Antrag auf Erstattung gemäß § 39 / § 45a SGB XI", ml, y); y += 5;
+  setFont("normal", 9);
+  doc.setTextColor(80);
+  doc.text(`Versicherte/r: ${data.child.name}`, ml, y); y += 4.5;
+  doc.text(`Versichertennummer: ${data.child.insuranceNumber || "—"}`, ml, y); y += 4.5;
+  if (data.child.careLevel) {
+    doc.text(`Pflegegrad: ${data.child.careLevel}`, ml, y); y += 4.5;
+  }
+  doc.text(`Abrechnungszeitraum: ${fmtDate(data.periodStart)} – ${fmtDate(data.periodEnd)}`, ml, y);
+  y += 10;
+
+  // Anrede + Anschreiben
+  setFont("normal", 11);
+  doc.setTextColor(0);
+  doc.text("Sehr geehrte Damen und Herren,", ml, y); y += 8;
+
+  setFont("normal", 10);
+  doc.setTextColor(40);
+  const bodyText =
+    "hiermit reiche ich die Dokumentation der erbrachten Entlastungsleistungen bzw. der " +
+    "Verhinderungspflege für die o. g. versicherte Person ein. Die Daten wurden digital " +
+    "über die Plattform inkludly erfasst und sind von beiden beteiligten Parteien " +
+    "(Pflegeperson und Ersatzpflegeperson) per Unterschrift bestätigt worden.";
+  const splitBody = doc.splitTextToSize(bodyText, cw);
+  doc.text(splitBody, ml, y);
+  y += splitBody.length * 5 + 4;
+
+  const requestText =
+    "Ich bitte um Prüfung und Erstattung des Gesamtbetrags entsprechend der beigefügten " +
+    "Aufstellung (siehe Folgeseite) auf das von mir hinterlegte Konto.";
+  const splitReq = doc.splitTextToSize(requestText, cw);
+  doc.text(splitReq, ml, y);
+  y += splitReq.length * 5 + 4;
+
+  if (data.parent.iban) {
+    setFont("bold", 10);
+    doc.setTextColor(0);
+    doc.text(`IBAN: ${data.parent.iban}`, ml, y);
+    y += 8;
+  }
+
+  setFont("normal", 10);
+  doc.setTextColor(40);
+  doc.text("Für Rückfragen stehe ich Ihnen jederzeit gerne zur Verfügung.", ml, y); y += 10;
+  doc.text("Mit freundlichen Grüßen", ml, y); y += 18;
+
+  // Unterschriftslinie auf Deckblatt
+  doc.setDrawColor(0);
+  doc.setLineWidth(0.3);
+  doc.line(ml, y, ml + 70, y);
+  y += 4;
+  setFont("normal", 9);
+  doc.setTextColor(80);
+  doc.text(data.parent.name || "—", ml, y);
+
+  // Footer Deckblatt
+  setFont("normal", 7);
+  doc.setTextColor(150);
+  doc.text(
+    "Dieses Anschreiben wurde technisch über inkludly erstellt. inkludly erbringt keine Pflegeleistungen und keine Rechtsberatung.",
+    ml, ph - 10, { maxWidth: cw },
+  );
+
+  // ============================================================
+  // PAGE 2 — Leistungsnachweis
+  // ============================================================
+  doc.addPage();
+  y = 20;
+
   // Header
   setFont("normal", 9);
   doc.setTextColor(100);
