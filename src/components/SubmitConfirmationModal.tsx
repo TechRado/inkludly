@@ -54,6 +54,7 @@ export default function SubmitConfirmationModal({
   open,
   onOpenChange,
   documentType,
+  previewItems,
   onConfirmed,
 }: Props) {
   const { user, profile } = useAuth();
