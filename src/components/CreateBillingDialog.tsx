@@ -304,6 +304,26 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
     if (open && step === 2) loadSitters();
   }, [open, step, loadSitters]);
 
+  /* ─── Load yearly submitted total for budget warning (Step 4) ─── */
+  useEffect(() => {
+    if (!open || step !== 4 || !user || !selectedChild) return;
+    (async () => {
+      const yearStart = `${new Date().getFullYear()}-01-01`;
+      const { data } = await supabase
+        .from("billing_history")
+        .select("total_amount, period_start")
+        .eq("parent_id", user.id)
+        .eq("child_id", selectedChild.id)
+        .gte("period_start", yearStart);
+      const sum = (data ?? []).reduce(
+        (s: number, r: { total_amount: number | null }) => s + Number(r.total_amount ?? 0),
+        0,
+      );
+      setYearlySubmittedTotal(sum);
+      setCareLevel(selectedChild.care_level);
+    })();
+  }, [open, step, user, selectedChild]);
+
   /* ─── Filter entries by selected sitter for step 3 ─── */
   const sitterEntries = useMemo(
     () => entries
