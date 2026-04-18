@@ -52,11 +52,10 @@ import InsuranceContactCard from "@/components/InsuranceContactCard";
 import EntlastungsbetragGuard from "@/components/EntlastungsbetragGuard";
 import ReferralCard from "@/components/ReferralCard";
 import { ClipboardEdit, FileSignature, FileBadge, Sparkles } from "lucide-react";
+import { calculateBudget, GEMEINSAMER_JAHRESBETRAG } from "@/lib/careBudgets2026";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const DAYS_FULL = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
-const BUDGET_BASE = 1612;
-const BUDGET_BOOST = 887;
 
 const KRANKENKASSEN = [
   "Techniker Krankenkasse (TK)",
@@ -1007,9 +1006,10 @@ function ParentView() {
     [selectedBookings],
   );
 
-  // Boost gilt automatisch als aktiv, wenn der User ihn explizit aktiviert hat.
+  // Single source of truth: gemeinsamer Jahresbetrag § 42a SGB XI (identisch zur BudgetBoosterCard auf Home).
   const boostActive = (profile as any)?.budget_boost_active === true;
-  const budgetMax = BUDGET_BASE + (boostActive ? BUDGET_BOOST : 0);
+  const breakdown = calculateBudget((profile ?? {}) as any);
+  const budgetMax = breakdown.vp;
   const budgetUsed = allYearTotal + externalExpenses;
   const budgetPercent = Math.min((budgetUsed / budgetMax) * 100, 100);
   const budgetRemaining = Math.max(0, budgetMax - budgetUsed);
@@ -1199,12 +1199,12 @@ ${parentName}
     y = (doc as any).lastAutoTable?.finalY ?? y + 40;
     y += 6;
 
-    // Budget-Boost: Insert reallocation legal text if active
+    // § 42a SGB XI: Hinweis auf gemeinsamen Jahresbetrag (Verhinderungs- + Kurzzeitpflege flexibel)
     if ((profile as any)?.budget_boost_active) {
       doc.setFont("helvetica", "italic");
       doc.setFontSize(8);
       const boostText =
-        "Ich beantrage hiermit die Verrechnung der Aufwendungen im Rahmen des Kombinationsantrags gemäß § 39 Abs. 2 SGB XI unter Inanspruchnahme von bis zu 50 % der noch nicht genutzten Mittel der Kurzzeitpflege.";
+        `Die Abrechnung erfolgt aus dem gemeinsamen Jahresbetrag gemäß § 42a SGB XI (${GEMEINSAMER_JAHRESBETRAG} €/Jahr), der Verhinderungs- und Kurzzeitpflege flexibel zusammenführt.`;
       const boostLines = doc.splitTextToSize(boostText, cw);
       doc.text(boostLines, ml, y);
       y += boostLines.length * 3.5 + 6;
@@ -1391,7 +1391,7 @@ ${parentName}
             className="p-7 bg-emerald-50 rounded-[2.5rem] border-[3px] border-emerald-100 relative"
           >
             <div className="flex items-center justify-between mb-2">
-              <p className="text-[10px] font-black uppercase text-emerald-600 tracking-widest">
+              <p className="text-[10px] font-black uppercase text-emerald-600 tracking-widest" title="Gemeinsamer Jahresbetrag § 42a SGB XI">
                 Dein Sitter-Budget · {currentYear}
               </p>
               <button
