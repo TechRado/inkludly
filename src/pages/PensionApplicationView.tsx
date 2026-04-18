@@ -191,12 +191,46 @@ const PensionApplicationView = () => {
                 <Target className="w-4 h-4 text-emerald-600" />
                 <p className="text-xs font-black uppercase text-emerald-700 tracking-wide">Das Ziel</p>
               </div>
-              <p className="text-sm text-slate-700 leading-relaxed">
-                Die Pflegekasse deines Kindes zahlt für dich <strong>Rentenbeiträge</strong>, als hättest du
-                einen Job, weil du die Pflege übernimmst. Je nach Pflegegrad und Pflegedauer können sich
-                daraus <strong>zusätzliche Rentenpunkte</strong> ergeben — ein echter Mehrwert für deine
-                Zukunft.
-              </p>
+              <div className="space-y-4">
+                <p className="text-sm text-slate-700 leading-relaxed">
+                  Der Staat tut so, als ob du während der Pflege <strong>einen richtigen Job hättest</strong> —
+                  und zahlt dafür Rentenbeiträge für dich ein. Komplett kostenlos für dich.
+                </p>
+                <div className="space-y-2">
+                  {[
+                    { pg: 2, gehalt: "748 €", beitrag: "139 €", rente: "7 €" },
+                    { pg: 3, gehalt: "1.495 €", beitrag: "278 €", rente: "14 €" },
+                    { pg: 4, gehalt: "2.615 €", beitrag: "487 €", rente: "24 €" },
+                    { pg: 5, gehalt: "3.955 €", beitrag: "736 €", rente: "37 €" },
+                  ].map((row) => (
+                    <div
+                      key={row.pg}
+                      className="flex items-center justify-between p-3 rounded-xl bg-white/70 border border-emerald-100"
+                    >
+                      <span className="text-xs font-black text-slate-600">PG {row.pg}</span>
+                      <div className="text-right">
+                        <p className="text-[10px] text-slate-400">Als-ob-Gehalt: {row.gehalt}/Mon</p>
+                        <p className="text-[10px] text-slate-400">Beitrag der Kasse: {row.beitrag}/Mon</p>
+                        <p className="text-xs font-black text-emerald-700">
+                          = +{row.rente} Rente/Mon · pro Pflegejahr
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-[11px] text-slate-400 leading-snug">
+                  Beispiel: 5 Jahre PG 3 = ca. +70 € mehr Rente pro Monat für immer. Unverbindliche Simulation ·
+                  Quelle: BMG 2026 · Finale Berechnung durch die DRV.
+                </p>
+              </div>
+            </div>
+            <div className="mt-4 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800 leading-snug flex items-start gap-2">
+              <span>⚠️</span>
+              <span>
+                <strong>So funktioniert die Einreichung:</strong> Wir bereiten das Formular V0060 vollständig
+                für dich vor. Du lädst es herunter und schickst es per Post an die Deutsche Rentenversicherung.
+                Eine digitale Einreichung per E-Mail ist bei der DRV leider nicht möglich.
+              </span>
             </div>
             <div className="mt-3 p-3 rounded-xl bg-amber-50/80 border border-amber-200">
               <div className="flex items-start gap-2">
