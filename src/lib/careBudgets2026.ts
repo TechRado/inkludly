@@ -61,6 +61,7 @@ export interface BudgetBreakdown {
   sachleistungRemainingMonthly: number; // Rest für Booster
   combinationActive: boolean;           // true wenn Pflegedienst > 0
   noBoosterRoom: boolean;               // true wenn Sachleistung voll verbraucht
+  optimizedThreshold: number;           // pflegegradabhängige Optimierungsschwelle
 }
 
 export function calculateBudget(a: Partial<WizardAnswers>): BudgetBreakdown {
@@ -112,6 +113,7 @@ export function calculateBudget(a: Partial<WizardAnswers>): BudgetBreakdown {
     sachleistungRemainingMonthly,
     combinationActive: usesService && sachleistungUsedMonthly > 0,
     noBoosterRoom: usesService && umwandlung === 0,
+    optimizedThreshold: OPTIMIZED_THRESHOLD[pg],
   };
 }
 

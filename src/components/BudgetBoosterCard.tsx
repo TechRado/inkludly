@@ -85,7 +85,7 @@ const BudgetBoosterCard = ({ profile }: Props) => {
   const cashRemaining = pflegegeldAvailable - traded;
   const serviceGain = traded * 2.5;
 
-  const isOptimized = breakdown.total >= 1500;
+  const isOptimized = breakdown.total >= breakdown.optimizedThreshold;
 
   // Collapsed mini-row (default on home screen)
   if (!cardOpen) {
@@ -158,8 +158,8 @@ const BudgetBoosterCard = ({ profile }: Props) => {
                     color="bg-sky-100 text-sky-700"
                   />
                   <PillarInfo
-                    title="3. Ungenutztes Gold"
-                    desc="Wir holen Geld vom Pflegedienst zurück, das du sonst einfach verschenken würdest."
+                    title="3. Pflegedienst-Booster"
+                    desc="Falls du einen zugelassenen Pflegedienst nutzt: Bis zu 40% des ungenutzten Sachleistungsbudgets (§ 45a SGB XI) werden als Betreuungsbudget freigeschaltet."
                     color="bg-emerald-100 text-emerald-700"
                   />
                 </div>
