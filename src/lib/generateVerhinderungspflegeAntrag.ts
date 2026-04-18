@@ -86,7 +86,7 @@ export function generateVerhinderungspflegeAntrag(data: VerhinderungspflegeData)
   y += 6;
   setFont("normal", 10);
   doc.setTextColor(80);
-  doc.text("gemäß § 39 SGB XI", ml, y);
+  doc.text("gemäß § 39 i. V. m. § 42a SGB XI (Gemeinsamer Jahresbetrag)", ml, y);
   y += 4;
   drawLine(y);
   y += 10;
