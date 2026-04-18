@@ -138,9 +138,25 @@ const PensionApplicationView = () => {
         },
       });
 
+      // Upload to storage + persist path on confirmation_logs (best-effort)
+      if (user) {
+        const path = `${user.id}/confirmations/${log.id}.pdf`;
+        const { error: upErr } = await supabase.storage
+          .from("billing-pdfs")
+          .upload(path, blob, { contentType: "application/pdf", upsert: true });
+        if (!upErr) {
+          await supabase
+            .from("confirmation_logs")
+            .update({ pdf_file_path: path } as any)
+            .eq("id", log.id);
+        } else {
+          console.warn("[PensionApplication] PDF-Upload fehlgeschlagen", upErr);
+        }
+      }
+
       downloadPDF(blob, `Rentenantrag-V0060-${child.first_name}.pdf`);
       toast.success("Dein Antrag ist fertig! 🚀", {
-        description: "PDF heruntergeladen — einmal ausdrucken & abschicken.",
+        description: "PDF heruntergeladen — im Archiv jederzeit erneut abrufbar.",
       });
 
       setTimeout(() => navigate("/dashboard"), 1500);
