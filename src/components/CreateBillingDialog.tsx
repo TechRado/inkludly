@@ -844,7 +844,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
             </Button>
           ) : (
             <Button
-              onClick={handleSubmit}
+              onClick={handleSubmitClick}
               disabled={submitting || selectedEntries.length === 0 || !allConfirmed}
               className="bg-emerald-600 hover:bg-emerald-700 text-white"
             >
@@ -854,6 +854,13 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
           )}
         </div>
       </DialogContent>
+
+      <SubmitConfirmationModal
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        documentType="Pflegekassen-Abrechnung"
+        onConfirmed={handleSubmit}
+      />
     </Dialog>
   );
 }
