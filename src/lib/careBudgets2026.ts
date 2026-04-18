@@ -75,8 +75,11 @@ export function calculateBudget(a: Partial<WizardAnswers>): BudgetBreakdown {
   const pflegegeldMonthly = budget.pflegegeld * (1 - sachleistungQuote);
   const sachleistungRemainingMonthly = Math.max(0, budget.sachleistung - sachleistungUsedMonthly);
 
-  // 40%-Umwandlung (§ 45a) auf den verbleibenden Sachleistungs-Topf
-  const umwandlungMonthly = sachleistungRemainingMonthly * 0.4;
+  // 40%-Umwandlung (§ 45a) – NUR wenn zugelassener Pflegedienst aktiv
+  const maxUmwandlung = budget.sachleistung * 0.4;
+  const umwandlungMonthly = usesService
+    ? Math.min(maxUmwandlung, sachleistungRemainingMonthly)
+    : 0;
   const umwandlung = umwandlungMonthly * 12;
 
   // Rente: symbolischer Wert (Beitragsanrechnung)
