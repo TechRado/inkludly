@@ -193,9 +193,20 @@ const PensionApplicationView = () => {
               </div>
               <p className="text-sm text-slate-700 leading-relaxed">
                 Die Pflegekasse deines Kindes zahlt für dich <strong>Rentenbeiträge</strong>, als hättest du
-                einen Job, weil du die Pflege übernimmst. Das kann deine spätere Rente um{" "}
-                <strong>mehrere hundert Euro pro Monat</strong> erhöhen.
+                einen Job, weil du die Pflege übernimmst. Je nach Pflegegrad und Pflegedauer können sich
+                daraus <strong>zusätzliche Rentenpunkte</strong> ergeben — ein echter Mehrwert für deine
+                Zukunft.
               </p>
+            </div>
+            <div className="mt-3 p-3 rounded-xl bg-amber-50/80 border border-amber-200">
+              <div className="flex items-start gap-2">
+                <Info className="w-3.5 h-3.5 text-amber-600 mt-0.5 shrink-0" />
+                <p className="text-[11px] text-amber-800 leading-relaxed">
+                  <strong>Hinweis:</strong> Die tatsächliche Rentensteigerung hängt von Pflegegrad,
+                  wöchentlichem Pflegeumfang und Pflegedauer ab. Es handelt sich nicht um eine garantierte
+                  Summe, sondern um Beiträge in deine gesetzliche Rentenkasse.
+                </p>
+              </div>
             </div>
             {alreadyGenerated && (
               <div className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 bg-white rounded-full text-xs font-black text-emerald-700">

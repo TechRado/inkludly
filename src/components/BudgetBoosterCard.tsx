@@ -204,7 +204,7 @@ const BudgetBoosterCard = ({ profile }: Props) => {
           )}
 
           {/* Renten-Bonus */}
-          {breakdown.rente > 0 && (
+          {breakdown.rente === 1 && (
             <button
               onClick={() => navigate("/antrag-rentenversicherung")}
               className="mt-5 w-full p-4 rounded-2xl bg-white/60 border border-emerald-100 hover:bg-white transition-colors text-left flex items-center gap-3"
@@ -214,10 +214,10 @@ const BudgetBoosterCard = ({ profile }: Props) => {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-black text-slate-700">
-                  + {formatEuro(breakdown.rente)} Renten-Bonus / Jahr
+                  ✓ Rentenversicherungsanspruch vorhanden
                 </p>
                 <p className="text-[10px] text-slate-500 leading-snug">
-                  Kein Cash — Beiträge in deine Rentenkasse. Mehr erfahren →
+                  Die Pflegekasse zahlt Rentenbeiträge für dich. Mehr erfahren →
                 </p>
               </div>
             </button>
