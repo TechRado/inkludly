@@ -130,6 +130,9 @@ const Admin = () => {
   // Delete confirm
   const [deleteUser, setDeleteUser] = useState<UserRow | null>(null);
 
+  // Test-Reset confirm (Eltern-Daten löschen)
+  const [resetUser, setResetUser] = useState<UserRow | null>(null);
+
   // Name mapping
   const [sitterNameMap, setSitterNameMap] = useState<Record<string, string>>({});
 
