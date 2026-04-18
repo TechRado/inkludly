@@ -326,6 +326,27 @@ const AntragVerhinderungspflege = () => {
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         documentType="Verhinderungspflege-Antrag"
+        previewItems={[
+          { label: "Empfänger", value: pflegekasse || "—" },
+          { label: "Pflegebedürftige:r", value: pbName || "—" },
+          {
+            label: "Pflegegrad",
+            value: pflegegrad ? `Pflegegrad ${pflegegrad}` : "—",
+          },
+          {
+            label: "Zeitraum",
+            value:
+              zeitraumVon && zeitraumBis
+                ? `${format(zeitraumVon, "dd.MM.yyyy")} – ${format(zeitraumBis, "dd.MM.yyyy")}`
+                : "—",
+          },
+          { label: "Ersatzpflegeperson", value: epName || "—" },
+          {
+            label: "Gesamtkosten",
+            value: kostenGesamt ? `${kostenGesamt} €` : "—",
+            highlight: true,
+          },
+        ]}
         onConfirmed={handleConfirmed}
       />
     </AppShell>

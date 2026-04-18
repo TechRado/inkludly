@@ -387,6 +387,31 @@ const PensionApplicationView = () => {
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         documentType="V0060"
+        previewItems={(() => {
+          const child = children.find((c) => c.id === childId);
+          const pgRow = child?.care_level
+            ? RENTEN_TABLE.find((r) => r.pg === child.care_level)
+            : undefined;
+          return [
+            { label: "Empfänger", value: "Deutsche Rentenversicherung" },
+            { label: "Antragsteller:in", value: profile?.full_name?.trim() || "—" },
+            { label: "RV-Nummer", value: rvNumber.trim() || "—" },
+            { label: "Kind", value: child?.first_name || "—" },
+            {
+              label: "Pflegegrad",
+              value: child?.care_level ? `PG ${child.care_level}` : "—",
+            },
+            {
+              label: "Pflege seit",
+              value: careStartDate
+                ? new Date(careStartDate).toLocaleDateString("de-DE")
+                : "—",
+            },
+            ...(pgRow
+              ? [{ label: "Rente / Jahr", value: `+${pgRow.rente}`, highlight: true }]
+              : []),
+          ];
+        })()}
         onConfirmed={handleConfirmed}
       />
     </AppShell>
