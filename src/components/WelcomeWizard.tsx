@@ -9,7 +9,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
   CARE_BUDGETS_2026,
-  ENTLASTUNGSBETRAG_MONTHLY,
   GEMEINSAMER_JAHRESBETRAG,
   type Pflegegrad,
   type WizardAnswers,
@@ -42,8 +41,6 @@ const WelcomeWizard = () => {
   const [celebration, setCelebration] = useState<Celebration | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const showPflegedienstAmountStep = answers.uses_pflegedienst === true;
-
   const triggerCelebration = (c: Celebration) => {
     fireConfetti();
     setCelebration(c);
@@ -74,12 +71,10 @@ const WelcomeWizard = () => {
         care_level: answers.care_level,
         uses_entlastungsbetrag: answers.uses_entlastungsbetrag ?? "no",
         plans_verhinderungspflege: answers.plans_verhinderungspflege ?? false,
-        knows_kurzzeitpflege_transfer: answers.knows_kurzzeitpflege_transfer ?? false,
-        uses_pflegedienst: answers.uses_pflegedienst ?? false,
-        pflegedienst_sachleistung_monthly: answers.uses_pflegedienst
-          ? Math.max(0, Number(answers.pflegedienst_sachleistung_monthly ?? 0))
-          : 0,
-        smart_trade_willing: answers.smart_trade_willing ?? false,
+        knows_kurzzeitpflege_transfer: false,
+        uses_pflegedienst: false,
+        pflegedienst_sachleistung_monthly: 0,
+        smart_trade_willing: false,
         works_under_30h: answers.works_under_30h ?? false,
         budget_boost_active: true,
       })
@@ -97,24 +92,9 @@ const WelcomeWizard = () => {
 
   const breakdown = calculateBudget(answers);
 
-  type StepId =
-    | "care_level"
-    | "entlastung"
-    | "vp"
-    | "pflegedienst"
-    | "pflegedienst_amount"
-    | "smart_trade"
-    | "rente";
+  type StepId = "care_level" | "entlastung" | "vp" | "rente";
 
-  const stepOrder: StepId[] = [
-    "care_level",
-    "entlastung",
-    "vp",
-    "pflegedienst",
-    ...(showPflegedienstAmountStep ? (["pflegedienst_amount"] as StepId[]) : []),
-    "smart_trade",
-    "rente",
-  ];
+  const stepOrder: StepId[] = ["care_level", "entlastung", "vp", "rente"];
 
   const currentStepId = stepOrder[Math.min(step, stepOrder.length - 1)];
   const isLastStep = step >= stepOrder.length - 1;
@@ -248,61 +228,6 @@ const WelcomeWizard = () => {
               </StepCard>
             )}
 
-            {/* STEP: Pflegedienst Ja/Nein */}
-            {currentStepId === "pflegedienst" && (
-              <StepCard
-                title="Kommt bei euch ein Pflegedienst regelmäßig vorbei?"
-                subtitle="Falls nein, schlummert da richtig viel Geld – das wir für dich aufwecken können."
-              >
-                <YesNo
-                  selected={answers.uses_pflegedienst}
-                  onSelect={(b) => {
-                    const patch: Answers = { uses_pflegedienst: b };
-                    if (b === false) patch.pflegedienst_sachleistung_monthly = 0;
-                    handleAnswer(
-                      patch,
-                      b === false
-                        ? {
-                            emoji: "🔓",
-                            title: "Mehr Budget für dich!",
-                            subtitle:
-                              "Dein ungenutztes Sachleistungsbudget steht jetzt vollständig für Sitter zur Verfügung.",
-                          }
-                        : undefined,
-                    );
-                  }}
-                />
-              </StepCard>
-            )}
-
-            {/* STEP: Pflegedienst Betrag */}
-            {currentStepId === "pflegedienst_amount" && (
-              <StepCard
-                title="Wie hoch ist dein monatlicher Sachleistungs-Wert vom Pflegedienst?"
-                subtitle="Schätze ruhig — du findest den Betrag auf deiner letzten Pflegekassen-Abrechnung."
-              >
-                <PflegedienstAmountInput
-                  value={answers.pflegedienst_sachleistung_monthly}
-                  carePflegegrad={(answers.care_level ?? 3) as Pflegegrad}
-                  onChange={(v) => update({ pflegedienst_sachleistung_monthly: v })}
-                  onConfirm={() => next()}
-                />
-              </StepCard>
-            )}
-
-            {/* STEP: Smart Trade */}
-            {currentStepId === "smart_trade" && (
-              <StepCard
-                title="Tauschst du 100 € Bargeld gegen einen 250 €-Sitter-Gutschein?"
-                subtitle="Klingt erst komisch, ist aber ein Mega-Deal: Du bekommst 2,5x mehr Hilfe für dein Geld."
-              >
-                <YesNo
-                  selected={answers.smart_trade_willing}
-                  onSelect={(b) => handleAnswer({ smart_trade_willing: b })}
-                />
-              </StepCard>
-            )}
-
             {/* STEP: Rente */}
             {currentStepId === "rente" && (
               <StepCard
@@ -350,14 +275,6 @@ const WelcomeWizard = () => {
                   <strong>Rentenversicherungsanspruch vorhanden.</strong> Durch deine Pflegetätigkeit werden
                   Rentenbeiträge für dich abgeführt.
                 </span>
-              </div>
-            )}
-
-            {breakdown.combinationActive && (
-              <div className="mt-3 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800 leading-snug">
-                ℹ️ Dein Pflegedienst (~
-                {formatEuro(breakdown.sachleistungUsedMonthly)}/Mon) reduziert dein Bar-Pflegegeld auf ~
-                {formatEuro(breakdown.pflegegeldMonthly)}/Mon (Kombinationsleistung § 38 SGB XI).
               </div>
             )}
 
@@ -476,67 +393,5 @@ const YesNo = ({
     ))}
   </div>
 );
-
-const PflegedienstAmountInput = ({
-  value,
-  carePflegegrad,
-  onChange,
-  onConfirm,
-}: {
-  value?: number;
-  carePflegegrad: Pflegegrad;
-  onChange: (v: number) => void;
-  onConfirm: () => void;
-}) => {
-  const max = CARE_BUDGETS_2026[carePflegegrad].sachleistung;
-  const presets = [0, 200, 400, 600, 800, Math.round(max)];
-  const current = Math.max(0, Number(value ?? 0));
-  return (
-    <div className="space-y-4">
-      <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800 leading-snug">
-        ℹ️ Dieser Betrag wird auf dein Bar-Pflegegeld angerechnet (Kombinationsleistung § 38 SGB XI). Volle Sachleistung
-        PG
-        {carePflegegrad}: {formatEuro(max)}/Monat.
-      </div>
-      <div className="grid grid-cols-3 gap-2">
-        {presets.map((p) => (
-          <button
-            key={p}
-            type="button"
-            onClick={() => onChange(p)}
-            className={`p-3 rounded-2xl border-2 text-sm font-black transition-all ${
-              current === p
-                ? "border-emerald-500 bg-emerald-50 text-emerald-700"
-                : "border-white bg-white/70 text-slate-600 hover:border-emerald-200"
-            }`}
-          >
-            {p === 0 ? "0 €" : formatEuro(p)}
-          </button>
-        ))}
-      </div>
-      <div className="flex items-center gap-2 bg-white/70 rounded-2xl border-2 border-white p-3">
-        <span className="text-xs font-bold text-slate-500">Eigener Wert</span>
-        <input
-          type="number"
-          inputMode="numeric"
-          min={0}
-          max={max}
-          value={current || ""}
-          onChange={(e) => onChange(Math.max(0, Math.min(max, Number(e.target.value) || 0)))}
-          className="flex-1 bg-transparent outline-none text-right font-black text-slate-800"
-          placeholder="0"
-        />
-        <span className="text-xs font-bold text-slate-500">€/Mon</span>
-      </div>
-      <button
-        type="button"
-        onClick={onConfirm}
-        className="w-full p-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-sky-500 text-white font-black hover:from-emerald-600 hover:to-sky-600 transition-all"
-      >
-        Weiter →
-      </button>
-    </div>
-  );
-};
 
 export default WelcomeWizard;

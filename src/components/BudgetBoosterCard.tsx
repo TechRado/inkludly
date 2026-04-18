@@ -7,20 +7,16 @@ import {
   FileText,
   Info,
   HelpCircle,
-  ChevronRight,
   ChevronDown,
   ChevronUp,
   Check,
   TrendingUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import {
-  CARE_BUDGETS_2026,
   GEMEINSAMER_JAHRESBETRAG,
-  type Pflegegrad,
   type WizardAnswers,
   calculateBudget,
   formatEuro,
@@ -34,7 +30,6 @@ const BudgetBoosterCard = ({ profile }: Props) => {
   const navigate = useNavigate();
   const breakdown = useMemo(() => calculateBudget(profile ?? {}), [profile]);
   const [displayValue, setDisplayValue] = useState(0);
-  const [tradePercent, setTradePercent] = useState([0]);
   const [expanded, setExpanded] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
 
@@ -78,13 +73,6 @@ const BudgetBoosterCard = ({ profile }: Props) => {
       </motion.button>
     );
   }
-
-  const pg = (profile.care_level ?? 3) as Pflegegrad;
-  // § 38 Kombinationsleistung: Slider-Max basiert auf gekürztem Pflegegeld
-  const pflegegeldAvailable = breakdown.pflegegeldMonthly;
-  const traded = (pflegegeldAvailable * tradePercent[0]) / 100;
-  const cashRemaining = pflegegeldAvailable - traded;
-  const serviceGain = traded * 2.5;
 
   const isOptimized = breakdown.total >= breakdown.optimizedThreshold;
 
@@ -155,13 +143,8 @@ const BudgetBoosterCard = ({ profile }: Props) => {
                   />
                   <PillarInfo
                     title="2. Dein Pausengeld"
-                    desc="Sitter-Budget. Berührt dein Bargeld nicht (solange der Sitter weniger als 8 Std. am Stück bleibt!)."
+                    desc="Sitter-Budget aus dem gemeinsamen Jahresbetrag § 42a SGB XI. Berührt dein Bargeld nicht (solange der Sitter weniger als 8 Std. am Stück bleibt!)."
                     color="bg-sky-100 text-sky-700"
-                  />
-                  <PillarInfo
-                    title="3. Pflegedienst-Booster"
-                    desc="Falls du einen zugelassenen Pflegedienst nutzt: Bis zu 40% des ungenutzten Sachleistungsbudgets (§ 45a SGB XI) werden als Betreuungsbudget freigeschaltet."
-                    color="bg-emerald-100 text-emerald-700"
                   />
                 </div>
               </DialogContent>
@@ -191,18 +174,6 @@ const BudgetBoosterCard = ({ profile }: Props) => {
               </span>
             )}
           </div>
-
-          {/* Kombinationsleistung-Hinweis */}
-          {breakdown.combinationActive && (
-            <div className="mt-4 p-3 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-2">
-              <span className="text-base leading-none mt-0.5">⚠️</span>
-              <p className="text-[11px] text-amber-800 leading-snug">
-                Dein Pflegedienst ({formatEuro(breakdown.sachleistungUsedMonthly)}/Mon) reduziert dein
-                Bar-Pflegegeld auf <strong>{formatEuro(breakdown.pflegegeldMonthly)}/Mon</strong> (Kombinationsleistung
-                § 38 SGB XI).
-              </p>
-            </div>
-          )}
 
           {/* Renten-Bonus */}
           {breakdown.rente === 1 && (
@@ -281,120 +252,7 @@ const BudgetBoosterCard = ({ profile }: Props) => {
                         Das beste Budget für deine inkludly-Sitter — kein Cash, direkt mit der Kasse abgerechnet.
                       </p>
                     </div>
-                    {breakdown.umwandlung > 0 && (
-                      <RowWithInfo
-                        label="Pflegedienst-Booster (§ 45a)"
-                        value={breakdown.umwandlung}
-                        info="Nur verfügbar wenn du einen zugelassenen Pflegedienst nutzt. Bis zu 40% deines ungenutzten Sachleistungsbudgets können in zusätzliche Betreuungsleistungen umgewandelt werden. Nicht anwendbar für private Sitter ohne Landesanerkennung."
-                      />
-                    )}
                   </div>
-
-                  {!profile?.uses_pflegedienst && (
-                    <button
-                      onClick={() => navigate("/budget-wizard")}
-                      className="mt-3 w-full p-3 rounded-2xl border border-dashed border-emerald-300 bg-emerald-50/50 hover:bg-emerald-50 transition-colors text-left flex items-center gap-3"
-                    >
-                      <div className="w-8 h-8 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0 text-base">
-                        🔓
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-[11px] font-black text-emerald-700">
-                          Noch mehr rausholen?
-                        </p>
-                        <p className="text-[10px] text-slate-500 leading-snug">
-                          Mit einem Pflegedienst schaltest du zusätzliches Budget frei (§ 45a SGB XI).
-                        </p>
-                      </div>
-                      <span className="text-emerald-500 text-xs font-black shrink-0">→</span>
-                    </button>
-                  )}
-
-                  {/* Sitter-Hebel ODER Error-State (kein Spielraum) */}
-                  {profile?.uses_pflegedienst === true && breakdown.noBoosterRoom ? (
-                    <div className="p-5 rounded-2xl bg-amber-50 border-2 border-amber-200">
-                      <div className="flex items-start gap-3">
-                        <span className="text-2xl leading-none">🚫</span>
-                        <div className="flex-1">
-                          <p className="text-xs font-black text-amber-800 mb-1">Kein Sitter-Booster möglich</p>
-                          <p className="text-[11px] text-amber-700 leading-snug">
-                            Dein aktuelles Setup schöpft die Sachleistungen bereits voll aus.
-                            Momentan ist kein zusätzlicher Sitter-Booster über die 40%-Umwandlung möglich.
-                          </p>
-                          <p className="text-[11px] text-amber-700 leading-snug mt-2">
-                            <strong>Tipp:</strong> Reduzierst du den Pflegedienst um {formatEuro(250)},
-                            schaltest du ca. {formatEuro(100)} Sitter-Budget pro Monat frei.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="p-5 rounded-2xl bg-white/70 backdrop-blur shadow-inner">
-                      <div className="flex items-center justify-between mb-3">
-                        <div>
-                          <p className="text-xs font-black text-slate-700">Der Sitter-Hebel</p>
-                          <p className="text-[10px] text-slate-500">Dein Geld-Tausch</p>
-                        </div>
-                        <div className="px-2 py-1 bg-emerald-100 rounded-lg">
-                          <p className="text-[10px] font-black text-emerald-700">100 € → 250 €</p>
-                        </div>
-                      </div>
-
-                      <p className="text-[11px] text-slate-600 leading-relaxed bg-emerald-50/60 p-3 rounded-xl border border-emerald-100/60 mb-4">
-                        Stell dir vor, du tauschst <strong>100 €</strong> gegen einen{" "}
-                        <strong>250 €-Gutschein</strong> für einen Babysitter. Du hast zwar 100 € weniger Pflegegeld
-                        auf dem Konto, aber Babysitting im Wert von 250 €. Mega-Deal für deine Entlastung!
-                      </p>
-
-                      <Slider value={tradePercent} onValueChange={setTradePercent} max={100} step={5} />
-
-                      {/* Live-Visualisierung: gegenläufige Balken */}
-                      <div className="mt-4 space-y-2">
-                        <div>
-                          <div className="flex items-center justify-between text-[10px] font-bold mb-1">
-                            <span className="text-slate-500 uppercase tracking-wide">Pflegegeld (Cash)</span>
-                            <span className="text-slate-700 font-black">{formatEuro(cashRemaining)}</span>
-                          </div>
-                          <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                            <motion.div
-                              className="h-full bg-slate-400"
-                              animate={{ width: `${pflegegeldAvailable > 0 ? (cashRemaining / pflegegeldAvailable) * 100 : 0}%` }}
-                              transition={{ duration: 0.25 }}
-                            />
-                          </div>
-                        </div>
-                        <div>
-                          <div className="flex items-center justify-between text-[10px] font-bold mb-1">
-                            <span className="text-emerald-600 uppercase tracking-wide">Sitter-Hilfe</span>
-                            <span className="text-emerald-700 font-black">+{formatEuro(serviceGain)}</span>
-                          </div>
-                          <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                            <motion.div
-                              className="h-full bg-gradient-to-r from-emerald-400 to-sky-400"
-                              animate={{ width: `${tradePercent[0]}%` }}
-                              transition={{ duration: 0.25 }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      <AnimatePresence>
-                        {tradePercent[0] > 0 && (
-                          <motion.div
-                            initial={{ opacity: 0, height: 0 }}
-                            animate={{ opacity: 1, height: "auto" }}
-                            exit={{ opacity: 0, height: 0 }}
-                            className="mt-3 flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-sky-500 text-white p-2.5 rounded-xl shadow-md shadow-emerald-200"
-                          >
-                            <Sparkles className="w-3.5 h-3.5" />
-                            <p className="text-[11px] font-black">
-                              Dein Gewinn: +{formatEuro(serviceGain - traded)} an Hilfe
-                            </p>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                  )}
 
                   {/* CTAs */}
                   <div className="grid grid-cols-2 gap-2">

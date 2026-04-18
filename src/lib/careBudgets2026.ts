@@ -20,12 +20,12 @@ export const CARE_BUDGETS_2026: Record<Pflegegrad, CareBudget> = {
 };
 
 // Mindest-Schwelle für "Budget optimiert" Badge – pflegegradabhängig
-// Basiert auf: Entlastungsbetrag (1.500€) + Verhinderungspflege (1.854€)
+// Basiert auf: Entlastungsbetrag (1.500€) + Gemeinsamer Jahresbetrag § 42a SGB XI (3.539€)
 export const OPTIMIZED_THRESHOLD: Record<Pflegegrad, number> = {
-  2: 3354,
-  3: 3354,
-  4: 3354,
-  5: 3354,
+  2: 5039,
+  3: 5039,
+  4: 5039,
+  5: 5039,
 };
 
 export const ENTLASTUNGSBETRAG_MONTHLY = 125;
@@ -82,23 +82,17 @@ export function calculateBudget(a: Partial<WizardAnswers>): BudgetBreakdown {
     ? Math.round(GEMEINSAMER_JAHRESBETRAG * 0.5)
     : GEMEINSAMER_JAHRESBETRAG;
 
-  // § 38 SGB XI Kombinationsleistung
-  const usesService = a.uses_pflegedienst === true;
-  const rawPflegedienst = Math.max(0, Number(a.pflegedienst_sachleistung_monthly ?? 0));
-  const sachleistungUsedMonthly = usesService ? Math.min(rawPflegedienst, budget.sachleistung) : 0;
-  const sachleistungQuote = budget.sachleistung > 0 ? sachleistungUsedMonthly / budget.sachleistung : 0;
-  const pflegegeldMonthly = budget.pflegegeld * (1 - sachleistungQuote);
-  const sachleistungRemainingMonthly = Math.max(0, budget.sachleistung - sachleistungUsedMonthly);
-
-  // 40%-Umwandlung (§ 45a) – NUR wenn zugelassener Pflegedienst aktiv
-  const maxUmwandlung = budget.sachleistung * 0.4;
-  const umwandlungMonthly = usesService ? Math.min(maxUmwandlung, sachleistungRemainingMonthly) : 0;
-  const umwandlung = umwandlungMonthly * 12;
+  // inkludly ist eine Babysitter-Plattform — keine Pflegedienst-Logik mehr.
+  // § 45a-Umwandlung und Kombinationsleistung werden nicht mehr berücksichtigt.
+  const umwandlung = 0;
+  const pflegegeldMonthly = budget.pflegegeld;
+  const sachleistungUsedMonthly = 0;
+  const sachleistungRemainingMonthly = budget.sachleistung;
 
   // Rente: 1 = Anspruch vorhanden (kein Euro-Betrag!)
   const rente = a.works_under_30h ? 1 : 0;
 
-  const total = entlastung + vp + umwandlung;
+  const total = entlastung + vp;
 
   return {
     entlastung,
@@ -110,8 +104,8 @@ export function calculateBudget(a: Partial<WizardAnswers>): BudgetBreakdown {
     pflegegeldFullMonthly: budget.pflegegeld,
     sachleistungUsedMonthly,
     sachleistungRemainingMonthly,
-    combinationActive: usesService && sachleistungUsedMonthly > 0,
-    noBoosterRoom: usesService && umwandlung === 0,
+    combinationActive: false,
+    noBoosterRoom: false,
     optimizedThreshold: OPTIMIZED_THRESHOLD[pg],
   };
 }
