@@ -17,8 +17,9 @@ import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { Link } from "react-router-dom";
-import { generateVerhinderungspflegeAntrag, type VerhinderungspflegeData } from "@/lib/generateVerhinderungspflegeAntrag";
+import { generateVerhinderungspflegeAntrag, downloadBlob, type VerhinderungspflegeData } from "@/lib/generateVerhinderungspflegeAntrag";
 import SubmitConfirmationModal, { type ConfirmationLog } from "@/components/SubmitConfirmationModal";
+import { supabase } from "@/integrations/supabase/client";
 
 const AntragVerhinderungspflege = () => {
   const { user, profile, roles, loading: authLoading } = useAuth();
@@ -74,7 +75,7 @@ const AntragVerhinderungspflege = () => {
     setConfirmOpen(true);
   };
 
-  const handleConfirmed = (log: ConfirmationLog) => {
+  const handleConfirmed = async (log: ConfirmationLog) => {
     setGenerating(true);
     try {
       const data: VerhinderungspflegeData = {
@@ -113,9 +114,29 @@ const AntragVerhinderungspflege = () => {
         },
       };
 
-      generateVerhinderungspflegeAntrag(data);
-      toast({ title: "PDF erstellt!", description: "Der Download wurde gestartet." });
-    } catch {
+      const blob = generateVerhinderungspflegeAntrag(data);
+      const filename = `Antrag_Verhinderungspflege_${pbName.replace(/\s/g, "_") || "Pflegebeduerftiger"}.pdf`;
+
+      // Upload to storage + persist path on confirmation_logs (best-effort)
+      if (user) {
+        const path = `${user.id}/confirmations/${log.id}.pdf`;
+        const { error: upErr } = await supabase.storage
+          .from("billing-pdfs")
+          .upload(path, blob, { contentType: "application/pdf", upsert: true });
+        if (!upErr) {
+          await supabase
+            .from("confirmation_logs")
+            .update({ pdf_file_path: path } as any)
+            .eq("id", log.id);
+        } else {
+          console.warn("[Verhinderungspflege] PDF-Upload fehlgeschlagen", upErr);
+        }
+      }
+
+      downloadBlob(blob, filename);
+      toast({ title: "PDF erstellt!", description: "Im Archiv jederzeit erneut herunterladbar." });
+    } catch (e) {
+      console.error(e);
       toast({ title: "Fehler bei der PDF-Erstellung.", variant: "destructive" });
     } finally {
       setGenerating(false);
