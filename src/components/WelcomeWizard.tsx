@@ -9,6 +9,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
   CARE_BUDGETS_2026,
+  ENTLASTUNGSBETRAG_MONTHLY,
+  GEMEINSAMER_JAHRESBETRAG,
   type Pflegegrad,
   type WizardAnswers,
   calculateBudget,
@@ -99,7 +101,6 @@ const WelcomeWizard = () => {
     | "care_level"
     | "entlastung"
     | "vp"
-    | "kurzzeit"
     | "pflegedienst"
     | "pflegedienst_amount"
     | "smart_trade"
@@ -109,7 +110,6 @@ const WelcomeWizard = () => {
     "care_level",
     "entlastung",
     "vp",
-    "kurzzeit",
     "pflegedienst",
     ...(showPflegedienstAmountStep ? (["pflegedienst_amount"] as StepId[]) : []),
     "smart_trade",
@@ -235,7 +235,7 @@ const WelcomeWizard = () => {
             {currentStepId === "vp" && (
               <StepCard
                 title="Hast du die Verhinderungspflege dieses Jahr schon genutzt?"
-                subtitle="Du hast bis zu 2.886 € pro Jahr für Ersatzpflege — z.B. wenn du krank bist oder einfach mal Pause brauchst."
+                subtitle={`Du hast bis zu ${formatEuro(GEMEINSAMER_JAHRESBETRAG)} pro Jahr — flexibel für Sitter, Ersatzpflege oder Kurzzeitpflege. Alles aus einem Topf (§ 42a SGB XI).`}
               >
                 <YesNo
                   selected={answers.plans_verhinderungspflege}
@@ -244,34 +244,6 @@ const WelcomeWizard = () => {
                   yesIcon="✅"
                   noIcon="🎁"
                   onSelect={(b) => handleAnswer({ plans_verhinderungspflege: b })}
-                />
-              </StepCard>
-            )}
-
-            {/* STEP: Kurzzeitpflege-Transfer */}
-            {currentStepId === "kurzzeit" && (
-              <StepCard
-                title="Dein 1.032 € Sitter-Bonus"
-                subtitle="Du hast bei der Kasse ein Budget für ein Pflegeheim, das du wahrscheinlich nie nutzt. Wir lassen dieses Geld nicht verfallen, sondern holen es für deine Babysitter zu Hause ab. So wächst dein Budget von 1.854 € auf bis zu 2.886 € pro Jahr — es ist dein Geld, das du sonst verschenken würdest."
-              >
-                <YesNo
-                  selected={answers.knows_kurzzeitpflege_transfer}
-                  yesLabel="Mehr erfahren"
-                  noLabel="Ja, Bonus aktivieren!"
-                  yesIcon="ℹ️"
-                  noIcon="🎁"
-                  onSelect={(b) =>
-                    handleAnswer(
-                      { knows_kurzzeitpflege_transfer: b },
-                      b === false
-                        ? {
-                            emoji: "🎁",
-                            title: "Bonus aktiviert!",
-                            subtitle: "+1.032 € extra für deine Sitter — dein Budget wächst auf bis zu 2.886 €/Jahr.",
-                          }
-                        : undefined,
-                    )
-                  }
                 />
               </StepCard>
             )}
