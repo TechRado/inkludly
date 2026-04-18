@@ -1007,12 +1007,13 @@ function ParentView() {
   );
 
   // Single source of truth: gemeinsamer Jahresbetrag § 42a SGB XI (identisch zur BudgetBoosterCard auf Home).
+  // Externe Ausgaben fließen zentral in calculateBudget() ein.
   const boostActive = (profile as any)?.budget_boost_active === true;
-  const breakdown = calculateBudget((profile ?? {}) as any);
-  const budgetMax = breakdown.vp;
   const budgetUsed = allYearTotal + externalExpenses;
+  const breakdown = calculateBudget((profile ?? {}) as any, budgetUsed);
+  const budgetMax = breakdown.vp;
+  const budgetRemaining = breakdown.vpRemaining;
   const budgetPercent = Math.min((budgetUsed / budgetMax) * 100, 100);
-  const budgetRemaining = Math.max(0, budgetMax - budgetUsed);
 
   const saveExternalExpenses = async (value: number) => {
     setExternalExpenses(value);

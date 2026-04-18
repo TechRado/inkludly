@@ -52,6 +52,8 @@ export interface WizardAnswers {
 export interface BudgetBreakdown {
   entlastung: number;
   vp: number;
+  vpSpent: number;
+  vpRemaining: number;
   umwandlung: number;
   rente: number; // 1 = Anspruch vorhanden, 0 = kein Anspruch
   total: number;
@@ -64,7 +66,10 @@ export interface BudgetBreakdown {
   optimizedThreshold: number;
 }
 
-export function calculateBudget(a: Partial<WizardAnswers>): BudgetBreakdown {
+export function calculateBudget(
+  a: Partial<WizardAnswers>,
+  externalSpent: number = 0,
+): BudgetBreakdown {
   const pg = (a.care_level ?? 2) as Pflegegrad;
   const budget = CARE_BUDGETS_2026[pg] ?? CARE_BUDGETS_2026[2];
 
@@ -79,6 +84,10 @@ export function calculateBudget(a: Partial<WizardAnswers>): BudgetBreakdown {
     ? Math.round(GEMEINSAMER_JAHRESBETRAG * 0.5)
     : GEMEINSAMER_JAHRESBETRAG;
 
+  // Externe Ausgaben (z. B. bereits abgerechnete Buchungen) reduzieren das verfügbare VP-Budget
+  const vpSpent = Math.max(0, externalSpent);
+  const vpRemaining = Math.max(0, vp - vpSpent);
+
   // inkludly ist eine Babysitter-Plattform — keine Pflegedienst-Logik mehr.
   // § 45a-Umwandlung und Kombinationsleistung werden nicht mehr berücksichtigt.
   const umwandlung = 0;
@@ -89,11 +98,13 @@ export function calculateBudget(a: Partial<WizardAnswers>): BudgetBreakdown {
   // Rente: 1 = Anspruch vorhanden (kein Euro-Betrag!)
   const rente = a.works_under_30h ? 1 : 0;
 
-  const total = entlastung + vp;
+  const total = entlastung + vpRemaining;
 
   return {
     entlastung,
     vp,
+    vpSpent,
+    vpRemaining,
     umwandlung,
     rente,
     total,
