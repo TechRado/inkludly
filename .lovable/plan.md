@@ -1,21 +1,24 @@
 
-Quick plan – 2 simple text/JSX edits.
+## Plan: V0060-Seite – „Das Ziel"-Box mit PG-Tabelle ersetzen + Versand-Disclaimer
 
-## FIX 1 — `src/components/BudgetBoosterCard.tsx`
-Replace the existing Renten-Bonus button (currently rendered when `breakdown.rente > 0`) with the new info-card variant that:
-- Renders only when `breakdown.rente === 1` (boolean-flag semantik)
-- Zeigt "✓ Rentenversicherungsanspruch vorhanden" + Sparkles-Icon
-- Linkt auf `/antrag-rentenversicherung`
-- Keine Euro-Summe mehr im Text
+Datei: `src/pages/PensionApplicationView.tsx` (Route `/antrag-rentenversicherung`).
 
-## FIX 2 — `src/pages/PensionApplicationView.tsx` (Route `/antrag-rentenversicherung`)
-1. Im Hero-Box den Satz „Das kann deine spätere Rente um mehrere hundert Euro pro Monat erhöhen." ersetzen durch die neue, vorsichtigere Formulierung mit "Rentenpunkten".
-2. Direkt unter dem Heading-Block (nach „Formular-Monster V0060"-Absatz) eine **Disclaimer-Box** ergänzen — sofern noch nicht vorhanden — mit Hinweis, dass die tatsächliche Rentensteigerung von Pflegegrad, Stundenumfang und Dauer abhängt und keine garantierte Summe darstellt.
+### Änderung 1 — „Das Ziel"-Box neu strukturieren
+In der Hero-Card den bestehenden Text-Absatz innerhalb der `bg-white/80`-Box („Die Pflegekasse deines Kindes zahlt für dich Rentenbeiträge…") durch den neuen Block ersetzen:
+- Einleitungssatz („Der Staat tut so, als ob du …")
+- Tabelle mit 4 Zeilen (PG 2–5) inkl. Als-ob-Gehalt, Beitrag der Kasse, resultierende Rente/Monat pro Pflegejahr
+- Footnote-Text mit Beispielrechnung (5 J. PG 3 = +70 €) + Quelle BMG 2026
 
-## Geänderte Dateien
+Header „Das Ziel" mit `Target`-Icon bleibt unverändert.
+
+### Änderung 2 — Versand-Disclaimer ergänzen
+Direkt **unterhalb** der „Das Ziel"-Box (also nach `</div>` der weißen Box, innerhalb der Hero-Card) eine neue amber-Box einfügen mit dem Hinweis, dass das V0060 per Post an die DRV geschickt werden muss (keine digitale Einreichung).
+
+Der bisherige amber-Hinweis weiter unten („Hinweis: Die tatsächliche Rentensteigerung hängt von Pflegegrad …") **bleibt erhalten** — er adressiert ein anderes Thema (Unverbindlichkeit der Berechnung).
+
+### Geänderte Dateien
 | Typ | Datei |
 |---|---|
-| edit | `src/components/BudgetBoosterCard.tsx` |
 | edit | `src/pages/PensionApplicationView.tsx` |
 
-Keine Migration, keine neuen Imports außer ggf. `Sparkles` in BudgetBoosterCard (falls nicht schon importiert — prüfe ich beim Edit).
+Keine neuen Imports, keine Migration, kein State-Change.
