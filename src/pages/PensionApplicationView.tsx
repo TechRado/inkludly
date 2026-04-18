@@ -202,21 +202,36 @@ const PensionApplicationView = () => {
                     { pg: 3, gehalt: "1.495 €", beitrag: "278 €", rente: "14 €" },
                     { pg: 4, gehalt: "2.615 €", beitrag: "487 €", rente: "24 €" },
                     { pg: 5, gehalt: "3.955 €", beitrag: "736 €", rente: "37 €" },
-                  ].map((row) => (
-                    <div
-                      key={row.pg}
-                      className="flex items-center justify-between p-3 rounded-xl bg-white/70 border border-emerald-100"
-                    >
-                      <span className="text-xs font-black text-slate-600">PG {row.pg}</span>
-                      <div className="text-right">
-                        <p className="text-[10px] text-slate-400">Als-ob-Gehalt: {row.gehalt}/Mon</p>
-                        <p className="text-[10px] text-slate-400">Beitrag der Kasse: {row.beitrag}/Mon</p>
-                        <p className="text-xs font-black text-emerald-700">
-                          = +{row.rente} Rente/Mon · pro Pflegejahr
-                        </p>
+                  ].map((row) => {
+                    const selectedChild = children.find((c) => c.id === childId);
+                    const isActive = selectedChild?.care_level === row.pg;
+                    return (
+                      <div
+                        key={row.pg}
+                        className={`flex items-center justify-between p-3 rounded-xl border transition-all ${
+                          isActive
+                            ? "bg-emerald-100 border-emerald-400 ring-2 ring-emerald-300 shadow-sm"
+                            : "bg-white/70 border-emerald-100"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-black text-slate-600">PG {row.pg}</span>
+                          {isActive && (
+                            <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-emerald-600 text-white">
+                              Dein Kind
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-right">
+                          <p className="text-[10px] text-slate-400">Als-ob-Gehalt: {row.gehalt}/Mon</p>
+                          <p className="text-[10px] text-slate-400">Beitrag der Kasse: {row.beitrag}/Mon</p>
+                          <p className="text-xs font-black text-emerald-700">
+                            = +{row.rente} Rente/Mon · pro Pflegejahr
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
                 <p className="text-[11px] text-slate-400 leading-snug">
                   Beispiel: 5 Jahre PG 3 = ca. +70 € mehr Rente pro Monat für immer. Unverbindliche Simulation ·
