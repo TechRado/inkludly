@@ -196,47 +196,59 @@ const PensionApplicationView = () => {
                   Der Staat tut so, als ob du während der Pflege <strong>einen richtigen Job hättest</strong> —
                   und zahlt dafür Rentenbeiträge für dich ein. Komplett kostenlos für dich.
                 </p>
-                <div className="space-y-2">
-                  {[
-                    { pg: 2, gehalt: "748 €", beitrag: "139 €", rente: "7 €" },
-                    { pg: 3, gehalt: "1.495 €", beitrag: "278 €", rente: "14 €" },
-                    { pg: 4, gehalt: "2.615 €", beitrag: "487 €", rente: "24 €" },
-                    { pg: 5, gehalt: "3.955 €", beitrag: "736 €", rente: "37 €" },
-                  ].map((row) => {
-                    const selectedChild = children.find((c) => c.id === childId);
-                    const isActive = selectedChild?.care_level === row.pg;
+                {(() => {
+                  const pgRows = [
+                    { pg: 2, gehalt: "748 €", beitrag: "139 €", rente: 7 },
+                    { pg: 3, gehalt: "1.495 €", beitrag: "278 €", rente: 14 },
+                    { pg: 4, gehalt: "2.615 €", beitrag: "487 €", rente: 24 },
+                    { pg: 5, gehalt: "3.955 €", beitrag: "736 €", rente: 37 },
+                  ];
+                  const selectedChild = children.find((c) => c.id === childId);
+                  const careLevel = selectedChild?.care_level ?? null;
+                  const row = pgRows.find((r) => r.pg === careLevel);
+
+                  if (!selectedChild || careLevel === null) {
                     return (
-                      <div
-                        key={row.pg}
-                        className={`flex items-center justify-between p-3 rounded-xl border transition-all ${
-                          isActive
-                            ? "bg-emerald-100 border-emerald-400 ring-2 ring-emerald-300 shadow-sm"
-                            : "bg-white/70 border-emerald-100"
-                        }`}
-                      >
+                      <div className="p-3 rounded-xl bg-white/70 border border-emerald-100 text-[11px] text-slate-500 leading-snug">
+                        Wähle oben dein Kind aus, um deine persönliche Renten-Schätzung zu sehen.
+                      </div>
+                    );
+                  }
+
+                  if (careLevel === 1) {
+                    return (
+                      <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800 leading-snug">
+                        Bei <strong>PG 1</strong> zahlt die Pflegekasse leider keine Rentenbeiträge.
+                      </div>
+                    );
+                  }
+
+                  if (!row) return null;
+
+                  return (
+                    <>
+                      <div className="flex items-center justify-between p-4 rounded-xl bg-emerald-100 border border-emerald-400 ring-2 ring-emerald-300 shadow-sm">
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-black text-slate-600">PG {row.pg}</span>
-                          {isActive && (
-                            <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-emerald-600 text-white">
-                              Dein Kind
-                            </span>
-                          )}
+                          <span className="text-sm font-black text-slate-700">PG {row.pg}</span>
+                          <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-emerald-600 text-white">
+                            Dein Kind
+                          </span>
                         </div>
                         <div className="text-right">
-                          <p className="text-[10px] text-slate-400">Als-ob-Gehalt: {row.gehalt}/Mon</p>
-                          <p className="text-[10px] text-slate-400">Beitrag der Kasse: {row.beitrag}/Mon</p>
-                          <p className="text-xs font-black text-emerald-700">
-                            = +{row.rente} Rente/Mon · pro Pflegejahr
+                          <p className="text-[10px] text-slate-500">Als-ob-Gehalt: {row.gehalt}/Mon</p>
+                          <p className="text-[10px] text-slate-500">Beitrag der Kasse: {row.beitrag}/Mon</p>
+                          <p className="text-sm font-black text-emerald-700">
+                            = +{row.rente} € Rente/Mon · pro Pflegejahr
                           </p>
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
-                <p className="text-[11px] text-slate-400 leading-snug">
-                  Beispiel: 5 Jahre PG 3 = ca. +70 € mehr Rente pro Monat für immer. Unverbindliche Simulation ·
-                  Quelle: BMG 2026 · Finale Berechnung durch die DRV.
-                </p>
+                      <p className="text-[11px] text-slate-400 leading-snug">
+                        Beispiel: 5 Jahre PG {row.pg} = ca. +{row.rente * 5} € mehr Rente pro Monat für immer.
+                        Unverbindliche Simulation · Quelle: BMG 2026 · Finale Berechnung durch die DRV.
+                      </p>
+                    </>
+                  );
+                })()}
               </div>
             </div>
             <div className="mt-4 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800 leading-snug flex items-start gap-2">
