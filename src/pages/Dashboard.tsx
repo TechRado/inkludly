@@ -250,24 +250,24 @@ const Dashboard = () => {
           <HoverCardTrigger asChild>
             <button
               type="button"
-              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-100 px-3 py-1.5 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-full bg-accent border border-accent px-3 py-1.5 text-[11px] font-bold text-accent-foreground hover:brightness-95 transition"
             >
               <Info className="w-3 h-3" />
               Neu ab 01.07.2025: § 42a SGB XI
             </button>
           </HoverCardTrigger>
-          <HoverCardContent align="start" className="w-80 rounded-2xl border-emerald-100 shadow-xl">
+          <HoverCardContent align="start" className="w-80 rounded-2xl border-border shadow-xl">
             <div className="space-y-2">
-              <h4 className="text-sm font-black text-slate-800">
+              <h4 className="text-sm font-black text-foreground">
                 Verhinderungs- und Kurzzeitpflege zusammengeführt
               </h4>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="text-xs text-muted-foreground leading-relaxed">
                 Seit 01.07.2025 gibt es einen gemeinsamen Jahresbetrag von{" "}
-                <span className="font-black text-emerald-700">3.539 €</span> (§ 42a SGB XI).
+                <span className="font-black text-accent-foreground">3.539 €</span> (§ 42a SGB XI).
                 Du kannst frei wählen, wie du diesen Topf für Sitter, Ersatzpflege oder
                 Kurzzeitpflege einsetzt — kein Transfer mehr nötig.
               </p>
-              <p className="text-[10px] text-slate-400 italic pt-1 border-t border-slate-100">
+              <p className="text-[10px] text-muted-foreground italic pt-1 border-t border-border">
                 Unverbindliche Information. inkludly bietet keine Rechtsberatung.
               </p>
             </div>
