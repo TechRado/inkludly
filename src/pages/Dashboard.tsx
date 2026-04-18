@@ -245,6 +245,35 @@ const Dashboard = () => {
           <p className="text-sm text-muted-foreground font-medium mt-0.5">Schön, dass du da bist.</p>
         </div>
 
+        {/* § 42a SGB XI Info-Badge */}
+        <HoverCard openDelay={100} closeDelay={150}>
+          <HoverCardTrigger asChild>
+            <button
+              type="button"
+              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-100 px-3 py-1.5 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 transition-colors"
+            >
+              <Info className="w-3 h-3" />
+              Neu ab 01.07.2025: § 42a SGB XI
+            </button>
+          </HoverCardTrigger>
+          <HoverCardContent align="start" className="w-80 rounded-2xl border-emerald-100 shadow-xl">
+            <div className="space-y-2">
+              <h4 className="text-sm font-black text-slate-800">
+                Verhinderungs- und Kurzzeitpflege zusammengeführt
+              </h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Seit 01.07.2025 gibt es einen gemeinsamen Jahresbetrag von{" "}
+                <span className="font-black text-emerald-700">3.539 €</span> (§ 42a SGB XI).
+                Du kannst frei wählen, wie du diesen Topf für Sitter, Ersatzpflege oder
+                Kurzzeitpflege einsetzt — kein Transfer mehr nötig.
+              </p>
+              <p className="text-[10px] text-slate-400 italic pt-1 border-t border-slate-100">
+                Unverbindliche Information. inkludly bietet keine Rechtsberatung.
+              </p>
+            </div>
+          </HoverCardContent>
+        </HoverCard>
+
         {/* Budget Booster */}
         <BudgetBoosterCard profile={profile as any} />
 
