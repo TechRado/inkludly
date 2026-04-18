@@ -854,7 +854,33 @@ const Admin = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Verification detail dialog */}
+      {/* Test-Reset confirm dialog (Eltern) */}
+      <Dialog open={!!resetUser} onOpenChange={() => setResetUser(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <RotateCcw className="w-5 h-5 text-blue-600" />
+              Test-Reset durchführen?
+            </DialogTitle>
+            <DialogDescription>
+              Für <strong>{resetUser?.full_name}</strong> werden <strong>alle Buchungen, Abrechnungen, manuellen Erfassungen, Stornos und Bewertungen</strong> gelöscht.
+              Außerdem werden <em>external_spent</em>, <em>pflegedienst_sachleistung_monthly</em> und der Booster-Status auf 0 zurückgesetzt.
+              <br /><br />
+              Stammdaten (Profil, Kinder, Pflegegrad, Wizard-Status) bleiben erhalten.
+              <br /><br />
+              <span className="text-rose-600 font-medium">Diese Aktion ist nicht rückgängig zu machen.</span>
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setResetUser(null)}>Abbrechen</Button>
+            <Button onClick={handleResetParentData} disabled={submitting} className="bg-blue-600 hover:bg-blue-700">
+              {submitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              Daten zurücksetzen
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={!!verDetail} onOpenChange={() => setVerDetail(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
