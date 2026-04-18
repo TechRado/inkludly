@@ -1,38 +1,39 @@
 
-## Plan: § 42a SGB XI – Gemeinsamer Jahresbetrag (3.539 €) integrieren
+## Plan: § 42a SGB XI Info-Badge + PDF-Anpassung
 
-Ab 01.07.2025 sind Verhinderungspflege (1.854 €) und Kurzzeitpflege (1.032 €) zu einem **gemeinsamen Jahresbetrag von 3.539 €** zusammengeführt. Wizard, Booster-Card und Berechnungslogik anpassen — Kurzzeit-Transfer-Step entfällt komplett.
+### 1. Info-Badge im Dashboard
+Datei: `src/pages/Dashboard.tsx`
 
-### Datei 1: `src/lib/careBudgets2026.ts`
-- Neue Konstante `GEMEINSAMER_JAHRESBETRAG = 3539` einführen
-- Legacy-Konstanten (`VERHINDERUNGSPFLEGE_YEARLY`, `KURZZEITPFLEGE_TRANSFER`) bleiben für DB-Kompatibilität, `VP_MAX_YEARLY` zeigt jetzt auf den gemeinsamen Betrag
-- `calculateBudget()`: VP-Berechnung nutzt nur noch `GEMEINSAMER_JAHRESBETRAG` (mit 50%-Abschlag wenn `plans_verhinderungspflege === true`). `knows_kurzzeitpflege_transfer` wird nicht mehr ausgewertet
+Direkt unter dem Greeting (Zeile 244) und über der `BudgetBoosterCard` einen kleinen, dezenten Info-Badge mit `HoverCard` (mobile-friendly, da Tooltip auf Touch nicht funktioniert) einfügen:
 
-### Datei 2: `src/pages/WelcomeWizard.tsx`
-- Import um `GEMEINSAMER_JAHRESBETRAG` und `ENTLASTUNGSBETRAG_MONTHLY` erweitern
-- `StepId`-Typ und `stepOrder`-Array: `"kurzzeit"` entfernen → Wizard hat jetzt **7 Steps statt 8**
-- Kompletten `kurzzeit` StepCard-Block löschen (Sitter-Bonus 1.032 €)
-- VP-StepCard: Subtitle dynamisch auf `${formatEuro(GEMEINSAMER_JAHRESBETRAG)}` mit § 42a-Hinweis
-- PG-Karten in care_level-Step: `jahresbudget = GEMEINSAMER_JAHRESBETRAG + (ENTLASTUNGSBETRAG_MONTHLY * 12)` → 5.039 €
-- `WizardAnswers.knows_kurzzeitpflege_transfer` **bleibt im Interface** (DB-Kompatibilität)
+- Pill-förmiger Badge: `rounded-full bg-emerald-50 border border-emerald-100 px-3 py-1.5`
+- Inhalt: `ℹ️ Neu ab 01.07.2025: § 42a SGB XI`
+- Beim Tap/Hover öffnet sich `HoverCardContent` mit:
+  - Headline: „Verhinderungs- und Kurzzeitpflege zusammengeführt"
+  - Erklärung: „Seit 01.07.2025 gibt es einen gemeinsamen Jahresbetrag von **3.539 €** (§ 42a SGB XI). Du kannst frei wählen, wie du diesen Topf für Sitter, Ersatzpflege oder Kurzzeitpflege einsetzt — kein Transfer mehr nötig."
+  - Quelle/Hinweis: „Unverbindliche Information. inkludly bietet keine Rechtsberatung."
+- Nur sichtbar für Eltern-Rolle (steht ohnehin im Eltern-Branch)
+- Imports: `HoverCard, HoverCardTrigger, HoverCardContent` aus `@/components/ui/hover-card`, `Info` Icon aus `lucide-react`
 
-### Datei 3: `src/components/BudgetBoosterCard.tsx`
-- Import um `GEMEINSAMER_JAHRESBETRAG` erweitern
-- Kombi-Zeile (grüne Box mit VP + KZP-Breakdown) ersetzen durch eine schlanke „Dein Sitter-Budget 🎯"-Box, die `breakdown.vp` als Hauptwert + § 42a-Hinweis zeigt
-- Warn-Hinweis wenn `breakdown.vp < GEMEINSAMER_JAHRESBETRAG` (= bereits teilweise genutzt)
-- RowWithInfo „Verhinderungspflege" auf neuen § 42a-Wortlaut updaten
+### 2. PDF-Anpassung Verhinderungspflegeantrag
+Datei: `src/lib/generateVerhinderungspflegeAntrag.ts`
 
-### Verifizierungs-Checkliste nach Implementierung
-- Wizard hat 7 Steps, kein „Kurzzeitpflege-Transfer"
-- Keine sichtbaren Beträge mehr: 887 €, 1.032 €, 2.886 €
-- Maximales Jahres-Budget überall: **5.039 €** (3.539 € Sitter + 1.500 € Entlastung)
-- DB-Schema, SubmitConfirmationModal und PDF-Generierung unverändert
+**Änderung A — Untertitel (Zeile 81):**
+- Statt nur „gemäß § 39 SGB XI" → „gemäß § 39 i. V. m. § 42a SGB XI (Gemeinsamer Jahresbetrag)"
+
+**Änderung B — Hinweis-Box unter Sektion 4 (Zeilen 175–179):**
+Aktueller Text:
+> „Hinweis: Der Höchstbetrag für Verhinderungspflege beträgt 1.612 € pro Kalenderjahr. Nicht verbrauchte Mittel der Kurzzeitpflege (max. 806 €) können zusätzlich genutzt werden."
+
+Ersetzen durch:
+> „Hinweis: Seit 01.07.2025 (§ 42a SGB XI) gilt ein gemeinsamer Jahresbetrag von 3.539 € für Verhinderungs- und Kurzzeitpflege. Beide Leistungen werden aus einem flexiblen Topf finanziert — ein separater Transfer entfällt."
+
+Konstante `GEMEINSAMER_JAHRESBETRAG` aus `@/lib/careBudgets2026` importieren und im Text dynamisch einsetzen (`formatEuro`-Light, oder hartkodiert als Fallback). Da das PDF-Lib keinen `formatEuro`-Helfer braucht, einfach String-Interpolation: `${GEMEINSAMER_JAHRESBETRAG.toLocaleString("de-DE")} €`.
 
 ### Geänderte Dateien
 | Typ | Datei |
 |---|---|
-| edit | `src/lib/careBudgets2026.ts` |
-| edit | `src/pages/WelcomeWizard.tsx` |
-| edit | `src/components/BudgetBoosterCard.tsx` |
+| edit | `src/pages/Dashboard.tsx` (Badge + HoverCard einfügen) |
+| edit | `src/lib/generateVerhinderungspflegeAntrag.ts` (Untertitel + Hinweis-Box) |
 
 Keine Migration, keine neuen Routen, keine Schema-Änderungen.
