@@ -1,46 +1,35 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import AppShell from "@/components/AppShell";
 import { useToast } from "@/hooks/use-toast";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import {
   Loader2,
   FileText,
-  Copy,
   Check,
   Download,
   Receipt,
   AlertTriangle,
-  Mail,
-  Search,
   CalendarCheck,
   History,
   ChevronDown,
   ChevronUp,
-  Clock,
-  Send,
   ShieldCheck,
-  CalendarDays,
   Euro,
   TrendingUp,
   Archive,
   Heart,
   Settings,
-  CheckCircle,
-  Info,
+  Sparkles,
 } from "lucide-react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import confetti from "canvas-confetti";
 import { toast as sonnerToast } from "sonner";
 import { decryptField, isEncrypted } from "@/lib/encryption";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Pen } from "lucide-react";
 import SignaturePad from "@/components/SignaturePad";
 import CompletedBookingsList from "@/components/CompletedBookingsList";
@@ -51,8 +40,8 @@ import SubmittedBillingsList from "@/components/SubmittedBillingsList";
 import InsuranceContactCard from "@/components/InsuranceContactCard";
 import EntlastungsbetragGuard from "@/components/EntlastungsbetragGuard";
 import ReferralCard from "@/components/ReferralCard";
-import { ClipboardEdit, FileSignature, FileBadge, Sparkles } from "lucide-react";
-import { calculateBudget, GEMEINSAMER_JAHRESBETRAG } from "@/lib/careBudgets2026";
+import { ClipboardEdit, FileSignature, FileBadge } from "lucide-react";
+import { calculateBudget } from "@/lib/careBudgets2026";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const DAYS_FULL = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
