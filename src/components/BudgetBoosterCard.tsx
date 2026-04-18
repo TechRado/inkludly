@@ -21,14 +21,44 @@ import {
   calculateBudget,
   formatEuro,
 } from "@/lib/careBudgets2026";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
 
 interface Props {
-  profile: (Partial<WizardAnswers> & { wizard_completed?: boolean }) | null;
+  profile: (Partial<WizardAnswers> & { wizard_completed?: boolean; external_spent?: number | null }) | null;
 }
 
 const BudgetBoosterCard = ({ profile }: Props) => {
   const navigate = useNavigate();
-  const breakdown = useMemo(() => calculateBudget(profile ?? {}), [profile]);
+  const { user } = useAuth();
+  const [externalSpent, setExternalSpent] = useState<number>(0);
+
+  // Sammle alle externen Ausgaben dieses Jahres aus billing_submissions + manuell erfasste external_spent.
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    (async () => {
+      const yearStart = new Date(new Date().getFullYear(), 0, 1).toISOString();
+      const { data: subs } = await supabase
+        .from("billing_submissions")
+        .select("amount, billing_history!inner(parent_id, created_at)")
+        .gte("created_at", yearStart);
+      const subsTotal =
+        (subs ?? [])
+          .filter((s: any) => s.billing_history?.parent_id === user.id)
+          .reduce((sum: number, s: any) => sum + (Number(s.amount) || 0), 0) || 0;
+      const manual = Number((profile as any)?.external_spent ?? 0) || 0;
+      if (!cancelled) setExternalSpent(subsTotal + manual);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, (profile as any)?.external_spent]);
+
+  const breakdown = useMemo(
+    () => calculateBudget(profile ?? {}, externalSpent),
+    [profile, externalSpent],
+  );
   const [displayValue, setDisplayValue] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
@@ -238,14 +268,29 @@ const BudgetBoosterCard = ({ profile }: Props) => {
                     <div className="mt-3 p-4 rounded-2xl bg-emerald-50 border border-emerald-100">
                       <div className="flex items-center justify-between mb-1">
                         <p className="text-xs font-black text-emerald-700">Dein Sitter-Budget 🎯</p>
-                        <p className="text-lg font-black text-emerald-700">{formatEuro(breakdown.vp)}</p>
+                        <p className="text-lg font-black text-emerald-700">
+                          {formatEuro(breakdown.vpRemaining)}
+                          <span className="text-[10px] text-slate-500 font-bold ml-1">
+                            / {formatEuro(breakdown.vp)}
+                          </span>
+                        </p>
                       </div>
                       <p className="text-[10px] text-slate-600 leading-snug">
                         Gemeinsamer Jahresbetrag § 42a SGB XI — flexibel für Verhinderungs- und Kurzzeitpflege nutzbar.
                       </p>
+                      {breakdown.vpSpent > 0 && (
+                        <p className="mt-2 text-[10px] text-slate-600 font-medium leading-snug">
+                          Bereits abgerechnet: <span className="font-black">{formatEuro(breakdown.vpSpent)}</span>
+                        </p>
+                      )}
                       {breakdown.vp < GEMEINSAMER_JAHRESBETRAG && (
                         <p className="mt-2 text-[10px] text-amber-700 font-medium leading-snug">
                           ⚠️ Bereits teilweise genutzt — Restwert wird angezeigt.
+                        </p>
+                      )}
+                      {breakdown.vpRemaining === 0 && (
+                        <p className="mt-2 text-[10px] text-rose-600 font-black leading-snug">
+                          ⚠️ Budget aufgebraucht!
                         </p>
                       )}
                       <p className="mt-2 text-[10px] text-slate-500 leading-snug">
