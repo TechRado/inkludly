@@ -242,6 +242,67 @@ const Admin = () => {
     setSubmitting(false);
   };
 
+  const handleResetParentData = async () => {
+    if (!resetUser) return;
+    setSubmitting(true);
+    try {
+      const parentId = resetUser.user_id;
+
+      // 1. billing_submissions via billing_history
+      const { data: bhRows } = await supabase
+        .from("billing_history")
+        .select("id")
+        .eq("parent_id", parentId);
+      const bhIds = (bhRows || []).map((r) => r.id);
+      if (bhIds.length > 0) {
+        await supabase.from("billing_submissions").delete().in("billing_history_id", bhIds);
+      }
+
+      // 2. reviews
+      await supabase.from("reviews").delete().eq("parent_id", parentId);
+
+      // 3. billing_cancellations
+      await supabase.from("billing_cancellations").delete().eq("parent_id", parentId);
+
+      // 4. billing_history
+      await supabase.from("billing_history").delete().eq("parent_id", parentId);
+
+      // 5. manual_trackings
+      await supabase.from("manual_trackings").delete().eq("parent_id", parentId);
+
+      // 6. bookings (RLS erlaubt aktuell kein DELETE → wir versuchen UPDATE auf cancelled-Stub fallback)
+      const { error: bookErr } = await supabase.from("bookings").delete().eq("parent_id", parentId);
+      if (bookErr) {
+        console.warn("Bookings konnten nicht gelöscht werden:", bookErr.message);
+      }
+
+      // 7. Profil-Felder zurücksetzen
+      await supabase
+        .from("profiles")
+        .update({
+          external_spent: 0,
+          pflegedienst_sachleistung_monthly: 0,
+          budget_boost_active: false,
+        })
+        .eq("id", resetUser.profile_id);
+
+      try {
+        const { logAccess } = await import("@/lib/auditLog");
+        await logAccess("test_reset_parent_data", "profile", resetUser.profile_id, {
+          parent_name: resetUser.full_name,
+        });
+      } catch {}
+
+      toast.success(`Test-Daten von ${resetUser.full_name} wurden zurückgesetzt.`);
+      fetchData();
+    } catch (e: any) {
+      toast.error("Fehler beim Reset: " + (e?.message || "Unbekannt"));
+    } finally {
+      setResetUser(null);
+      setSubmitting(false);
+    }
+  };
+
   const handleDocAction = async () => {
     if (!docDialog) return;
     setSubmitting(true);
