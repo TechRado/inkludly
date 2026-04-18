@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
 import { drawConfirmationFooter } from "./pdfFooter";
+import { GEMEINSAMER_JAHRESBETRAG } from "./careBudgets2026";
 
 export interface VerhinderungspflegeData {
   pflegebeduerftiger: {
@@ -85,7 +86,7 @@ export function generateVerhinderungspflegeAntrag(data: VerhinderungspflegeData)
   y += 6;
   setFont("normal", 10);
   doc.setTextColor(80);
-  doc.text("gemäß § 39 SGB XI", ml, y);
+  doc.text("gemäß § 39 i. V. m. § 42a SGB XI (Gemeinsamer Jahresbetrag)", ml, y);
   y += 4;
   drawLine(y);
   y += 10;
@@ -163,7 +164,7 @@ export function generateVerhinderungspflegeAntrag(data: VerhinderungspflegeData)
   // Info box
   setFont("normal", 8);
   doc.setTextColor(100);
-  const hinweis = "Hinweis: Der Höchstbetrag für Verhinderungspflege beträgt 1.612 € pro Kalenderjahr. Nicht verbrauchte Mittel der Kurzzeitpflege (max. 806 €) können zusätzlich genutzt werden.";
+  const hinweis = `Hinweis: Seit 01.07.2025 (§ 42a SGB XI) gilt ein gemeinsamer Jahresbetrag von ${GEMEINSAMER_JAHRESBETRAG.toLocaleString("de-DE")} € für Verhinderungs- und Kurzzeitpflege. Beide Leistungen werden aus einem flexiblen Topf finanziert — ein separater Transfer entfällt.`;
   const lines = doc.splitTextToSize(hinweis, cw);
   doc.text(lines, ml, y + 3);
   y += lines.length * 4 + 8;
