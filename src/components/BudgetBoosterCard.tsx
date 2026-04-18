@@ -262,15 +262,26 @@ const BudgetBoosterCard = ({ profile }: Props) => {
                       value={breakdown.vp}
                       info="Dein Haupt-Budget für Sitter (inkl. Kurzzeitpflege-Bonus)."
                     />
-                    <RowWithInfo
-                      label="40% Umwandlung"
-                      value={breakdown.umwandlung}
-                      info="Wir retten Geld, das sonst beim Pflegedienst verfällt."
-                    />
+                    {breakdown.umwandlung > 0 && (
+                      <RowWithInfo
+                        label="Pflegedienst-Booster (§ 45a)"
+                        value={breakdown.umwandlung}
+                        info="Nur verfügbar wenn du einen zugelassenen Pflegedienst nutzt. Bis zu 40% deines ungenutzten Sachleistungsbudgets können in zusätzliche Betreuungsleistungen umgewandelt werden. Nicht anwendbar für private Sitter ohne Landesanerkennung."
+                      />
+                    )}
                   </div>
 
+                  {!profile?.uses_pflegedienst && (
+                    <div className="mt-2 p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-start gap-2">
+                      <span className="text-base leading-none mt-0.5">ℹ️</span>
+                      <p className="text-[11px] text-slate-600 leading-snug">
+                        <strong>Pflegedienst-Booster nicht aktiv.</strong> Wenn du zusätzlich einen zugelassenen Pflegedienst nutzt, kannst du bis zu 40% deines ungenutzten Sachleistungsbudgets (§ 45a SGB XI) als zusätzliches Betreuungsbudget freischalten.
+                      </p>
+                    </div>
+                  )}
+
                   {/* Sitter-Hebel ODER Error-State (kein Spielraum) */}
-                  {breakdown.noBoosterRoom ? (
+                  {profile?.uses_pflegedienst === true && breakdown.noBoosterRoom ? (
                     <div className="p-5 rounded-2xl bg-amber-50 border-2 border-amber-200">
                       <div className="flex items-start gap-3">
                         <span className="text-2xl leading-none">🚫</span>
