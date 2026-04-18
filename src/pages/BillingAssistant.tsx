@@ -937,9 +937,6 @@ function ParentView() {
     }
   };
 
-  const _toggleSection = (id: string) => setExpandedSection(expandedSection === id ? null : id);
-  void _toggleSection;
-
   if (loading) {
     return (
       <AppShell title="Abrechnung">
