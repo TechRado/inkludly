@@ -319,7 +319,6 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         0,
       );
       setYearlySubmittedTotal(sum);
-      setCareLevel(selectedChild.care_level);
     })();
   }, [open, step, user, selectedChild]);
 
