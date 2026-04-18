@@ -1457,30 +1457,8 @@ ${parentName}
             </div>
           )}
 
-          {/* VALIDATION HINT */}
-          {missingData.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="flex items-start gap-3 p-4 bg-amber-50 rounded-2xl border-2 border-amber-200"
-            >
-              <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
-              <div>
-                <p className="text-sm font-black text-amber-700">Profil unvollständig</p>
-                <p className="text-xs text-amber-600 mt-0.5">
-                  Bitte vervollständige dein Profil für den Export: <strong>{missingData.join(", ")}</strong>
-                </p>
-                <button
-                  onClick={() => navigate("/eltern/profil")}
-                  className="mt-2 text-xs font-black text-amber-700 underline"
-                >
-                  Zum Profil →
-                </button>
-              </div>
-            </motion.div>
-          )}
+          {/* Stammdaten-Validation Hinweis lebt jetzt im CreateBillingDialog */}
 
-          {/* Stammdaten section removed — data pulled automatically from child profile */}
 
           {/* ───── SEKTION: ABRECHNUNG ERSTELLEN & EINREICHEN (HAUPT-CTA) ───── */}
           <div className="pt-2">
