@@ -817,18 +817,15 @@ export type Database = {
           languages: string[]
           native_languages: string[]
           pension_application_generated_at: string | null
-          pflegedienst_sachleistung_monthly: number
           pioneer_status: string
           plans_verhinderungspflege: boolean
           postal_code: string | null
           preferred_insurance_key: string | null
           rv_number: string | null
           signature_data: string | null
-          smart_trade_willing: boolean
           updated_at: string
           user_id: string
           uses_entlastungsbetrag: string
-          uses_pflegedienst: boolean
           wizard_completed: boolean
           works_under_30h: boolean
         }
@@ -855,18 +852,15 @@ export type Database = {
           languages?: string[]
           native_languages?: string[]
           pension_application_generated_at?: string | null
-          pflegedienst_sachleistung_monthly?: number
           pioneer_status?: string
           plans_verhinderungspflege?: boolean
           postal_code?: string | null
           preferred_insurance_key?: string | null
           rv_number?: string | null
           signature_data?: string | null
-          smart_trade_willing?: boolean
           updated_at?: string
           user_id: string
           uses_entlastungsbetrag?: string
-          uses_pflegedienst?: boolean
           wizard_completed?: boolean
           works_under_30h?: boolean
         }
@@ -893,18 +887,15 @@ export type Database = {
           languages?: string[]
           native_languages?: string[]
           pension_application_generated_at?: string | null
-          pflegedienst_sachleistung_monthly?: number
           pioneer_status?: string
           plans_verhinderungspflege?: boolean
           postal_code?: string | null
           preferred_insurance_key?: string | null
           rv_number?: string | null
           signature_data?: string | null
-          smart_trade_willing?: boolean
           updated_at?: string
           user_id?: string
           uses_entlastungsbetrag?: string
-          uses_pflegedienst?: boolean
           wizard_completed?: boolean
           works_under_30h?: boolean
         }
