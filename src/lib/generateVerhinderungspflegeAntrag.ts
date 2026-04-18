@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
 import { drawConfirmationFooter } from "./pdfFooter";
+import { GEMEINSAMER_JAHRESBETRAG } from "./careBudgets2026";
 
 export interface VerhinderungspflegeData {
   pflegebeduerftiger: {
