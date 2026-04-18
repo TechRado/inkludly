@@ -1,14 +1,21 @@
 
-The user is re-requesting the Confirmation-Gate feature, but it was already fully implemented in the previous turn (approved plan executed). Let me verify the current state by checking the key files to confirm what exists and identify any gaps vs. the spec.
+Straightforward 3-file edit, no ambiguity. Quick plan:
 
-Verified state:
-- ✅ `confirmation_logs` table exists with correct columns + RLS (INSERT/SELECT only, no UPDATE/DELETE)
-- ✅ `SubmitConfirmationModal.tsx` exists with all required UI elements (title, legal text, checkbox, two buttons, grey hint)
-- ✅ `pdfFooter.ts` draws 4-line footer on every page (jsPDF + pdf-lib variants)
-- ✅ `generateVerhinderungspflegeAntrag.ts` no longer takes `signatureDataUrl`, uses footer
-- ✅ `generatePensionApplication.ts` + `generateSitterBillingPdf.ts` refactored
-- ✅ Wired into `AntragVerhinderungspflege.tsx`, `PensionApplicationView.tsx`, `CreateBillingDialog.tsx`
-- ✅ Error handling: insert failure → toast + console.error + abort
-- ✅ Profile signature pad kept (per spec) with info banner in `ElternProfile.tsx`
+## Plan: Pflegegrad-abhängige "Optimiert"-Schwelle
 
-Need to double-check: `SitterProfile.tsx` and `BillingAssistant.tsx` may still reference signature injection. Let me check.
+### `src/lib/careBudgets2026.ts`
+1. Neue exportierte Konstante `OPTIMIZED_THRESHOLD: Record<Pflegegrad, number>` direkt unter `CARE_BUDGETS_2026` (alle 4 Pflegegrade auf 3354 = Entlastung 1.500 + VP 1.854).
+2. Feld `optimizedThreshold: number` zum `BudgetBreakdown` Interface ergänzen.
+3. Im `return` von `calculateBudget` `optimizedThreshold: OPTIMIZED_THRESHOLD[pg]` hinzufügen.
+
+### `src/components/BudgetBoosterCard.tsx`
+4. `const isOptimized = breakdown.total >= 1500;` → `breakdown.total >= breakdown.optimizedThreshold`.
+5. PillarInfo „3. Ungenutztes Gold" → „3. Pflegedienst-Booster" mit neuer Beschreibung (§ 45a SGB XI).
+
+### Geänderte Dateien
+| Typ | Datei |
+|---|---|
+| edit | `src/lib/careBudgets2026.ts` |
+| edit | `src/components/BudgetBoosterCard.tsx` |
+
+Keine Migration, keine neuen Komponenten, keine Breaking Changes.
