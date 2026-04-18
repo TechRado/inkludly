@@ -296,7 +296,7 @@ const PensionApplicationView = () => {
 
             {/* Generate */}
             <Button
-              onClick={handleGenerate}
+              onClick={handleClickGenerate}
               disabled={generating || children.length === 0}
               className="w-full h-14 rounded-2xl font-black text-base bg-emerald-600 hover:bg-emerald-700 shadow-lg shadow-emerald-200"
             >
