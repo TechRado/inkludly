@@ -67,6 +67,11 @@ const Dashboard = () => {
     }
   }, [user, authLoading]);
 
+  useEffect(() => {
+    if (!profile) return;
+    setPioneerDismissed(!!(profile as any).pioneer_card_dismissed_at);
+  }, [profile]);
+
   // Reminder: check if active booking > 6h and parent hasn't ended
   useEffect(() => {
     if (!activeBooking || activeBooking.parent_ended_at) {
