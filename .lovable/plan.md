@@ -1,53 +1,36 @@
 
 
-## Plan: "Anträge & Formulare" entfernen, Archiv zurückbringen
+## Plan: Option A — Kompakter "+ Neu"-Button im Abrechnungs-Center
 
-### Zielzustand
-1. Die Sektion **"Anträge & Formulare"** mit den zwei großen Buttons (Verhinderungspflege / Rentenversicherung) wird komplett aus dem Abrechnungs-Center entfernt.
-2. An ihrer Stelle erscheint ein **"Anträge-Archiv"** — eine Liste aller bisher vom Nutzer generierten Anträge & Abrechnungen, geladen aus `confirmation_logs`.
-
-### Datenquelle
-Die Tabelle `confirmation_logs` enthält bereits alles Nötige:
-- `document_type` (z. B. `V0060`, `Pflegekassen-Abrechnung`, `Verhinderungspflege`)
-- `confirmed_at` (Erstellungs­zeitpunkt)
-- `full_name` (wer bestätigt hat)
-- `user_id` (RLS-gefiltert auf eigene Einträge)
-
-Die Original-PDFs werden **clientseitig** generiert und nicht gespeichert — das Archiv bietet daher pro Eintrag einen **"Neu erstellen"-Link** zur jeweiligen Antragsseite, statt eines Downloads.
+### Ziel
+- Archiv-Sektion ist **immer sichtbar** (Konsistenz), aber leerer Kasten verschwindet zugunsten einer einladenden, klaren UI.
+- Im Header der Sektion: dezenter **„+ Neu"-Button** mit Dropdown (Verhinderungspflege / Rentenversicherung) — immer erreichbar, auch beim allerersten Mal.
 
 ### Umsetzung
 
 **Datei: `src/pages/BillingAssistant.tsx`** (einzige geänderte Datei)
 
-1. **Zeilen 1055–1089 ersetzen** — Die alte Sektion „Anträge & Formulare" mit den beiden Navigations-Buttons löschen.
+1. **Header der Archiv-Sektion erweitern** (~Zeile 1095–1105):
+   - Links: bestehender Titel „Anträge-Archiv" mit Untertitel.
+   - Rechts: neuer **DropdownMenu**-Button „+ Neuer Antrag" (kompakt, `outline`-Variante, emerald-Akzent).
+   - Dropdown-Items:
+     - „Verhinderungspflege" → `navigate('/antrag-verhinderungspflege')`
+     - „Rentenversicherung (V0060)" → `navigate('/antrag-rentenversicherung')`
 
-2. **Neue Sektion „Anträge-Archiv" einfügen** an derselben Stelle:
-   - Lädt im `ParentView` per `useEffect` alle `confirmation_logs` des aktuellen Nutzers (sortiert nach `confirmed_at` desc, Limit 20).
-   - Mappt `document_type` auf lesbare Labels + Icon + Ziel-Route:
-     | document_type | Label | Route |
-     |---|---|---|
-     | `Verhinderungspflege` | Antrag Verhinderungspflege | `/antrag-verhinderungspflege` |
-     | `V0060` | Antrag Rentenversicherung | `/antrag-rentenversicherung` |
-     | `Pflegekassen-Abrechnung` | Pflegekassen-Abrechnung | (kein Re-Link, nur Anzeige) |
-   - Jede Karte zeigt: Icon · Label · Erstellungsdatum (formatiert `dd.MM.yyyy HH:mm`) · "Neu erstellen"-Pfeil (falls Route existiert).
-   - Wenn keine Einträge vorhanden: kleiner Empty-State „Noch keine Anträge erstellt" + zwei kompakte Action-Buttons („Verhinderungspflege erstellen" / „Rentenversicherung erstellen") als Zugang.
+2. **Empty-State verschlanken** (~Zeile 1150–1160):
+   - Aktuell: gestrichelter Kasten mit Text „Noch keine Anträge erstellt".
+   - Neu: kleiner, freundlicher Hinweistext mit Pfeil-Icon nach oben rechts: „Noch keine Anträge erstellt — starte oben rechts mit ‚+ Neuer Antrag'."
+   - Kein gestrichelter Kasten mehr → weniger visuelles Gewicht, klare Handlungsführung.
 
-3. **State + Fetch** im `ParentView`:
-   ```ts
-   const [antragArchive, setAntragArchive] = useState<Array<{
-     id: string; document_type: string; confirmed_at: string;
-   }>>([]);
-   ```
-   Fetch erfolgt parallel zu `fetchData()`.
-
-4. **Imports**: `FileSignature` und `FileBadge` bleiben (für Icons im Archiv genutzt). `ChevronDown` ebenfalls.
+3. **Imports ergänzen**:
+   - `DropdownMenu`, `DropdownMenuContent`, `DropdownMenuItem`, `DropdownMenuTrigger` aus `@/components/ui/dropdown-menu`
+   - `Plus` Icon aus `lucide-react`
 
 ### Akzeptanzkriterien
-- Sektion „Anträge & Formulare" mit den beiden großen Buttons existiert nicht mehr.
-- Stattdessen erscheint eine Liste der zuletzt erstellten Anträge mit Datum.
-- Klick auf einen Listeneintrag mit zugeordneter Route öffnet die jeweilige Antragsseite (zum Neu-Generieren).
-- Empty-State bietet einen Zugang zur Erstellung neuer Anträge, wenn noch keine existieren.
-- Keine Migration nötig — `confirmation_logs` ist bereits vorhanden und mit RLS auf `user_id` geschützt.
+- Archiv-Sektion zeigt immer Header + „+ Neuer Antrag"-Button rechts oben.
+- Klick auf Button öffnet Dropdown mit zwei Antragstypen, Navigation funktioniert.
+- Ohne Einträge: schlanker Hinweis, kein leerer Kasten.
+- Mit Einträgen: Liste wie bisher (Download / Re-Generate).
 
 ### Geänderte Dateien
 | Typ | Datei |
