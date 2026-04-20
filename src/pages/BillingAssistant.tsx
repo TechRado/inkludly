@@ -1100,12 +1100,44 @@ function ParentView() {
 
           {/* ───── SEKTION: ANTRÄGE-ARCHIV ───── */}
           <div className="pt-2">
-            <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-3">
-              Anträge-Archiv
-            </p>
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">
+                Anträge-Archiv
+              </p>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="flex items-center gap-1.5 text-[11px] font-black text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-200 px-2.5 py-1.5 rounded-2xl transition-colors"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Neuer Antrag
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="rounded-2xl border-2">
+                  <DropdownMenuItem
+                    onClick={() => navigate("/antrag-verhinderungspflege")}
+                    className="text-xs font-bold cursor-pointer rounded-xl"
+                  >
+                    <FileSignature className="w-4 h-4 mr-2 text-emerald-600" />
+                    Verhinderungspflege
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => navigate("/antrag-rentenversicherung")}
+                    className="text-xs font-bold cursor-pointer rounded-xl"
+                  >
+                    <FileBadge className="w-4 h-4 mr-2 text-emerald-600" />
+                    Rentenversicherung (V0060)
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
             {antragArchive.length === 0 ? (
-              <div className="p-5 bg-white border-[3px] border-dashed border-slate-200 rounded-[2rem] text-center">
-                <p className="text-sm font-bold text-slate-500">Noch keine Anträge erstellt</p>
+              <div className="flex items-center gap-2 px-1">
+                <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <p className="text-xs text-slate-500 font-medium">
+                  Noch keine Anträge erstellt — starte oben rechts mit „+ Neuer Antrag".
+                </p>
               </div>
             ) : (
               <div className="space-y-2">
@@ -1166,20 +1198,6 @@ function ParentView() {
                     </div>
                   );
                 })}
-                <div className="flex gap-2 pt-2">
-                  <button
-                    onClick={() => navigate("/antrag-verhinderungspflege")}
-                    className="flex-1 text-[11px] font-black text-slate-500 hover:text-emerald-700 bg-slate-50 hover:bg-emerald-50 px-3 py-2 rounded-2xl transition-colors"
-                  >
-                    + Verhinderungspflege
-                  </button>
-                  <button
-                    onClick={() => navigate("/antrag-rentenversicherung")}
-                    className="flex-1 text-[11px] font-black text-slate-500 hover:text-emerald-700 bg-slate-50 hover:bg-emerald-50 px-3 py-2 rounded-2xl transition-colors"
-                  >
-                    + Rentenversicherung
-                  </button>
-                </div>
               </div>
             )}
           </div>
