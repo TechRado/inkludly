@@ -70,10 +70,12 @@ export function drawConfirmationFooter(doc: jsPDF, opts: ConfirmationFooterData)
 export async function drawConfirmationFooterPdfLib(pdf: PDFDocument, opts: ConfirmationFooterData) {
   const appName = opts.appName ?? "inkludly";
   const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const truncate = (s: string, max = 80) =>
+    s.length > max ? s.slice(0, max) + "…" : s;
   const lines = [
-    `Elektronisch autorisiert durch: ${opts.fullName || "—"}`,
+    truncate(`Elektronisch autorisiert durch: ${opts.fullName || "—"}`),
     `Autorisierungszeitpunkt: ${formatUtcTimestamp(opts.confirmedAt)}`,
-    `Dokument-ID: ${opts.logId}`,
+    truncate(`Dokument-ID: ${opts.logId}`),
     `Erstellt mit: ${appName} – kein handschriftliches Dokument`,
   ];
 
