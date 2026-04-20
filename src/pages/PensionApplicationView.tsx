@@ -352,6 +352,48 @@ const PensionApplicationView = () => {
               {errors.rvNumber && <p className="text-xs text-red-600 mt-1">{errors.rvNumber}</p>}
             </div>
 
+            {/* Adresse */}
+            <div className="space-y-3">
+              <div>
+                <Label className="text-sm font-black text-slate-700">
+                  Deine Postanschrift
+                </Label>
+                <p className="text-[11px] text-slate-500 mb-2">
+                  Wird im Anschreiben an die Pflegekasse als Absender genutzt.
+                </p>
+              </div>
+              <div className="grid grid-cols-[1fr_100px] gap-2">
+                <Input
+                  placeholder="Straße"
+                  value={street}
+                  onChange={(e) => setStreet(e.target.value)}
+                  className="rounded-2xl h-12"
+                />
+                <Input
+                  placeholder="Nr."
+                  value={houseNumber}
+                  onChange={(e) => setHouseNumber(e.target.value)}
+                  className="rounded-2xl h-12"
+                />
+              </div>
+              <div className="grid grid-cols-[100px_1fr] gap-2">
+                <Input
+                  placeholder="PLZ"
+                  value={postalCode}
+                  onChange={(e) => setPostalCode(e.target.value)}
+                  inputMode="numeric"
+                  maxLength={5}
+                  className="rounded-2xl h-12"
+                />
+                <Input
+                  placeholder="Ort"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  className="rounded-2xl h-12"
+                />
+              </div>
+            </div>
+
             {/* Startdatum */}
             <div>
               <Label htmlFor="start" className="text-sm font-black text-slate-700">
