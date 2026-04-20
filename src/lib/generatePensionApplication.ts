@@ -156,7 +156,13 @@ async function buildLetterPage(pdf: PDFDocument, data: PensionApplicationData) {
   // Absender (klein, oben)
   page.drawText(data.parentName, { x: M, y, size: 9, font });
   y -= 12;
-  page.drawText(data.parentAddress, { x: M, y, size: 9, font });
+  page.drawText(
+    data.parentAddress || "(Adresse bitte vor dem Versand ergänzen)",
+    {
+      x: M, y, size: 9, font,
+      color: data.parentAddress ? rgb(0, 0, 0) : rgb(0.6, 0.4, 0.1),
+    },
+  );
   y -= 12;
   page.drawText(`${data.parentPostalCode} ${data.parentCity}`, { x: M, y, size: 9, font });
   y -= 50;
@@ -167,7 +173,7 @@ async function buildLetterPage(pdf: PDFDocument, data: PensionApplicationData) {
   if (data.healthInsurance && data.healthInsurance.trim()) {
     page.drawText(data.healthInsurance, { x: M, y, size: 11, font });
   } else {
-    page.drawText("(Bitte hier die Adresse deiner Pflegekasse eintragen)", {
+    page.drawText("→ Adresse deiner Pflegekasse bitte vor dem Versand eintragen", {
       x: M, y, size: 10, font, color: rgb(0.55, 0.55, 0.55),
     });
   }
