@@ -244,10 +244,21 @@ const KindDetail = () => {
             />
           </div>
           <button
-            onClick={() => setIsEditing(!isEditing)}
-            className={`p-3 rounded-2xl transition-all ${isEditing ? "bg-slate-900 text-white" : "bg-slate-50 text-slate-400 hover:bg-slate-100"}`}
+            onClick={() => {
+              if (isEditing) {
+                setIsEditing(false);
+                fetchChild();
+              } else {
+                setIsEditing(true);
+              }
+            }}
+            className={`p-3 rounded-2xl transition-all ${
+              isEditing
+                ? "bg-rose-500 text-white"
+                : "bg-slate-50 text-slate-400 hover:bg-slate-100"
+            }`}
           >
-            {isEditing ? <X className="w-5 h-5 text-rose-400" /> : <Pencil className="w-5 h-5" />}
+            {isEditing ? <X className="w-5 h-5" /> : <Pencil className="w-5 h-5" />}
           </button>
         </motion.div>
 
