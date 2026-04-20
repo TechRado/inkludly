@@ -1,6 +1,6 @@
 import DsgvoNotice from "@/components/DsgvoNotice";
 import HealthDataConsentDialog from "@/components/HealthDataConsentDialog";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   User,
@@ -23,7 +23,6 @@ import AppShell from "@/components/AppShell";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import type { Database } from "@/integrations/supabase/types";
@@ -33,14 +32,6 @@ import LanguagePicker from "@/components/LanguagePicker";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type Child = Database["public"]["Tables"]["children"]["Row"];
-
-const COMMON_LANGUAGES = [
-  "Deutsch", "Englisch", "Französisch", "Spanisch", "Italienisch", "Türkisch",
-  "Arabisch", "Polnisch", "Russisch", "Portugiesisch", "Niederländisch", "Griechisch",
-  "Rumänisch", "Bulgarisch", "Kroatisch", "Serbisch", "Albanisch", "Kurdisch",
-  "Persisch (Farsi)", "Ukrainisch", "Chinesisch", "Vietnamesisch", "Japanisch",
-  "Gebärdensprache", "Leichte Sprache",
-];
 
 const CHILD_AVATARS = ["🦊", "🐻", "🐰", "🐱", "🐶", "🦁", "🐸", "🐧", "🦄", "🐼", "🐨", "🐯", "🦋", "🐢", "🐙", "🦖"];
 
@@ -54,10 +45,7 @@ const ElternProfile = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
   const [selectedNativeLanguages, setSelectedNativeLanguages] = useState<string[]>([]);
-  const [langSearch, setLangSearch] = useState("");
-  const [langPopoverOpen, setLangPopoverOpen] = useState(false);
   const [loading, setLoading] = useState(true);
-  
 
   const [editPostalCode, setEditPostalCode] = useState("");
   const [editCity, setEditCity] = useState("");
@@ -100,7 +88,8 @@ const ElternProfile = () => {
     if (childrenRes.data) {
       setChildren(childrenRes.data);
       migrateChildEncryption(user.id).catch(() => {});
-      supabase.from("health_data_consents")
+      supabase
+        .from("health_data_consents")
         .select("revoked_at")
         .eq("user_id", user.id)
         .eq("consent_type", "health_data_processing")
@@ -108,12 +97,33 @@ const ElternProfile = () => {
         .then(({ data }) => {
           setHasHealthConsent(!!data && !data.revoked_at);
         });
-    }
-    if (!childrenRes.data || childrenRes.data.length === 0) {
-      setExpandedSection("kinder");
+      // Auto-open Kinder section if no children
+      if (childrenRes.data.length === 0) {
+        setExpandedSection("kinder");
+      }
     }
     setLoading(false);
   };
+
+  // Profil-Vollständigkeit
+  const completenessScore = useMemo(() => {
+    let score = 0;
+    if (profile?.postal_code) score += 20;
+    if (profile?.city) score += 10;
+    if (children.length > 0) score += 20;
+    if (children[0]?.care_level) score += 20;
+    if (profile?.full_name) score += 10;
+    if ((profile as any)?.languages?.length > 0) score += 10;
+    if (profile?.bio) score += 10;
+    return score;
+  }, [profile, children]);
+
+  const completenessHint = useMemo(() => {
+    if (children.length === 0) return "👶 Füge dein Kind hinzu um Fachkräfte zu finden.";
+    if (!children[0]?.care_level) return "📋 Trage den Pflegegrad ein — er ist für das Matching nötig.";
+    if (!profile?.postal_code) return "📍 PLZ fehlt — ohne sie finden wir keine Fachkräfte in deiner Nähe.";
+    return "Vervollständige dein Profil für bessere Matches.";
+  }, [profile, children]);
 
   const handleSaveProfile = async () => {
     if (!user || !profile) return;
@@ -188,7 +198,6 @@ const ElternProfile = () => {
 
   const handleAddChild = async () => {
     if (!user || !newChildName.trim()) return;
-    // Encrypt insurance_number before saving
     const [encInsNr, encInsurance] = await Promise.all([
       newChildInsuranceNumber ? encryptField(newChildInsuranceNumber, user.id) : Promise.resolve(null),
       newChildHealthInsurance ? encryptField(newChildHealthInsurance, user.id) : Promise.resolve(null),
@@ -205,7 +214,7 @@ const ElternProfile = () => {
     if (error) {
       toast.error("Fehler beim Hinzufügen");
     } else {
-      toast.success("Kind hinzugefügt");
+      toast.success("Kind hinzugefügt 🎉");
       setShowAddChild(false);
       setNewChildName("");
       setNewChildBirthYear("");
@@ -219,18 +228,6 @@ const ElternProfile = () => {
 
   const toggleSection = (id: string) => setExpandedSection(expandedSection === id ? null : id);
 
-  const completenessScore = useMemo(() => {
-    let score = 0;
-    if (profile?.postal_code) score += 20;
-    if (profile?.city) score += 10;
-    if (children.length > 0) score += 20;
-    if (children[0]?.care_level) score += 20;
-    if (profile?.full_name) score += 10;
-    if ((profile as any)?.languages?.length > 0) score += 10;
-    if (profile?.bio) score += 10;
-    return score;
-  }, [profile, children]);
-
   if (loading) {
     return (
       <AppShell>
@@ -243,9 +240,9 @@ const ElternProfile = () => {
 
   return (
     <AppShell>
-      <div className="space-y-6 max-w-2xl mx-auto p-4 pb-6">
-        {/* HEADER */}
-        <div className="flex items-center justify-between mb-6">
+      <div className="space-y-5 max-w-2xl mx-auto p-4 pb-6">
+        {/* ── HEADER ── */}
+        <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-4">
             <div className="relative group">
               {profile?.avatar_url ? (
@@ -278,32 +275,27 @@ const ElternProfile = () => {
           </button>
         </div>
 
-        {/* PROFIL-VOLLSTÄNDIGKEIT */}
-        <div className="p-4 bg-white rounded-[2rem] border-2 border-slate-100 mb-2">
+        {/* ── PROFIL-VOLLSTÄNDIGKEIT ── */}
+        <div className="p-4 bg-white rounded-[2rem] border-2 border-slate-100">
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-black text-slate-600">Profil-Vollständigkeit</p>
             <p className="text-xs font-black text-emerald-600">{completenessScore}%</p>
           </div>
           <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-gradient-to-r from-emerald-400 to-sky-400 rounded-full transition-all duration-500"
-              style={{ width: `${completenessScore}%` }}
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${completenessScore}%` }}
+              transition={{ duration: 0.6, ease: "easeOut" }}
+              className="h-full bg-gradient-to-r from-emerald-400 to-sky-400 rounded-full"
             />
           </div>
-          {completenessScore < 70 && (
-            <p className="text-[10px] text-slate-400 mt-2">
-              {children.length === 0
-                ? "👶 Füge dein Kind hinzu um Fachkräfte zu finden."
-                : !children[0]?.care_level
-                ? "📋 Trage den Pflegegrad ein — er ist für das Matching nötig."
-                : !profile?.postal_code
-                ? "📍 PLZ fehlt — ohne sie können wir keine Fachkräfte in deiner Nähe finden."
-                : "Vervollständige dein Profil für bessere Matches."}
-            </p>
+          {completenessScore < 70 && <p className="text-[10px] text-slate-400 mt-2">{completenessHint}</p>}
+          {completenessScore >= 100 && (
+            <p className="text-[10px] text-emerald-600 font-bold mt-2">✅ Perfekt! Dein Profil ist vollständig.</p>
           )}
         </div>
 
-        {/* SEKTION: FAMILIE */}
+        {/* ── SEKTION: FAMILIE ── */}
         <Section
           id="familie"
           label="Familie"
@@ -317,7 +309,9 @@ const ElternProfile = () => {
               <span className="text-xs font-black uppercase text-slate-400 tracking-widest">Allgemeine Infos</span>
               <button
                 onClick={() => (isEditing ? handleSaveProfile() : setIsEditing(true))}
-                className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${isEditing ? "bg-emerald-500 text-white" : "bg-slate-100 text-slate-500"}`}
+                className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${
+                  isEditing ? "bg-emerald-500 text-white" : "bg-slate-100 text-slate-500"
+                }`}
               >
                 {isEditing ? (
                   <span className="flex items-center gap-1">
@@ -367,7 +361,6 @@ const ElternProfile = () => {
               />
             </div>
 
-            {/* Sprachen */}
             <div className="space-y-3">
               <label className="text-[10px] font-black uppercase text-slate-400 ml-2 flex items-center gap-1">
                 <Languages className="w-3 h-3" /> Sprachen
@@ -378,11 +371,7 @@ const ElternProfile = () => {
                 onChange={setSelectedNativeLanguages}
                 badgeClassName="bg-emerald-500 text-white"
               />
-              <LanguagePicker
-                label="Weitere Sprachen"
-                selected={selectedLanguages}
-                onChange={setSelectedLanguages}
-              />
+              <LanguagePicker label="Weitere Sprachen" selected={selectedLanguages} onChange={setSelectedLanguages} />
             </div>
 
             <div>
@@ -411,7 +400,7 @@ const ElternProfile = () => {
           </div>
         </Section>
 
-        {/* SEKTION: KINDER */}
+        {/* ── SEKTION: KINDER ── */}
         <Section
           id="kinder"
           label="Kind"
@@ -422,8 +411,12 @@ const ElternProfile = () => {
         >
           <div className="p-6 space-y-4">
             {children.length === 0 && (
-              <p className="text-sm text-slate-400 font-medium text-center py-4">Noch kein Kind hinterlegt.</p>
+              <div className="text-center py-4">
+                <p className="text-sm text-slate-400 font-medium">Noch kein Kind hinterlegt.</p>
+                <p className="text-xs text-slate-300 mt-1">Füge dein Kind hinzu um passende Fachkräfte zu finden.</p>
+              </div>
             )}
+
             {children.map((child) => (
               <div key={child.id} className="w-full p-4 bg-slate-50 rounded-2xl group">
                 <div className="flex items-center gap-3">
@@ -439,7 +432,8 @@ const ElternProfile = () => {
 
                   <button onClick={() => navigate(`/kind/${child.id}`)} className="flex-1 text-left">
                     <p className="font-black text-slate-700">{child.first_name}</p>
-                    <div className="flex items-center gap-2 mt-1">
+                    {/* Status-Badges */}
+                    <div className="flex items-center gap-2 mt-1 flex-wrap">
                       {child.care_level ? (
                         <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
                           PG {child.care_level}
@@ -449,9 +443,7 @@ const ElternProfile = () => {
                           ⚠️ Pflegegrad fehlt
                         </span>
                       )}
-                      <span className="text-[10px] text-slate-400 font-medium">
-                        Diagnosen & Bedürfnisse →
-                      </span>
+                      <span className="text-[10px] text-slate-400 font-medium">Diagnosen & Bedürfnisse →</span>
                     </div>
                   </button>
 
@@ -471,7 +463,9 @@ const ElternProfile = () => {
                           <button
                             key={emoji}
                             onClick={() => handleChildAvatarSelect(child.id, emoji)}
-                            className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl hover:scale-110 transition-transform ${child.avatar_url === emoji ? "bg-slate-800 shadow-lg" : "bg-white hover:bg-slate-100"}`}
+                            className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl hover:scale-110 transition-transform ${
+                              child.avatar_url === emoji ? "bg-slate-800 shadow-lg" : "bg-white hover:bg-slate-100"
+                            }`}
                           >
                             {emoji}
                           </button>
@@ -483,7 +477,7 @@ const ElternProfile = () => {
               </div>
             ))}
 
-            {/* Consent dialog for health data */}
+            {/* Consent dialog */}
             <HealthDataConsentDialog
               open={showConsentDialog}
               userId={user?.id || ""}
@@ -499,6 +493,7 @@ const ElternProfile = () => {
               <DialogTrigger asChild>
                 <button
                   onClick={(e) => {
+                    // FIX: Consent immer prüfen, nicht nur beim ersten Kind
                     if (!hasHealthConsent) {
                       e.preventDefault();
                       setShowConsentDialog(true);
@@ -522,7 +517,9 @@ const ElternProfile = () => {
                           key={emoji}
                           type="button"
                           onClick={() => setNewChildAvatar(emoji)}
-                          className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl hover:scale-110 transition-transform ${newChildAvatar === emoji ? "bg-slate-800 shadow-lg" : "bg-slate-50 hover:bg-slate-100"}`}
+                          className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl hover:scale-110 transition-transform ${
+                            newChildAvatar === emoji ? "bg-slate-800 shadow-lg" : "bg-slate-50 hover:bg-slate-100"
+                          }`}
                         >
                           {emoji}
                         </button>
@@ -584,7 +581,7 @@ const ElternProfile = () => {
           </div>
         </Section>
 
-        {/* SEKTION: SIGNATUR */}
+        {/* ── SEKTION: SIGNATUR (optional, eingeklappt) ── */}
         <Section
           id="signatur"
           label="Unterschrift (optional)"
@@ -594,9 +591,10 @@ const ElternProfile = () => {
           onToggle={() => toggleSection("signatur")}
         >
           <div className="p-6">
-            <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 mb-3">
+            <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 mb-4">
               ℹ️ Anträge werden über elektronische Bestätigung autorisiert — keine Unterschrift im PDF nötig.
             </p>
+            <p className="text-sm text-slate-500 mb-4">Optional: Zeichne deine Unterschrift für eigene Zwecke.</p>
             {profile?.signature_data ? (
               <div className="space-y-3">
                 <p className="text-xs font-black uppercase text-slate-400 tracking-widest">Gespeicherte Unterschrift</p>
@@ -641,15 +639,17 @@ const ElternProfile = () => {
           </div>
         </Section>
 
-
-        {/* DSGVO Notice + Widerruf */}
+        {/* ── DSGVO ── */}
         <DsgvoNotice />
         {hasHealthConsent && (
           <button
             onClick={async () => {
               if (!user) return;
-              await supabase.from("health_data_consents").update({ revoked_at: new Date().toISOString() })
-                .eq("user_id", user.id).eq("consent_type", "health_data_processing");
+              await supabase
+                .from("health_data_consents")
+                .update({ revoked_at: new Date().toISOString() })
+                .eq("user_id", user.id)
+                .eq("consent_type", "health_data_processing");
               setHasHealthConsent(false);
               toast.success("Einwilligung widerrufen. Gesundheitsdaten werden nicht mehr verarbeitet.");
             }}
@@ -663,7 +663,7 @@ const ElternProfile = () => {
   );
 };
 
-/* ─── Shared sub-components ────────────────────────── */
+/* ── Sub-components ── */
 
 function Section({
   id,
@@ -686,7 +686,9 @@ function Section({
     <div>
       <button
         onClick={onToggle}
-        className={`w-full flex items-center justify-between p-5 rounded-[2.5rem] border-[3px] transition-all ${expanded ? "border-slate-800 bg-white shadow-xl" : "border-slate-50 bg-slate-50/50"}`}
+        className={`w-full flex items-center justify-between p-5 rounded-[2.5rem] border-[3px] transition-all ${
+          expanded ? "border-slate-800 bg-white shadow-xl" : "border-slate-50 bg-slate-50/50"
+        }`}
       >
         <div className="flex items-center gap-4">
           <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-white shadow-sm ${iconColor}`}>
@@ -726,7 +728,9 @@ function ToggleChip({
   return (
     <button
       onClick={onToggle}
-      className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-2xl text-sm font-bold transition-all border-2 ${active ? "bg-slate-900 border-slate-900 text-white" : "bg-white border-slate-100 text-slate-400"}`}
+      className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-2xl text-sm font-bold transition-all border-2 ${
+        active ? "bg-slate-900 border-slate-900 text-white" : "bg-white border-slate-100 text-slate-400"
+      }`}
     >
       {icon}
       {label}: {active ? "Ja" : "Nein"}
