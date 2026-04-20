@@ -116,6 +116,10 @@ const PensionApplicationView = () => {
           rv_number: rvNumber.trim(),
           care_start_date: careStartDate,
           works_under_30h: worksUnder30h,
+          street: street.trim(),
+          house_number: houseNumber.trim(),
+          postal_code: postalCode.trim(),
+          city: city.trim(),
           pension_application_generated_at: new Date().toISOString(),
         } as any)
         .eq("user_id", user.id);
@@ -127,17 +131,16 @@ const PensionApplicationView = () => {
         child.health_insurance ? decryptField(child.health_insurance, user.id) : Promise.resolve(""),
       ]);
 
+      const composedStreet = [street.trim(), houseNumber.trim()]
+        .filter(Boolean)
+        .join(" ")
+        .trim();
+
       const blob = await generatePensionApplicationPDF({
         parentName: profile.full_name || "—",
-        parentAddress: ([
-          (profile as any).street ?? "",
-          (profile as any).house_number ?? "",
-        ].filter(Boolean).join(" ").trim()) ||
-          ((profile as any).postal_code
-            ? `${(profile as any).postal_code} ${profile.city ?? ""}`.trim()
-            : ""),
-        parentCity: profile.city || "",
-        parentPostalCode: profile.postal_code || "",
+        parentAddress: composedStreet,
+        parentCity: city.trim(),
+        parentPostalCode: postalCode.trim(),
         rvNumber: rvNumber.trim(),
         childName: child.first_name,
         childInsuranceNumber: decInsNr || "",
