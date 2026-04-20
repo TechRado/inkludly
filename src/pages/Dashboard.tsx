@@ -52,9 +52,7 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const [upcomingBookings, setUpcomingBookings] = useState<UpcomingBooking[]>([]);
   const [loading, setLoading] = useState(true);
-  const [pioneerDismissed, setPioneerDismissed] = useState(
-    () => localStorage.getItem("pioneer_card_dismissed") === "true",
-  );
+  const [pioneerDismissed, setPioneerDismissed] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   const [startingId, setStartingId] = useState<string | null>(null);
   const [activeBooking, setActiveBooking] = useState<ActiveBooking | null>(null);
@@ -185,7 +183,11 @@ const Dashboard = () => {
       updateData.actual_start = new Date().toISOString();
     }
 
-    const { error } = await supabase.from("bookings").update(updateData).eq("id", bookingId);
+    const { error } = await supabase
+      .from("bookings")
+      .update(updateData)
+      .eq("id", bookingId)
+      .eq("parent_id", user.id);
 
     if (error) {
       toast.error("Fehler: " + error.message);
@@ -206,6 +208,7 @@ const Dashboard = () => {
       .from("bookings")
       .select("sitter_ended_at")
       .eq("id", bookingId)
+      .eq("parent_id", user.id)
       .single();
 
     const sitterAlreadyEnded = !!(freshBooking as any)?.sitter_ended_at;
@@ -215,7 +218,11 @@ const Dashboard = () => {
       updateData.actual_end = new Date().toISOString();
     }
 
-    const { error } = await supabase.from("bookings").update(updateData).eq("id", bookingId);
+    const { error } = await supabase
+      .from("bookings")
+      .update(updateData)
+      .eq("id", bookingId)
+      .eq("parent_id", user.id);
 
     if (error) {
       toast.error("Fehler: " + error.message);
@@ -334,9 +341,16 @@ const Dashboard = () => {
             className="p-5 bg-gradient-to-br from-emerald-50/60 to-rose-50/40 rounded-3xl border-2 border-emerald-100 relative"
           >
             <button
-              onClick={() => {
-                localStorage.setItem("pioneer_card_dismissed", "true");
+              onClick={async () => {
                 setPioneerDismissed(true);
+                if (user) {
+                  await supabase
+                    .from("profiles")
+                    .update({
+                      pioneer_card_dismissed_at: new Date().toISOString(),
+                    } as any)
+                    .eq("user_id", user.id);
+                }
               }}
               className="absolute top-3 right-3 w-6 h-6 rounded-full bg-white/60 flex items-center justify-center hover:bg-white transition-colors"
             >
