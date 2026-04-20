@@ -155,6 +155,15 @@ const SitterSearch = () => {
                   ))}
                 </div>
               )}
+
+              <div className="mt-3 flex items-start gap-2 p-2.5 bg-white/60 rounded-xl border border-primary/10">
+                <Sparkles className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
+                <p className="text-[10px] text-muted-foreground leading-snug">
+                  <strong className="text-foreground">100% Match</strong>{" "}
+                  = Fachkraft deckt alle Bedürfnisse deines Kindes ab und ist in deiner Nähe.
+                  Teilmatches werden ebenfalls angezeigt.
+                </p>
+              </div>
             </div>
 
             {/* Hint when selected child has no care needs */}
