@@ -36,7 +36,28 @@ const CHILD_AVATARS = [
   "🦄", "🐼", "🐨", "🐯", "🦋", "🐢", "🐙", "🦖",
 ];
 
-interface ChildData {
+const CARE_NEED_LABELS: Record<string, string> = {
+  autismus_spektrum: "Autismus-Spektrum",
+  adhs_ads: "ADHS / ADS",
+  sozial_emotionale_stoerungen: "Sozial-emotionale Störungen",
+  trisomie_21: "Trisomie 21",
+  geistige_behinderung: "Geistige Behinderung",
+  globale_entwicklungsverzoegerung: "Globale Entwicklungsverzögerung",
+  lernbehinderungen: "Lernbehinderungen",
+  cerebralparese: "Cerebralparese",
+  rollstuhl_nutzer: "Rollstuhlnutzer",
+  spina_bifida: "Spina Bifida",
+  fehlbildungen_dysmelien: "Fehlbildungen / Dysmelien",
+  muskelerkrankungen: "Muskelerkrankungen",
+  epilepsie: "Epilepsie",
+  diabetes_typ1: "Diabetes Typ 1",
+  chronische_erkrankungen: "Chronische Erkrankungen",
+  schwere_allergien: "Schwere Allergien",
+  hoerschaedigung_gehoerlosigkeit: "Hörschädigung / Gehörlosigkeit",
+  sehbehinderung_blindheit: "Sehbehinderung / Blindheit",
+  unterstuetzte_kommunikation: "Unterstützte Kommunikation (UK)",
+};
+
   id: string;
   first_name: string;
   birth_year: number | null;
