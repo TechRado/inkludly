@@ -773,6 +773,47 @@ const SitterProfile = () => {
                   </AnimatePresence>
                   <CareNeedsSelector selected={careCompetencies} onChange={setCareCompetencies} verifiedSkills={verifiedCompetencies} />
 
+                  {/* Pflicht-Zertifikatshinweis für medizinische Bedürfnisse */}
+                  {(() => {
+                    const MED_REQUIRED: CareNeedType[] = ["epilepsie", "diabetes_typ1"];
+                    const MED_LABELS: Record<string, string> = {
+                      epilepsie: "Epilepsie (Notfallmedikation)",
+                      diabetes_typ1: "Diabetes Typ 1",
+                    };
+                    const missingCerts = MED_REQUIRED.filter(
+                      (n) => careCompetencies.includes(n) && !verifiedCompetencies.has(n),
+                    );
+                    if (missingCerts.length === 0) return null;
+                    return (
+                      <motion.div
+                        initial={{ opacity: 0, y: -8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4"
+                      >
+                        <div className="flex items-start gap-3">
+                          <div className="w-9 h-9 rounded-xl bg-amber-500 flex items-center justify-center flex-shrink-0 shadow-sm shadow-amber-200">
+                            <ShieldCheck className="w-4 h-4 text-white" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-black text-amber-900">
+                              Zertifikatsnachweis erforderlich
+                            </p>
+                            <p className="text-xs text-amber-700 mt-1 leading-relaxed">
+                              Für{" "}
+                              <span className="font-bold">
+                                {missingCerts.map((c) => MED_LABELS[c]).join(" & ")}
+                              </span>{" "}
+                              ist eine spezifische Schulung Pflicht (z. B. Diabetes- oder
+                              Notfallschulung). Bitte lade dein Zertifikat im Bereich{" "}
+                              <span className="font-bold">Dokumente</span> hoch — bis zur
+                              Bestätigung wird diese Kompetenz im Matching nicht angezeigt.
+                            </p>
+                          </div>
+                        </div>
+                      </motion.div>
+                    );
+                  })()}
+
                   {/* Career Changer Info-Card */}
                   <motion.div
                     className={`flex items-center gap-4 p-4 rounded-2xl transition-all ${isCareerChanger ? "bg-gradient-to-r from-amber-50 to-orange-50 shadow-sm" : "bg-white/60"}`}
