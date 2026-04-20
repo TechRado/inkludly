@@ -810,6 +810,7 @@ export type Database = {
           external_spent: number | null
           full_name: string
           has_pets: boolean | null
+          house_number: string | null
           iban: string | null
           id: string
           insurance_number: string | null
@@ -825,6 +826,7 @@ export type Database = {
           preferred_insurance_key: string | null
           rv_number: string | null
           signature_data: string | null
+          street: string | null
           updated_at: string
           user_id: string
           uses_entlastungsbetrag: string
@@ -844,6 +846,7 @@ export type Database = {
           external_spent?: number | null
           full_name?: string
           has_pets?: boolean | null
+          house_number?: string | null
           iban?: string | null
           id?: string
           insurance_number?: string | null
@@ -859,6 +862,7 @@ export type Database = {
           preferred_insurance_key?: string | null
           rv_number?: string | null
           signature_data?: string | null
+          street?: string | null
           updated_at?: string
           user_id: string
           uses_entlastungsbetrag?: string
@@ -878,6 +882,7 @@ export type Database = {
           external_spent?: number | null
           full_name?: string
           has_pets?: boolean | null
+          house_number?: string | null
           iban?: string | null
           id?: string
           insurance_number?: string | null
@@ -893,6 +898,7 @@ export type Database = {
           preferred_insurance_key?: string | null
           rv_number?: string | null
           signature_data?: string | null
+          street?: string | null
           updated_at?: string
           user_id?: string
           uses_entlastungsbetrag?: string

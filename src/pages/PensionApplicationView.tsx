@@ -55,6 +55,10 @@ const PensionApplicationView = () => {
   const [rvNumber, setRvNumber] = useState("");
   const [careStartDate, setCareStartDate] = useState("");
   const [worksUnder30h, setWorksUnder30h] = useState(false);
+  const [street, setStreet] = useState("");
+  const [houseNumber, setHouseNumber] = useState("");
+  const [postalCode, setPostalCode] = useState("");
+  const [city, setCity] = useState("");
   const [generating, setGenerating] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -68,6 +72,10 @@ const PensionApplicationView = () => {
       setRvNumber((profile as any).rv_number ?? "");
       setCareStartDate((profile as any).care_start_date ?? "");
       setWorksUnder30h(profile.works_under_30h ?? false);
+      setStreet((profile as any).street ?? "");
+      setHouseNumber((profile as any).house_number ?? "");
+      setPostalCode(profile.postal_code ?? "");
+      setCity(profile.city ?? "");
     }
   }, [profile]);
 
@@ -108,6 +116,10 @@ const PensionApplicationView = () => {
           rv_number: rvNumber.trim(),
           care_start_date: careStartDate,
           works_under_30h: worksUnder30h,
+          street: street.trim(),
+          house_number: houseNumber.trim(),
+          postal_code: postalCode.trim(),
+          city: city.trim(),
           pension_application_generated_at: new Date().toISOString(),
         } as any)
         .eq("user_id", user.id);
@@ -119,17 +131,16 @@ const PensionApplicationView = () => {
         child.health_insurance ? decryptField(child.health_insurance, user.id) : Promise.resolve(""),
       ]);
 
+      const composedStreet = [street.trim(), houseNumber.trim()]
+        .filter(Boolean)
+        .join(" ")
+        .trim();
+
       const blob = await generatePensionApplicationPDF({
         parentName: profile.full_name || "—",
-        parentAddress: ([
-          (profile as any).street ?? "",
-          (profile as any).house_number ?? "",
-        ].filter(Boolean).join(" ").trim()) ||
-          ((profile as any).postal_code
-            ? `${(profile as any).postal_code} ${profile.city ?? ""}`.trim()
-            : ""),
-        parentCity: profile.city || "",
-        parentPostalCode: profile.postal_code || "",
+        parentAddress: composedStreet,
+        parentCity: city.trim(),
+        parentPostalCode: postalCode.trim(),
         rvNumber: rvNumber.trim(),
         childName: child.first_name,
         childInsuranceNumber: decInsNr || "",
@@ -339,6 +350,48 @@ const PensionApplicationView = () => {
                 className="mt-2 rounded-2xl h-12 font-mono"
               />
               {errors.rvNumber && <p className="text-xs text-red-600 mt-1">{errors.rvNumber}</p>}
+            </div>
+
+            {/* Adresse */}
+            <div className="space-y-3">
+              <div>
+                <Label className="text-sm font-black text-slate-700">
+                  Deine Postanschrift
+                </Label>
+                <p className="text-[11px] text-slate-500 mb-2">
+                  Wird im Anschreiben an die Pflegekasse als Absender genutzt.
+                </p>
+              </div>
+              <div className="grid grid-cols-[1fr_100px] gap-2">
+                <Input
+                  placeholder="Straße"
+                  value={street}
+                  onChange={(e) => setStreet(e.target.value)}
+                  className="rounded-2xl h-12"
+                />
+                <Input
+                  placeholder="Nr."
+                  value={houseNumber}
+                  onChange={(e) => setHouseNumber(e.target.value)}
+                  className="rounded-2xl h-12"
+                />
+              </div>
+              <div className="grid grid-cols-[100px_1fr] gap-2">
+                <Input
+                  placeholder="PLZ"
+                  value={postalCode}
+                  onChange={(e) => setPostalCode(e.target.value)}
+                  inputMode="numeric"
+                  maxLength={5}
+                  className="rounded-2xl h-12"
+                />
+                <Input
+                  placeholder="Ort"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  className="rounded-2xl h-12"
+                />
+              </div>
             </div>
 
             {/* Startdatum */}
