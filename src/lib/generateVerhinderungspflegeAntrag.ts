@@ -138,7 +138,15 @@ export function generateVerhinderungspflegeAntrag(data: VerhinderungspflegeData)
   y += 8;
 
   labelValue("Name, Vorname", data.ersatzpflegeperson.name, ml, ml, y + 4);
-  labelValue("Verwandtschaftsgrad", data.ersatzpflegeperson.verwandtschaftsgrad || "keiner", col2, col2, y + 4);
+  labelValue("Verwandtschaftsgrad", data.ersatzpflegeperson.verwandtschaftsgrad || "nicht angegeben", col2, col2, y + 4);
+  setFont("normal", 7);
+  doc.setTextColor(140);
+  doc.text(
+    "Hinweis: Bei Verwandten 1./2. Grades gilt der reduzierte Kostensatz.",
+    col2,
+    y + 8
+  );
+  doc.setTextColor(0);
   y += 11;
   drawLine(y); y += 1;
 
