@@ -58,6 +58,7 @@ const CARE_NEED_LABELS: Record<string, string> = {
   unterstuetzte_kommunikation: "Unterstützte Kommunikation (UK)",
 };
 
+interface ChildData {
   id: string;
   first_name: string;
   birth_year: number | null;
