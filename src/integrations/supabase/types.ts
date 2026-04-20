@@ -1480,6 +1480,9 @@ export type Database = {
         | "hoerschaedigung_gehoerlosigkeit"
         | "sehbehinderung_blindheit"
         | "unterstuetzte_kommunikation"
+        | "fasd"
+        | "tourette"
+        | "bindungsstoerung"
       communication_type: "nonverbal" | "verbal" | "talker" | "gebaerden"
       diagnosis_type:
         | "autismus"
@@ -1660,6 +1663,9 @@ export const Constants = {
         "hoerschaedigung_gehoerlosigkeit",
         "sehbehinderung_blindheit",
         "unterstuetzte_kommunikation",
+        "fasd",
+        "tourette",
+        "bindungsstoerung",
       ],
       communication_type: ["nonverbal", "verbal", "talker", "gebaerden"],
       diagnosis_type: [
