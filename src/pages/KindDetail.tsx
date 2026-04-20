@@ -63,6 +63,9 @@ const CARE_NEED_LABELS: Record<string, string> = {
   hoerschaedigung_gehoerlosigkeit: "Hörschädigung / Gehörlosigkeit",
   sehbehinderung_blindheit: "Sehbehinderung / Blindheit",
   unterstuetzte_kommunikation: "Unterstützte Kommunikation (UK)",
+  fasd: "Fetales Alkoholsyndrom (FASD)",
+  tourette: "Tourette-Syndrom",
+  bindungsstoerung: "Bindungsstörung",
 };
 
 interface ChildData {
@@ -555,6 +558,15 @@ const KindDetail = () => {
                         </span>
                       ))}
                     </div>
+                    {(editCareNeeds.includes("epilepsie" as CareNeedType) ||
+                      editCareNeeds.includes("diabetes_typ1" as CareNeedType)) && (
+                      <div className="mt-3 p-3 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-2">
+                        <span className="text-sm shrink-0">⚠️</span>
+                        <p className="text-[11px] text-amber-800 leading-snug">
+                          Für Kinder mit Epilepsie oder Diabetes Typ 1 muss ein schriftlicher Notfallplan vorliegen und der Sitter muss vor dem ersten Einsatz informiert werden.
+                        </p>
+                      </div>
+                    )}
                   )}
                 </div>
               )}
