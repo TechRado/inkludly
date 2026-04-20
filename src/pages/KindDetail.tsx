@@ -410,6 +410,22 @@ const KindDetail = () => {
                 <input disabled={!isEditing} value={editInsuranceNr} onChange={(e) => setEditInsuranceNr(e.target.value)} className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm disabled:opacity-60" placeholder="Versicherungsnummer" />
               )}
             </div>
+            <div className="space-y-2 pt-1">
+              <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Sprachen</label>
+              <LanguagePicker
+                label="Muttersprache(n)"
+                selected={editNativeLanguages}
+                onChange={setEditNativeLanguages}
+                badgeClassName="bg-emerald-500 text-white"
+                disabled={!isEditing}
+              />
+              <LanguagePicker
+                label="Weitere Sprachen"
+                selected={editLanguages}
+                onChange={setEditLanguages}
+                disabled={!isEditing}
+              />
+            </div>
           </div>
         </SectionCard>
 
@@ -455,25 +471,6 @@ const KindDetail = () => {
                 );
               })}
             </div>
-          </div>
-        </SectionCard>
-
-        {/* Sprachen */}
-        <SectionCard label="Sprachen" icon={<MessageCircle className="w-5 h-5" />} iconColor="text-emerald-500" expanded={expandedSection === "sprachen"} onToggle={() => toggleSection("sprachen")} complete={editNativeLanguages.length > 0}>
-          <div className="p-5 space-y-3">
-            <LanguagePicker
-              label="Muttersprache(n)"
-              selected={editNativeLanguages}
-              onChange={setEditNativeLanguages}
-              badgeClassName="bg-emerald-500 text-white"
-              disabled={!isEditing}
-            />
-            <LanguagePicker
-              label="Weitere Sprachen"
-              selected={editLanguages}
-              onChange={setEditLanguages}
-              disabled={!isEditing}
-            />
           </div>
         </SectionCard>
 
