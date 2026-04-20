@@ -474,25 +474,6 @@ const KindDetail = () => {
           </div>
         </SectionCard>
 
-        {/* Sprachen */}
-        <SectionCard label="Sprachen" icon={<MessageCircle className="w-5 h-5" />} iconColor="text-emerald-500" expanded={expandedSection === "sprachen"} onToggle={() => toggleSection("sprachen")} complete={editNativeLanguages.length > 0}>
-          <div className="p-5 space-y-3">
-            <LanguagePicker
-              label="Muttersprache(n)"
-              selected={editNativeLanguages}
-              onChange={setEditNativeLanguages}
-              badgeClassName="bg-emerald-500 text-white"
-              disabled={!isEditing}
-            />
-            <LanguagePicker
-              label="Weitere Sprachen"
-              selected={editLanguages}
-              onChange={setEditLanguages}
-              disabled={!isEditing}
-            />
-          </div>
-        </SectionCard>
-
         <SectionCard label="Notizen" icon={<StickyNote className="w-5 h-5" />} iconColor="text-sky-500" expanded={expandedSection === "notizen"} onToggle={() => toggleSection("notizen")} complete={editNotes.trim().length > 0}>
           <div className="p-5">
             <textarea
