@@ -81,8 +81,18 @@ const SitterSearch = () => {
         case "price_desc":
           return (b.sitter.hourly_rate ?? 0) - (a.sitter.hourly_rate ?? 0);
         case "trust": {
-          const tA = 70 + (a.sitter.is_verified ? 20 : 0) + Math.min(a.sitter.experience_years || 0, 10);
-          const tB = 70 + (b.sitter.is_verified ? 20 : 0) + Math.min(b.sitter.experience_years || 0, 10);
+          const tA =
+            (a.sitter.is_verified ? 50 : 0) +
+            Math.min((a.sitter.experience_years || 0) * 5, 30) +
+            (a.sitter.hourly_rate ? 10 : 0) +
+            (a.sitter.has_pets !== null ? 5 : 0) +
+            (a.sitter.is_smoker === false ? 5 : 0);
+          const tB =
+            (b.sitter.is_verified ? 50 : 0) +
+            Math.min((b.sitter.experience_years || 0) * 5, 30) +
+            (b.sitter.hourly_rate ? 10 : 0) +
+            (b.sitter.has_pets !== null ? 5 : 0) +
+            (b.sitter.is_smoker === false ? 5 : 0);
           return tB - tA;
         }
         case "match":
@@ -121,7 +131,7 @@ const SitterSearch = () => {
                     Passende Fachkräfte für {selectedChild?.first_name || "dein Kind"}
                   </h1>
                   <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                    Unsere Ki hat automatisch die Sitter gefunden, die am besten zu den Bedürfnissen deines Kindes
+                    Unsere KI hat automatisch die Fachkräfte gefunden, die am besten zu den Bedürfnissen deines Kindes
                     passen!
                   </p>
                 </div>
@@ -145,6 +155,15 @@ const SitterSearch = () => {
                   ))}
                 </div>
               )}
+
+              <div className="mt-3 flex items-start gap-2 p-2.5 bg-white/60 rounded-xl border border-primary/10">
+                <Sparkles className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
+                <p className="text-[10px] text-muted-foreground leading-snug">
+                  <strong className="text-foreground">100% Match</strong>{" "}
+                  = Fachkraft deckt alle Bedürfnisse deines Kindes ab und ist in deiner Nähe.
+                  Teilmatches werden ebenfalls angezeigt.
+                </p>
+              </div>
             </div>
 
             {/* Hint when selected child has no care needs */}
@@ -176,9 +195,26 @@ const SitterSearch = () => {
 
         {/* Fallback header */}
         {!isParentWithChildren && (
-          <div className="mb-4">
-            <h1 className="text-xl font-black text-foreground">Fachkraft finden</h1>
-            <p className="text-xs text-muted-foreground mt-0.5">Smart Matching für passende Betreuung</p>
+          <div className="mb-4 space-y-3">
+            <div>
+              <h1 className="text-xl font-black text-foreground">Fachkraft finden</h1>
+              <p className="text-xs text-muted-foreground mt-0.5">Smart Matching für passende Betreuung</p>
+            </div>
+            <div className="p-4 bg-amber-50 border-2 border-amber-200 rounded-2xl flex items-start gap-3">
+              <span className="text-xl shrink-0">👶</span>
+              <div>
+                <p className="text-sm font-black text-amber-800">Kein Kind-Profil gefunden</p>
+                <p className="text-xs text-amber-700 mt-1 leading-relaxed">
+                  Lege erst ein Kind-Profil mit Diagnosen an — dann findet unsere KI automatisch die passendsten Fachkräfte.
+                </p>
+                <a
+                  href="/eltern/profil"
+                  className="mt-2 inline-flex items-center gap-1 text-xs font-black text-amber-800 underline"
+                >
+                  Kind-Profil anlegen →
+                </a>
+              </div>
+            </div>
           </div>
         )}
 
