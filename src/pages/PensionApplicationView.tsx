@@ -121,7 +121,13 @@ const PensionApplicationView = () => {
 
       const blob = await generatePensionApplicationPDF({
         parentName: profile.full_name || "—",
-        parentAddress: "",
+        parentAddress: ([
+          (profile as any).street ?? "",
+          (profile as any).house_number ?? "",
+        ].filter(Boolean).join(" ").trim()) ||
+          ((profile as any).postal_code
+            ? `${(profile as any).postal_code} ${profile.city ?? ""}`.trim()
+            : ""),
         parentCity: profile.city || "",
         parentPostalCode: profile.postal_code || "",
         rvNumber: rvNumber.trim(),
