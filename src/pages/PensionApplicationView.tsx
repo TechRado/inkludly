@@ -55,6 +55,10 @@ const PensionApplicationView = () => {
   const [rvNumber, setRvNumber] = useState("");
   const [careStartDate, setCareStartDate] = useState("");
   const [worksUnder30h, setWorksUnder30h] = useState(false);
+  const [street, setStreet] = useState("");
+  const [houseNumber, setHouseNumber] = useState("");
+  const [postalCode, setPostalCode] = useState("");
+  const [city, setCity] = useState("");
   const [generating, setGenerating] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirmOpen, setConfirmOpen] = useState(false);
