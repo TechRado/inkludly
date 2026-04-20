@@ -1,35 +1,64 @@
-import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { CigaretteOff, PawPrint, MapPin, Stethoscope, Home, RotateCcw, Heart } from "lucide-react";
+import { CigaretteOff, PawPrint, MapPin, Home, RotateCcw, Heart } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
 
-const CARE_COMPETENCIES = [
-  { value: "autismus_spektrum", label: "Autismus-Spektrum" },
-  { value: "adhs_ads", label: "ADHS / ADS" },
-  { value: "trisomie_21", label: "Down-Syndrom (Trisomie 21)" },
-  { value: "cerebralparese", label: "Cerebralparese" },
-  { value: "rollstuhl_nutzer", label: "Rollstuhl-Nutzer" },
-  { value: "epilepsie", label: "Epilepsie" },
-  { value: "geistige_behinderung", label: "Geistige Behinderung" },
-  { value: "hoerschaedigung_gehoerlosigkeit", label: "Hörschädigung / Gehörlosigkeit" },
-  { value: "sehbehinderung_blindheit", label: "Sehbehinderung / Blindheit" },
-  { value: "unterstuetzte_kommunikation", label: "Unterstützte Kommunikation" },
-  { value: "diabetes_typ1", label: "Diabetes Typ 1" },
-  { value: "chronische_erkrankungen", label: "Chronische Erkrankungen" },
-  { value: "schwere_allergien", label: "Schwere Allergien" },
-  { value: "muskelerkrankungen", label: "Muskelerkrankungen" },
-  { value: "sozial_emotionale_stoerungen", label: "Sozial-emotionale Störungen" },
-  { value: "globale_entwicklungsverzoegerung", label: "Globale Entwicklungsverzögerung" },
-  { value: "spina_bifida", label: "Spina bifida" },
-  { value: "fehlbildungen_dysmelien", label: "Fehlbildungen / Dysmelien" },
-  { value: "lernbehinderungen", label: "Lernbehinderungen" },
-] as const;
+// Grouped diagnosis competencies — matches CareNeedsSelector
+const CARE_COMPETENCY_GROUPS = [
+  {
+    id: "neurodivergenz",
+    label: "Neurodivergenz & Entwicklung",
+    needs: [
+      { value: "autismus_spektrum", label: "Autismus-Spektrum" },
+      { value: "adhs_ads", label: "ADHS / ADS" },
+      { value: "trisomie_21", label: "Trisomie 21" },
+      { value: "geistige_behinderung", label: "Geistige Behinderung" },
+      { value: "globale_entwicklungsverzoegerung", label: "Entwicklungsverzögerung" },
+      { value: "lernbehinderungen", label: "Lernbehinderungen" },
+      { value: "sozial_emotionale_stoerungen", label: "Sozial-emotional" },
+      { value: "fasd", label: "FASD" },
+      { value: "tourette", label: "Tourette" },
+      { value: "bindungsstoerung", label: "Bindungsstörung" },
+    ],
+  },
+  {
+    id: "koerper",
+    label: "Körper & Mobilität",
+    needs: [
+      { value: "cerebralparese", label: "Cerebralparese" },
+      { value: "rollstuhl_nutzer", label: "Rollstuhl" },
+      { value: "spina_bifida", label: "Spina Bifida" },
+      { value: "muskelerkrankungen", label: "Muskelerkrankungen" },
+    ],
+  },
+  {
+    id: "sinne",
+    label: "Sinne & Kommunikation",
+    needs: [
+      { value: "hoerschaedigung_gehoerlosigkeit", label: "Hörschädigung" },
+      { value: "sehbehinderung_blindheit", label: "Sehbehinderung" },
+      { value: "unterstuetzte_kommunikation", label: "UK / Talker" },
+    ],
+  },
+  {
+    id: "medizin",
+    label: "Medizinische Begleitung",
+    needs: [
+      { value: "chronische_erkrankungen", label: "Chronische Erkrankungen" },
+      { value: "schwere_allergien", label: "Schwere Allergien" },
+      { value: "epilepsie", label: "Epilepsie" },
+      { value: "diabetes_typ1", label: "Diabetes Typ 1" },
+    ],
+  },
+];
 
 const SETTINGS = [
   { value: "home", label: "Zuhause" },
   { value: "escort", label: "Begleitung" },
-  { value: "leisure", label: "Ausflüge / Freizeit" },
+  { value: "leisure", label: "Ausflüge" },
 ];
 
 export interface SitterFilters {
@@ -41,13 +70,6 @@ export interface SitterFilters {
   favoritesOnly: boolean;
 }
 
-interface Props {
-  filters: SitterFilters;
-  onChange: (filters: SitterFilters) => void;
-  onReset: () => void;
-  showFavoritesFilter?: boolean;
-}
-
 export const INITIAL_FILTERS: SitterFilters = {
   radius: "all",
   careNeeds: [],
@@ -56,6 +78,86 @@ export const INITIAL_FILTERS: SitterFilters = {
   petFriendly: false,
   favoritesOnly: false,
 };
+
+interface Props {
+  filters: SitterFilters;
+  onChange: (filters: SitterFilters) => void;
+  onReset: () => void;
+  showFavoritesFilter?: boolean;
+}
+
+function FilterGroup({
+  group,
+  selectedNeeds,
+  onToggle,
+}: {
+  group: (typeof CARE_COMPETENCY_GROUPS)[0];
+  selectedNeeds: string[];
+  onToggle: (value: string) => void;
+}) {
+  const activeInGroup = group.needs.filter((n) => selectedNeeds.includes(n.value)).length;
+  const [open, setOpen] = useState(activeInGroup > 0);
+
+  return (
+    <div className="border border-border rounded-xl overflow-hidden">
+      <button
+        onClick={() => setOpen(!open)}
+        className="w-full flex items-center justify-between 
+        px-3 py-2.5 bg-muted/30 hover:bg-muted/50 
+        transition-colors text-left"
+      >
+        <span className="text-xs font-bold text-foreground">{group.label}</span>
+        <div className="flex items-center gap-2">
+          {activeInGroup > 0 && (
+            <span
+              className="w-5 h-5 rounded-full bg-primary 
+            text-primary-foreground text-[10px] font-black 
+            flex items-center justify-center"
+            >
+              {activeInGroup}
+            </span>
+          )}
+          {open ? (
+            <ChevronUp className="w-3.5 h-3.5 text-muted-foreground" />
+          ) : (
+            <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
+          )}
+        </div>
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden"
+          >
+            <div className="p-2 flex flex-wrap gap-1.5">
+              {group.needs.map((need) => {
+                const active = selectedNeeds.includes(need.value);
+                return (
+                  <button
+                    key={need.value}
+                    onClick={() => onToggle(need.value)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] 
+                    font-bold transition-all border ${
+                      active
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-background text-muted-foreground border-border hover:border-primary/50"
+                    }`}
+                  >
+                    {need.label}
+                  </button>
+                );
+              })}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
 
 export default function SitterSearchFilters({ filters, onChange, onReset, showFavoritesFilter = false }: Props) {
   const toggleCareNeed = (value: string) => {
@@ -81,20 +183,24 @@ export default function SitterSearchFilters({ filters, onChange, onReset, showFa
     (filters.favoritesOnly ? 1 : 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between">
         <h3 className="font-bold text-foreground text-sm">Filter</h3>
         {activeCount > 0 && (
           <Button variant="ghost" size="sm" onClick={onReset} className="text-xs text-muted-foreground h-7 px-2">
-            <RotateCcw className="w-3 h-3 mr-1" /> Zurücksetzen
+            <RotateCcw className="w-3 h-3 mr-1" />
+            Zurücksetzen ({activeCount})
           </Button>
         )}
       </div>
 
       {/* Radius */}
-      <div className="space-y-2">
-        <Label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+      <div className="space-y-1.5">
+        <Label
+          className="text-xs font-semibold text-muted-foreground 
+        flex items-center gap-1.5"
+        >
           <MapPin className="w-3.5 h-3.5" /> Umkreis
         </Label>
         <Select value={filters.radius} onValueChange={(v) => onChange({ ...filters, radius: v })}>
@@ -110,84 +216,91 @@ export default function SitterSearchFilters({ filters, onChange, onReset, showFa
         </Select>
       </div>
 
-      {/* Care competencies */}
-      <div className="space-y-2">
-        <Label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-          <Stethoscope className="w-3.5 h-3.5" /> Fachwissen / Krankheitsbilder
-        </Label>
-        <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
-          {CARE_COMPETENCIES.map((item) => (
-            <label
-              key={item.value}
-              className="flex items-center gap-2 py-1 px-2 rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
-            >
-              <Checkbox
-                checked={filters.careNeeds.includes(item.value)}
-                onCheckedChange={() => toggleCareNeed(item.value)}
-              />
-              <span className="text-xs text-foreground">{item.label}</span>
-            </label>
+      {/* Diagnose-Gruppen */}
+      <div className="space-y-1.5">
+        <Label className="text-xs font-semibold text-muted-foreground">Fachwissen</Label>
+        <div className="space-y-1.5">
+          {CARE_COMPETENCY_GROUPS.map((group) => (
+            <FilterGroup key={group.id} group={group} selectedNeeds={filters.careNeeds} onToggle={toggleCareNeed} />
           ))}
         </div>
       </div>
 
-      {/* Settings */}
-      <div className="space-y-2">
-        <Label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+      {/* Einsatzbereich */}
+      <div className="space-y-1.5">
+        <Label
+          className="text-xs font-semibold text-muted-foreground 
+        flex items-center gap-1.5"
+        >
           <Home className="w-3.5 h-3.5" /> Einsatzbereich
         </Label>
-        <div className="space-y-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {SETTINGS.map((item) => (
-            <label
+            <button
               key={item.value}
-              className="flex items-center gap-2 py-1 px-2 rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
+              onClick={() => toggleSetting(item.value)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold 
+              transition-all border ${
+                filters.settings.includes(item.value)
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-background text-muted-foreground border-border hover:border-primary/50"
+              }`}
             >
-              <Checkbox
-                checked={filters.settings.includes(item.value)}
-                onCheckedChange={() => toggleSetting(item.value)}
-              />
-              <span className="text-xs text-foreground">{item.label}</span>
-            </label>
+              {item.label}
+            </button>
           ))}
         </div>
       </div>
 
-      {/* Favorites filter */}
-      {showFavoritesFilter && (
-        <div className="space-y-2">
-          <Button
-            variant={filters.favoritesOnly ? "default" : "outline"}
-            size="sm"
-            onClick={() => onChange({ ...filters, favoritesOnly: !filters.favoritesOnly })}
-            className="rounded-xl text-xs h-9 w-full justify-start"
-          >
-            <Heart className={`w-3.5 h-3.5 mr-1 ${filters.favoritesOnly ? "fill-current" : ""}`} /> Nur Favoriten
-          </Button>
-        </div>
-      )}
-
-      {/* Lifestyle toggles */}
-      <div className="space-y-2">
+      {/* Lifestyle */}
+      <div className="space-y-1.5">
         <Label className="text-xs font-semibold text-muted-foreground">Lifestyle</Label>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant={filters.nonSmoker ? "default" : "outline"}
-            size="sm"
+        <div className="flex flex-wrap gap-1.5">
+          <button
             onClick={() => onChange({ ...filters, nonSmoker: !filters.nonSmoker })}
-            className="rounded-xl text-xs h-9"
+            className={`flex items-center gap-1 px-3 py-1.5 
+            rounded-xl text-xs font-bold transition-all border ${
+              filters.nonSmoker
+                ? "bg-primary text-primary-foreground border-primary"
+                : "bg-background text-muted-foreground border-border hover:border-primary/50"
+            }`}
           >
-            <CigaretteOff className="w-3.5 h-3.5 mr-1" /> Nichtraucher
-          </Button>
-          <Button
-            variant={filters.petFriendly ? "default" : "outline"}
-            size="sm"
+            <CigaretteOff className="w-3.5 h-3.5" /> Nichtraucher
+          </button>
+          <button
             onClick={() => onChange({ ...filters, petFriendly: !filters.petFriendly })}
-            className="rounded-xl text-xs h-9"
+            className={`flex items-center gap-1 px-3 py-1.5 
+            rounded-xl text-xs font-bold transition-all border ${
+              filters.petFriendly
+                ? "bg-primary text-primary-foreground border-primary"
+                : "bg-background text-muted-foreground border-border hover:border-primary/50"
+            }`}
           >
-            <PawPrint className="w-3.5 h-3.5 mr-1" /> Tierlieb
-          </Button>
+            <PawPrint className="w-3.5 h-3.5" /> Tierlieb
+          </button>
         </div>
       </div>
+
+      {/* Favoriten */}
+      {showFavoritesFilter && (
+        <button
+          onClick={() =>
+            onChange({
+              ...filters,
+              favoritesOnly: !filters.favoritesOnly,
+            })
+          }
+          className={`w-full flex items-center gap-2 px-3 py-2 
+          rounded-xl text-xs font-bold transition-all border ${
+            filters.favoritesOnly
+              ? "bg-rose-50 text-rose-600 border-rose-200"
+              : "bg-background text-muted-foreground border-border hover:border-rose-200"
+          }`}
+        >
+          <Heart className={`w-3.5 h-3.5 ${filters.favoritesOnly ? "fill-rose-500 text-rose-500" : ""}`} />
+          Nur Favoriten
+        </button>
+      )}
     </div>
   );
 }
