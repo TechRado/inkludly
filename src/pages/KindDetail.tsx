@@ -6,7 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import AppShell from "@/components/AppShell";
 import {
   Loader2, Heart, MessageCircle, Shield, Save, ChevronDown, ChevronUp,
-  StickyNote, Baby, Pencil, Check, ChevronsUpDown,
+  StickyNote, Baby, Pencil, Check, ChevronsUpDown, X,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
@@ -35,6 +35,28 @@ const CHILD_AVATARS = [
   "🦊", "🐻", "🐰", "🐱", "🐶", "🦁", "🐸", "🐧",
   "🦄", "🐼", "🐨", "🐯", "🦋", "🐢", "🐙", "🦖",
 ];
+
+const CARE_NEED_LABELS: Record<string, string> = {
+  autismus_spektrum: "Autismus-Spektrum",
+  adhs_ads: "ADHS / ADS",
+  sozial_emotionale_stoerungen: "Sozial-emotionale Störungen",
+  trisomie_21: "Trisomie 21",
+  geistige_behinderung: "Geistige Behinderung",
+  globale_entwicklungsverzoegerung: "Globale Entwicklungsverzögerung",
+  lernbehinderungen: "Lernbehinderungen",
+  cerebralparese: "Cerebralparese",
+  rollstuhl_nutzer: "Rollstuhlnutzer",
+  spina_bifida: "Spina Bifida",
+  fehlbildungen_dysmelien: "Fehlbildungen / Dysmelien",
+  muskelerkrankungen: "Muskelerkrankungen",
+  epilepsie: "Epilepsie",
+  diabetes_typ1: "Diabetes Typ 1",
+  chronische_erkrankungen: "Chronische Erkrankungen",
+  schwere_allergien: "Schwere Allergien",
+  hoerschaedigung_gehoerlosigkeit: "Hörschädigung / Gehörlosigkeit",
+  sehbehinderung_blindheit: "Sehbehinderung / Blindheit",
+  unterstuetzte_kommunikation: "Unterstützte Kommunikation (UK)",
+};
 
 interface ChildData {
   id: string;
@@ -225,9 +247,42 @@ const KindDetail = () => {
             onClick={() => setIsEditing(!isEditing)}
             className={`p-3 rounded-2xl transition-all ${isEditing ? "bg-slate-900 text-white" : "bg-slate-50 text-slate-400 hover:bg-slate-100"}`}
           >
-            <Pencil className="w-5 h-5" />
+            {isEditing ? <X className="w-5 h-5 text-rose-400" /> : <Pencil className="w-5 h-5" />}
           </button>
         </motion.div>
+
+        {/* Edit-mode banner */}
+        <AnimatePresence>
+          {isEditing && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              className="flex items-center justify-between p-3 bg-slate-900 rounded-2xl text-white"
+            >
+              <p className="text-xs font-black">✏️ Bearbeitungsmodus aktiv</p>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => {
+                    setIsEditing(false);
+                    fetchChild();
+                  }}
+                  className="px-3 py-1.5 rounded-xl text-xs font-black bg-white/20 hover:bg-white/30 transition-colors"
+                >
+                  Abbrechen
+                </button>
+                <button
+                  onClick={handleSave}
+                  disabled={saving}
+                  className="px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-500 hover:bg-emerald-400 transition-colors flex items-center gap-1"
+                >
+                  {saving ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
+                  Speichern
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Avatar picker */}
         <AnimatePresence>
@@ -246,7 +301,7 @@ const KindDetail = () => {
 
 
         {/* Stammdaten */}
-        <SectionCard label="Stammdaten" icon={<Baby className="w-5 h-5" />} iconColor="text-blue-500" expanded={expandedSection === "stammdaten"} onToggle={() => toggleSection("stammdaten")}>
+        <SectionCard label="Stammdaten" icon={<Baby className="w-5 h-5" />} iconColor="text-blue-500" expanded={expandedSection === "stammdaten"} onToggle={() => toggleSection("stammdaten")} complete={!!editCareLevel && !!editInsurance}>
           <div className="p-5 space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -349,7 +404,7 @@ const KindDetail = () => {
 
 
         {/* Diagnosen & Bedürfnisse */}
-        <SectionCard label="Diagnosen & Bedürfnisse" icon={<Heart className="w-5 h-5" />} iconColor="text-rose-500" expanded={expandedSection === "diagnosen"} onToggle={() => toggleSection("diagnosen")}>
+        <SectionCard label="Diagnosen & Bedürfnisse" icon={<Heart className="w-5 h-5" />} iconColor="text-rose-500" expanded={expandedSection === "diagnosen"} onToggle={() => toggleSection("diagnosen")} complete={editCareNeeds.length > 0}>
           <div className="p-5">
             {isEditing ? (
               <CareNeedsSelector selected={editCareNeeds} onChange={setEditCareNeeds} />
@@ -361,7 +416,7 @@ const KindDetail = () => {
                   <div className="flex flex-wrap gap-2">
                     {editCareNeeds.map((need) => (
                       <span key={need} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-primary/10 text-primary border border-primary/20">
-                        {need.replace(/_/g, " ")}
+                        {CARE_NEED_LABELS[need] ?? need.replace(/_/g, " ")}
                       </span>
                     ))}
                   </div>
@@ -373,7 +428,7 @@ const KindDetail = () => {
 
 
 
-        <SectionCard label="Kommunikation" icon={<MessageCircle className="w-5 h-5" />} iconColor="text-amber-500" expanded={expandedSection === "kommunikation"} onToggle={() => toggleSection("kommunikation")}>
+        <SectionCard label="Kommunikation" icon={<MessageCircle className="w-5 h-5" />} iconColor="text-amber-500" expanded={expandedSection === "kommunikation"} onToggle={() => toggleSection("kommunikation")} complete={editComm.length > 0}>
           <div className="p-5">
             <div className="flex flex-wrap gap-2">
               {COMM_OPTIONS.map((c) => {
@@ -393,7 +448,7 @@ const KindDetail = () => {
         </SectionCard>
 
         {/* Sprachen */}
-        <SectionCard label="Sprachen" icon={<MessageCircle className="w-5 h-5" />} iconColor="text-emerald-500" expanded={expandedSection === "sprachen"} onToggle={() => toggleSection("sprachen")}>
+        <SectionCard label="Sprachen" icon={<MessageCircle className="w-5 h-5" />} iconColor="text-emerald-500" expanded={expandedSection === "sprachen"} onToggle={() => toggleSection("sprachen")} complete={editNativeLanguages.length > 0}>
           <div className="p-5 space-y-3">
             <LanguagePicker
               label="Muttersprache(n)"
@@ -411,7 +466,7 @@ const KindDetail = () => {
           </div>
         </SectionCard>
 
-        <SectionCard label="Notizen" icon={<StickyNote className="w-5 h-5" />} iconColor="text-sky-500" expanded={expandedSection === "notizen"} onToggle={() => toggleSection("notizen")}>
+        <SectionCard label="Notizen" icon={<StickyNote className="w-5 h-5" />} iconColor="text-sky-500" expanded={expandedSection === "notizen"} onToggle={() => toggleSection("notizen")} complete={editNotes.trim().length > 0}>
           <div className="p-5">
             <textarea
               value={editNotes}
@@ -424,21 +479,46 @@ const KindDetail = () => {
           </div>
         </SectionCard>
 
-        <DsgvoNotice />
+        {!isEditing && editCareNeeds.length > 0 && (
+          <motion.button
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            onClick={() => navigate("/suche")}
+            className="w-full flex items-center justify-between p-5 bg-emerald-600 text-white rounded-[2rem] font-black text-sm hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-200"
+          >
+            <div className="flex items-center gap-3">
+              <span className="text-lg">🔍</span>
+              <div className="text-left">
+                <p className="font-black">Passende Fachkräfte finden</p>
+                <p className="text-[11px] font-medium opacity-80">
+                  Basierend auf {editCareNeeds.length}
+                  {editCareNeeds.length === 1 ? " Bedürfnis" : " Bedürfnissen"} von {child.first_name}
+                </p>
+              </div>
+            </div>
+            <ChevronDown className="w-5 h-5 -rotate-90" />
+          </motion.button>
+        )}
 
-        {/* Save button */}
-        <AnimatePresence>
-          {isEditing && (
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}>
-              <button onClick={handleSave} disabled={saving}
-                className="w-full bg-slate-900 text-white py-4 rounded-2xl font-black text-base hover:bg-slate-800 transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow-xl"
-              >
-                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                Änderungen speichern
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {!isEditing && editCareNeeds.length === 0 && (
+          <div className="p-4 bg-amber-50 border-2 border-amber-200 rounded-[2rem] text-center">
+            <p className="text-sm font-black text-amber-700">Diagnosen fehlen noch</p>
+            <p className="text-xs text-amber-600 mt-1">
+              Trage die Bedürfnisse von {child.first_name} ein damit wir passende Fachkräfte finden können.
+            </p>
+            <button
+              onClick={() => {
+                setIsEditing(true);
+                setExpandedSection("diagnosen");
+              }}
+              className="mt-3 px-4 py-2 bg-amber-500 text-white rounded-xl text-xs font-black hover:bg-amber-600 transition-colors"
+            >
+              Jetzt eintragen →
+            </button>
+          </div>
+        )}
+
+        <DsgvoNotice />
       </div>
     </AppShell>
   );
@@ -446,8 +526,8 @@ const KindDetail = () => {
 
 /* ─── Section Card ─── */
 
-function SectionCard({ label, icon, iconColor, expanded, onToggle, children }: {
-  label: string; icon: React.ReactNode; iconColor: string; expanded: boolean; onToggle: () => void; children: React.ReactNode;
+function SectionCard({ label, icon, iconColor, expanded, onToggle, children, complete }: {
+  label: string; icon: React.ReactNode; iconColor: string; expanded: boolean; onToggle: () => void; children: React.ReactNode; complete?: boolean;
 }) {
   return (
     <div>
@@ -455,6 +535,9 @@ function SectionCard({ label, icon, iconColor, expanded, onToggle, children }: {
         <div className="flex items-center gap-4">
           <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-white shadow-sm ${iconColor}`}>{icon}</div>
           <span className="font-black text-slate-700 text-lg">{label}</span>
+          {complete !== undefined && (
+            <span className={`w-2 h-2 rounded-full shrink-0 ${complete ? "bg-emerald-400" : "bg-amber-300"}`} />
+          )}
         </div>
         {expanded ? <ChevronUp className="text-slate-400" /> : <ChevronDown className="text-slate-400" />}
       </button>
