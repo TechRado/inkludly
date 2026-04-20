@@ -10,6 +10,7 @@ import {
 
 export type CareNeedType =
   | "autismus_spektrum" | "adhs_ads" | "sozial_emotionale_stoerungen"
+  | "fasd" | "tourette" | "bindungsstoerung"
   | "trisomie_21" | "geistige_behinderung" | "globale_entwicklungsverzoegerung" | "lernbehinderungen"
   | "cerebralparese" | "rollstuhl_nutzer" | "spina_bifida" | "fehlbildungen_dysmelien" | "muskelerkrankungen"
   | "epilepsie" | "diabetes_typ1" | "chronische_erkrankungen" | "schwere_allergien"
@@ -37,6 +38,9 @@ export const CARE_NEEDS_CATALOG: CareNeedItem[] = [
   { category: "neurodivergenz", need_type: "autismus_spektrum", label: "Autismus-Spektrum (ASS)" },
   { category: "neurodivergenz", need_type: "adhs_ads", label: "ADHS / ADS" },
   { category: "neurodivergenz", need_type: "sozial_emotionale_stoerungen", label: "Sozial-emotionale Entwicklungsstörungen" },
+  { category: "neurodivergenz", need_type: "fasd", label: "FASD (Fetales Alkoholsyndrom)" },
+  { category: "neurodivergenz", need_type: "tourette", label: "Tourette-Syndrom" },
+  { category: "neurodivergenz", need_type: "bindungsstoerung", label: "Bindungsstörung" },
   { category: "kognition_entwicklung", need_type: "trisomie_21", label: "Trisomie 21 (Down-Syndrom)" },
   { category: "kognition_entwicklung", need_type: "geistige_behinderung", label: "Geistige Behinderung" },
   { category: "kognition_entwicklung", need_type: "globale_entwicklungsverzoegerung", label: "Globale Entwicklungsverzögerung" },
