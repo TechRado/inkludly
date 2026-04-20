@@ -547,7 +547,7 @@ function SectionCard({ label, icon, iconColor, expanded, onToggle, children, com
           <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-white shadow-sm ${iconColor}`}>{icon}</div>
           <span className="font-black text-slate-700 text-lg">{label}</span>
           {complete !== undefined && (
-            <span className={`w-2 h-2 rounded-full shrink-0 ${complete ? "bg-emerald-400" : "bg-amber-300"}`} />
+            <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${complete ? "bg-emerald-400" : "bg-amber-300"}`} />
           )}
         </div>
         {expanded ? <ChevronUp className="text-slate-400" /> : <ChevronDown className="text-slate-400" />}
