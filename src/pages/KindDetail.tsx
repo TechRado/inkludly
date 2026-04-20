@@ -5,8 +5,19 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import AppShell from "@/components/AppShell";
 import {
-  Loader2, Heart, MessageCircle, Shield, Save, ChevronDown, ChevronUp,
-  StickyNote, Baby, Pencil, Check, ChevronsUpDown, X,
+  Loader2,
+  Heart,
+  MessageCircle,
+  Shield,
+  Save,
+  ChevronDown,
+  ChevronUp,
+  StickyNote,
+  Baby,
+  Pencil,
+  Check,
+  ChevronsUpDown,
+  X,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
@@ -21,7 +32,6 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { INSURANCE_CONTACTS } from "@/lib/insuranceContacts";
 import { cn } from "@/lib/utils";
 
-
 type CommunicationType = Database["public"]["Enums"]["communication_type"];
 
 const COMM_OPTIONS: { value: CommunicationType; label: string }[] = [
@@ -31,10 +41,7 @@ const COMM_OPTIONS: { value: CommunicationType; label: string }[] = [
   { value: "gebaerden", label: "Gebärden" },
 ];
 
-const CHILD_AVATARS = [
-  "🦊", "🐻", "🐰", "🐱", "🐶", "🦁", "🐸", "🐧",
-  "🦄", "🐼", "🐨", "🐯", "🦋", "🐢", "🐙", "🦖",
-];
+const CHILD_AVATARS = ["🦊", "🐻", "🐰", "🐱", "🐶", "🦁", "🐸", "🐧", "🦄", "🐼", "🐨", "🐯", "🦋", "🐢", "🐙", "🦖"];
 
 const CARE_NEED_LABELS: Record<string, string> = {
   autismus_spektrum: "Autismus-Spektrum",
@@ -99,7 +106,10 @@ const KindDetail = () => {
 
   useEffect(() => {
     if (authLoading) return;
-    if (!user) { navigate("/auth"); return; }
+    if (!user) {
+      navigate("/auth");
+      return;
+    }
     if (!id) return;
     fetchChild();
   }, [user, authLoading, id]);
@@ -113,15 +123,14 @@ const KindDetail = () => {
     ]);
     if (childRes.data) {
       const c = childRes.data as ChildData;
-      // Decrypt insurance_number if encrypted
       const rawInsNr = c.insurance_number ?? "";
       const rawInsurance = c.health_insurance ?? "";
       const rawNotes = c.notes ?? "";
       if (isEncrypted(rawInsNr) || isEncrypted(rawInsurance) || isEncrypted(rawNotes)) setDecrypting(true);
       const [decInsNr, decInsurance, decNotes] = await Promise.all([
-        rawInsNr && user ? decryptField(rawInsNr, user.id) : Promise.resolve(rawInsNr),
-        rawInsurance && user ? decryptField(rawInsurance, user.id) : Promise.resolve(rawInsurance),
-        rawNotes && user ? decryptField(rawNotes, user.id) : Promise.resolve(rawNotes),
+        rawInsNr ? decryptField(rawInsNr, user.id) : Promise.resolve(rawInsNr),
+        rawInsurance ? decryptField(rawInsurance, user.id) : Promise.resolve(rawInsurance),
+        rawNotes ? decryptField(rawNotes, user.id) : Promise.resolve(rawNotes),
       ]);
       const decChild = {
         ...c,
@@ -134,7 +143,6 @@ const KindDetail = () => {
       setEditBirthYear(decChild.birth_year?.toString() || "");
       setEditCareLevel(decChild.care_level?.toString() || "");
       setEditInsurance(decChild.health_insurance || "");
-      // Wenn der gespeicherte Wert nicht in der Standard-Liste ist → Freitext-Modus
       const ins = decChild.health_insurance || "";
       setShowManualInsurance(!!ins && !INSURANCE_CONTACTS.some((c) => c.label === ins));
       setEditInsuranceNr(decChild.insurance_number || "");
@@ -144,8 +152,6 @@ const KindDetail = () => {
       setEditNativeLanguages((decChild as any).native_languages || []);
       setEditLanguages((decChild as any).languages || []);
       setDecrypting(false);
-
-      // DSGVO Art. 5 Abs. 2 — Zugriff auf Gesundheitsdaten/Versichertennr. protokollieren
       logAccess("view_child_diagnosis", "child", decChild.id, {
         has_insurance_nr: !!decInsNr,
         has_notes: !!decNotes,
@@ -161,9 +167,9 @@ const KindDetail = () => {
     if (!child || !user || !id) return;
     setSaving(true);
     const [encInsNr, encInsurance, encNotes] = await Promise.all([
-      editInsuranceNr && user ? encryptField(editInsuranceNr, user.id) : Promise.resolve(editInsuranceNr || null),
-      editInsurance && user ? encryptField(editInsurance, user.id) : Promise.resolve(editInsurance || null),
-      editNotes && user ? encryptField(editNotes, user.id) : Promise.resolve(editNotes || null),
+      editInsuranceNr ? encryptField(editInsuranceNr, user.id) : Promise.resolve(null),
+      editInsurance ? encryptField(editInsurance, user.id) : Promise.resolve(null),
+      editNotes ? encryptField(editNotes, user.id) : Promise.resolve(null),
     ]);
     const { error } = await supabase
       .from("children")
@@ -181,14 +187,18 @@ const KindDetail = () => {
       } as any)
       .eq("id", id)
       .eq("parent_id", user.id);
-    if (error) { toast.error("Fehler beim Speichern"); setSaving(false); return; }
+    if (error) {
+      toast.error("Fehler beim Speichern");
+      setSaving(false);
+      return;
+    }
     await supabase.from("child_care_needs").delete().eq("child_id", id);
     if (editCareNeeds.length > 0) {
-      await supabase.from("child_care_needs").insert(
-        editCareNeeds.map((need) => ({ child_id: id, care_need_type: need }))
-      );
+      await supabase
+        .from("child_care_needs")
+        .insert(editCareNeeds.map((need) => ({ child_id: id, care_need_type: need })));
     }
-    toast.success("Gespeichert");
+    toast.success("Gespeichert ✅");
     setSaving(false);
     setIsEditing(false);
     fetchChild();
@@ -196,11 +206,9 @@ const KindDetail = () => {
 
   const toggleSection = (s: string) => setExpandedSection(expandedSection === s ? null : s);
 
-
-
   const toggleComm = (c: CommunicationType) => {
     if (!isEditing) return;
-    setEditComm((prev) => prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]);
+    setEditComm((prev) => (prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]));
   };
 
   if (authLoading || loading) {
@@ -226,8 +234,12 @@ const KindDetail = () => {
   return (
     <AppShell backTo="/eltern/profil" title={child.first_name}>
       <div className="px-4 pt-4 pb-6 max-w-lg mx-auto space-y-4">
-        {/* Header */}
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-4 mb-2">
+        {/* ── HEADER ── */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex items-center gap-4 mb-2"
+        >
           <button
             onClick={() => isEditing && setShowAvatarPicker(!showAvatarPicker)}
             className="w-16 h-16 rounded-2xl bg-white shadow-lg border-2 border-slate-100 flex items-center justify-center text-3xl hover:scale-105 transition-transform"
@@ -253,16 +265,14 @@ const KindDetail = () => {
               }
             }}
             className={`p-3 rounded-2xl transition-all ${
-              isEditing
-                ? "bg-rose-500 text-white"
-                : "bg-slate-50 text-slate-400 hover:bg-slate-100"
+              isEditing ? "bg-rose-500 text-white" : "bg-slate-50 text-slate-400 hover:bg-slate-100"
             }`}
           >
             {isEditing ? <X className="w-5 h-5" /> : <Pencil className="w-5 h-5" />}
           </button>
         </motion.div>
 
-        {/* Edit-mode banner */}
+        {/* ── EDIT-MODE BANNER ── */}
         <AnimatePresence>
           {isEditing && (
             <motion.div
@@ -295,38 +305,76 @@ const KindDetail = () => {
           )}
         </AnimatePresence>
 
-        {/* Avatar picker */}
+        {/* ── AVATAR PICKER ── */}
         <AnimatePresence>
           {showAvatarPicker && isEditing && (
-            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              className="overflow-hidden"
+            >
               <div className="grid grid-cols-8 gap-2 p-3 bg-slate-50 rounded-2xl">
                 {CHILD_AVATARS.map((emoji) => (
-                  <button key={emoji} onClick={() => { setEditAvatar(emoji); setShowAvatarPicker(false); }}
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl hover:scale-110 transition-transform ${editAvatar === emoji ? "bg-slate-800 shadow-lg" : "bg-white hover:bg-slate-100"}`}
-                  >{emoji}</button>
+                  <button
+                    key={emoji}
+                    onClick={() => {
+                      setEditAvatar(emoji);
+                      setShowAvatarPicker(false);
+                    }}
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl hover:scale-110 transition-transform ${
+                      editAvatar === emoji ? "bg-slate-800 shadow-lg" : "bg-white hover:bg-slate-100"
+                    }`}
+                  >
+                    {emoji}
+                  </button>
                 ))}
               </div>
             </motion.div>
           )}
         </AnimatePresence>
 
-
-        {/* Stammdaten */}
-        <SectionCard label="Stammdaten" icon={<Baby className="w-5 h-5" />} iconColor="text-blue-500" expanded={expandedSection === "stammdaten"} onToggle={() => toggleSection("stammdaten")} complete={!!editCareLevel && !!editInsurance}>
+        {/* ── STAMMDATEN (inkl. Sprachen) ── */}
+        <SectionCard
+          label="Stammdaten"
+          icon={<Baby className="w-5 h-5" />}
+          iconColor="text-blue-500"
+          expanded={expandedSection === "stammdaten"}
+          onToggle={() => toggleSection("stammdaten")}
+          complete={!!editCareLevel && !!editInsurance && editNativeLanguages.length > 0}
+        >
           <div className="p-5 space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Geburtsjahr</label>
-                <input type="number" disabled={!isEditing} value={editBirthYear} onChange={(e) => setEditBirthYear(e.target.value)} className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm disabled:opacity-60" placeholder="z.B. 2018" />
+                <input
+                  type="number"
+                  disabled={!isEditing}
+                  value={editBirthYear}
+                  onChange={(e) => setEditBirthYear(e.target.value)}
+                  className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm disabled:opacity-60"
+                  placeholder="z.B. 2018"
+                />
               </div>
               <div>
                 <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Pflegegrad</label>
-                <select disabled={!isEditing} value={editCareLevel} onChange={(e) => setEditCareLevel(e.target.value)} className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm disabled:opacity-60">
+                <select
+                  disabled={!isEditing}
+                  value={editCareLevel}
+                  onChange={(e) => setEditCareLevel(e.target.value)}
+                  className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm disabled:opacity-60"
+                >
                   <option value="">Kein PG</option>
-                  {[1, 2, 3, 4, 5].map((l) => <option key={l} value={l}>Pflegegrad {l}</option>)}
+                  {[1, 2, 3, 4, 5].map((l) => (
+                    <option key={l} value={l}>
+                      Pflegegrad {l}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
+
+            {/* Krankenkasse */}
             <div>
               <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Krankenkasse</label>
               {showManualInsurance ? (
@@ -341,7 +389,10 @@ const KindDetail = () => {
                   {isEditing && (
                     <button
                       type="button"
-                      onClick={() => { setShowManualInsurance(false); setEditInsurance(""); }}
+                      onClick={() => {
+                        setShowManualInsurance(false);
+                        setEditInsurance("");
+                      }}
                       className="mt-1.5 ml-2 text-[11px] font-bold text-sky-600 hover:text-sky-700"
                     >
                       ← Aus Liste wählen
@@ -365,7 +416,10 @@ const KindDetail = () => {
                         {isEditing && <ChevronsUpDown className="w-4 h-4 opacity-50 shrink-0" />}
                       </button>
                     </PopoverTrigger>
-                    <PopoverContent className="p-0 rounded-2xl w-[--radix-popover-trigger-width] min-w-[260px]" align="start">
+                    <PopoverContent
+                      className="p-0 rounded-2xl w-[--radix-popover-trigger-width] min-w-[260px]"
+                      align="start"
+                    >
                       <Command>
                         <CommandInput placeholder="Kasse suchen…" className="h-10" />
                         <CommandList>
@@ -375,10 +429,18 @@ const KindDetail = () => {
                               <CommandItem
                                 key={c.key}
                                 value={c.label}
-                                onSelect={() => { setEditInsurance(c.label); setInsuranceOpen(false); }}
+                                onSelect={() => {
+                                  setEditInsurance(c.label);
+                                  setInsuranceOpen(false);
+                                }}
                                 className="rounded-xl text-sm"
                               >
-                                <Check className={cn("mr-2 h-4 w-4", editInsurance === c.label ? "opacity-100" : "opacity-0")} />
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    editInsurance === c.label ? "opacity-100" : "opacity-0",
+                                  )}
+                                />
                                 {c.label}
                               </CommandItem>
                             ))}
@@ -399,6 +461,8 @@ const KindDetail = () => {
                 </>
               )}
             </div>
+
+            {/* Versicherungsnummer */}
             <div>
               <div className="flex items-center gap-1.5 ml-2">
                 <label className="text-[10px] font-black uppercase text-slate-400">Versicherungsnummer</label>
@@ -407,9 +471,17 @@ const KindDetail = () => {
               {decrypting ? (
                 <Skeleton className="h-11 w-full rounded-xl" />
               ) : (
-                <input disabled={!isEditing} value={editInsuranceNr} onChange={(e) => setEditInsuranceNr(e.target.value)} className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm disabled:opacity-60" placeholder="Versicherungsnummer" />
+                <input
+                  disabled={!isEditing}
+                  value={editInsuranceNr}
+                  onChange={(e) => setEditInsuranceNr(e.target.value)}
+                  className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm disabled:opacity-60"
+                  placeholder="Versicherungsnummer"
+                />
               )}
             </div>
+
+            {/* Sprachen — jetzt in Stammdaten */}
             <div className="space-y-2 pt-1">
               <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Sprachen</label>
               <LanguagePicker
@@ -429,52 +501,76 @@ const KindDetail = () => {
           </div>
         </SectionCard>
 
-
-        {/* Diagnosen & Bedürfnisse */}
-        <SectionCard label="Diagnosen & Bedürfnisse" icon={<Heart className="w-5 h-5" />} iconColor="text-rose-500" expanded={expandedSection === "diagnosen"} onToggle={() => toggleSection("diagnosen")} complete={editCareNeeds.length > 0}>
-          <div className="p-5">
-            {isEditing ? (
-              <CareNeedsSelector selected={editCareNeeds} onChange={setEditCareNeeds} />
-            ) : (
-              <div className="space-y-2">
-                {editCareNeeds.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Noch keine Diagnosen hinterlegt.</p>
-                ) : (
-                  <div className="flex flex-wrap gap-2">
-                    {editCareNeeds.map((need) => (
-                      <span key={need} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-primary/10 text-primary border border-primary/20">
-                        {CARE_NEED_LABELS[need] ?? need.replace(/_/g, " ")}
-                      </span>
-                    ))}
-                  </div>
-                )}
+        {/* ── DIAGNOSEN & KOMMUNIKATION ── */}
+        <SectionCard
+          label="Diagnosen & Bedürfnisse"
+          icon={<Heart className="w-5 h-5" />}
+          iconColor="text-rose-500"
+          expanded={expandedSection === "diagnosen"}
+          onToggle={() => toggleSection("diagnosen")}
+          complete={editCareNeeds.length > 0 || editComm.length > 0}
+        >
+          <div className="p-5 space-y-4">
+            {/* Kommunikation — jetzt in Diagnosen */}
+            <div>
+              <p className="text-[10px] font-black uppercase text-slate-400 mb-2">Kommunikation</p>
+              <div className="flex flex-wrap gap-2">
+                {COMM_OPTIONS.map((c) => {
+                  const active = editComm.includes(c.value);
+                  return (
+                    <button
+                      key={c.value}
+                      onClick={() => toggleComm(c.value)}
+                      disabled={!isEditing}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border-2 disabled:cursor-default ${
+                        active
+                          ? "bg-amber-500 border-amber-500 text-white"
+                          : `bg-white border-slate-100 text-slate-500 ${isEditing ? "hover:border-amber-200" : ""}`
+                      }`}
+                    >
+                      {c.label}
+                    </button>
+                  );
+                })}
               </div>
-            )}
-          </div>
-        </SectionCard>
+            </div>
 
-
-
-        <SectionCard label="Kommunikation" icon={<MessageCircle className="w-5 h-5" />} iconColor="text-amber-500" expanded={expandedSection === "kommunikation"} onToggle={() => toggleSection("kommunikation")} complete={editComm.length > 0}>
-          <div className="p-5">
-            <div className="flex flex-wrap gap-2">
-              {COMM_OPTIONS.map((c) => {
-                const active = editComm.includes(c.value);
-                return (
-                  <button key={c.value} onClick={() => toggleComm(c.value)} disabled={!isEditing}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border-2 disabled:cursor-default ${
-                      active
-                        ? "bg-amber-500 border-amber-500 text-white"
-                        : `bg-white border-slate-100 text-slate-500 ${isEditing ? "hover:border-amber-200" : ""}`
-                    }`}
-                  >{c.label}</button>
-                );
-              })}
+            {/* Diagnosen */}
+            <div>
+              <p className="text-[10px] font-black uppercase text-slate-400 mb-2">Diagnosen</p>
+              {isEditing ? (
+                <CareNeedsSelector selected={editCareNeeds} onChange={setEditCareNeeds} />
+              ) : (
+                <div className="space-y-2">
+                  {editCareNeeds.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">Noch keine Diagnosen hinterlegt.</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {editCareNeeds.map((need) => (
+                        <span
+                          key={need}
+                          className="px-3 py-1.5 rounded-xl text-xs font-bold bg-primary/10 text-primary border border-primary/20"
+                        >
+                          {CARE_NEED_LABELS[need] ?? need.replace(/_/g, " ")}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </SectionCard>
 
-        <SectionCard label="Notizen" icon={<StickyNote className="w-5 h-5" />} iconColor="text-sky-500" expanded={expandedSection === "notizen"} onToggle={() => toggleSection("notizen")} complete={editNotes.trim().length > 0}>
+        {/* ── NOTIZEN ── */}
+        <SectionCard
+          label="Notizen"
+          icon={<StickyNote className="w-5 h-5" />}
+          iconColor="text-sky-500"
+          expanded={expandedSection === "notizen"}
+          onToggle={() => toggleSection("notizen")}
+          complete={editNotes.trim().length > 0}
+        >
           <div className="p-5">
             <textarea
               value={editNotes}
@@ -487,6 +583,7 @@ const KindDetail = () => {
           </div>
         </SectionCard>
 
+        {/* ── MATCHING CTA ── */}
         {!isEditing && editCareNeeds.length > 0 && (
           <motion.button
             initial={{ opacity: 0, y: 12 }}
@@ -499,8 +596,8 @@ const KindDetail = () => {
               <div className="text-left">
                 <p className="font-black">Passende Fachkräfte finden</p>
                 <p className="text-[11px] font-medium opacity-80">
-                  Basierend auf {editCareNeeds.length}
-                  {editCareNeeds.length === 1 ? " Bedürfnis" : " Bedürfnissen"} von {child.first_name}
+                  {editCareNeeds.length} {editCareNeeds.length === 1 ? "Bedürfnis" : "Bedürfnisse"} von{" "}
+                  {child.first_name} berücksichtigt
                 </p>
               </div>
             </div>
@@ -511,7 +608,7 @@ const KindDetail = () => {
         {!isEditing && editCareNeeds.length === 0 && (
           <div className="p-4 bg-amber-50 border-2 border-amber-200 rounded-[2rem] text-center">
             <p className="text-sm font-black text-amber-700">Diagnosen fehlen noch</p>
-            <p className="text-xs text-amber-600 mt-1">
+            <p className="text-xs text-amber-600 mt-1 leading-relaxed">
               Trage die Bedürfnisse von {child.first_name} ein damit wir passende Fachkräfte finden können.
             </p>
             <button
@@ -532,26 +629,53 @@ const KindDetail = () => {
   );
 };
 
-/* ─── Section Card ─── */
-
-function SectionCard({ label, icon, iconColor, expanded, onToggle, children, complete }: {
-  label: string; icon: React.ReactNode; iconColor: string; expanded: boolean; onToggle: () => void; children: React.ReactNode; complete?: boolean;
+/* ── SectionCard ── */
+function SectionCard({
+  label,
+  icon,
+  iconColor,
+  expanded,
+  onToggle,
+  children,
+  complete,
+}: {
+  label: string;
+  icon: React.ReactNode;
+  iconColor: string;
+  expanded: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+  complete?: boolean;
 }) {
   return (
     <div>
-      <button onClick={onToggle} className={`w-full flex items-center justify-between p-5 rounded-[2.5rem] border-[3px] transition-all ${expanded ? "border-slate-800 bg-white shadow-xl" : "border-slate-50 bg-slate-50/50"}`}>
+      <button
+        onClick={onToggle}
+        className={`w-full flex items-center justify-between p-5 rounded-[2.5rem] border-[3px] transition-all ${
+          expanded ? "border-slate-800 bg-white shadow-xl" : "border-slate-50 bg-slate-50/50"
+        }`}
+      >
         <div className="flex items-center gap-4">
-          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-white shadow-sm ${iconColor}`}>{icon}</div>
-          <span className="font-black text-slate-700 text-lg">{label}</span>
-          {complete !== undefined && (
-            <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${complete ? "bg-emerald-400" : "bg-amber-300"}`} />
-          )}
+          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-white shadow-sm ${iconColor}`}>
+            {icon}
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="font-black text-slate-700 text-lg">{label}</span>
+            {complete !== undefined && (
+              <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${complete ? "bg-emerald-400" : "bg-amber-300"}`} />
+            )}
+          </div>
         </div>
         {expanded ? <ChevronUp className="text-slate-400" /> : <ChevronDown className="text-slate-400" />}
       </button>
       <AnimatePresence>
         {expanded && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            className="overflow-hidden"
+          >
             {children}
           </motion.div>
         )}
