@@ -1,6 +1,6 @@
 import DsgvoNotice from "@/components/DsgvoNotice";
 import HealthDataConsentDialog from "@/components/HealthDataConsentDialog";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   User,
@@ -109,6 +109,9 @@ const ElternProfile = () => {
           setHasHealthConsent(!!data && !data.revoked_at);
         });
     }
+    if (!childrenRes.data || childrenRes.data.length === 0) {
+      setExpandedSection("kinder");
+    }
     setLoading(false);
   };
 
@@ -216,6 +219,18 @@ const ElternProfile = () => {
 
   const toggleSection = (id: string) => setExpandedSection(expandedSection === id ? null : id);
 
+  const completenessScore = useMemo(() => {
+    let score = 0;
+    if (profile?.postal_code) score += 20;
+    if (profile?.city) score += 10;
+    if (children.length > 0) score += 20;
+    if (children[0]?.care_level) score += 20;
+    if (profile?.full_name) score += 10;
+    if ((profile as any)?.languages?.length > 0) score += 10;
+    if (profile?.bio) score += 10;
+    return score;
+  }, [profile, children]);
+
   if (loading) {
     return (
       <AppShell>
@@ -261,6 +276,31 @@ const ElternProfile = () => {
           >
             <LogOut className="w-5 h-5" />
           </button>
+        </div>
+
+        {/* PROFIL-VOLLSTÄNDIGKEIT */}
+        <div className="p-4 bg-white rounded-[2rem] border-2 border-slate-100 mb-2">
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-xs font-black text-slate-600">Profil-Vollständigkeit</p>
+            <p className="text-xs font-black text-emerald-600">{completenessScore}%</p>
+          </div>
+          <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-gradient-to-r from-emerald-400 to-sky-400 rounded-full transition-all duration-500"
+              style={{ width: `${completenessScore}%` }}
+            />
+          </div>
+          {completenessScore < 70 && (
+            <p className="text-[10px] text-slate-400 mt-2">
+              {children.length === 0
+                ? "👶 Füge dein Kind hinzu um Fachkräfte zu finden."
+                : !children[0]?.care_level
+                ? "📋 Trage den Pflegegrad ein — er ist für das Matching nötig."
+                : !profile?.postal_code
+                ? "📍 PLZ fehlt — ohne sie können wir keine Fachkräfte in deiner Nähe finden."
+                : "Vervollständige dein Profil für bessere Matches."}
+            </p>
+          )}
         </div>
 
         {/* SEKTION: FAMILIE */}
@@ -399,6 +439,20 @@ const ElternProfile = () => {
 
                   <button onClick={() => navigate(`/kind/${child.id}`)} className="flex-1 text-left">
                     <p className="font-black text-slate-700">{child.first_name}</p>
+                    <div className="flex items-center gap-2 mt-1">
+                      {child.care_level ? (
+                        <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
+                          PG {child.care_level}
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">
+                          ⚠️ Pflegegrad fehlt
+                        </span>
+                      )}
+                      <span className="text-[10px] text-slate-400 font-medium">
+                        Diagnosen & Bedürfnisse →
+                      </span>
+                    </div>
                   </button>
 
                   <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-500 shrink-0" />
@@ -445,7 +499,7 @@ const ElternProfile = () => {
               <DialogTrigger asChild>
                 <button
                   onClick={(e) => {
-                    if (!hasHealthConsent && children.length === 0) {
+                    if (!hasHealthConsent) {
                       e.preventDefault();
                       setShowConsentDialog(true);
                     }
@@ -533,21 +587,15 @@ const ElternProfile = () => {
         {/* SEKTION: SIGNATUR */}
         <Section
           id="signatur"
-          label="Digitale Unterschrift"
+          label="Unterschrift (optional)"
           icon={<Pen className="w-5 h-5" />}
           iconColor="text-violet-500"
           expanded={expandedSection === "signatur"}
           onToggle={() => toggleSection("signatur")}
         >
           <div className="p-6">
-            <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed">
-              <strong>Hinweis:</strong> Deine Unterschrift wird <strong>nicht mehr automatisch in PDFs eingefügt</strong>.
-              Anträge (Verhinderungspflege, Rentenantrag V0060, Pflegekassen-Abrechnung) werden jetzt über eine
-              ausdrückliche elektronische Bestätigung autorisiert. Du kannst deine Unterschrift hier weiterhin für
-              eigene Zwecke speichern.
-            </div>
-            <p className="text-sm text-slate-500 mb-4">
-              Optional: Zeichne deine Unterschrift einmalig zur eigenen Verwendung.
+            <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 mb-3">
+              ℹ️ Anträge werden über elektronische Bestätigung autorisiert — keine Unterschrift im PDF nötig.
             </p>
             {profile?.signature_data ? (
               <div className="space-y-3">
