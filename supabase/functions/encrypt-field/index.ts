@@ -1,0 +1,184 @@
+// supabase/functions/encrypt-field/index.ts
+//
+// Phase 1 of encryption migration: server-side AES-GCM + PBKDF2.
+// Reads the pepper from the ENCRYPTION_KEY secret.
+// Algorithm is byte-identical to src/lib/encryption.ts so existing `enc:`
+// blobs encrypted client-side decrypt correctly here, and vice versa.
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+};
+
+// --- Module-level cache: pepper read once per cold start ---
+let cachedPepper: string | null = null;
+function getPepper(): string {
+  if (cachedPepper !== null) return cachedPepper;
+  const v = Deno.env.get("ENCRYPTION_KEY");
+  if (!v) throw new Error("ENCRYPTION_KEY secret is not configured");
+  cachedPepper = v;
+  return v;
+}
+
+// Per-user CryptoKey cache — avoids repeating PBKDF2 (100k iterations)
+// for every value in a batch.
+const keyCache = new Map<string, CryptoKey>();
+
+async function deriveKey(userId: string): Promise<CryptoKey> {
+  const cached = keyCache.get(userId);
+  if (cached) return cached;
+  const enc = new TextEncoder();
+  const keyMaterial = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(`${userId}:${getPepper()}`),
+    "PBKDF2",
+    false,
+    ["deriveKey"],
+  );
+  const key = await crypto.subtle.deriveKey(
+    {
+      name: "PBKDF2",
+      salt: enc.encode("spezialsitter-salt-v1"),
+      iterations: 100_000,
+      hash: "SHA-256",
+    },
+    keyMaterial,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"],
+  );
+  keyCache.set(userId, key);
+  return key;
+}
+
+async function encryptOne(text: string, userId: string): Promise<string> {
+  if (!text) return text;
+  // Already encrypted — pass through (idempotent)
+  if (text.startsWith("enc:")) return text;
+  const key = await deriveKey(userId);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const enc = new TextEncoder();
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    key,
+    enc.encode(text),
+  );
+  const combined = new Uint8Array(iv.length + new Uint8Array(ciphertext).length);
+  combined.set(iv);
+  combined.set(new Uint8Array(ciphertext), iv.length);
+  return `enc:${btoa(String.fromCharCode(...combined))}`;
+}
+
+async function decryptOne(hash: string, userId: string): Promise<string | null> {
+  if (!hash) return hash;
+  if (!hash.startsWith("enc:")) return hash;
+  try {
+    const key = await deriveKey(userId);
+    const raw = atob(hash.slice(4));
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    const iv = bytes.slice(0, 12);
+    const ciphertext = bytes.slice(12);
+    const plain = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv },
+      key,
+      ciphertext,
+    );
+    return new TextDecoder().decode(plain);
+  } catch {
+    return null;
+  }
+}
+
+interface RequestBody {
+  action: "encrypt" | "decrypt";
+  values: string[];
+  userId: string;
+}
+
+function jsonError(message: string, status = 400): Response {
+  return new Response(JSON.stringify({ error: message }), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+  if (req.method !== "POST") {
+    return jsonError("Method not allowed", 405);
+  }
+
+  // --- Auth: verify JWT and bind userId to the token's subject ---
+  const authHeader = req.headers.get("Authorization");
+  if (!authHeader?.startsWith("Bearer ")) {
+    return jsonError("Unauthorized", 401);
+  }
+  const token = authHeader.slice("Bearer ".length);
+
+  const supabase = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_ANON_KEY")!,
+    { global: { headers: { Authorization: authHeader } } },
+  );
+
+  const { data: userData, error: authError } = await supabase.auth.getUser(token);
+  if (authError || !userData?.user) {
+    return jsonError("Unauthorized", 401);
+  }
+  const authUserId = userData.user.id;
+
+  // --- Parse + validate body ---
+  let body: RequestBody;
+  try {
+    body = await req.json();
+  } catch {
+    return jsonError("Invalid JSON body");
+  }
+
+  if (body.action !== "encrypt" && body.action !== "decrypt") {
+    return jsonError("action must be 'encrypt' or 'decrypt'");
+  }
+  if (!Array.isArray(body.values)) {
+    return jsonError("values must be an array of strings");
+  }
+  if (body.values.length > 100) {
+    return jsonError("values array too large (max 100)");
+  }
+  if (!body.values.every((v) => typeof v === "string")) {
+    return jsonError("values must contain only strings");
+  }
+  if (typeof body.userId !== "string" || !body.userId) {
+    return jsonError("userId is required");
+  }
+
+  // STRICT: user can only operate on their own data.
+  if (body.userId !== authUserId) {
+    return jsonError("userId does not match authenticated user", 403);
+  }
+
+  // --- Process ---
+  // Returns { results: Array<string | null> }.
+  // For encrypt: each result is the `enc:` blob (never null).
+  // For decrypt: null indicates a decryption failure (wrong key / corrupted),
+  // letting callers distinguish failures from legitimately-empty values.
+  try {
+    const op = body.action === "encrypt" ? encryptOne : decryptOne;
+    const results = await Promise.all(
+      body.values.map((v) => op(v, body.userId)),
+    );
+    const safeResults = results.map((r) => r ?? null);
+    return new Response(JSON.stringify({ results: safeResults }), {
+      status: 200,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (err) {
+    console.error("[encrypt-field] error:", err);
+    return jsonError("Internal error", 500);
+  }
+});
