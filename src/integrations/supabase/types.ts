@@ -820,6 +820,7 @@ export type Database = {
           languages: string[]
           native_languages: string[]
           pension_application_generated_at: string | null
+          pioneer_card_dismissed_at: string | null
           pioneer_status: string
           plans_verhinderungspflege: boolean
           postal_code: string | null
@@ -856,6 +857,7 @@ export type Database = {
           languages?: string[]
           native_languages?: string[]
           pension_application_generated_at?: string | null
+          pioneer_card_dismissed_at?: string | null
           pioneer_status?: string
           plans_verhinderungspflege?: boolean
           postal_code?: string | null
@@ -892,6 +894,7 @@ export type Database = {
           languages?: string[]
           native_languages?: string[]
           pension_application_generated_at?: string | null
+          pioneer_card_dismissed_at?: string | null
           pioneer_status?: string
           plans_verhinderungspflege?: boolean
           postal_code?: string | null
