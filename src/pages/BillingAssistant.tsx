@@ -1096,22 +1096,8 @@ function ParentView() {
               Anträge-Archiv
             </p>
             {antragArchive.length === 0 ? (
-              <div className="p-5 bg-white border-[3px] border-dashed border-slate-200 rounded-[2rem] text-center space-y-3">
+              <div className="p-5 bg-white border-[3px] border-dashed border-slate-200 rounded-[2rem] text-center">
                 <p className="text-sm font-bold text-slate-500">Noch keine Anträge erstellt</p>
-                <div className="flex flex-col gap-2">
-                  <button
-                    onClick={() => navigate("/antrag-verhinderungspflege")}
-                    className="text-xs font-black text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-4 py-2.5 rounded-2xl transition-colors"
-                  >
-                    + Verhinderungspflege erstellen
-                  </button>
-                  <button
-                    onClick={() => navigate("/antrag-rentenversicherung")}
-                    className="text-xs font-black text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-4 py-2.5 rounded-2xl transition-colors"
-                  >
-                    + Rentenversicherung erstellen
-                  </button>
-                </div>
               </div>
             ) : (
               <div className="space-y-2">
