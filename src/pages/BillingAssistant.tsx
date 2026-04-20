@@ -25,7 +25,15 @@ import {
   Heart,
   Settings,
   Sparkles,
+  Plus,
+  ArrowUpRight,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { toast as sonnerToast } from "sonner";
