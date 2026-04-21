@@ -1,5 +1,5 @@
 import DsgvoNotice from "@/components/DsgvoNotice";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -106,6 +106,27 @@ const KindDetail = () => {
   const [editCareNeeds, setEditCareNeeds] = useState<CareNeedType[]>([]);
   const [editNativeLanguages, setEditNativeLanguages] = useState<string[]>([]);
   const [editLanguages, setEditLanguages] = useState<string[]>([]);
+
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const avatarButtonRef = useRef<HTMLButtonElement>(null);
+  const prevIsEditingRef = useRef(false);
+
+  useEffect(() => {
+    const prev = prevIsEditingRef.current;
+    if (!prev && isEditing) {
+      // Entered edit mode → focus name
+      requestAnimationFrame(() => {
+        nameInputRef.current?.focus();
+        nameInputRef.current?.select();
+      });
+    } else if (prev && !isEditing) {
+      // Left edit mode (save or cancel) → focus avatar
+      requestAnimationFrame(() => {
+        avatarButtonRef.current?.focus();
+      });
+    }
+    prevIsEditingRef.current = isEditing;
+  }, [isEditing]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -244,6 +265,7 @@ const KindDetail = () => {
           className="flex items-center gap-4 mb-2"
         >
           <button
+            ref={avatarButtonRef}
             onClick={() => isEditing && setShowAvatarPicker(!showAvatarPicker)}
             className={`w-16 h-16 rounded-2xl bg-white shadow-lg border-2 flex items-center justify-center text-3xl transition-all ${
               isEditing
@@ -262,6 +284,7 @@ const KindDetail = () => {
           </button>
           <div className="flex-1">
             <input
+              ref={nameInputRef}
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
               disabled={!isEditing}
