@@ -544,24 +544,28 @@ export default function BudgetBoosterCard({ profile }: Props) {
 
 
 
-          {/* Details Toggle */}
-          <button
-            onClick={() => setExpanded((e) => !e)}
-            className="w-full flex items-center justify-center 
-            gap-2 py-2.5 rounded-2xl bg-white/70 hover:bg-white 
-            text-emerald-700 text-xs font-black transition-colors 
-            border border-emerald-100"
-          >
-            {expanded ? (
-              <>
-                Details ausblenden <ChevronUp className="w-4 h-4" />
-              </>
-            ) : (
-              <>
-                Alle Details <ChevronDown className="w-4 h-4" />
-              </>
-            )}
-          </button>
+          {/* Details Toggle — only when there's extra to reveal */}
+          {breakdown.vpSpent === 0 && (
+            <button
+              onClick={() => setExpanded((e) => !e)}
+              className="w-full flex items-center justify-center 
+              gap-2 py-2.5 rounded-2xl bg-white/70 hover:bg-white 
+              text-emerald-700 text-xs font-black transition-colors 
+              border border-emerald-100"
+            >
+              {expanded ? (
+                <>
+                  <ChevronUp className="w-4 h-4" />
+                  Weniger anzeigen
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="w-4 h-4" />
+                  Anträge & Aktionen
+                </>
+              )}
+            </button>
+          )}
 
           {/* Collapsible Details */}
           <AnimatePresence initial={false}>
