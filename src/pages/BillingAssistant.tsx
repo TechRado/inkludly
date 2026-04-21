@@ -1003,22 +1003,59 @@ function ParentView() {
               Was möchtest du tun?
             </p>
 
-            <motion.button
-              whileHover={{ scale: 1.01 }}
-              whileTap={{ scale: 0.99 }}
-              onClick={() => setShowCreateBilling(true)}
-              className="relative w-full flex items-center gap-4 p-5 bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-[2rem] shadow-lg shadow-emerald-400/30 overflow-hidden group"
-            >
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
-              <div className="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-                <Sparkles className="w-6 h-6" />
-              </div>
-              <div className="text-left flex-1">
-                <p className="font-black text-base leading-tight">Abrechnung bei Pflegekasse einreichen</p>
-                <p className="text-xs opacity-80 mt-0.5">Einsätze auswählen · PDF generieren · Einreichen</p>
-              </div>
-              <ChevronDown className="w-5 h-5 -rotate-90 shrink-0 opacity-80" />
-            </motion.button>
+            {(() => {
+              const budgetExhausted = budgetRemaining <= 0;
+              return (
+                <motion.button
+                  whileHover={budgetExhausted ? undefined : { scale: 1.01 }}
+                  whileTap={budgetExhausted ? undefined : { scale: 0.99 }}
+                  onClick={() => {
+                    if (budgetExhausted) {
+                      sonnerToast.error("Budget aufgebraucht", {
+                        description: `Du hast 0,00 € von ${budgetMax.toFixed(0)} € übrig. Neue Abrechnungen sind erst im nächsten Jahr oder nach Korrektur möglich.`,
+                        duration: 6000,
+                      });
+                      return;
+                    }
+                    setShowCreateBilling(true);
+                  }}
+                  aria-disabled={budgetExhausted}
+                  className={`relative w-full flex items-center gap-4 p-5 rounded-[2rem] overflow-hidden group transition-all ${
+                    budgetExhausted
+                      ? "bg-slate-200 text-slate-500 cursor-not-allowed"
+                      : "bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-400/30"
+                  }`}
+                >
+                  {!budgetExhausted && (
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
+                  )}
+                  <div
+                    className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
+                      budgetExhausted ? "bg-slate-300/60" : "bg-white/20"
+                    }`}
+                  >
+                    {budgetExhausted ? (
+                      <AlertTriangle className="w-6 h-6" />
+                    ) : (
+                      <Sparkles className="w-6 h-6" />
+                    )}
+                  </div>
+                  <div className="text-left flex-1">
+                    <p className="font-black text-base leading-tight">
+                      {budgetExhausted ? "Budget aufgebraucht" : "Abrechnung bei Pflegekasse einreichen"}
+                    </p>
+                    <p className={`text-xs mt-0.5 ${budgetExhausted ? "text-slate-500" : "opacity-80"}`}>
+                      {budgetExhausted
+                        ? `0,00 € von ${budgetMax.toFixed(0)} € übrig — keine neue Abrechnung möglich`
+                        : "Einsätze auswählen · PDF generieren · Einreichen"}
+                    </p>
+                  </div>
+                  {!budgetExhausted && (
+                    <ChevronDown className="w-5 h-5 -rotate-90 shrink-0 opacity-80" />
+                  )}
+                </motion.button>
+              );
+            })()}
 
             <button
               onClick={() => setShowTrackingDialog(true)}
