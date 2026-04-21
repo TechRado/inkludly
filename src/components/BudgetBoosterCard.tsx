@@ -544,24 +544,28 @@ export default function BudgetBoosterCard({ profile }: Props) {
 
 
 
-          {/* Details Toggle */}
-          <button
-            onClick={() => setExpanded((e) => !e)}
-            className="w-full flex items-center justify-center 
-            gap-2 py-2.5 rounded-2xl bg-white/70 hover:bg-white 
-            text-emerald-700 text-xs font-black transition-colors 
-            border border-emerald-100"
-          >
-            {expanded ? (
-              <>
-                Details ausblenden <ChevronUp className="w-4 h-4" />
-              </>
-            ) : (
-              <>
-                Alle Details <ChevronDown className="w-4 h-4" />
-              </>
-            )}
-          </button>
+          {/* Details Toggle — only when there's extra to reveal */}
+          {breakdown.vpSpent === 0 && (
+            <button
+              onClick={() => setExpanded((e) => !e)}
+              className="w-full flex items-center justify-center 
+              gap-2 py-2.5 rounded-2xl bg-white/70 hover:bg-white 
+              text-emerald-700 text-xs font-black transition-colors 
+              border border-emerald-100"
+            >
+              {expanded ? (
+                <>
+                  <ChevronUp className="w-4 h-4" />
+                  Weniger anzeigen
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="w-4 h-4" />
+                  Anträge & Aktionen
+                </>
+              )}
+            </button>
+          )}
 
           {/* Collapsible Details */}
           <AnimatePresence initial={false}>
@@ -574,33 +578,52 @@ export default function BudgetBoosterCard({ profile }: Props) {
                 className="overflow-hidden"
               >
                 <div className="space-y-3 pt-1">
-                  {/* Maximum-Hinweis */}
-                  <div
-                    className="p-3 rounded-2xl bg-white/70 
-                  border border-slate-100"
-                  >
-                    <p
-                      className="text-[10px] font-black uppercase 
-                    text-slate-400 tracking-widest mb-2"
-                    >
-                      Maximales Jahrespotenzial
+                  {/* So nutzt du dein Budget */}
+                  <div className="p-4 rounded-2xl bg-white/80 border border-slate-100 space-y-3">
+                    <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">
+                      So nutzt du dein Budget
                     </p>
-                    <div className="space-y-1.5">
-                      <div className="flex justify-between text-[11px]">
-                        <span className="text-slate-500">Sitter-Budget § 42a</span>
-                        <span className="font-bold text-slate-700">{formatEuro(GEMEINSAMER_JAHRESBETRAG)}</span>
-                      </div>
-                      <div className="flex justify-between text-[11px]">
-                        <span className="text-slate-500">Entlastungsbetrag § 45b</span>
-                        <span className="font-bold text-slate-700">{formatEuro(ENTLASTUNGSBETRAG_MONTHLY * 12)}</span>
-                      </div>
-                      <div
-                        className="flex justify-between text-xs 
-                      font-black pt-1.5 border-t border-slate-100"
-                      >
-                        <span className="text-slate-700">Maximum</span>
-                        <span className="text-emerald-600">{formatEuro(JAHRES_MAXIMUM)}</span>
-                      </div>
+                    <div className="space-y-2">
+                      {[
+                        {
+                          step: "1",
+                          icon: "🔍",
+                          title: "Fachkraft finden",
+                          desc: "Suche & buche über inkludly",
+                          color: "bg-emerald-50 text-emerald-700",
+                        },
+                        {
+                          step: "2",
+                          icon: "📋",
+                          title: "Stunden loggen",
+                          desc: "Im Abrechnungs-Center eintragen",
+                          color: "bg-sky-50 text-sky-700",
+                        },
+                        {
+                          step: "3",
+                          icon: "📤",
+                          title: "Antrag einreichen",
+                          desc: "PDF an Pflegekasse — wir helfen dir",
+                          color: "bg-violet-50 text-violet-700",
+                        },
+                      ].map((s) => (
+                        <div key={s.step} className="flex items-center gap-3">
+                          <div
+                            className={`w-8 h-8 rounded-xl flex items-center justify-center text-base shrink-0 ${s.color}`}
+                          >
+                            {s.icon}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-black text-slate-700">{s.title}</p>
+                            <p className="text-[10px] text-slate-400">{s.desc}</p>
+                          </div>
+                          <span
+                            className={`text-[10px] font-black px-2 py-0.5 rounded-full ${s.color}`}
+                          >
+                            {s.step}
+                          </span>
+                        </div>
+                      ))}
                     </div>
                   </div>
 
