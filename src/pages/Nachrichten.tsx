@@ -43,6 +43,19 @@ interface Message {
   created_at: string;
 }
 
+interface BookingLite {
+  id: string;
+  day_of_week: number;
+  start_time: string;
+  end_time: string;
+  status: string;
+  created_at: string;
+  response_note: string | null;
+}
+
+const DAY_NAMES_LONG = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+const DAY_NAMES_SHORT = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+
 const Nachrichten = () => {
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
@@ -52,6 +65,7 @@ const Nachrichten = () => {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConv, setActiveConv] = useState<string | null>(initialConvId);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [bookings, setBookings] = useState<BookingLite[]>([]);
   const [newMessage, setNewMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
