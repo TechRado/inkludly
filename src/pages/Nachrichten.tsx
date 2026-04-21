@@ -14,6 +14,8 @@ import {
   Check,
   CheckCheck,
   Sparkles,
+  CalendarCheck,
+  ArrowRight,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -398,28 +400,78 @@ const Nachrichten = () => {
                       )}
 
                       <div className={cn("max-w-[78%] flex flex-col", isMine ? "items-end" : "items-start")}>
-                        <div
-                          className={cn(
-                            "px-3.5 py-2 text-[14.5px] leading-snug whitespace-pre-line break-words shadow-sm",
-                            isMine
-                              ? "bg-gradient-to-br from-rose-500 to-rose-600 text-white"
-                              : "bg-card text-foreground border border-border/50",
-                            // Bubble corner radii — iMessage style grouping
-                            isMine
-                              ? cn(
-                                  "rounded-2xl rounded-br-md",
-                                  samePrev && "rounded-tr-md",
-                                  sameNext && "rounded-br-2xl"
-                                )
-                              : cn(
-                                  "rounded-2xl rounded-bl-md",
-                                  samePrev && "rounded-tl-md",
-                                  sameNext && "rounded-bl-2xl"
-                                )
-                          )}
-                        >
-                          {msg.content}
-                        </div>
+                        {(() => {
+                          const isBookingRequest = msg.content.startsWith("📅 Terminanfrage") || msg.content.startsWith("📅 Neue Buchungsanfrage");
+                          const isBookingResponse = msg.content.startsWith("✅ Terminanfrage") || msg.content.startsWith("❌ Terminanfrage");
+
+                          if (isBookingRequest) {
+                            return (
+                              <div className={cn(
+                                "rounded-2xl border-2 overflow-hidden shadow-sm",
+                                isMine
+                                  ? "border-rose-300 bg-gradient-to-br from-rose-50 to-amber-50"
+                                  : "border-amber-200 bg-gradient-to-br from-amber-50 to-rose-50"
+                              )}>
+                                <div className="px-3.5 py-2 bg-amber-100/60 border-b border-amber-200/60 flex items-center gap-2">
+                                  <CalendarCheck className="w-3.5 h-3.5 text-amber-700" />
+                                  <span className="text-[11px] font-black uppercase tracking-wider text-amber-800">
+                                    {isMine ? "Anfrage gesendet" : "Neue Anfrage"}
+                                  </span>
+                                </div>
+                                <div className="px-3.5 py-2.5 text-[14px] leading-snug whitespace-pre-line break-words text-foreground">
+                                  {msg.content.replace(/^📅\s*(Terminanfrage|Neue Buchungsanfrage):\s*/, "")}
+                                </div>
+                                {!isMine && (
+                                  <button
+                                    onClick={() => navigate("/dashboard")}
+                                    className="w-full px-3.5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black flex items-center justify-center gap-1.5 transition-colors active:scale-[0.99]"
+                                  >
+                                    Im Dashboard annehmen / ablehnen
+                                    <ArrowRight className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          }
+
+                          if (isBookingResponse) {
+                            const accepted = msg.content.startsWith("✅");
+                            return (
+                              <div className={cn(
+                                "px-3.5 py-2.5 rounded-2xl border-2 text-[14px] leading-snug whitespace-pre-line break-words shadow-sm",
+                                accepted
+                                  ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                                  : "border-slate-200 bg-slate-50 text-slate-700"
+                              )}>
+                                {msg.content}
+                              </div>
+                            );
+                          }
+
+                          return (
+                            <div
+                              className={cn(
+                                "px-3.5 py-2 text-[14.5px] leading-snug whitespace-pre-line break-words shadow-sm",
+                                isMine
+                                  ? "bg-gradient-to-br from-rose-500 to-rose-600 text-white"
+                                  : "bg-card text-foreground border border-border/50",
+                                isMine
+                                  ? cn(
+                                      "rounded-2xl rounded-br-md",
+                                      samePrev && "rounded-tr-md",
+                                      sameNext && "rounded-br-2xl"
+                                    )
+                                  : cn(
+                                      "rounded-2xl rounded-bl-md",
+                                      samePrev && "rounded-tl-md",
+                                      sameNext && "rounded-bl-2xl"
+                                    )
+                              )}
+                            >
+                              {msg.content}
+                            </div>
+                          );
+                        })()}
                         {showTime && (
                           <div className={cn(
                             "flex items-center gap-1 mt-0.5 px-1",

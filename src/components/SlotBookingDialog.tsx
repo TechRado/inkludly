@@ -47,19 +47,33 @@ const SlotBookingDialog = ({
 
     setSubmitting(true);
     try {
-      // 1. Insert booking
-      const { error: bookErr } = await supabase.from("bookings").insert({
-        parent_id: user.id,
-        sitter_profile_id: sitterProfileId,
-        day_of_week: dayOfWeek,
-        start_time: startTime,
-        end_time: endTime,
-        message: message.trim() || null,
-        status: "pending" as const,
-      });
-      if (bookErr) throw bookErr;
+      // 1. Insert booking — this is the source of truth. If it fails, abort everything.
+      const { data: insertedBooking, error: bookErr } = await supabase
+        .from("bookings")
+        .insert({
+          parent_id: user.id,
+          sitter_profile_id: sitterProfileId,
+          day_of_week: dayOfWeek,
+          start_time: startTime,
+          end_time: endTime,
+          message: message.trim() || null,
+          status: "pending" as const,
+        })
+        .select("id")
+        .single();
 
-      // 2. Auto chat message
+      if (bookErr || !insertedBooking) {
+        console.error("Booking insert failed:", bookErr);
+        toast.error(
+          bookErr?.message?.includes("row-level security")
+            ? "Anfrage konnte nicht gespeichert werden. Bitte melde dich erneut an."
+            : `Anfrage konnte nicht gesendet werden: ${bookErr?.message ?? "Unbekannter Fehler"}`
+        );
+        setSubmitting(false);
+        return;
+      }
+
+      // 2. Auto chat message (only after successful booking)
       try {
         let convId: string | null = null;
         const { data: existing } = await supabase
@@ -80,33 +94,34 @@ const SlotBookingDialog = ({
           await supabase.from("messages").insert({
             conversation_id: convId,
             sender_id: user.id,
-            content: `📅 Terminanfrage: ${DAY_LABELS[dayOfWeek]}, ${startTime}–${endTime} Uhr`,
+            content: `📅 Terminanfrage: ${DAY_LABELS[dayOfWeek]}, ${startTime}–${endTime} Uhr${message.trim() ? `\n\n${message.trim()}` : ""}\n\n→ Du kannst die Anfrage in deinem Dashboard annehmen oder ablehnen.`,
           });
         }
-      } catch {
+      } catch (chatErr) {
         // Chat message is optional — don't block booking
+        console.warn("Chat notification failed:", chatErr);
       }
 
       // 3. In-App notification for sitter
       try {
         await supabase.from("notifications" as any).insert({
           user_id: sitterUserId,
-          title: "Neue Buchungsanfrage",
-          body: `Neue Anfrage für ${DAY_LABELS[dayOfWeek]}, ${startTime}–${endTime} Uhr`,
+          title: "Neue Buchungsanfrage 📅",
+          body: `Neue Anfrage für ${DAY_LABELS[dayOfWeek]}, ${startTime}–${endTime} Uhr — jetzt im Dashboard bestätigen.`,
           link: "/dashboard",
         });
-      } catch {
-        // Notification is optional
+      } catch (notifErr) {
+        console.warn("Notification failed:", notifErr);
       }
 
-      toast.success("Anfrage gesendet!");
+      toast.success("Anfrage gesendet! Die Fachkraft wird benachrichtigt.");
       onOpenChange(false);
       setMessage("");
       setStartTime(bounds.min);
       setEndTime(bounds.max);
     } catch (e: any) {
-      console.error(e);
-      toast.error("Anfrage konnte nicht gesendet werden.");
+      console.error("Unexpected booking error:", e);
+      toast.error("Anfrage konnte nicht gesendet werden. Bitte versuche es erneut.");
     } finally {
       setSubmitting(false);
     }
