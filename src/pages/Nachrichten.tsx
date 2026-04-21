@@ -16,6 +16,9 @@ import {
   Sparkles,
   CalendarCheck,
   ArrowRight,
+  CheckCircle2,
+  XCircle,
+  Clock,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -43,6 +46,19 @@ interface Message {
   created_at: string;
 }
 
+interface BookingLite {
+  id: string;
+  day_of_week: number;
+  start_time: string;
+  end_time: string;
+  status: string;
+  created_at: string;
+  response_note: string | null;
+}
+
+const DAY_NAMES_LONG = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+const DAY_NAMES_SHORT = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+
 const Nachrichten = () => {
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
@@ -52,6 +68,7 @@ const Nachrichten = () => {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConv, setActiveConv] = useState<string | null>(initialConvId);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [bookings, setBookings] = useState<BookingLite[]>([]);
   const [newMessage, setNewMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
@@ -136,6 +153,27 @@ const Nachrichten = () => {
     return () => { supabase.removeChannel(channel); };
   }, [user?.id]);
 
+  // ---------- Realtime: bookings status updates for active conversation ----------
+  useEffect(() => {
+    if (!activeConv || !user) return;
+    const channel = supabase
+      .channel(`bookings-${activeConv}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "bookings" },
+        (payload) => {
+          const row: any = payload.new ?? payload.old;
+          if (!row) return;
+          const conv = conversations.find((c) => c.id === activeConv);
+          if (conv && row.parent_id === conv.parent_id) {
+            fetchBookingsForConversation(activeConv);
+          }
+        }
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [activeConv, user?.id, conversations]);
+
   // ---------- Data fetchers ----------
   const fetchConversations = async () => {
     if (!user) return;
@@ -208,6 +246,33 @@ const Nachrichten = () => {
         ));
       }
     }
+    fetchBookingsForConversation(convId);
+  };
+
+  // Load bookings between the two users in this conversation so we can sync
+  // status into "Terminanfrage"-cards in the chat.
+  const fetchBookingsForConversation = async (convId: string) => {
+    const conv = conversations.find((c) => c.id === convId);
+    if (!conv) { setBookings([]); return; }
+
+    // Find sitter_profile_id for the sitter user in this conversation
+    const { data: sp } = await supabase
+      .from("sitter_profiles")
+      .select("id, profile_id, profiles!sitter_profiles_profile_id_fkey(user_id)")
+      .eq("profiles.user_id", conv.sitter_user_id)
+      .maybeSingle();
+
+    const sitterProfileId = (sp as any)?.id;
+    if (!sitterProfileId) { setBookings([]); return; }
+
+    const { data: bks } = await supabase
+      .from("bookings")
+      .select("id, day_of_week, start_time, end_time, status, created_at, response_note")
+      .eq("parent_id", conv.parent_id)
+      .eq("sitter_profile_id", sitterProfileId)
+      .order("created_at", { ascending: false });
+
+    setBookings((bks ?? []) as BookingLite[]);
   };
 
   // ---------- Send + typing broadcast ----------
@@ -292,6 +357,38 @@ const Nachrichten = () => {
 
   const initials = (name: string) =>
     name.split(" ").map((n) => n[0]).filter(Boolean).slice(0, 2).join("").toUpperCase() || "?";
+
+  // Parse "📅 Terminanfrage: Mittwoch, 19:00–23:00 Uhr" → { dow, start, end }
+  const parseRequestContent = (content: string): { dow: number; start: string; end: string } | null => {
+    const cleaned = content.replace(/^📅\s*(Terminanfrage|Neue Buchungsanfrage):\s*/, "").split("\n")[0];
+    const m = cleaned.match(/^([A-Za-zÄÖÜäöüß]+),\s*(\d{2}:\d{2})\s*[–-]\s*(\d{2}:\d{2})/);
+    if (!m) return null;
+    const dayInput = m[1].toLowerCase();
+    let dow = DAY_NAMES_LONG.findIndex((d) => d.toLowerCase() === dayInput);
+    if (dow < 0) dow = DAY_NAMES_SHORT.findIndex((d) => d.toLowerCase() === dayInput);
+    if (dow < 0) return null;
+    return { dow, start: m[2], end: m[3] };
+  };
+
+  // Match a "Terminanfrage"-message with its actual booking row (closest by created_at).
+  const findBookingForRequest = (msg: Message): BookingLite | null => {
+    const parsed = parseRequestContent(msg.content);
+    if (!parsed) return null;
+    const candidates = bookings.filter(
+      (b) =>
+        b.day_of_week === parsed.dow &&
+        b.start_time.slice(0, 5) === parsed.start &&
+        b.end_time.slice(0, 5) === parsed.end
+    );
+    if (candidates.length === 0) return null;
+    const msgTime = new Date(msg.created_at).getTime();
+    candidates.sort(
+      (a, b) =>
+        Math.abs(new Date(a.created_at).getTime() - msgTime) -
+        Math.abs(new Date(b.created_at).getTime() - msgTime)
+    );
+    return candidates[0];
+  };
 
   // ---------- Loading ----------
   if (authLoading || loading) {
@@ -405,23 +502,59 @@ const Nachrichten = () => {
                           const isBookingResponse = msg.content.startsWith("✅ Terminanfrage") || msg.content.startsWith("❌ Terminanfrage");
 
                           if (isBookingRequest) {
-                            return (
-                              <div className={cn(
-                                "rounded-2xl border-2 overflow-hidden shadow-sm",
-                                isMine
+                            const linkedBooking = findBookingForRequest(msg);
+                            const status = linkedBooking?.status ?? "pending";
+                            const isConfirmed = status === "confirmed" || status === "active" || status === "completed";
+                            const isRejected = status === "rejected" || status === "cancelled" || status === "no_show";
+                            const isPending = !linkedBooking || status === "pending";
+
+                            const headerStyle = isConfirmed
+                              ? "bg-emerald-100/70 border-emerald-200/70 text-emerald-800"
+                              : isRejected
+                                ? "bg-slate-100/70 border-slate-200/70 text-slate-700"
+                                : "bg-amber-100/60 border-amber-200/60 text-amber-800";
+
+                            const cardBorder = isConfirmed
+                              ? "border-emerald-300 bg-gradient-to-br from-emerald-50 to-white"
+                              : isRejected
+                                ? "border-slate-200 bg-gradient-to-br from-slate-50 to-white"
+                                : isMine
                                   ? "border-rose-300 bg-gradient-to-br from-rose-50 to-amber-50"
-                                  : "border-amber-200 bg-gradient-to-br from-amber-50 to-rose-50"
-                              )}>
-                                <div className="px-3.5 py-2 bg-amber-100/60 border-b border-amber-200/60 flex items-center gap-2">
-                                  <CalendarCheck className="w-3.5 h-3.5 text-amber-700" />
-                                  <span className="text-[11px] font-black uppercase tracking-wider text-amber-800">
-                                    {isMine ? "Anfrage gesendet" : "Neue Anfrage"}
+                                  : "border-amber-200 bg-gradient-to-br from-amber-50 to-rose-50";
+
+                            const StatusIcon = isConfirmed ? CheckCircle2 : isRejected ? XCircle : CalendarCheck;
+                            const headerLabel = isConfirmed
+                              ? "Termin bestätigt"
+                              : isRejected
+                                ? status === "cancelled"
+                                  ? "Termin storniert"
+                                  : "Anfrage abgelehnt"
+                                : isMine
+                                  ? "Anfrage gesendet"
+                                  : "Neue Anfrage";
+
+                            return (
+                              <div className={cn("rounded-2xl border-2 overflow-hidden shadow-sm", cardBorder)}>
+                                <div className={cn("px-3.5 py-2 border-b flex items-center gap-2", headerStyle)}>
+                                  <StatusIcon className="w-3.5 h-3.5" />
+                                  <span className="text-[11px] font-black uppercase tracking-wider">
+                                    {headerLabel}
                                   </span>
+                                  {isPending && (
+                                    <span className="ml-auto flex items-center gap-1 text-[10px] font-bold opacity-70">
+                                      <Clock className="w-3 h-3" /> Ausstehend
+                                    </span>
+                                  )}
                                 </div>
                                 <div className="px-3.5 py-2.5 text-[14px] leading-snug whitespace-pre-line break-words text-foreground">
                                   {msg.content.replace(/^📅\s*(Terminanfrage|Neue Buchungsanfrage):\s*/, "")}
                                 </div>
-                                {!isMine && (
+                                {linkedBooking?.response_note && (isConfirmed || isRejected) && (
+                                  <div className="px-3.5 pb-2 -mt-1 text-[12px] italic text-muted-foreground">
+                                    „{linkedBooking.response_note}"
+                                  </div>
+                                )}
+                                {!isMine && isPending && (
                                   <button
                                     onClick={() => navigate("/dashboard")}
                                     className="w-full px-3.5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black flex items-center justify-center gap-1.5 transition-colors active:scale-[0.99]"
