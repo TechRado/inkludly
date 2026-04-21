@@ -220,42 +220,155 @@ const WelcomeWizard = () => {
 
             {/* STEP 2: Entlastungsbetrag */}
             {currentStepId === "entlastung" && (
-              <StepCard
-                title="Nutzt du die 125 € monatlich schon?"
-                subtitle="Falls nicht: Da liegen 1.500 € im Jahr für dich rum!"
-              >
-                <ChoiceList
-                  options={[
-                    { value: "yes", label: "Ja, voll im Einsatz", icon: "✅" },
-                    { value: "partially", label: "Nur ab und zu", icon: "🤔" },
-                    { value: "no", label: "Nope – kannte ich nicht", icon: "❌" },
-                  ]}
-                  selected={answers.uses_entlastungsbetrag}
-                  onSelect={(v) => {
-                    const val = v as "yes" | "partially" | "no";
-                    handleAnswer(
-                      { uses_entlastungsbetrag: val },
-                      val === "no"
-                        ? {
-                            emoji: "🎁",
-                            title: "1.500 € pro Jahr gesichert!",
-                            subtitle: "Das war einfach, oder?",
-                          }
-                        : undefined,
-                    );
-                  }}
-                />
-                {/* Info-Box */}
-                <div
-                  className="mt-4 p-3 rounded-2xl bg-emerald-50 
-                border border-emerald-200"
-                >
-                  <p className="text-[11px] text-emerald-800 leading-snug">
-                    💡 Der <strong>Entlastungsbetrag (§ 45b SGB XI)</strong> sind 125 € pro Monat — für Putzhilfe,
-                    Einkaufshilfe, oder Betreuung. Wird von vielen Familien nicht genutzt.
+              <div className="space-y-4">
+                {/* Hero-Erklärung */}
+                <div className="bg-white/80 backdrop-blur rounded-[2rem] p-6 border-2 border-white">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="w-12 h-12 rounded-2xl bg-emerald-100 flex items-center justify-center shrink-0 text-2xl">
+                      💶
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-black uppercase text-emerald-700 tracking-widest">
+                        § 45b SGB XI
+                      </p>
+                      <h2 className="text-xl font-black text-slate-800 leading-tight">
+                        Dein Entlastungsbetrag
+                      </h2>
+                    </div>
+                  </div>
+                  {/* Was ist es */}
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Die Pflegekasse zahlt dir{" "}
+                    <strong className="text-slate-800">125 € pro Monat</strong>{" "}
+                    — das sind{" "}
+                    <strong className="text-emerald-700">1.500 € pro Jahr</strong>.
+                    Kein Antrag nötig, einfach abrechnen.
                   </p>
+                  {/* Wofür nutzbar */}
+                  <div className="mt-4 space-y-2">
+                    <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">
+                      Wofür kannst du es nutzen?
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {[
+                        { icon: "🧹", label: "Haushaltshilfe", hint: "Putzen, Einkaufen" },
+                        { icon: "👶", label: "Sitter / Betreuung", hint: "Auch für inkludly!" },
+                        { icon: "🌱", label: "Gartenarbeit", hint: "Rasenmähen etc." },
+                        { icon: "🚗", label: "Fahrdienste", hint: "Arzt, Therapie" },
+                      ].map((item) => (
+                        <div
+                          key={item.label}
+                          className="flex items-start gap-2 p-3 bg-slate-50/80 rounded-xl"
+                        >
+                          <span className="text-lg shrink-0">{item.icon}</span>
+                          <div>
+                            <p className="text-[11px] font-black text-slate-700">
+                              {item.label}
+                            </p>
+                            <p className="text-[10px] text-slate-400">
+                              {item.hint}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  {/* inkludly Highlight */}
+                  <div className="mt-4 p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200 flex items-start gap-2">
+                    <span className="text-base shrink-0">✨</span>
+                    <p className="text-[11px] text-emerald-800 leading-snug">
+                      <strong>inkludly-Tipp:</strong> Du kannst den
+                      Entlastungsbetrag direkt für deinen Sitter über
+                      inkludly abrechnen — zusätzlich zum
+                      Verhinderungspflege-Budget!
+                    </p>
+                  </div>
                 </div>
-              </StepCard>
+
+                {/* Frage + Auswahl */}
+                <div className="bg-white/80 backdrop-blur rounded-[2rem] p-6 border-2 border-white">
+                  <h3 className="text-base font-black text-slate-800 mb-1">
+                    Nutzt du die 125 € schon?
+                  </h3>
+                  <p className="text-xs text-slate-500 mb-4">
+                    Gib an was am ehesten passt — wir optimieren dann
+                    dein Budget.
+                  </p>
+                  <div className="space-y-2">
+                    {[
+                      {
+                        value: "yes",
+                        icon: "✅",
+                        label: "Ja, vollständig",
+                        sub: "Ich nutze alle 125 € jeden Monat",
+                        color: "border-emerald-200 hover:border-emerald-400",
+                        activeColor: "border-emerald-500 bg-emerald-50",
+                      },
+                      {
+                        value: "partially",
+                        icon: "🤔",
+                        label: "Nur teilweise",
+                        sub: "Manchmal, aber nicht regelmäßig",
+                        color: "border-slate-100 hover:border-emerald-200",
+                        activeColor: "border-emerald-500 bg-emerald-50",
+                      },
+                      {
+                        value: "no",
+                        icon: "💡",
+                        label: "Noch gar nicht",
+                        sub: "Kannte ich nicht oder hab's vergessen",
+                        color: "border-slate-100 hover:border-emerald-200",
+                        activeColor: "border-emerald-500 bg-emerald-50",
+                      },
+                    ].map((option) => {
+                      const isSelected =
+                        answers.uses_entlastungsbetrag === option.value;
+                      return (
+                        <button
+                          key={option.value}
+                          onClick={() => {
+                            const val = option.value as
+                              "yes" | "partially" | "no";
+                            handleAnswer(
+                              { uses_entlastungsbetrag: val },
+                              val === "no"
+                                ? {
+                                    emoji: "🎁",
+                                    title: "1.500 € pro Jahr gesichert!",
+                                    subtitle:
+                                      "Jetzt weißt du Bescheid — und kannst es gleich für deinen Sitter nutzen.",
+                                  }
+                                : undefined
+                            );
+                          }}
+                          className={`w-full p-4 rounded-2xl border-2 text-left flex items-center gap-3 transition-all hover:scale-[1.01] active:scale-[0.99] ${
+                            isSelected ? option.activeColor : option.color + " bg-white/70"
+                          }`}
+                        >
+                          <span className="text-2xl shrink-0">
+                            {option.icon}
+                          </span>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-black text-slate-700 text-sm">
+                              {option.label}
+                            </p>
+                            <p className="text-[11px] text-slate-400 mt-0.5">
+                              {option.sub}
+                            </p>
+                          </div>
+                          {isSelected && (
+                            <div className="w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center shrink-0">
+                              <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
+                                <path d="M1 4L3.5 6.5L9 1" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                              </svg>
+                            </div>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
             )}
 
             {/* STEP 3: Verhinderungspflege */}
