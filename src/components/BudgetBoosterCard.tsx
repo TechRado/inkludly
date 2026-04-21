@@ -578,55 +578,6 @@ export default function BudgetBoosterCard({ profile }: Props) {
                 className="overflow-hidden"
               >
                 <div className="space-y-3 pt-1">
-                  {/* So nutzt du dein Budget */}
-                  <div className="p-4 rounded-2xl bg-white/80 border border-slate-100 space-y-3">
-                    <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">
-                      So nutzt du dein Budget
-                    </p>
-                    <div className="space-y-2">
-                      {[
-                        {
-                          step: "1",
-                          icon: "🔍",
-                          title: "Fachkraft finden",
-                          desc: "Suche & buche über inkludly",
-                          color: "bg-emerald-50 text-emerald-700",
-                        },
-                        {
-                          step: "2",
-                          icon: "📋",
-                          title: "Stunden loggen",
-                          desc: "Im Abrechnungs-Center eintragen",
-                          color: "bg-sky-50 text-sky-700",
-                        },
-                        {
-                          step: "3",
-                          icon: "📤",
-                          title: "Antrag einreichen",
-                          desc: "PDF an Pflegekasse — wir helfen dir",
-                          color: "bg-violet-50 text-violet-700",
-                        },
-                      ].map((s) => (
-                        <div key={s.step} className="flex items-center gap-3">
-                          <div
-                            className={`w-8 h-8 rounded-xl flex items-center justify-center text-base shrink-0 ${s.color}`}
-                          >
-                            {s.icon}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs font-black text-slate-700">{s.title}</p>
-                            <p className="text-[10px] text-slate-400">{s.desc}</p>
-                          </div>
-                          <span
-                            className={`text-[10px] font-black px-2 py-0.5 rounded-full ${s.color}`}
-                          >
-                            {s.step}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
                   {/* CTAs */}
                   <div className="grid grid-cols-2 gap-2">
                     <Button
