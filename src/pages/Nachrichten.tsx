@@ -14,6 +14,8 @@ import {
   Check,
   CheckCheck,
   Sparkles,
+  CalendarCheck,
+  ArrowRight,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
