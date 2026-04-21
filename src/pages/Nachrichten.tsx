@@ -16,6 +16,9 @@ import {
   Sparkles,
   CalendarCheck,
   ArrowRight,
+  CheckCircle2,
+  XCircle,
+  Clock,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
