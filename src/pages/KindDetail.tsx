@@ -644,27 +644,7 @@ const KindDetail = () => {
           </div>
         </SectionCard>
 
-        {/* ── MATCHING CTA ── */}
-        {!isEditing && editCareNeeds.length > 0 && (
-          <motion.button
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            onClick={() => navigate("/suche")}
-            className="w-full flex items-center justify-between p-5 bg-emerald-600 text-white rounded-[2rem] font-black text-sm hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-200"
-          >
-            <div className="flex items-center gap-3">
-              <span className="text-lg">🔍</span>
-              <div className="text-left">
-                <p className="font-black">Passende Fachkräfte finden</p>
-                <p className="text-[11px] font-medium opacity-80">
-                  {editCareNeeds.length} {editCareNeeds.length === 1 ? "Bedürfnis" : "Bedürfnisse"} von{" "}
-                  {child.first_name} berücksichtigt
-                </p>
-              </div>
-            </div>
-            <ChevronDown className="w-5 h-5 -rotate-90" />
-          </motion.button>
-        )}
+        {/* Matching-CTA entfernt – redundant zur globalen Suche */}
 
         {!isEditing && editCareNeeds.length === 0 && (
           <div className="p-4 bg-amber-50 border-2 border-amber-200 rounded-[2rem] text-center">
