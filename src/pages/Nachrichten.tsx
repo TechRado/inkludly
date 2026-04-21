@@ -150,6 +150,27 @@ const Nachrichten = () => {
     return () => { supabase.removeChannel(channel); };
   }, [user?.id]);
 
+  // ---------- Realtime: bookings status updates for active conversation ----------
+  useEffect(() => {
+    if (!activeConv || !user) return;
+    const channel = supabase
+      .channel(`bookings-${activeConv}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "bookings" },
+        (payload) => {
+          const row: any = payload.new ?? payload.old;
+          if (!row) return;
+          const conv = conversations.find((c) => c.id === activeConv);
+          if (conv && row.parent_id === conv.parent_id) {
+            fetchBookingsForConversation(activeConv);
+          }
+        }
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [activeConv, user?.id, conversations]);
+
   // ---------- Data fetchers ----------
   const fetchConversations = async () => {
     if (!user) return;
