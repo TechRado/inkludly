@@ -222,6 +222,33 @@ const Nachrichten = () => {
         ));
       }
     }
+    fetchBookingsForConversation(convId);
+  };
+
+  // Load bookings between the two users in this conversation so we can sync
+  // status into "Terminanfrage"-cards in the chat.
+  const fetchBookingsForConversation = async (convId: string) => {
+    const conv = conversations.find((c) => c.id === convId);
+    if (!conv) { setBookings([]); return; }
+
+    // Find sitter_profile_id for the sitter user in this conversation
+    const { data: sp } = await supabase
+      .from("sitter_profiles")
+      .select("id, profile_id, profiles!sitter_profiles_profile_id_fkey(user_id)")
+      .eq("profiles.user_id", conv.sitter_user_id)
+      .maybeSingle();
+
+    const sitterProfileId = (sp as any)?.id;
+    if (!sitterProfileId) { setBookings([]); return; }
+
+    const { data: bks } = await supabase
+      .from("bookings")
+      .select("id, day_of_week, start_time, end_time, status, created_at, response_note")
+      .eq("parent_id", conv.parent_id)
+      .eq("sitter_profile_id", sitterProfileId)
+      .order("created_at", { ascending: false });
+
+    setBookings((bks ?? []) as BookingLite[]);
   };
 
   // ---------- Send + typing broadcast ----------
