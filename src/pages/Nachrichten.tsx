@@ -1,19 +1,35 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import AppShell from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Send, Loader2, UserRound, MessageSquare, ArrowLeft } from "lucide-react";
+import {
+  Send,
+  Loader2,
+  UserRound,
+  MessageSquare,
+  ArrowLeft,
+  Search as SearchIcon,
+  Check,
+  CheckCheck,
+  Sparkles,
+} from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { cn } from "@/lib/utils";
 
 interface Conversation {
   id: string;
   parent_id: string;
   sitter_user_id: string;
   updated_at: string;
+  other_id: string;
   other_name: string;
   other_avatar: string | null;
+  last_message: string | null;
+  last_message_at: string | null;
+  last_message_mine: boolean;
+  unread_count: number;
 }
 
 interface Message {
@@ -26,7 +42,7 @@ interface Message {
 }
 
 const Nachrichten = () => {
-  const { user, profile: myProfile, loading: authLoading } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const initialConvId = searchParams.get("conv");
@@ -37,8 +53,14 @@ const Nachrichten = () => {
   const [newMessage, setNewMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [search, setSearch] = useState("");
+  const [otherIsTyping, setOtherIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const typingChannelRef = useRef<any>(null);
+  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastTypingSentRef = useRef<number>(0);
 
+  // ---------- Initial load ----------
   useEffect(() => {
     if (authLoading) return;
     if (!user) { navigate("/auth"); return; }
@@ -46,36 +68,128 @@ const Nachrichten = () => {
   }, [user, authLoading]);
 
   useEffect(() => { if (activeConv) fetchMessages(activeConv); }, [activeConv]);
-  useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
 
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, otherIsTyping]);
+
+  // ---------- Realtime: messages in active conversation ----------
   useEffect(() => {
     if (!activeConv) return;
     const channel = supabase
       .channel(`messages-${activeConv}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `conversation_id=eq.${activeConv}` }, (payload) => {
-        const msg = payload.new as Message;
-        setMessages((prev) => prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]);
-        if (msg.sender_id !== user?.id) {
-          supabase.from("messages").update({ read_at: new Date().toISOString() }).eq("id", msg.id);
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "messages", filter: `conversation_id=eq.${activeConv}` },
+        (payload) => {
+          const msg = payload.new as Message;
+          setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+          if (msg.sender_id !== user?.id) {
+            supabase.from("messages").update({ read_at: new Date().toISOString() }).eq("id", msg.id);
+          }
         }
-      })
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "messages", filter: `conversation_id=eq.${activeConv}` },
+        (payload) => {
+          const updated = payload.new as Message;
+          setMessages((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+        }
+      )
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [activeConv, user?.id]);
 
+  // ---------- Realtime: typing indicator (broadcast, no DB) ----------
+  useEffect(() => {
+    if (!activeConv || !user) return;
+    setOtherIsTyping(false);
+    const ch = supabase
+      .channel(`typing-${activeConv}`, { config: { broadcast: { self: false } } })
+      .on("broadcast", { event: "typing" }, (payload) => {
+        if (payload.payload?.userId !== user.id) {
+          setOtherIsTyping(true);
+          if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+          typingTimeoutRef.current = setTimeout(() => setOtherIsTyping(false), 3000);
+        }
+      })
+      .subscribe();
+    typingChannelRef.current = ch;
+    return () => {
+      supabase.removeChannel(ch);
+      typingChannelRef.current = null;
+      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+    };
+  }, [activeConv, user?.id]);
+
+  // ---------- Realtime: refresh list on any new message ----------
+  useEffect(() => {
+    if (!user) return;
+    const channel = supabase
+      .channel("messages-list-refresh")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, () => fetchConversations())
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages" }, () => fetchConversations())
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [user?.id]);
+
+  // ---------- Data fetchers ----------
   const fetchConversations = async () => {
     if (!user) return;
-    setLoading(true);
-    const { data: convs } = await supabase.from("conversations").select("*").or(`parent_id.eq.${user.id},sitter_user_id.eq.${user.id}`).order("updated_at", { ascending: false });
+    const { data: convs } = await supabase
+      .from("conversations")
+      .select("*")
+      .or(`parent_id.eq.${user.id},sitter_user_id.eq.${user.id}`)
+      .order("updated_at", { ascending: false });
     if (!convs || convs.length === 0) { setConversations([]); setLoading(false); return; }
-    const otherIds = [...new Set(convs.map((c) => c.parent_id === user.id ? c.sitter_user_id : c.parent_id))];
-    const { data: profiles } = await supabase.from("profiles").select("user_id, full_name, avatar_url").in("user_id", otherIds);
+
+    const otherIds = [...new Set(convs.map((c) => (c.parent_id === user.id ? c.sitter_user_id : c.parent_id)))];
+    const convIds = convs.map((c) => c.id);
+
+    const [{ data: profiles }, { data: lastMsgs }, { data: unreadMsgs }] = await Promise.all([
+      supabase.from("profiles").select("user_id, full_name, avatar_url").in("user_id", otherIds),
+      supabase
+        .from("messages")
+        .select("conversation_id, content, created_at, sender_id")
+        .in("conversation_id", convIds)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("messages")
+        .select("conversation_id")
+        .in("conversation_id", convIds)
+        .is("read_at", null)
+        .neq("sender_id", user.id),
+    ]);
+
     const profileMap = new Map(profiles?.map((p) => [p.user_id, p]) ?? []);
+    const lastByConv = new Map<string, { content: string; created_at: string; sender_id: string }>();
+    lastMsgs?.forEach((m) => {
+      if (!lastByConv.has(m.conversation_id)) lastByConv.set(m.conversation_id, m);
+    });
+    const unreadByConv = new Map<string, number>();
+    unreadMsgs?.forEach((m) => {
+      unreadByConv.set(m.conversation_id, (unreadByConv.get(m.conversation_id) ?? 0) + 1);
+    });
+
     const mapped: Conversation[] = convs.map((c) => {
       const otherId = c.parent_id === user.id ? c.sitter_user_id : c.parent_id;
       const otherProfile = profileMap.get(otherId);
-      return { ...c, other_name: otherProfile?.full_name ?? "Unbekannt", other_avatar: otherProfile?.avatar_url ?? null };
+      const last = lastByConv.get(c.id);
+      return {
+        ...c,
+        other_id: otherId,
+        other_name: otherProfile?.full_name ?? "Unbekannt",
+        other_avatar: otherProfile?.avatar_url ?? null,
+        last_message: last?.content ?? null,
+        last_message_at: last?.created_at ?? c.updated_at,
+        last_message_mine: last?.sender_id === user.id,
+        unread_count: unreadByConv.get(c.id) ?? 0,
+      };
     });
+
+    // Sort by last message time
+    mapped.sort((a, b) => new Date(b.last_message_at ?? 0).getTime() - new Date(a.last_message_at ?? 0).getTime());
     setConversations(mapped);
     if (initialConvId && mapped.some((c) => c.id === initialConvId)) setActiveConv(initialConvId);
     setLoading(false);
@@ -86,79 +200,311 @@ const Nachrichten = () => {
     if (data) {
       setMessages(data);
       const unread = data.filter((m) => m.sender_id !== user?.id && !m.read_at);
-      if (unread.length > 0) await Promise.all(unread.map((m) => supabase.from("messages").update({ read_at: new Date().toISOString() }).eq("id", m.id)));
+      if (unread.length > 0) {
+        await Promise.all(unread.map((m) =>
+          supabase.from("messages").update({ read_at: new Date().toISOString() }).eq("id", m.id)
+        ));
+      }
     }
   };
 
+  // ---------- Send + typing broadcast ----------
   const handleSend = async () => {
     if (!newMessage.trim() || !activeConv || !user) return;
     setSending(true);
-    await supabase.from("messages").insert({ conversation_id: activeConv, sender_id: user.id, content: newMessage.trim() });
+    const content = newMessage.trim();
     setNewMessage("");
+    await supabase.from("messages").insert({ conversation_id: activeConv, sender_id: user.id, content });
     setSending(false);
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } };
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setNewMessage(e.target.value);
+    const now = Date.now();
+    if (typingChannelRef.current && now - lastTypingSentRef.current > 1500) {
+      lastTypingSentRef.current = now;
+      typingChannelRef.current.send({
+        type: "broadcast",
+        event: "typing",
+        payload: { userId: user?.id },
+      });
+    }
+  };
 
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); }
+  };
+
+  // ---------- Helpers ----------
   const activeConversation = conversations.find((c) => c.id === activeConv);
+
+  const filteredConversations = useMemo(() => {
+    if (!search.trim()) return conversations;
+    const q = search.toLowerCase();
+    return conversations.filter((c) =>
+      c.other_name.toLowerCase().includes(q) ||
+      (c.last_message ?? "").toLowerCase().includes(q)
+    );
+  }, [conversations, search]);
 
   const formatTime = (dateStr: string) => {
     const d = new Date(dateStr);
-    const isToday = d.toDateString() === new Date().toDateString();
-    if (isToday) return d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
-    return d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" }) + " " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+    return d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
   };
 
+  const formatListTime = (dateStr: string) => {
+    const d = new Date(dateStr);
+    const now = new Date();
+    const isToday = d.toDateString() === now.toDateString();
+    const yesterday = new Date(now); yesterday.setDate(yesterday.getDate() - 1);
+    const isYesterday = d.toDateString() === yesterday.toDateString();
+    const sameYear = d.getFullYear() === now.getFullYear();
+    if (isToday) return d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+    if (isYesterday) return "Gestern";
+    if (sameYear) return d.toLocaleDateString("de-DE", { day: "2-digit", month: "short" });
+    return d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "2-digit" });
+  };
+
+  const formatDayLabel = (d: Date) => {
+    const now = new Date();
+    const isToday = d.toDateString() === now.toDateString();
+    const yesterday = new Date(now); yesterday.setDate(yesterday.getDate() - 1);
+    const isYesterday = d.toDateString() === yesterday.toDateString();
+    if (isToday) return "Heute";
+    if (isYesterday) return "Gestern";
+    return d.toLocaleDateString("de-DE", { weekday: "long", day: "2-digit", month: "long" });
+  };
+
+  // Group messages by day for separators
+  const groupedMessages = useMemo(() => {
+    const groups: Array<{ dayKey: string; dayLabel: string; items: Message[] }> = [];
+    messages.forEach((m) => {
+      const d = new Date(m.created_at);
+      const dayKey = d.toDateString();
+      const last = groups[groups.length - 1];
+      if (last && last.dayKey === dayKey) last.items.push(m);
+      else groups.push({ dayKey, dayLabel: formatDayLabel(d), items: [m] });
+    });
+    return groups;
+  }, [messages]);
+
+  const initials = (name: string) =>
+    name.split(" ").map((n) => n[0]).filter(Boolean).slice(0, 2).join("").toUpperCase() || "?";
+
+  // ---------- Loading ----------
   if (authLoading || loading) {
     return (
       <AppShell>
-        <div className="flex items-center justify-center pt-20">
+        <div className="flex items-center justify-center pt-32">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
         </div>
       </AppShell>
     );
   }
 
-  // Chat view (full screen when conversation active on mobile)
+  // ---------- Chat view ----------
   if (activeConv && activeConversation) {
     return (
       <AppShell hideTabs>
-        <div className="flex flex-col h-[calc(100vh-56px)]">
+        <div className="flex flex-col h-[calc(100dvh-56px)] bg-gradient-to-b from-rose-50/30 via-background to-background">
           {/* Chat header */}
-          <div className="px-4 py-3 border-b border-border flex items-center gap-3 bg-card">
-            <button onClick={() => setActiveConv(null)} className="text-muted-foreground hover:text-foreground">
+          <div className="px-3 py-2.5 border-b border-border/60 flex items-center gap-3 bg-card/95 backdrop-blur-md sticky top-0 z-10">
+            <button
+              onClick={() => setActiveConv(null)}
+              className="w-9 h-9 -ml-1 rounded-full flex items-center justify-center text-muted-foreground hover:bg-muted/60 active:scale-95 transition-all"
+              aria-label="Zurück"
+            >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center overflow-hidden">
-              {activeConversation.other_avatar ? <img src={activeConversation.other_avatar} alt="" className="w-full h-full object-cover" /> : <UserRound className="w-4 h-4 text-primary/60" />}
+            <div className="relative">
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-rose-100 to-amber-100 flex items-center justify-center overflow-hidden ring-2 ring-white shadow-sm">
+                {activeConversation.other_avatar ? (
+                  <img src={activeConversation.other_avatar} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-sm font-bold text-rose-700">{initials(activeConversation.other_name)}</span>
+                )}
+              </div>
             </div>
-            <p className="font-medium text-foreground text-sm">{activeConversation.other_name}</p>
+            <div className="flex-1 min-w-0">
+              <p className="font-heading font-bold text-foreground text-sm truncate leading-tight">
+                {activeConversation.other_name}
+              </p>
+              <p className="text-[11px] text-muted-foreground truncate">
+                {otherIsTyping ? (
+                  <span className="text-emerald-600 font-medium">schreibt …</span>
+                ) : (
+                  "Aktiv im Chat"
+                )}
+              </p>
+            </div>
           </div>
 
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3">
-            {messages.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">Schreibe die erste Nachricht!</p>}
-            {messages.map((msg) => {
-              const isMine = msg.sender_id === user?.id;
-              return (
-                <div key={msg.id} className={`flex items-end gap-2 ${isMine ? "justify-end" : "justify-start"}`}>
-                  <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 ${isMine ? "bg-primary text-primary-foreground rounded-br-md" : "bg-muted text-foreground rounded-bl-md"}`}>
-                    <p className="text-sm whitespace-pre-line">{msg.content}</p>
-                    <p className={`text-[10px] mt-1 ${isMine ? "text-primary-foreground/60" : "text-muted-foreground"}`}>{formatTime(msg.created_at)}</p>
-                  </div>
+          <div className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+            {messages.length === 0 && (
+              <div className="flex flex-col items-center justify-center pt-16 px-6 text-center">
+                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-rose-100 to-amber-100 flex items-center justify-center mb-3 shadow-sm">
+                  <Sparkles className="w-7 h-7 text-rose-500" />
                 </div>
-              );
-            })}
+                <p className="font-heading font-bold text-foreground">Sag Hallo 👋</p>
+                <p className="text-sm text-muted-foreground mt-1 max-w-[260px]">
+                  Schreibe die erste Nachricht an {activeConversation.other_name.split(" ")[0]}.
+                </p>
+              </div>
+            )}
+
+            {groupedMessages.map((group) => (
+              <div key={group.dayKey} className="space-y-1">
+                {/* Day separator */}
+                <div className="flex items-center justify-center py-3">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 bg-card/70 backdrop-blur-sm px-3 py-1 rounded-full border border-border/40">
+                    {group.dayLabel}
+                  </span>
+                </div>
+
+                {group.items.map((msg, idx) => {
+                  const isMine = msg.sender_id === user?.id;
+                  const prev = group.items[idx - 1];
+                  const next = group.items[idx + 1];
+                  const samePrev = prev && prev.sender_id === msg.sender_id &&
+                    new Date(msg.created_at).getTime() - new Date(prev.created_at).getTime() < 60_000;
+                  const sameNext = next && next.sender_id === msg.sender_id &&
+                    new Date(next.created_at).getTime() - new Date(msg.created_at).getTime() < 60_000;
+                  const showTime = !sameNext;
+
+                  return (
+                    <motion.div
+                      key={msg.id}
+                      initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      transition={{ duration: 0.18, ease: "easeOut" }}
+                      className={cn(
+                        "flex items-end gap-2",
+                        isMine ? "justify-end" : "justify-start",
+                        samePrev ? "mt-0.5" : "mt-2"
+                      )}
+                    >
+                      {/* Avatar slot for other (only on last of group) */}
+                      {!isMine && (
+                        <div className={cn("w-7 h-7 shrink-0", sameNext && "invisible")}>
+                          <div className="w-7 h-7 rounded-full bg-gradient-to-br from-rose-100 to-amber-100 flex items-center justify-center overflow-hidden">
+                            {activeConversation.other_avatar ? (
+                              <img src={activeConversation.other_avatar} alt="" className="w-full h-full object-cover" />
+                            ) : (
+                              <span className="text-[10px] font-bold text-rose-700">{initials(activeConversation.other_name)}</span>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      <div className={cn("max-w-[78%] flex flex-col", isMine ? "items-end" : "items-start")}>
+                        <div
+                          className={cn(
+                            "px-3.5 py-2 text-[14.5px] leading-snug whitespace-pre-line break-words shadow-sm",
+                            isMine
+                              ? "bg-gradient-to-br from-rose-500 to-rose-600 text-white"
+                              : "bg-card text-foreground border border-border/50",
+                            // Bubble corner radii — iMessage style grouping
+                            isMine
+                              ? cn(
+                                  "rounded-2xl rounded-br-md",
+                                  samePrev && "rounded-tr-md",
+                                  sameNext && "rounded-br-2xl"
+                                )
+                              : cn(
+                                  "rounded-2xl rounded-bl-md",
+                                  samePrev && "rounded-tl-md",
+                                  sameNext && "rounded-bl-2xl"
+                                )
+                          )}
+                        >
+                          {msg.content}
+                        </div>
+                        {showTime && (
+                          <div className={cn(
+                            "flex items-center gap-1 mt-0.5 px-1",
+                            isMine ? "flex-row-reverse" : ""
+                          )}>
+                            <span className="text-[10px] text-muted-foreground/70">
+                              {formatTime(msg.created_at)}
+                            </span>
+                            {isMine && (
+                              msg.read_at ? (
+                                <CheckCheck className="w-3 h-3 text-rose-500" />
+                              ) : (
+                                <Check className="w-3 h-3 text-muted-foreground/60" />
+                              )
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            ))}
+
+            {/* Typing indicator */}
+            <AnimatePresence>
+              {otherIsTyping && (
+                <motion.div
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 8 }}
+                  className="flex items-end gap-2 mt-2"
+                >
+                  <div className="w-7 h-7 rounded-full bg-gradient-to-br from-rose-100 to-amber-100 flex items-center justify-center overflow-hidden shrink-0">
+                    {activeConversation.other_avatar ? (
+                      <img src={activeConversation.other_avatar} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-[10px] font-bold text-rose-700">{initials(activeConversation.other_name)}</span>
+                    )}
+                  </div>
+                  <div className="bg-card border border-border/50 rounded-2xl rounded-bl-md px-4 py-2.5 shadow-sm">
+                    <div className="flex gap-1 items-center h-3">
+                      {[0, 1, 2].map((i) => (
+                        <motion.span
+                          key={i}
+                          className="w-1.5 h-1.5 rounded-full bg-muted-foreground/60"
+                          animate={{ y: [0, -3, 0], opacity: [0.4, 1, 0.4] }}
+                          transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.15 }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
             <div ref={messagesEndRef} />
           </div>
 
           {/* Input */}
-          <div className="p-3 border-t border-border bg-card safe-area-pb">
-            <div className="flex items-center gap-2">
-              <Input value={newMessage} onChange={(e) => setNewMessage(e.target.value)} onKeyDown={handleKeyDown} placeholder="Nachricht..." className="flex-1 rounded-2xl" disabled={sending} />
-              <Button size="icon" onClick={handleSend} disabled={!newMessage.trim() || sending} className="rounded-full">
-                <Send className="w-4 h-4" />
-              </Button>
+          <div className="px-3 pt-2 pb-3 border-t border-border/60 bg-card/95 backdrop-blur-md safe-area-pb">
+            <div className="flex items-end gap-2">
+              <div className="flex-1 relative">
+                <Input
+                  value={newMessage}
+                  onChange={handleInputChange}
+                  onKeyDown={handleKeyDown}
+                  placeholder="Nachricht schreiben…"
+                  className="rounded-full pl-4 pr-4 h-11 bg-muted/50 border-border/50 focus-visible:ring-rose-200 focus-visible:border-rose-300"
+                  disabled={sending}
+                />
+              </div>
+              <button
+                onClick={handleSend}
+                disabled={!newMessage.trim() || sending}
+                className={cn(
+                  "w-11 h-11 rounded-full flex items-center justify-center shrink-0 transition-all shadow-sm",
+                  newMessage.trim() && !sending
+                    ? "bg-gradient-to-br from-rose-500 to-rose-600 text-white hover:shadow-md active:scale-95"
+                    : "bg-muted text-muted-foreground/50 cursor-not-allowed"
+                )}
+                aria-label="Senden"
+              >
+                {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" strokeWidth={2.2} />}
+              </button>
             </div>
           </div>
         </div>
@@ -166,33 +512,117 @@ const Nachrichten = () => {
     );
   }
 
-  // Conversation list
+  // ---------- Conversation list ----------
+  const totalUnread = conversations.reduce((s, c) => s + c.unread_count, 0);
+
   return (
     <AppShell>
-      <div className="px-4 pt-4">
-        <h1 className="font-heading text-xl font-bold text-foreground mb-4">Nachrichten</h1>
+      <div className="px-4 pt-3 pb-6 max-w-2xl mx-auto">
+        {/* Header */}
+        <div className="flex items-end justify-between mb-3">
+          <div>
+            <h1 className="font-heading text-2xl font-extrabold text-foreground tracking-tight">
+              Nachrichten
+            </h1>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {totalUnread > 0
+                ? `${totalUnread} ungelesene Nachricht${totalUnread === 1 ? "" : "en"}`
+                : conversations.length > 0
+                  ? `${conversations.length} Gespräch${conversations.length === 1 ? "" : "e"}`
+                  : "Noch nichts hier"}
+            </p>
+          </div>
+        </div>
+
+        {/* Search */}
+        {conversations.length > 0 && (
+          <div className="relative mb-4">
+            <SearchIcon className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/60" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Suchen…"
+              className="w-full h-10 pl-10 pr-3 rounded-full bg-muted/60 border border-transparent text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:bg-card focus:border-border focus:ring-2 focus:ring-rose-100 transition-all"
+            />
+          </div>
+        )}
+
         {conversations.length === 0 ? (
+          <div className="text-center py-16 px-6">
+            <div className="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-rose-100 to-amber-100 flex items-center justify-center mb-4 shadow-sm">
+              <MessageSquare className="w-9 h-9 text-rose-500" strokeWidth={1.5} />
+            </div>
+            <h2 className="font-heading font-bold text-foreground">Noch keine Nachrichten</h2>
+            <p className="text-sm text-muted-foreground mt-1.5 max-w-[280px] mx-auto leading-relaxed">
+              Starte ein Gespräch über das Profil einer Fachkraft.
+            </p>
+            <button
+              onClick={() => navigate("/suche")}
+              className="mt-5 inline-flex items-center gap-2 px-5 h-10 rounded-full bg-rose-500 text-white text-sm font-semibold hover:bg-rose-600 active:scale-95 transition-all shadow-sm"
+            >
+              Fachkraft finden
+            </button>
+          </div>
+        ) : filteredConversations.length === 0 ? (
           <div className="text-center py-12">
-            <MessageSquare className="w-10 h-10 text-muted-foreground mx-auto mb-2" />
-            <p className="text-sm text-muted-foreground">Noch keine Nachrichten.</p>
-            <p className="text-xs text-muted-foreground mt-1">Starte ein Gespräch über eine Fachkraft-Profilseite.</p>
+            <p className="text-sm text-muted-foreground">Keine Treffer für „{search}".</p>
           </div>
         ) : (
           <div className="space-y-1">
-            {conversations.map((conv) => (
-              <button
+            {filteredConversations.map((conv) => (
+              <motion.button
                 key={conv.id}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2 }}
                 onClick={() => setActiveConv(conv.id)}
-                className="w-full text-left px-3 py-3 rounded-xl hover:bg-muted/50 transition-colors flex items-center gap-3"
+                className={cn(
+                  "w-full text-left px-3 py-3 rounded-2xl transition-all flex items-center gap-3 group active:scale-[0.99]",
+                  conv.unread_count > 0
+                    ? "bg-rose-50/60 hover:bg-rose-50"
+                    : "hover:bg-muted/50"
+                )}
               >
-                <div className="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
-                  {conv.other_avatar ? <img src={conv.other_avatar} alt="" className="w-full h-full object-cover" /> : <UserRound className="w-5 h-5 text-primary/60" />}
+                <div className="relative shrink-0">
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-rose-100 to-amber-100 flex items-center justify-center overflow-hidden ring-2 ring-white shadow-sm">
+                    {conv.other_avatar ? (
+                      <img src={conv.other_avatar} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-sm font-bold text-rose-700">{initials(conv.other_name)}</span>
+                    )}
+                  </div>
+                  {conv.unread_count > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center px-1 ring-2 ring-background shadow-sm">
+                      {conv.unread_count > 9 ? "9+" : conv.unread_count}
+                    </span>
+                  )}
                 </div>
+
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-foreground truncate">{conv.other_name}</p>
-                  <p className="text-xs text-muted-foreground">{formatTime(conv.updated_at)}</p>
+                  <div className="flex items-center justify-between gap-2 mb-0.5">
+                    <p className={cn(
+                      "text-sm truncate",
+                      conv.unread_count > 0 ? "font-bold text-foreground" : "font-semibold text-foreground"
+                    )}>
+                      {conv.other_name}
+                    </p>
+                    <span className={cn(
+                      "text-[11px] shrink-0 tabular-nums",
+                      conv.unread_count > 0 ? "text-rose-600 font-semibold" : "text-muted-foreground"
+                    )}>
+                      {conv.last_message_at ? formatListTime(conv.last_message_at) : ""}
+                    </span>
+                  </div>
+                  <p className={cn(
+                    "text-xs truncate",
+                    conv.unread_count > 0 ? "text-foreground/80 font-medium" : "text-muted-foreground"
+                  )}>
+                    {conv.last_message
+                      ? (conv.last_message_mine ? "Du: " : "") + conv.last_message
+                      : <span className="italic">Noch keine Nachricht</span>}
+                  </p>
                 </div>
-              </button>
+              </motion.button>
             ))}
           </div>
         )}
