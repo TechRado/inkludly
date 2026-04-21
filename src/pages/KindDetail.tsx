@@ -245,16 +245,32 @@ const KindDetail = () => {
         >
           <button
             onClick={() => isEditing && setShowAvatarPicker(!showAvatarPicker)}
-            className="w-16 h-16 rounded-2xl bg-white shadow-lg border-2 border-slate-100 flex items-center justify-center text-3xl hover:scale-105 transition-transform"
+            className={`w-16 h-16 rounded-2xl bg-white shadow-lg border-2 flex items-center justify-center text-3xl transition-all ${
+              isEditing
+                ? "border-emerald-400 hover:scale-105 ring-2 ring-emerald-200 cursor-pointer"
+                : "border-slate-100"
+            }`}
           >
-            {editAvatar}
+            <span className="relative">
+              {editAvatar}
+              {isEditing && (
+                <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center text-[10px] text-white font-black shadow-sm">
+                  ✎
+                </span>
+              )}
+            </span>
           </button>
           <div className="flex-1">
             <input
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
               disabled={!isEditing}
-              className="text-xl font-black text-slate-800 tracking-tight bg-transparent outline-none border-b-2 border-transparent focus:border-slate-800 w-full disabled:opacity-100"
+              readOnly={!isEditing}
+              className={`text-xl font-black text-slate-800 tracking-tight bg-transparent outline-none border-b-2 w-full transition-colors ${
+                isEditing
+                  ? "border-slate-300 focus:border-slate-800"
+                  : "border-transparent cursor-default"
+              }`}
               placeholder="Name"
             />
           </div>
@@ -284,26 +300,21 @@ const KindDetail = () => {
               exit={{ opacity: 0, height: 0 }}
               className="flex items-center justify-between p-3 bg-slate-900 rounded-2xl text-white"
             >
-              <p className="text-xs font-black">✏️ Bearbeitungsmodus aktiv</p>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => {
-                    setIsEditing(false);
-                    fetchChild();
-                  }}
-                  className="px-3 py-1.5 rounded-xl text-xs font-black bg-white/20 hover:bg-white/30 transition-colors"
-                >
-                  Abbrechen
-                </button>
-                <button
-                  onClick={handleSave}
-                  disabled={saving}
-                  className="px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-500 hover:bg-emerald-400 transition-colors flex items-center gap-1"
-                >
-                  {saving ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
-                  Speichern
-                </button>
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <p className="text-xs font-black">Bearbeitungsmodus</p>
               </div>
+              <button
+                onClick={handleSave}
+                disabled={saving}
+                className="px-4 py-1.5 rounded-xl text-xs font-black bg-emerald-500 hover:bg-emerald-400 transition-colors flex items-center gap-1.5 disabled:opacity-50"
+              >
+                {saving
+                  ? <Loader2 className="w-3 h-3 animate-spin" />
+                  : <Save className="w-3 h-3" />
+                }
+                Speichern
+              </button>
             </motion.div>
           )}
         </AnimatePresence>
@@ -555,7 +566,11 @@ const KindDetail = () => {
                             key={need}
                             className="px-3 py-1.5 rounded-xl text-xs font-bold bg-primary/10 text-primary border border-primary/20"
                           >
-                            {CARE_NEED_LABELS[need] ?? need.replace(/_/g, " ")}
+                            {CARE_NEED_LABELS[need] ??
+                              need.split("_").map(w =>
+                                w.charAt(0).toUpperCase() + w.slice(1)
+                              ).join(" ")
+                            }
                           </span>
                         ))}
                       </div>
@@ -583,17 +598,26 @@ const KindDetail = () => {
           iconColor="text-sky-500"
           expanded={expandedSection === "notizen"}
           onToggle={() => toggleSection("notizen")}
-          complete={editNotes.trim().length > 0}
         >
           <div className="p-5">
-            <textarea
-              value={editNotes}
-              onChange={(e) => setEditNotes(e.target.value)}
-              disabled={!isEditing}
-              rows={4}
-              className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm resize-none disabled:opacity-60"
-              placeholder="Besondere Hinweise, Routinen, Vorlieben…"
-            />
+            {!isEditing && !editNotes.trim() ? (
+              <div className="p-3 rounded-xl bg-slate-50 text-slate-400 text-sm italic">
+                Keine Notizen hinterlegt.
+              </div>
+            ) : (
+              <textarea
+                value={editNotes}
+                onChange={(e) => setEditNotes(e.target.value)}
+                disabled={!isEditing}
+                rows={4}
+                className={`w-full p-3 rounded-xl font-bold outline-none text-sm resize-none transition-colors ${
+                  isEditing
+                    ? "bg-slate-50 border-2 border-slate-200 focus:border-slate-800"
+                    : "bg-transparent border-2 border-transparent"
+                }`}
+                placeholder="Besondere Hinweise, Routinen, Vorlieben…"
+              />
+            )}
           </div>
         </SectionCard>
 
