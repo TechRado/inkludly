@@ -355,6 +355,38 @@ const Nachrichten = () => {
   const initials = (name: string) =>
     name.split(" ").map((n) => n[0]).filter(Boolean).slice(0, 2).join("").toUpperCase() || "?";
 
+  // Parse "📅 Terminanfrage: Mittwoch, 19:00–23:00 Uhr" → { dow, start, end }
+  const parseRequestContent = (content: string): { dow: number; start: string; end: string } | null => {
+    const cleaned = content.replace(/^📅\s*(Terminanfrage|Neue Buchungsanfrage):\s*/, "").split("\n")[0];
+    const m = cleaned.match(/^([A-Za-zÄÖÜäöüß]+),\s*(\d{2}:\d{2})\s*[–-]\s*(\d{2}:\d{2})/);
+    if (!m) return null;
+    const dayInput = m[1].toLowerCase();
+    let dow = DAY_NAMES_LONG.findIndex((d) => d.toLowerCase() === dayInput);
+    if (dow < 0) dow = DAY_NAMES_SHORT.findIndex((d) => d.toLowerCase() === dayInput);
+    if (dow < 0) return null;
+    return { dow, start: m[2], end: m[3] };
+  };
+
+  // Match a "Terminanfrage"-message with its actual booking row (closest by created_at).
+  const findBookingForRequest = (msg: Message): BookingLite | null => {
+    const parsed = parseRequestContent(msg.content);
+    if (!parsed) return null;
+    const candidates = bookings.filter(
+      (b) =>
+        b.day_of_week === parsed.dow &&
+        b.start_time.slice(0, 5) === parsed.start &&
+        b.end_time.slice(0, 5) === parsed.end
+    );
+    if (candidates.length === 0) return null;
+    const msgTime = new Date(msg.created_at).getTime();
+    candidates.sort(
+      (a, b) =>
+        Math.abs(new Date(a.created_at).getTime() - msgTime) -
+        Math.abs(new Date(b.created_at).getTime() - msgTime)
+    );
+    return candidates[0];
+  };
+
   // ---------- Loading ----------
   if (authLoading || loading) {
     return (
