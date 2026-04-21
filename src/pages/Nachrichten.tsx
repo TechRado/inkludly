@@ -523,12 +523,14 @@ const Nachrichten = () => {
                                   : "border-amber-200 bg-gradient-to-br from-amber-50 to-rose-50";
 
                             const StatusIcon = isConfirmed ? CheckCircle2 : isRejected ? XCircle : CalendarCheck;
+                            // Status wird IMMER perspektivunabhängig angezeigt:
+                            // sobald confirmed/rejected, sehen Eltern UND Sitter dasselbe ✅/❌ Label.
                             const headerLabel = isConfirmed
-                              ? "Termin bestätigt"
+                              ? "✅ Termin bestätigt"
                               : isRejected
                                 ? status === "cancelled"
-                                  ? "Termin storniert"
-                                  : "Anfrage abgelehnt"
+                                  ? "❌ Termin storniert"
+                                  : "❌ Anfrage abgelehnt"
                                 : isMine
                                   ? "Anfrage gesendet"
                                   : "Neue Anfrage";
