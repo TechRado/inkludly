@@ -542,27 +542,7 @@ export default function BudgetBoosterCard({ profile }: Props) {
             </button>
           )}
 
-          {/* Pflegedienst-CTA */}
-          {!profile?.uses_pflegedienst && (
-            <button
-              onClick={() => navigate("/budget-wizard")}
-              className="w-full p-3 rounded-2xl border-2 border-dashed 
-              border-emerald-300 bg-transparent hover:bg-emerald-50 
-              transition-colors text-left flex items-center gap-3"
-            >
-              <div
-                className="w-8 h-8 rounded-xl bg-emerald-100 
-              flex items-center justify-center shrink-0 text-base"
-              >
-                🔓
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-[11px] font-black text-emerald-700">Noch mehr rausholen?</p>
-                <p className="text-[10px] text-slate-500 leading-snug">Mit Pflegedienst: +Budget via § 45a SGB XI</p>
-              </div>
-              <span className="text-emerald-500 text-xs font-black shrink-0">→</span>
-            </button>
-          )}
+
 
           {/* Details Toggle */}
           <button
