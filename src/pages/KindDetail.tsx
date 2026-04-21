@@ -265,7 +265,7 @@ const KindDetail = () => {
           className="flex items-center gap-4 mb-2"
         >
           <button
-            onClick={() => isEditing && setShowAvatarPicker(!showAvatarPicker)}
+            ref={avatarButtonRef}
             className={`w-16 h-16 rounded-2xl bg-white shadow-lg border-2 flex items-center justify-center text-3xl transition-all ${
               isEditing
                 ? "border-emerald-400 hover:scale-105 ring-2 ring-emerald-200 cursor-pointer"
@@ -283,6 +283,7 @@ const KindDetail = () => {
           </button>
           <div className="flex-1">
             <input
+              ref={nameInputRef}
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
               disabled={!isEditing}
