@@ -64,53 +64,67 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Top Bar */}
-      <header className="fixed top-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-lg border-b border-border h-14 flex items-center px-4 safe-area-pt">
+      <motion.header
+        initial={{ y: -64, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+        className={cn(
+          "fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-emerald-600 to-sky-500 px-5 py-3 h-16 flex items-center justify-between transition-all duration-300 safe-area-pt",
+          scrolled
+            ? "shadow-xl shadow-emerald-500/20 backdrop-blur-sm"
+            : "shadow-lg shadow-emerald-500/20"
+        )}
+      >
         {backTo ? (
           <button
             onClick={() => navigate(backTo)}
-            className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors"
+            className="flex items-center gap-1.5 text-white/90 hover:text-white transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
             {title && <span className="text-sm font-medium">Zurück</span>}
           </button>
         ) : (
-          <Link to={user ? "/dashboard" : "/"} className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-rose-300 to-amber-200 flex items-center justify-center">
-              <Sparkles className="w-4 h-4 text-rose-600" strokeWidth={2} />
+          <Link to={user ? "/dashboard" : "/"} className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center">
+              <Sparkles className="w-5 h-5 text-white" strokeWidth={2} />
             </div>
-            <span className="font-heading font-extrabold text-lg text-foreground leading-none tracking-tight">
+            <span className="text-white font-black text-xl tracking-tight leading-none">
               inkludly
             </span>
-            {user && (
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 ml-1.5">
-                Pionier · Kostenlos
-              </span>
-            )}
           </Link>
         )}
 
-        {title && (
-          <h1 className="absolute left-1/2 -translate-x-1/2 font-heading font-bold text-foreground text-base truncate max-w-[200px]">
+        {title ? (
+          <h1 className="absolute left-1/2 -translate-x-1/2 font-heading font-bold text-white text-base truncate max-w-[200px]">
             {title}
           </h1>
+        ) : (
+          user && (
+            <div className="absolute left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur-sm border border-white/30 flex items-center gap-1.5 transition-all duration-200 hover:bg-white/25 hover:scale-[1.02]">
+              <Star className="w-3 h-3 text-yellow-300 fill-yellow-300" />
+              <span className="text-white font-bold text-xs tracking-wide">
+                Pionier · Kostenlos
+              </span>
+            </div>
+          )
         )}
 
         <div className="ml-auto flex items-center gap-2">
           {user && (
             <button
               onClick={signOut}
-              className="p-2 rounded-full hover:bg-muted transition-colors flex items-center gap-1.5"
+              className="w-9 h-9 rounded-xl bg-white/10 backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition-colors"
               title="Abmelden"
+              aria-label="Abmelden"
             >
-              <LogOut className="w-5 h-5 text-muted-foreground" />
-              <span className="hidden sm:inline text-sm text-muted-foreground">Abmelden</span>
+              <LogOut className="w-4 h-4 text-white/80" />
             </button>
           )}
         </div>
-      </header>
+      </motion.header>
 
       {/* Main Content */}
-      <main className={cn("flex-1 pt-14", !hideTabs && "pb-20")}>
+      <main className={cn("flex-1 pt-16", !hideTabs && "pb-20")}>
         <motion.div
           key={location.pathname}
           initial={{ opacity: 0, y: 8 }}
