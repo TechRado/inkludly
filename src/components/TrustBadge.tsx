@@ -87,8 +87,12 @@ export function computeDynamicBadges({
   return badges;
 }
 
+/** sm: list/booking cards · md: profile header · lg: own profile banner */
+export type TrustBadgeSize = "sm" | "md" | "lg";
+
 interface TrustBadgeProps {
   badge: TrustBadgeData;
+  size?: TrustBadgeSize;
 }
 
 const variantStyles = {
@@ -118,27 +122,62 @@ const variantStyles = {
   },
 };
 
-const TrustBadge = ({ badge }: TrustBadgeProps) => {
+const SIZE_STYLES: Record<TrustBadgeSize, {
+  container: string;
+  iconWrap: string;
+  icon: string;
+  label: string;
+  description: string;
+  award: string;
+}> = {
+  sm: {
+    container: "gap-2 rounded-lg px-2.5 py-1.5",
+    iconWrap: "p-1 rounded-md",
+    icon: "w-3 h-3",
+    label: "text-[11px]",
+    description: "text-[10px] mt-0",
+    award: "text-[9px] px-1 py-0",
+  },
+  md: {
+    container: "gap-3 rounded-xl px-4 py-3",
+    iconWrap: "p-1.5 rounded-lg",
+    icon: "w-4 h-4",
+    label: "text-sm",
+    description: "text-xs mt-0.5",
+    award: "text-[10px] px-1.5 py-0.5",
+  },
+  lg: {
+    container: "gap-4 rounded-2xl px-5 py-4",
+    iconWrap: "p-2 rounded-xl",
+    icon: "w-5 h-5",
+    label: "text-base",
+    description: "text-sm mt-1",
+    award: "text-xs px-2 py-0.5",
+  },
+};
+
+const TrustBadge = ({ badge, size = "md" }: TrustBadgeProps) => {
   const Icon = badge.icon;
   const styles = variantStyles[badge.variant];
+  const sz = SIZE_STYLES[size];
 
   const isAward = badge.variant === "gold";
 
   return (
-    <div className={`flex items-start gap-3 rounded-xl border px-4 py-3 ${styles.bg} ${styles.border} ${isAward ? "shadow-sm" : ""}`}>
-      <div className={`mt-0.5 flex-shrink-0 rounded-lg p-1.5 ${styles.icon} ${isAward ? "bg-amber-200/50 dark:bg-amber-800/30" : styles.bg}`}>
-        <Icon className="w-4 h-4" />
+    <div className={`flex items-start border ${sz.container} ${styles.bg} ${styles.border} ${isAward ? "shadow-sm" : ""}`}>
+      <div className={`mt-0.5 flex-shrink-0 ${sz.iconWrap} ${styles.icon} ${isAward ? "bg-amber-200/50 dark:bg-amber-800/30" : styles.bg}`}>
+        <Icon className={sz.icon} />
       </div>
       <div className="min-w-0">
         <div className="flex items-center gap-2">
-          <p className={`text-sm font-semibold leading-tight ${styles.text}`}>{badge.label}</p>
+          <p className={`font-semibold leading-tight ${sz.label} ${styles.text}`}>{badge.label}</p>
           {isAward && (
-            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 bg-amber-200/60 dark:bg-amber-800/40 px-1.5 py-0.5 rounded">
+            <span className={`font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 bg-amber-200/60 dark:bg-amber-800/40 rounded ${sz.award}`}>
               Verdient
             </span>
           )}
         </div>
-        <p className="text-xs text-muted-foreground mt-0.5 leading-snug">{badge.description}</p>
+        <p className={`text-muted-foreground leading-snug ${sz.description}`}>{badge.description}</p>
       </div>
     </div>
   );

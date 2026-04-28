@@ -526,7 +526,7 @@ const SitterProfile = () => {
                       isVerified={true}
                       fullName={fullName}
                       experienceYears={experienceYears}
-                      size="md"
+                      size="lg"
                     />
                   </div>
                 )}
