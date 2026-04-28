@@ -1,13 +1,14 @@
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CalendarDays, Clock, MapPin, Baby, Loader2, CheckCircle2, Search, Filter, Undo2 } from "lucide-react";
+import { MapPin, Baby, Loader2, CheckCircle2, Search, Filter, Undo2 } from "lucide-react";
 import StarRating from "@/components/StarRating";
+import BookingCard from "@/components/booking/BookingCard";
 import { toast } from "sonner";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
@@ -256,7 +257,7 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
     return result;
   }, [bookings, timePeriod, searchTerm]);
 
-  const formatTime = (t: string) => t.slice(0, 5);
+  
 
   const calcHours = (start: string, end: string) => {
     const [sh, sm] = start.split(":").map(Number);
@@ -334,117 +335,117 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
               const { rating, comment, hasExisting, hasPending } = getPendingOrReview(b.id);
               const isParent = role === "parent";
               const wasCancelled = role === "sitter" && cancelledBookingIds.has(b.id);
+
               return (
-                <div key={b.id} className="border border-border rounded-lg p-4 space-y-2">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className="font-medium text-foreground">{b.counterpart_name}</span>
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      {wasCancelled && (
-                        <Badge
-                          variant="outline"
-                          className="bg-amber-50 text-amber-700 border-amber-200 inline-flex items-center gap-1"
-                          title="Die Eltern haben die zuvor eingereichte Abrechnung storniert. Diese Stunden sind wieder offen und können neu abgerechnet werden."
-                        >
-                          <Undo2 className="w-3 h-3" />
-                          Wieder offen — Storno durch Eltern
-                        </Badge>
-                      )}
-                      <Badge variant="outline" className="bg-sage/10 text-sage border-sage/30">
-                        Abgeschlossen
-                      </Badge>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 text-sm text-muted-foreground">
-                    <div className="flex items-center gap-1.5">
-                      <CalendarDays className="w-3.5 h-3.5" />
-                      <span>{DAYS[b.day_of_week]}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5" />
-                      <span>{formatTime(b.start_time)} – {formatTime(b.end_time)} ({hours.toFixed(1)}h)</span>
-                    </div>
-                    {b.counterpart_city && (
-                      <div className="flex items-center gap-1.5">
-                        <MapPin className="w-3.5 h-3.5" />
-                        <span>{b.counterpart_city}</span>
+                <BookingCard
+                  key={b.id}
+                  viewerRole={isParent ? "parent" : "sitter"}
+                  density="default"
+                  booking={{
+                    id: b.id,
+                    status: "completed",
+                    counterpartName: b.counterpart_name,
+                    dayOfWeek: b.day_of_week,
+                    startTime: b.start_time,
+                    endTime: b.end_time,
+                    childName: b.child_name,
+                    totalPrice: b.total_price,
+                  }}
+                >
+                  <div className="space-y-3">
+                    {wasCancelled && (
+                      <div
+                        className="inline-flex items-center gap-1 rounded-md border border-warning/40 bg-warning-muted px-2 py-1 text-xs text-warning-foreground"
+                        title="Die Eltern haben die zuvor eingereichte Abrechnung storniert. Diese Stunden sind wieder offen und können neu abgerechnet werden."
+                      >
+                        <Undo2 className="w-3 h-3" />
+                        Wieder offen — Storno durch Eltern
                       </div>
                     )}
-                    {b.child_name && (
-                      <div className="flex items-center gap-1.5">
-                        <Baby className="w-3.5 h-3.5" />
-                        <span>{b.child_name}</span>
-                      </div>
-                    )}
-                  </div>
-                  {b.total_price != null && (
-                    <div className="text-sm font-medium text-foreground pt-1 border-t border-border">
-                      {b.total_price.toFixed(2)} € gesamt
-                      {b.hourly_rate_at_booking != null && (
-                        <span className="text-muted-foreground font-normal">
-                          {" "}({b.hourly_rate_at_booking.toFixed(2)} €/h)
+
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                      <span>{hours.toFixed(1)} h</span>
+                      {b.counterpart_city && (
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="w-3 h-3" />
+                          {b.counterpart_city}
                         </span>
                       )}
+                      {b.child_name && !isParent && (
+                        <span className="inline-flex items-center gap-1">
+                          <Baby className="w-3 h-3" />
+                          {b.child_name}
+                        </span>
+                      )}
+                      {b.hourly_rate_at_booking != null && (
+                        <span>{b.hourly_rate_at_booking.toFixed(2)} €/h</span>
+                      )}
                     </div>
-                  )}
 
-                  {/* Review section */}
-                  <div className="pt-2 border-t border-border space-y-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm text-muted-foreground">Bewertung:</span>
-                      <StarRating
-                        value={rating}
-                        readonly={!isParent}
-                        size="sm"
-                        onChange={(r) => {
-                          setPendingRatings((prev) => {
-                            const n = new Map(prev);
-                            n.set(b.id, { rating: r, comment: prev.get(b.id)?.comment ?? reviews.get(b.id)?.comment ?? "" });
-                            return n;
-                          });
-                        }}
-                      />
-                      {!isParent && hasExisting && (
-                        <span className="text-xs text-muted-foreground">({rating}/5)</span>
-                      )}
-                      {!isParent && !hasExisting && (
-                        <span className="text-xs text-muted-foreground italic">Noch nicht bewertet</span>
-                      )}
-                    </div>
-                    {isParent && (
-                      <>
-                        <Textarea
-                          placeholder="Optionaler Kommentar…"
-                          value={comment}
-                          onChange={(e) => {
+                    <div className="pt-2 border-t border-border space-y-2">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm text-muted-foreground">Bewertung:</span>
+                        <StarRating
+                          value={rating}
+                          readonly={!isParent}
+                          size="sm"
+                          onChange={(r) => {
                             setPendingRatings((prev) => {
                               const n = new Map(prev);
-                              n.set(b.id, { rating: prev.get(b.id)?.rating ?? reviews.get(b.id)?.rating ?? 0, comment: e.target.value });
+                              n.set(b.id, {
+                                rating: r,
+                                comment: prev.get(b.id)?.comment ?? reviews.get(b.id)?.comment ?? "",
+                              });
                               return n;
                             });
                           }}
-                          className="text-sm min-h-[60px]"
                         />
-                        {hasPending && (
-                          <Button
-                            size="sm"
-                            onClick={() => handleSaveReview(b)}
-                            disabled={savingReview === b.id || (pendingRatings.get(b.id)?.rating ?? 0) === 0}
-                          >
-                            {savingReview === b.id && <Loader2 className="w-3 h-3 animate-spin mr-1" />}
-                            {hasExisting ? "Bewertung aktualisieren" : "Bewertung speichern"}
-                          </Button>
+                        {!isParent && hasExisting && (
+                          <span className="text-xs text-muted-foreground">({rating}/5)</span>
                         )}
-                      </>
-                    )}
-                    {!isParent && hasExisting && comment && (
-                      <p className="text-sm text-muted-foreground italic">„{comment}"</p>
-                    )}
-                  </div>
+                        {!isParent && !hasExisting && (
+                          <span className="text-xs text-muted-foreground italic">Noch nicht bewertet</span>
+                        )}
+                      </div>
+                      {isParent && (
+                        <>
+                          <Textarea
+                            placeholder="Optionaler Kommentar…"
+                            value={comment}
+                            onChange={(e) => {
+                              setPendingRatings((prev) => {
+                                const n = new Map(prev);
+                                n.set(b.id, {
+                                  rating: prev.get(b.id)?.rating ?? reviews.get(b.id)?.rating ?? 0,
+                                  comment: e.target.value,
+                                });
+                                return n;
+                              });
+                            }}
+                            className="text-sm min-h-[60px]"
+                          />
+                          {hasPending && (
+                            <Button
+                              size="sm"
+                              onClick={() => handleSaveReview(b)}
+                              disabled={savingReview === b.id || (pendingRatings.get(b.id)?.rating ?? 0) === 0}
+                            >
+                              {savingReview === b.id && <Loader2 className="w-3 h-3 animate-spin mr-1" />}
+                              {hasExisting ? "Bewertung aktualisieren" : "Bewertung speichern"}
+                            </Button>
+                          )}
+                        </>
+                      )}
+                      {!isParent && hasExisting && comment && (
+                        <p className="text-sm text-muted-foreground italic">„{comment}"</p>
+                      )}
+                    </div>
 
-                  <div className="text-xs text-muted-foreground">
-                    Erstellt am {new Date(b.created_at).toLocaleDateString("de-DE")}
+                    <p className="text-[11px] text-muted-foreground">
+                      Erstellt am {new Date(b.created_at).toLocaleDateString("de-DE")}
+                    </p>
                   </div>
-                </div>
+                </BookingCard>
               );
             })}
           </div>
