@@ -56,6 +56,7 @@ interface MyBookingsListProps {
 
 const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
