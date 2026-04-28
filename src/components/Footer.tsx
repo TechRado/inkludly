@@ -11,7 +11,7 @@ const Footer = () => (
             <div className="w-8 h-8 rounded-full bg-gradient-to-br from-rose-300 to-amber-200 flex items-center justify-center">
               <Heart className="w-4 h-4 text-rose-600" />
             </div>
-            <span className="font-heading font-bold text-foreground">Inklusions-Match</span>
+            <span className="font-heading font-bold text-foreground">inkludly</span>
           </Link>
           <p className="text-sm text-muted-foreground leading-relaxed">
             Damit Eltern besonderer Kinder wieder Zeit füreinander finden – mit Fachkräften, denen sie vertrauen können.
@@ -35,7 +35,7 @@ const Footer = () => (
         </div>
         <div>
           <h4 className="font-heading font-semibold text-foreground mb-3 text-sm">Kontakt</h4>
-          <p className="text-sm text-muted-foreground">info@inklusions-match.de</p>
+          <p className="text-sm text-muted-foreground">info@inkludly.de</p>
           <p className="text-sm text-muted-foreground mt-1">Fragen? Wir helfen gerne. 💛</p>
         </div>
       </div>
@@ -44,13 +44,13 @@ const Footer = () => (
           Von einem Papa für unsere Community. Gemeinsam für unsere besonderen Kinder. 💛
         </p>
         <p className="text-[11px] text-muted-foreground/60 text-center max-w-2xl mx-auto mb-3">
-          Inklusions-Match ist reiner Vermittler. Die Vergütung erfolgt im Rahmen einer Privatvereinbarung direkt zwischen Eltern und Fachkraft. Gesundheitsdaten werden nur mit Einwilligung verarbeitet.
+          inkludly ist reiner Vermittler. Die Vergütung erfolgt im Rahmen einer Privatvereinbarung direkt zwischen Eltern und Fachkraft. Gesundheitsdaten werden nur mit Einwilligung verarbeitet.
         </p>
         <p className="text-[11px] text-muted-foreground/70 text-center max-w-2xl mx-auto mb-4 font-medium">
           inkludly ist eine Plattform zur Unterstützung der Organisation von Betreuung. Wir erbringen keine Pflegeleistungen und keine Rechtsberatung im Sinne des RDG.
         </p>
         <p className="text-xs text-muted-foreground text-center">
-          © {new Date().getFullYear()} Inklusions-Match. Alle Rechte vorbehalten.
+          © {new Date().getFullYear()} inkludly. Alle Rechte vorbehalten.
         </p>
       </div>
     </div>
