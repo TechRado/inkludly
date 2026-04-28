@@ -163,6 +163,8 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
           end_time: b.end_time,
           parent_name: getName(b.parent_id),
           sitter_earnings: b.sitter_earnings,
+          parent_started_at: b.parent_started_at,
+          sitter_started_at: b.sitter_started_at,
         })),
       );
 
