@@ -16,9 +16,16 @@ interface VerifiedBadgeProps {
   verificationStatus?: VerificationStatus | null;
   fullName?: string | null;
   experienceYears?: number | null;
-  size?: "sm" | "md";
+  /** sm: list cards · md: profile header · lg: own profile banner */
+  size?: "sm" | "md" | "lg";
   trustScore?: number;
 }
+
+const ICON_SIZE: Record<NonNullable<VerifiedBadgeProps["size"]>, string> = {
+  sm: "w-3 h-3",
+  md: "w-5 h-5",
+  lg: "w-7 h-7",
+};
 
 export default function VerifiedBadge({
   isVerified,
@@ -33,7 +40,7 @@ export default function VerifiedBadge({
 
   if (status === "pending") return null;
 
-  const iconSize = size === "sm" ? "w-4 h-4" : "w-5 h-5";
+  const iconSize = ICON_SIZE[size];
 
   if (status === "ai_pre_verified") {
     return (
