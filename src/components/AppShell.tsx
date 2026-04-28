@@ -22,6 +22,14 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
   const navigate = useNavigate();
   const { user, roles, signOut } = useAuth();
   const unreadCount = useUnreadCount();
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 10);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const isEltern = roles.includes("eltern");
   const isFachkraft = roles.includes("fachkraft");
