@@ -18,6 +18,7 @@ import {
 import { HoverCard, HoverCardTrigger, HoverCardContent } from "@/components/ui/hover-card";
 import SitterDashboardView from "@/components/SitterDashboardView";
 import AppShell from "@/components/AppShell";
+import Footer from "@/components/Footer";
 import { motion } from "framer-motion";
 import FeedbackDialog from "@/components/FeedbackDialog";
 import { Button } from "@/components/ui/button";
@@ -497,6 +498,7 @@ const Dashboard = () => {
 
         <FeedbackDialog open={showFeedback} onOpenChange={setShowFeedback} />
       </div>
+      <Footer />
     </AppShell>
   );
 };
