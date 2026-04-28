@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import AppShell from "@/components/AppShell";
+import Footer from "@/components/Footer";
 import { useAuth } from "@/hooks/useAuth";
 import heroImage from "@/assets/hero-illustration.jpg";
 
@@ -178,6 +179,7 @@ const Index = () => {
           © {new Date().getFullYear()} inkludly. Alle Rechte vorbehalten.
         </p>
       </section>
+      <Footer />
     </AppShell>
   );
 };

@@ -142,7 +142,7 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
         >
           {isRouteSwitching ? <RouteSkeleton /> : children}
         </motion.div>
-        <Footer />
+        
       </main>
 
       {/* Bottom Tab Bar */}
