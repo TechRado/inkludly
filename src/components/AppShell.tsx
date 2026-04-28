@@ -67,14 +67,14 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
           </button>
         ) : (
           <Link to={user ? "/dashboard" : "/"} className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-              <Sparkles className="w-4 h-4 text-primary" strokeWidth={2} />
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-rose-300 to-amber-200 flex items-center justify-center">
+              <Sparkles className="w-4 h-4 text-rose-600" strokeWidth={2} />
             </div>
             <span className="font-heading font-extrabold text-lg text-foreground leading-none tracking-tight">
-              SpezialSitter
+              inkludly
             </span>
             {user && (
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-warning-muted text-warning-foreground ml-1.5">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 ml-1.5">
                 Pionier · Kostenlos
               </span>
             )}
