@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Home, Search, MessageSquare, User, LayoutDashboard, ArrowLeft, Heart, Shield, LogOut } from "lucide-react";
+import { Home, Search, MessageSquare, User, LayoutDashboard, ArrowLeft, Sparkles, Shield, LogOut } from "lucide-react";
 import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useUnreadCount } from "@/hooks/useUnreadCount";
@@ -28,18 +28,25 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
   const isAdmin = roles.includes("admin");
 
   const tabs = user
-    ? isFachkraft
+    ? isAdmin
       ? [
           { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
           { label: "Nachrichten", href: "/nachrichten", icon: MessageSquare },
-          { label: "Profil", href: "/sitter/profil", icon: User },
+          { label: "Admin", href: "/admin", icon: Shield },
+          { label: "Profil", href: isFachkraft ? "/sitter/profil" : "/eltern/profil", icon: User },
         ]
-      : [
-          { label: "Home", href: "/dashboard", icon: Home },
-          { label: "Suche", href: "/suche", icon: Search },
-          { label: "Nachrichten", href: "/nachrichten", icon: MessageSquare },
-          { label: "Profil", href: "/eltern/profil", icon: User },
-        ]
+      : isFachkraft
+        ? [
+            { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+            { label: "Nachrichten", href: "/nachrichten", icon: MessageSquare },
+            { label: "Profil", href: "/sitter/profil", icon: User },
+          ]
+        : [
+            { label: "Home", href: "/dashboard", icon: Home },
+            { label: "Suche", href: "/suche", icon: Search },
+            { label: "Nachrichten", href: "/nachrichten", icon: MessageSquare },
+            { label: "Profil", href: "/eltern/profil", icon: User },
+          ]
     : [
         { label: "Home", href: "/", icon: Home },
         { label: "Suche", href: "/suche", icon: Search },
@@ -60,14 +67,14 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
           </button>
         ) : (
           <Link to={user ? "/dashboard" : "/"} className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-rose-200 to-amber-200 flex items-center justify-center">
-              <Heart className="w-4 h-4 text-rose-600 fill-rose-100" strokeWidth={1.5} />
+            <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+              <Sparkles className="w-4 h-4 text-primary" strokeWidth={2} />
             </div>
             <span className="font-heading font-extrabold text-lg text-foreground leading-none tracking-tight">
-              inkludly<span className="text-rose-500">.</span>
+              SpezialSitter
             </span>
             {user && (
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 ml-1.5">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-warning-muted text-warning-foreground ml-1.5">
                 Pionier · Kostenlos
               </span>
             )}
@@ -81,11 +88,6 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
         )}
 
         <div className="ml-auto flex items-center gap-2">
-          {isAdmin && (
-            <Link to="/admin" className="p-2 rounded-full hover:bg-muted transition-colors">
-              <Shield className="w-5 h-5 text-muted-foreground" />
-            </Link>
-          )}
           {user && (
             <button
               onClick={signOut}
