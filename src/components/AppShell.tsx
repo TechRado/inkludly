@@ -16,6 +16,8 @@ interface AppShellProps {
   title?: string;
   /** Hide bottom tabs (e.g. for auth, onboarding) */
   hideTabs?: boolean;
+  /** Override page background classes (defaults to bg-background) */
+  bgClassName?: string;
 }
 
 const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) => {
