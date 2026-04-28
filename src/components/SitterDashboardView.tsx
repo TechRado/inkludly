@@ -547,7 +547,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
                   <p className="text-white/70 text-sm font-bold mt-0.5">
                     {DAYS[nextConfirmed.day_of_week]}, {fmt(nextConfirmed.start_time)} – {fmt(nextConfirmed.end_time)} Uhr
                   </p>
-                  {isToday && !(nextConfirmed as any).sitter_started_at && (
+                  {isToday && !nextConfirmed.sitter_started_at && (
                     <div className="mt-4 flex items-center gap-3">
                       <Button
                         size="sm"
@@ -558,14 +558,14 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
                         <Play className="w-3.5 h-3.5 mr-1.5" />
                         Einsatz starten
                       </Button>
-                      {(nextConfirmed as any).parent_started_at && (
+                      {nextConfirmed.parent_started_at && (
                         <p className="text-xs text-emerald-400 font-bold">
                           ✓ Eltern warten auf dich
                         </p>
                       )}
                     </div>
                   )}
-                  {isToday && (nextConfirmed as any).sitter_started_at && !(nextConfirmed as any).parent_started_at && (
+                  {isToday && nextConfirmed.sitter_started_at && !nextConfirmed.parent_started_at && (
                     <div className="mt-3 flex items-center gap-2">
                       <div className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
                       <p className="text-xs text-white/70 font-bold">
