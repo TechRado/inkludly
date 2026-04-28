@@ -230,7 +230,7 @@ const ElternProfile = () => {
 
   if (loading) {
     return (
-      <AppShell>
+      <AppShell bgClassName="bg-gradient-to-br from-amber-50 via-white to-rose-50">
         <div className="flex items-center justify-center min-h-[60vh]">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
         </div>
@@ -239,7 +239,7 @@ const ElternProfile = () => {
   }
 
   return (
-    <AppShell>
+    <AppShell bgClassName="bg-gradient-to-br from-amber-50 via-white to-rose-50">
       <div className="space-y-5 max-w-2xl mx-auto p-4 pb-6">
         {/* ── HEADER ── */}
         <div className="flex items-center justify-between mb-2">

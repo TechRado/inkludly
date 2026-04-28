@@ -16,9 +16,11 @@ interface AppShellProps {
   title?: string;
   /** Hide bottom tabs (e.g. for auth, onboarding) */
   hideTabs?: boolean;
+  /** Override page background classes (defaults to bg-background) */
+  bgClassName?: string;
 }
 
-const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) => {
+const AppShell = ({ children, backTo, title, hideTabs = false, bgClassName = "bg-background" }: AppShellProps) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, roles, signOut } = useAuth();
@@ -71,7 +73,7 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
       ];
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className={cn("min-h-screen flex flex-col", bgClassName)}>
       {/* Top Bar */}
       <motion.header
         initial={{ y: -64, opacity: 0 }}

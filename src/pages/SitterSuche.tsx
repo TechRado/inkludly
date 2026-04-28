@@ -116,7 +116,7 @@ const SitterSearch = () => {
   const resetFilters = () => setFilters(INITIAL_FILTERS);
 
   return (
-    <AppShell>
+    <AppShell bgClassName="bg-gradient-to-br from-sky-50 via-white to-emerald-50">
       <div className="px-4 pt-4 pb-4">
         {/* Matching header for parents with children */}
         {isParentWithChildren && (
