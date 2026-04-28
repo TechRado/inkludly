@@ -128,3 +128,93 @@ export const STATUS_GROUPS = {
   done: ["completed"] as BookingStatus[],
   closed: ["rejected", "cancelled", "no_show"] as BookingStatus[],
 };
+
+/**
+ * State-Machine: Welche Übergänge sind erlaubt?
+ */
+const TRANSITIONS: Record<BookingRole, Partial<Record<BookingStatus, BookingStatus[]>>> = {
+  parent: {
+    pending: ["cancelled"],
+    confirmed: ["active", "cancelled", "no_show"],
+    active: ["completed"],
+  },
+  sitter: {
+    pending: ["confirmed", "rejected"],
+    confirmed: ["active", "cancelled"],
+    active: ["completed"],
+  },
+};
+
+export const canTransition = (
+  from: BookingStatus,
+  to: BookingStatus,
+  role: BookingRole,
+): boolean => (TRANSITIONS[role][from] ?? []).includes(to);
+
+/** Tab-Konfiguration für Buchungs-Listen pro Rolle */
+export interface BookingTab {
+  key: string;
+  label: string;
+  statuses: BookingStatus[];
+}
+
+export const getStatusTabs = (role: BookingRole): BookingTab[] =>
+  role === "parent"
+    ? [
+        { key: "requests", label: "Anfragen", statuses: ["pending"] },
+        { key: "upcoming", label: "Bevorstehend", statuses: ["confirmed", "active"] },
+        { key: "past", label: "Vergangen", statuses: ["completed", "rejected", "cancelled", "no_show"] },
+      ]
+    : [
+        { key: "new", label: "Neu", statuses: ["pending"] },
+        { key: "confirmed", label: "Bestätigt", statuses: ["confirmed", "active"] },
+        { key: "done", label: "Abgeschlossen", statuses: ["completed", "rejected", "cancelled", "no_show"] },
+      ];
+
+/** Counterpart-Label aus Sicht des Viewers */
+export const getCounterpartLabel = (role: BookingRole): string =>
+  role === "parent" ? "Fachkraft" : "Familie";
+
+/**
+ * Formatiert einen Zeitraum als "Mi, 30. Apr · 14:00–17:00 Uhr".
+ * Akzeptiert ISO-Strings oder Date-Objekte.
+ */
+export const formatBookingTimeRange = (
+  start: string | Date,
+  end?: string | Date | null,
+): string => {
+  const startDate = typeof start === "string" ? new Date(start) : start;
+  if (Number.isNaN(startDate.getTime())) return "—";
+
+  const dateFmt = new Intl.DateTimeFormat("de-DE", {
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+  });
+  const timeFmt = new Intl.DateTimeFormat("de-DE", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  const datePart = dateFmt.format(startDate);
+  const startTime = timeFmt.format(startDate);
+
+  if (!end) return `${datePart} · ${startTime} Uhr`;
+
+  const endDate = typeof end === "string" ? new Date(end) : end;
+  if (Number.isNaN(endDate.getTime())) return `${datePart} · ${startTime} Uhr`;
+  const endTime = timeFmt.format(endDate);
+
+  return `${datePart} · ${startTime}–${endTime} Uhr`;
+};
+
+/** Dauer in Minuten zwischen zwei Zeitpunkten (oder 0). */
+export const getBookingDurationMinutes = (
+  start: string | Date,
+  end: string | Date,
+): number => {
+  const s = typeof start === "string" ? new Date(start).getTime() : start.getTime();
+  const e = typeof end === "string" ? new Date(end).getTime() : end.getTime();
+  if (Number.isNaN(s) || Number.isNaN(e) || e <= s) return 0;
+  return Math.round((e - s) / 60000);
+};
