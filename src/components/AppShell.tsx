@@ -138,43 +138,49 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
 
       {/* Bottom Tab Bar */}
       {!hideTabs && (
-        <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-lg border-t border-border safe-area-pb">
-          <div className="flex items-center justify-around h-16 max-w-lg mx-auto">
+        <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-slate-100 shadow-[0_-4px_24px_rgba(0,0,0,0.08)] safe-area-pb">
+          <div className="flex items-center justify-around h-[72px] max-w-lg mx-auto px-2">
             {tabs.map((tab) => {
               const active = location.pathname === tab.href ||
                 (tab.href === "/dashboard" && location.pathname === "/") ||
                 (tab.href !== "/" && tab.href !== "/dashboard" && location.pathname.startsWith(tab.href));
+              const showDot = tab.href === "/nachrichten" && unreadCount > 0;
               return (
                 <Link
                   key={tab.href}
                   to={tab.href}
-                  className={cn(
-                    "relative flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-lg transition-colors min-w-[60px]",
-                    active
-                      ? "text-primary"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
+                  className="relative flex items-center justify-center min-w-[60px]"
                 >
-                  {active && (
-                    <motion.div
-                      layoutId="tab-indicator"
-                      className="absolute -top-px left-2 right-2 h-0.5 rounded-full bg-primary"
-                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                    />
-                  )}
                   <motion.div
-                    whileTap={{ scale: 0.85 }}
-                    transition={{ duration: 0.1 }}
-                    className="relative"
+                    whileTap={{ scale: 0.92 }}
+                    animate={active ? { scale: 1.05 } : { scale: 1 }}
+                    transition={{ type: "spring", stiffness: 400, damping: 25 }}
+                    className={cn(
+                      "relative flex flex-col items-center gap-1",
+                      active &&
+                        "px-4 py-2 rounded-2xl bg-emerald-500 shadow-lg shadow-emerald-500/30"
+                    )}
                   >
-                    <tab.icon className={cn("w-5 h-5", active && "stroke-[2.5]")} />
-                    {tab.href === "/nachrichten" && unreadCount > 0 && (
-                      <span className="absolute -top-1.5 -right-2.5 bg-destructive text-destructive-foreground text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1">
-                        {unreadCount > 99 ? "99+" : unreadCount}
-                      </span>
+                    <tab.icon
+                      className={cn(
+                        "w-5 h-5",
+                        active ? "text-white" : "text-slate-400"
+                      )}
+                    />
+                    <span
+                      className={cn(
+                        "text-[10px] uppercase tracking-widest",
+                        active
+                          ? "text-white font-bold"
+                          : "text-slate-400 font-medium"
+                      )}
+                    >
+                      {tab.label}
+                    </span>
+                    {showDot && (
+                      <span className="absolute top-1 right-3 w-2 h-2 bg-rose-500 rounded-full" />
                     )}
                   </motion.div>
-                  <span className="text-[10px] font-medium">{tab.label}</span>
                 </Link>
               );
             })}
