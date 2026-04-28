@@ -30,6 +30,27 @@
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
+    /* Semantische Status-Tokens */
+    --success: 152 50% 38%;
+    --success-foreground: 0 0% 100%;
+    --success-muted: 152 45% 94%;
+
+    --warning: 35 85% 48%;
+    --warning-foreground: 35 90% 15%;
+    --warning-muted: 35 90% 95%;
+
+    --info: 211 55% 48%;
+    --info-foreground: 0 0% 100%;
+    --info-muted: 211 60% 95%;
+
+    --danger: 0 72% 51%;
+    --danger-foreground: 0 0% 100%;
+    --danger-muted: 0 75% 96%;
+
+    /* Surface-Hierarchie */
+    --surface-raised: 0 0% 100%;
+    --surface-sunken: 210 25% 95%;
+
     --border: 210 20% 88%;
     --input: 210 20% 88%;
     --ring: 211 42% 50%;
@@ -86,6 +107,26 @@
     --accent-foreground: 152 35% 80%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
+
+    --success: 152 45% 45%;
+    --success-foreground: 0 0% 100%;
+    --success-muted: 152 30% 18%;
+
+    --warning: 35 80% 55%;
+    --warning-foreground: 35 90% 12%;
+    --warning-muted: 35 40% 18%;
+
+    --info: 211 55% 58%;
+    --info-foreground: 0 0% 100%;
+    --info-muted: 211 35% 18%;
+
+    --danger: 0 62.8% 45%;
+    --danger-foreground: 0 0% 100%;
+    --danger-muted: 0 35% 18%;
+
+    --surface-raised: 215 28% 16%;
+    --surface-sunken: 215 30% 8%;
+
     --border: 215 25% 20%;
     --input: 215 25% 20%;
     --ring: 211 50% 58%;
