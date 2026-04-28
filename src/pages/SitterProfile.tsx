@@ -533,7 +533,7 @@ const SitterProfile = () => {
               </div>
               <h2 className="text-2xl lg:text-3xl font-black text-slate-800 mt-4 lg:mt-6 tracking-tight">{fullName || "Dein Name"}</h2>
               {(profile as any)?.is_pioneer && (
-                <span className="inline-flex items-center gap-1 mt-2 bg-amber-50 text-amber-700 border border-amber-200 rounded-full px-3 py-1 text-xs font-bold">
+                <span className="inline-flex items-center gap-1 mt-2 bg-violet-100 text-violet-700 border border-violet-200 rounded-full px-3 py-1 text-xs font-bold">
                   🛡️ Pionier der ersten Stunde
                 </span>
               )}

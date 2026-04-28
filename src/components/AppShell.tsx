@@ -111,9 +111,9 @@ const AppShell = ({ children, backTo, title, hideTabs = false, bgClassName = "bg
           </h1>
         ) : (
           user && (
-            <div className="absolute left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur-sm border border-white/30 flex items-center gap-1.5 transition-all duration-200 hover:bg-white/25 hover:scale-[1.02]">
+            <div className="absolute left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-full bg-violet-100/20 backdrop-blur-sm border border-violet-300/30 flex items-center gap-1.5 transition-all duration-200 hover:bg-violet-100/30 hover:scale-[1.02]">
               <Star className="w-3 h-3 text-yellow-300 fill-yellow-300" />
-              <span className="text-white font-bold text-xs tracking-wide">
+              <span className="text-violet-100 font-bold text-xs tracking-wide">
                 Pionier · Kostenlos
               </span>
             </div>
