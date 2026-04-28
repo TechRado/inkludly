@@ -49,6 +49,8 @@ interface ConfirmedBooking {
   end_time: string;
   parent_name: string;
   sitter_earnings: number | null;
+  parent_started_at: string | null;
+  sitter_started_at: string | null;
 }
 
 interface ActiveBooking {
