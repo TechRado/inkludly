@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { CalendarDays, Clock, Loader2, Ban, AlertTriangle, Play, Square } from "lucide-react";
-import StatusBadge from "@/components/layout/StatusBadge";
+import { CalendarDays, Loader2, Ban, AlertTriangle, Play, Square } from "lucide-react";
+import BookingCard from "@/components/booking/BookingCard";
 import type { BookingStatus } from "@/lib/bookingStatus";
 import {
   AlertDialog,
@@ -244,119 +244,117 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
           const parentEnded = !!b.parent_ended_at;
           const sitterEnded = !!b.sitter_ended_at;
 
-          return (
-            <div key={b.id} className="p-3 rounded-lg border border-border bg-background">
-              <div className="flex items-center justify-between">
-                <div>
-                  <Link
-                    to={`/fachkraft/${b.sitter_profile_id}`}
-                    className="text-sm font-medium text-foreground hover:text-primary transition-colors"
-                  >
-                    {b.sitter_name}
-                  </Link>
-                  <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-                    <Clock className="w-3 h-3" />
-                    {DAYS[b.day_of_week]} {fmt(b.start_time)} – {fmt(b.end_time)}
-                  </p>
-                  {b.status === "active" && b.actual_start && (
-                    <p className="text-xs text-info font-medium mt-0.5">
-                      ⏱️ Läuft seit: {formatDuration(b.actual_start, null)}
-                    </p>
-                  )}
-                  {b.status === "completed" && b.actual_start && b.actual_end && (
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      Tatsächlich: {formatDuration(b.actual_start, b.actual_end)}
-                    </p>
-                  )}
-                </div>
-                <StatusBadge status={b.status} size="sm" />
-              </div>
+          const extras = (
+            <>
+              {b.status === "active" && b.actual_start && (
+                <p className="text-xs text-info font-medium">
+                  ⏱️ Läuft seit: {formatDuration(b.actual_start, null)}
+                </p>
+              )}
+              {b.status === "completed" && b.actual_start && b.actual_end && (
+                <p className="text-xs text-muted-foreground">
+                  Tatsächlich: {formatDuration(b.actual_start, b.actual_end)}
+                </p>
+              )}
               {b.response_note && b.status !== "pending" && (
-                <p className="text-xs text-muted-foreground mt-2 pl-1 border-l-2 border-border">
+                <p className="text-xs text-muted-foreground pl-2 border-l-2 border-border">
                   {b.response_note}
                 </p>
               )}
+              {b.status === "confirmed" && sitterStarted && !parentStarted && (
+                <p className="text-xs text-success font-medium">✅ Fachkraft hat gestartet — jetzt du!</p>
+              )}
+              {b.status === "confirmed" && parentStarted && !sitterStarted && (
+                <p className="text-xs text-warning font-medium">⏳ Warte auf Bestätigung der Fachkraft…</p>
+              )}
+              {b.status === "active" && sitterEnded && !parentEnded && (
+                <p className="text-xs text-success font-medium">✅ Fachkraft hat beendet — jetzt du!</p>
+              )}
+              {b.status === "active" && parentEnded && !sitterEnded && (
+                <p className="text-xs text-warning font-medium">⏳ Warte auf Bestätigung der Fachkraft…</p>
+              )}
+            </>
+          );
 
-              {/* Pending: Stornieren */}
+          const actions = (
+            <>
               {b.status === "pending" && (
-                <div className="mt-2">
+                <Button size="sm" variant="outline" onClick={() => handleCancel(b.id)} disabled={updating} className="text-xs">
+                  <Ban className="w-3 h-3 mr-1" /> Stornieren
+                </Button>
+              )}
+
+              {b.status === "confirmed" && (
+                <>
+                  {!parentStarted && (
+                    <Button
+                      size="sm"
+                      onClick={() => handleStartSession(b.id)}
+                      disabled={updating}
+                      className="text-xs bg-info text-info-foreground hover:bg-info/90"
+                    >
+                      <Play className="w-3 h-3 mr-1" /> Einsatz starten
+                    </Button>
+                  )}
                   <Button size="sm" variant="outline" onClick={() => handleCancel(b.id)} disabled={updating} className="text-xs">
                     <Ban className="w-3 h-3 mr-1" /> Stornieren
                   </Button>
-                </div>
-              )}
-
-              {/* Confirmed: Einsatz starten (dual) + Stornieren + Nicht erschienen */}
-              {b.status === "confirmed" && (
-                <div className="mt-2 space-y-2">
-                  {/* Dual-confirmation status */}
-                  {sitterStarted && !parentStarted && (
-                    <p className="text-xs text-success font-medium">✅ Fachkraft hat gestartet — jetzt du!</p>
-                  )}
-                  {parentStarted && !sitterStarted && (
-                    <p className="text-xs text-warning font-medium">⏳ Warte auf Bestätigung der Fachkraft…</p>
-                  )}
-                  <div className="flex flex-wrap gap-2">
-                    {!parentStarted && (
-                      <Button
-                        size="sm"
-                        onClick={() => handleStartSession(b.id)}
-                        disabled={updating}
-                        className="text-xs bg-info text-info-foreground hover:bg-info/90"
-                      >
-                        <Play className="w-3 h-3 mr-1" /> Einsatz starten
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button size="sm" variant="outline" disabled={updating} className="text-xs border-destructive/30 text-destructive hover:bg-destructive/5">
+                        <AlertTriangle className="w-3 h-3 mr-1" /> Nicht erschienen
                       </Button>
-                    )}
-                    <Button size="sm" variant="outline" onClick={() => handleCancel(b.id)} disabled={updating} className="text-xs">
-                      <Ban className="w-3 h-3 mr-1" /> Stornieren
-                    </Button>
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button size="sm" variant="outline" disabled={updating} className="text-xs border-destructive/30 text-destructive hover:bg-destructive/5">
-                          <AlertTriangle className="w-3 h-3 mr-1" /> Nicht erschienen
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Fachkraft als nicht erschienen melden?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            Diese Aktion wirkt sich negativ auf die Zuverlässigkeitswertung der Fachkraft aus und kann nicht rückgängig gemacht werden.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Abbrechen</AlertDialogCancel>
-                          <AlertDialogAction onClick={() => handleNoShow(b.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-                            Ja, als nicht erschienen melden
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  </div>
-                </div>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Fachkraft als nicht erschienen melden?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Diese Aktion wirkt sich negativ auf die Zuverlässigkeitswertung der Fachkraft aus und kann nicht rückgängig gemacht werden.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => handleNoShow(b.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                          Ja, als nicht erschienen melden
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </>
               )}
 
-              {/* Active: Einsatz beenden (dual) */}
-              {b.status === "active" && (
-                <div className="mt-2 space-y-2">
-                  {sitterEnded && !parentEnded && (
-                    <p className="text-xs text-success font-medium">✅ Fachkraft hat beendet — jetzt du!</p>
-                  )}
-                  {parentEnded && !sitterEnded && (
-                    <p className="text-xs text-warning font-medium">⏳ Warte auf Bestätigung der Fachkraft…</p>
-                  )}
-                  {!parentEnded && (
-                    <Button
-                      size="sm"
-                      onClick={() => handleEndSession(b.id)}
-                      disabled={updating}
-                      className="text-xs bg-success text-success-foreground hover:bg-success/90"
-                    >
-                      <Square className="w-3 h-3 mr-1" /> Einsatz beenden
-                    </Button>
-                  )}
-                </div>
+              {b.status === "active" && !parentEnded && (
+                <Button
+                  size="sm"
+                  onClick={() => handleEndSession(b.id)}
+                  disabled={updating}
+                  className="text-xs bg-success text-success-foreground hover:bg-success/90"
+                >
+                  <Square className="w-3 h-3 mr-1" /> Einsatz beenden
+                </Button>
               )}
-            </div>
+            </>
+          );
+
+          return (
+            <BookingCard
+              key={b.id}
+              viewerRole="parent"
+              density="compact"
+              highlight={b.status === "pending"}
+              onClick={() => navigate(`/fachkraft/${b.sitter_profile_id}`)}
+              booking={{
+                id: b.id,
+                status: b.status,
+                counterpartName: b.sitter_name ?? "Unbekannt",
+                dayOfWeek: b.day_of_week,
+                startTime: b.start_time,
+                endTime: b.end_time,
+              }}
+              actions={actions}
+            >
+              <div className="space-y-1">{extras}</div>
+            </BookingCard>
           );
         })}
       </div>
