@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useUnreadCount } from "@/hooks/useUnreadCount";
 import { cn } from "@/lib/utils";
-import Footer from "@/components/Footer";
+
 import RouteSkeleton from "@/components/layout/RouteSkeleton";
 
 interface AppShellProps {
