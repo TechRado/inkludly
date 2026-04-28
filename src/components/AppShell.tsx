@@ -6,6 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useUnreadCount } from "@/hooks/useUnreadCount";
 import { cn } from "@/lib/utils";
 import Footer from "@/components/Footer";
+import RouteSkeleton from "@/components/layout/RouteSkeleton";
 
 interface AppShellProps {
   children: ReactNode;
@@ -23,6 +24,7 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
   const { user, roles, signOut } = useAuth();
   const unreadCount = useUnreadCount();
   const [scrolled, setScrolled] = useState(false);
+  const [isRouteSwitching, setIsRouteSwitching] = useState(false);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 10);
@@ -30,6 +32,13 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  // Show skeleton briefly on route change to smooth out content mount jank
+  useEffect(() => {
+    setIsRouteSwitching(true);
+    const t = window.setTimeout(() => setIsRouteSwitching(false), 250);
+    return () => window.clearTimeout(t);
+  }, [location.pathname]);
 
   const isEltern = roles.includes("eltern");
   const isFachkraft = roles.includes("fachkraft");
@@ -131,7 +140,7 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25, ease: "easeOut" }}
         >
-          {children}
+          {isRouteSwitching ? <RouteSkeleton /> : children}
         </motion.div>
         <Footer />
       </main>
