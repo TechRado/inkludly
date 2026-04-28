@@ -226,7 +226,7 @@ const BookingRequest = ({ sitterProfileId, sitterName, sitterUserId }: BookingRe
             />
             <p className="text-xs text-muted-foreground">{message.length}/500 Zeichen</p>
             <p className="text-[10px] text-muted-foreground/80 leading-relaxed border-t border-border/50 pt-2">
-              <strong>Hinweis:</strong> Inklusions-Match ist reiner Vermittler. Die Vergütung erfolgt im Rahmen einer Privatvereinbarung direkt zwischen Eltern und Sitter (Direktabrechnung zwischen den Parteien). Bitte beachtet die geltenden Bestimmungen zur Anmeldung von Minijobs und zur Versteuerung von Einkünften.
+              <strong>Hinweis:</strong> inkludly ist reiner Vermittler. Die Vergütung erfolgt im Rahmen einer Privatvereinbarung direkt zwischen Eltern und Sitter (Direktabrechnung zwischen den Parteien). Bitte beachtet die geltenden Bestimmungen zur Anmeldung von Minijobs und zur Versteuerung von Einkünften.
             </p>
           </div>
           <DialogFooter>
