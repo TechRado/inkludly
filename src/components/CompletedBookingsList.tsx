@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -257,7 +257,7 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
     return result;
   }, [bookings, timePeriod, searchTerm]);
 
-  const formatTime = (t: string) => t.slice(0, 5);
+  
 
   const calcHours = (start: string, end: string) => {
     const [sh, sm] = start.split(":").map(Number);
