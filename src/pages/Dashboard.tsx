@@ -248,7 +248,7 @@ const Dashboard = () => {
   }
 
   return (
-    <AppShell>
+    <AppShell bgClassName="bg-gradient-to-br from-emerald-50 via-white to-sky-50">
       <div className="px-4 pt-6 pb-8 space-y-5 max-w-2xl mx-auto">
         {/* Greeting */}
         <div>
