@@ -405,7 +405,7 @@ const ElternProfile = () => {
           id="kinder"
           label="Kind"
           icon={<Baby className="w-5 h-5" />}
-          iconColor="text-blue-500"
+          iconColor="text-sky-500"
           expanded={expandedSection === "kinder"}
           onToggle={() => toggleSection("kinder")}
         >
@@ -691,7 +691,17 @@ function Section({
         }`}
       >
         <div className="flex items-center gap-4">
-          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-white shadow-sm ${iconColor}`}>
+          <div
+            className={`w-12 h-12 rounded-full flex items-center justify-center shadow-sm ${iconColor} ${
+              iconColor.includes("rose")
+                ? "bg-rose-100"
+                : iconColor.includes("sky")
+                  ? "bg-sky-100"
+                  : iconColor.includes("violet")
+                    ? "bg-violet-100"
+                    : "bg-white"
+            }`}
+          >
             {icon}
           </div>
           <span className="font-black text-slate-700 text-lg">{label}</span>
