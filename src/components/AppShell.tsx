@@ -132,6 +132,9 @@ const AppShell = ({ children, backTo, title, hideTabs = false }: AppShellProps) 
         </div>
       </motion.header>
 
+      {/* Rainbow accent stripe directly under the header */}
+      <div className="fixed top-16 left-0 right-0 z-40 h-[3px] w-full bg-gradient-to-r from-rose-400 via-amber-300 via-emerald-400 via-sky-400 to-violet-400" />
+
       {/* Main Content */}
       <main className={cn("flex-1 pt-16", !hideTabs && "pb-20")}>
         <motion.div
