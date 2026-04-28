@@ -3,7 +3,9 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { CalendarDays, CheckCircle2, XCircle, Clock, Loader2, Ban, AlertTriangle, Play, Square } from "lucide-react";
+import { CalendarDays, Clock, Loader2, Ban, AlertTriangle, Play, Square } from "lucide-react";
+import StatusBadge from "@/components/layout/StatusBadge";
+import type { BookingStatus } from "@/lib/bookingStatus";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,7 +29,7 @@ import { Label } from "@/components/ui/label";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 
-type BookingStatus = "pending" | "confirmed" | "rejected" | "completed" | "cancelled" | "no_show" | "active";
+// BookingStatus type imported from @/lib/bookingStatus
 
 interface Booking {
   id: string;
@@ -217,15 +219,7 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
     return `${hours}h ${mins}min`;
   };
 
-  const statusBadge: Record<BookingStatus, { text: string; class: string; icon: typeof CheckCircle2 | null }> = {
-    pending: { text: "Ausstehend", class: "text-yellow-600 bg-yellow-50", icon: null },
-    confirmed: { text: "Bestätigt", class: "text-sage bg-sage/10", icon: CheckCircle2 },
-    active: { text: "Laufend", class: "text-blue-600 bg-blue-50", icon: Play },
-    rejected: { text: "Abgelehnt", class: "text-destructive bg-destructive/10", icon: XCircle },
-    completed: { text: "Abgeschlossen", class: "text-primary bg-primary/10", icon: CheckCircle2 },
-    cancelled: { text: "Storniert", class: "text-muted-foreground bg-muted", icon: Ban },
-    no_show: { text: "Nicht erschienen", class: "text-destructive bg-destructive/10", icon: AlertTriangle },
-  };
+  // Status meta zentralisiert in @/lib/bookingStatus, gerendert via <StatusBadge />
 
   if (loading) {
     return (
@@ -244,9 +238,7 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
         Meine Buchungen
       </h2>
       <div className="space-y-3">
-        {bookings.map((b) => {
-          const badge = statusBadge[b.status];
-          const Icon = badge.icon;
+      {bookings.map((b) => {
           const parentStarted = !!b.parent_started_at;
           const sitterStarted = !!b.sitter_started_at;
           const parentEnded = !!b.parent_ended_at;
@@ -267,7 +259,7 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
                     {DAYS[b.day_of_week]} {fmt(b.start_time)} – {fmt(b.end_time)}
                   </p>
                   {b.status === "active" && b.actual_start && (
-                    <p className="text-xs text-blue-600 font-medium mt-0.5">
+                    <p className="text-xs text-info font-medium mt-0.5">
                       ⏱️ Läuft seit: {formatDuration(b.actual_start, null)}
                     </p>
                   )}
@@ -277,10 +269,7 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
                     </p>
                   )}
                 </div>
-                <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${badge.class}`}>
-                  {Icon && <Icon className="w-3 h-3 inline mr-1" />}
-                  {badge.text}
-                </span>
+                <StatusBadge status={b.status} size="sm" />
               </div>
               {b.response_note && b.status !== "pending" && (
                 <p className="text-xs text-muted-foreground mt-2 pl-1 border-l-2 border-border">
@@ -302,10 +291,10 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
                 <div className="mt-2 space-y-2">
                   {/* Dual-confirmation status */}
                   {sitterStarted && !parentStarted && (
-                    <p className="text-xs text-emerald-600 font-medium">✅ Fachkraft hat gestartet — jetzt du!</p>
+                    <p className="text-xs text-success font-medium">✅ Fachkraft hat gestartet — jetzt du!</p>
                   )}
                   {parentStarted && !sitterStarted && (
-                    <p className="text-xs text-amber-600 font-medium">⏳ Warte auf Bestätigung der Fachkraft…</p>
+                    <p className="text-xs text-warning font-medium">⏳ Warte auf Bestätigung der Fachkraft…</p>
                   )}
                   <div className="flex flex-wrap gap-2">
                     {!parentStarted && (
@@ -313,7 +302,7 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
                         size="sm"
                         onClick={() => handleStartSession(b.id)}
                         disabled={updating}
-                        className="text-xs bg-blue-500 hover:bg-blue-600 text-white"
+                        className="text-xs bg-info text-info-foreground hover:bg-info/90"
                       >
                         <Play className="w-3 h-3 mr-1" /> Einsatz starten
                       </Button>
@@ -350,17 +339,17 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
               {b.status === "active" && (
                 <div className="mt-2 space-y-2">
                   {sitterEnded && !parentEnded && (
-                    <p className="text-xs text-emerald-600 font-medium">✅ Fachkraft hat beendet — jetzt du!</p>
+                    <p className="text-xs text-success font-medium">✅ Fachkraft hat beendet — jetzt du!</p>
                   )}
                   {parentEnded && !sitterEnded && (
-                    <p className="text-xs text-amber-600 font-medium">⏳ Warte auf Bestätigung der Fachkraft…</p>
+                    <p className="text-xs text-warning font-medium">⏳ Warte auf Bestätigung der Fachkraft…</p>
                   )}
                   {!parentEnded && (
                     <Button
                       size="sm"
                       onClick={() => handleEndSession(b.id)}
                       disabled={updating}
-                      className="text-xs bg-emerald-500 hover:bg-emerald-600 text-white"
+                      className="text-xs bg-success text-success-foreground hover:bg-success/90"
                     >
                       <Square className="w-3 h-3 mr-1" /> Einsatz beenden
                     </Button>
