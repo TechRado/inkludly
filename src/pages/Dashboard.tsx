@@ -18,7 +18,6 @@ import {
 import { HoverCard, HoverCardTrigger, HoverCardContent } from "@/components/ui/hover-card";
 import SitterDashboardView from "@/components/SitterDashboardView";
 import AppShell from "@/components/AppShell";
-import Footer from "@/components/Footer";
 import { motion } from "framer-motion";
 import FeedbackDialog from "@/components/FeedbackDialog";
 import { Button } from "@/components/ui/button";
@@ -73,7 +72,6 @@ const Dashboard = () => {
     setPioneerDismissed(!!(profile as any).pioneer_card_dismissed_at);
   }, [profile]);
 
-  // Reminder: check if active booking > 6h and parent hasn't ended
   useEffect(() => {
     if (!activeBooking || activeBooking.parent_ended_at) {
       setShowLongSessionWarning(false);
@@ -88,7 +86,6 @@ const Dashboard = () => {
     return () => clearInterval(id);
   }, [activeBooking]);
 
-  // Create notification for long sessions
   useEffect(() => {
     if (!showLongSessionWarning || !user || !activeBooking) return;
     const createReminder = async () => {
@@ -171,8 +168,8 @@ const Dashboard = () => {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 className="w-10 h-10 animate-spin text-primary" />
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-sky-50">
+        <Loader2 className="w-10 h-10 animate-spin text-emerald-500" />
       </div>
     );
   }
@@ -189,11 +186,7 @@ const Dashboard = () => {
       updateData.actual_start = new Date().toISOString();
     }
 
-    const { error } = await supabase
-      .from("bookings")
-      .update(updateData)
-      .eq("id", bookingId)
-      .eq("parent_id", user.id);
+    const { error } = await supabase.from("bookings").update(updateData).eq("id", bookingId).eq("parent_id", user.id);
 
     if (error) {
       toast.error("Fehler: " + error.message);
@@ -207,6 +200,7 @@ const Dashboard = () => {
     }
     setStartingId(null);
   };
+
   const handleParentEnd = async (bookingId: string) => {
     if (!user) return;
     setEndingSession(true);
@@ -224,11 +218,7 @@ const Dashboard = () => {
       updateData.actual_end = new Date().toISOString();
     }
 
-    const { error } = await supabase
-      .from("bookings")
-      .update(updateData)
-      .eq("id", bookingId)
-      .eq("parent_id", user.id);
+    const { error } = await supabase.from("bookings").update(updateData).eq("id", bookingId).eq("parent_id", user.id);
 
     if (error) {
       toast.error("Fehler: " + error.message);
@@ -263,7 +253,7 @@ const Dashboard = () => {
           <HoverCardTrigger asChild>
             <button
               type="button"
-              className="inline-flex items-center gap-1.5 rounded-full bg-accent border border-accent px-3 py-1.5 text-[11px] font-bold text-accent-foreground hover:brightness-95 transition"
+              className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 border border-sky-200 px-3 py-1.5 text-[11px] font-bold text-sky-700 hover:bg-sky-100 transition"
             >
               <Info className="w-3 h-3" />
               Neu ab 01.07.2025: § 42a SGB XI
@@ -271,14 +261,11 @@ const Dashboard = () => {
           </HoverCardTrigger>
           <HoverCardContent align="start" className="w-80 rounded-2xl border-border shadow-xl">
             <div className="space-y-2">
-              <h4 className="text-sm font-black text-foreground">
-                Verhinderungs- und Kurzzeitpflege zusammengeführt
-              </h4>
+              <h4 className="text-sm font-black text-foreground">Verhinderungs- und Kurzzeitpflege zusammengeführt</h4>
               <p className="text-xs text-muted-foreground leading-relaxed">
                 Seit 01.07.2025 gibt es einen gemeinsamen Jahresbetrag von{" "}
-                <span className="font-black text-accent-foreground">3.539 €</span> (§ 42a SGB XI).
-                Du kannst frei wählen, wie du diesen Topf für Sitter, Ersatzpflege oder
-                Kurzzeitpflege einsetzt — kein Transfer mehr nötig.
+                <span className="font-black text-sky-700">3.539 €</span> (§ 42a SGB XI). Du kannst frei wählen, wie du
+                diesen Topf für Sitter, Ersatzpflege oder Kurzzeitpflege einsetzt — kein Transfer mehr nötig.
               </p>
               <p className="text-[10px] text-muted-foreground italic pt-1 border-t border-border">
                 Unverbindliche Information. inkludly bietet keine Rechtsberatung.
@@ -309,7 +296,7 @@ const Dashboard = () => {
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  className="mt-3 px-3 py-2 bg-amber-400/30 backdrop-blur-sm rounded-2xl border border-amber-300/40 animate-pulse"
+                  className="mt-3 px-3 py-2 bg-amber-400/30 backdrop-blur-sm rounded-2xl border border-amber-300/40"
                 >
                   <p className="text-white text-xs font-bold">
                     ⏰ Dieser Einsatz läuft seit über 6 Stunden. Vergiss nicht, ihn zu beenden!
@@ -344,7 +331,7 @@ const Dashboard = () => {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
-            className="p-5 bg-gradient-to-br from-emerald-50/60 to-rose-50/40 rounded-3xl border-2 border-emerald-100 relative"
+            className="p-5 bg-gradient-to-br from-emerald-50/60 to-rose-50/40 rounded-[2.5rem] border-2 border-emerald-100 relative"
           >
             <button
               onClick={async () => {
@@ -369,18 +356,13 @@ const Dashboard = () => {
               <div className="space-y-2">
                 <p className="text-sm font-black text-foreground">Schön, dass du da bist! 🎉</p>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Ich bin selbst pflegender Papa und ich weiß: Unser Mental Load ist oft am Limit. Ich wollte eine
-                  Plattform schaffen, die nur für uns ist. Eine, die uns Arbeit abnimmt, anstatt neue zu schaffen.
+                  Ich bin selbst pflegender Papa und weiß: Unser Mental Load ist oft am Limit. inkludly soll uns helfen,
+                  Anträge zu meistern und sicherzustellen, dass unsere Kinder in den besten Händen sind — damit wir auch
+                  mal wieder durchatmen können.
                 </p>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  inkludly soll uns helfen, Anträge zu meistern und sicherzustellen, dass unsere Kinder in den besten
-                  Händen sind – damit wir auch mal für einen Abend nicht „nur" Eltern sind.
-                </p>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Hinter inkludly steht kein Konzern. Nur ein Papa, der helfen will. Da ich alles allein aufbaue,
-                  brauche ich dich: Falls irgendwas nicht funktioniert oder du eine Idee hast – bitte hilf mir und
-                  schreib mir! Als Pionier nutzt du alles kostenlos, denn dein Feedback ist mein wichtigster Kompass.
-                  Nur gemeinsam machen wir inkludly zu der Stütze, die wir alle brauchen.
+                  Hinter inkludly steht kein Konzern. Nur ein Papa, der helfen will. Als Pionier nutzt du alles
+                  kostenlos — dein Feedback ist mein wichtigster Kompass.
                 </p>
                 <button
                   onClick={() => setShowFeedback(true)}
@@ -439,7 +421,6 @@ const Dashboard = () => {
                     </div>
                   </div>
 
-                  {/* Dual-confirmation for today's confirmed bookings */}
                   {isBookingToday && (
                     <div className="mt-2 space-y-1.5">
                       {sitterStarted && !parentStarted && (
@@ -453,7 +434,7 @@ const Dashboard = () => {
                           size="sm"
                           onClick={() => handleParentStart(b.id)}
                           disabled={startingId === b.id}
-                          className="text-xs bg-blue-500 hover:bg-blue-600 text-white rounded-2xl font-bold mt-1"
+                          className="text-xs bg-sky-500 hover:bg-sky-600 text-white rounded-2xl font-bold mt-1"
                         >
                           <Play className="w-3 h-3 mr-1" /> Einsatz starten
                         </Button>
@@ -487,18 +468,17 @@ const Dashboard = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.25 }}
           onClick={() => setShowFeedback(true)}
-          className="w-full flex items-center justify-between p-5 bg-card border-2 border-border rounded-[2.5rem] font-black text-sm text-foreground hover:bg-accent transition-all hover:scale-[1.01] active:scale-[0.99]"
+          className="w-full flex items-center justify-between p-4 bg-white border-2 border-slate-100 rounded-[2.5rem] font-bold text-sm text-slate-600 hover:bg-slate-50 transition-all hover:scale-[1.01] active:scale-[0.99]"
         >
           <div className="flex items-center gap-3">
-            <MessageCircle className="w-5 h-5 text-primary" />
+            <MessageCircle className="w-5 h-5 text-emerald-500" />
             <span>✉️ Feedback direkt an mich</span>
           </div>
-          <ChevronRight className="w-5 h-5 text-muted-foreground" />
+          <ChevronRight className="w-5 h-5 text-slate-300" />
         </motion.button>
 
         <FeedbackDialog open={showFeedback} onOpenChange={setShowFeedback} />
       </div>
-      <Footer />
     </AppShell>
   );
 };
