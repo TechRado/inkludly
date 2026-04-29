@@ -138,6 +138,21 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
     }
     setSitterProfileId(spId);
 
+    // Profil-Aufrufe laden
+    supabase.rpc("get_profile_view_stats", { _sitter_profile_id: spId }).then(({ data }) => {
+      if (data && data[0]) {
+        setViewStats({
+          total: Number(data[0].total ?? 0),
+          last_7_days: Number(data[0].last_7_days ?? 0),
+          today: Number(data[0].today ?? 0),
+          yesterday: Number(data[0].yesterday ?? 0),
+          last_view_at: data[0].last_view_at ?? null,
+        });
+      } else {
+        setViewStats({ total: 0, last_7_days: 0, today: 0, yesterday: 0, last_view_at: null });
+      }
+    });
+
     const { data } = await supabase
       .from("bookings")
       .select("id, parent_id, day_of_week, start_time, end_time, message, created_at, status, sitter_earnings, parent_started_at, sitter_started_at, actual_start, parent_ended_at, sitter_ended_at")
