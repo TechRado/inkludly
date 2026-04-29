@@ -21,7 +21,7 @@ import {
 } from "@/lib/careBudgets2026";
 import SubmitConfirmationModal, { type ConfirmationLog } from "@/components/SubmitConfirmationModal";
 import { toast } from "sonner";
-import { Loader2, ArrowRight, ArrowLeft, FileSignature, AlertTriangle, CheckCircle, User as UserIcon, Baby, ListChecks, Shield } from "lucide-react";
+import { Loader2, ArrowRight, ArrowLeft, FileSignature, AlertTriangle, CheckCircle, User as UserIcon, Baby, ListChecks, Shield, Eye } from "lucide-react";
 
 interface ChildLite {
   id: string;
@@ -354,6 +354,69 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
       }
       return next;
     });
+  };
+
+  /* ─── PDF-Vorschau (kein Submit, kein Log) ─── */
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const handlePreview = () => {
+    if (!selectedChild || !selectedSitter || selectedEntries.length === 0) return;
+    setPreviewLoading(true);
+    try {
+      const sortedDates = [...selectedEntries].map((e) => e.date).sort();
+      const periodStart = sortedDates[0];
+      const periodEnd = sortedDates[sortedDates.length - 1];
+      const healthInsurance = selectedChild.health_insurance || KRANKENKASSEN_FALLBACK;
+
+      const pdfEntries: SitterBillingEntry[] = selectedEntries.map((e) => ({
+        date: e.date,
+        startTime: e.start_time,
+        endTime: e.end_time,
+        hours: e.hours,
+        amount: e.amount,
+        source: e.source_type,
+      }));
+
+      const { blob } = generateSitterBillingPdf({
+        child: {
+          name: selectedChild.first_name,
+          birthYear: selectedChild.birth_year,
+          careLevel: selectedChild.care_level,
+          insuranceNumber: selectedChild.insurance_number,
+        },
+        parent: {
+          name: profile?.full_name ?? "",
+          address: "",
+          plz: profile?.postal_code ?? "",
+          city: profile?.city ?? "",
+          iban: profile?.iban ?? "",
+        },
+        sitter: {
+          name: selectedSitter.name,
+          address: selectedSitter.address,
+          plz: selectedSitter.plz,
+          city: selectedSitter.city,
+          hourlyRate: selectedSitter.hourly_rate,
+        },
+        healthInsurance,
+        periodStart,
+        periodEnd,
+        entries: pdfEntries,
+        confirmation: {
+          fullName: profile?.full_name ?? "Vorschau",
+          confirmedAt: new Date(),
+          logId: "VORSCHAU – noch nicht eingereicht",
+        },
+      });
+
+      const url = URL.createObjectURL(blob);
+      window.open(url, "_blank", "noopener,noreferrer");
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (err) {
+      console.error("[CreateBillingDialog] preview failed", err);
+      toast.error("Vorschau konnte nicht erstellt werden.");
+    } finally {
+      setPreviewLoading(false);
+    }
   };
 
   /* ─── Open final confirmation modal (writes confirmation_logs) ─── */
@@ -756,6 +819,20 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                 <Row label="Gesamtbetrag" value={`${totalAmount.toFixed(2).replace(".", ",")} €`} bold />
               </div>
             </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handlePreview}
+              disabled={previewLoading || selectedEntries.length === 0}
+              className="w-full border-2 border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 rounded-2xl"
+            >
+              {previewLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Eye className="w-4 h-4 mr-2" />}
+              PDF-Vorschau ansehen
+            </Button>
+            <p className="text-[11px] text-slate-400 text-center -mt-2">
+              Öffnet den Antrag in einem neuen Tab — noch ohne rechtsverbindliche Bestätigung.
+            </p>
           </div>
         )}
 
