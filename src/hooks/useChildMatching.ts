@@ -31,6 +31,7 @@ export interface MatchedSitter {
 export function useChildMatching() {
   const { user, profile } = useAuth();
   const [children, setChildren] = useState<ChildWithNeeds[]>([]);
+  const [childrenLoaded, setChildrenLoaded] = useState(false);
   const [matchedSitters, setMatchedSitters] = useState<MatchedSitter[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
@@ -40,6 +41,7 @@ export function useChildMatching() {
   // Fetch children
   useEffect(() => {
     if (!user) {
+      setChildrenLoaded(true);
       setLoading(false);
       return;
     }
