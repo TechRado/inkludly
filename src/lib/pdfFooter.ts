@@ -118,10 +118,12 @@ export function drawConfirmationFooter(doc: jsPDF, opts: ConfirmationFooterData)
 
   const truncate = (s: string, max = 80) =>
     s.length > max ? s.slice(0, max) + "…" : s;
+  const code = buildConfirmationCode(opts);
   const lines = [
     truncate(`Elektronisch autorisiert durch: ${opts.fullName || "—"}`),
     `Autorisierungszeitpunkt: ${formatUtcTimestamp(opts.confirmedAt)}`,
     truncate(`Dokument-ID: ${opts.logId}`),
+    `Bestätigungscode: ${code}`,
     `Erstellt mit: ${appName} – kein handschriftliches Dokument`,
   ];
 
