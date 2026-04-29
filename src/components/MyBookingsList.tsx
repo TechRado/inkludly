@@ -362,6 +362,17 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
                   <Square className="w-3 h-3 mr-1" /> Einsatz beenden
                 </Button>
               )}
+
+              {needsParentConfirmation && (
+                <Button
+                  size="sm"
+                  onClick={() => handleConfirmTimes(b.id)}
+                  disabled={updating}
+                  className="text-xs bg-success text-success-foreground hover:bg-success/90"
+                >
+                  <CheckCircle2 className="w-3 h-3 mr-1" /> Zeiten bestätigen
+                </Button>
+              )}
             </>
           );
 
