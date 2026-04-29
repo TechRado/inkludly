@@ -358,22 +358,32 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
 
   /* ─── PDF-Vorschau (kein Submit, kein Log) ─── */
   const [previewLoading, setPreviewLoading] = useState(false);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewDataUrl, setPreviewDataUrl] = useState<string | null>(null);
+  const [previewBlobUrl, setPreviewBlobUrl] = useState<string | null>(null);
   const [previewFilename, setPreviewFilename] = useState<string>("vorschau.pdf");
 
   // Cleanup blob URL when closed/unmounted
   useEffect(() => {
     return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      if (previewBlobUrl) URL.revokeObjectURL(previewBlobUrl);
     };
-  }, [previewUrl]);
+  }, [previewBlobUrl]);
 
   const closePreview = () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setPreviewUrl(null);
+    if (previewBlobUrl) URL.revokeObjectURL(previewBlobUrl);
+    setPreviewBlobUrl(null);
+    setPreviewDataUrl(null);
   };
 
-  const handlePreview = () => {
+  const blobToDataUrl = (blob: Blob): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+
+  const handlePreview = async () => {
     if (!selectedChild || !selectedSitter || selectedEntries.length === 0) return;
     setPreviewLoading(true);
     try {
@@ -424,9 +434,13 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         watermark: true,
       });
 
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-      const url = URL.createObjectURL(blob);
-      setPreviewUrl(url);
+      // Provide BOTH a data-URL (for iframe — bypasses adblockers that block blob:)
+      // and a blob-URL (for the Download link — better memory/perf for large files).
+      const dataUrl = await blobToDataUrl(blob);
+      if (previewBlobUrl) URL.revokeObjectURL(previewBlobUrl);
+      const blobUrl = URL.createObjectURL(blob);
+      setPreviewDataUrl(dataUrl);
+      setPreviewBlobUrl(blobUrl);
       setPreviewFilename(filename);
     } catch (err) {
       console.error("[CreateBillingDialog] preview failed", err);
