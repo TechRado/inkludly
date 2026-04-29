@@ -73,7 +73,7 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
     setLoading(true);
     const { data } = await supabase
       .from("bookings")
-      .select("id, sitter_profile_id, day_of_week, start_time, end_time, status, response_note, created_at, actual_start, actual_end, billing_type, parent_started_at, sitter_started_at, parent_ended_at, sitter_ended_at")
+      .select("id, sitter_profile_id, day_of_week, start_time, end_time, status, response_note, created_at, actual_start, actual_end, billing_type, parent_started_at, sitter_started_at, parent_ended_at, sitter_ended_at, parent_confirmed_at, sitter_confirmed_at")
       .eq("parent_id", parentId)
       .order("created_at", { ascending: false });
 
