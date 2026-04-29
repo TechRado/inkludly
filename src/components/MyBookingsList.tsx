@@ -64,6 +64,8 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
   const [updating, setUpdating] = useState(false);
   const [billingDialogBookingId, setBillingDialogBookingId] = useState<string | null>(null);
   const [billingType, setBillingType] = useState<string>("verhinderungspflege");
+  const [confirmError, setConfirmError] = useState<Map<string, { message: string; retryable: boolean }>>(new Map());
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
 
   useEffect(() => {
     fetchBookings();
@@ -191,19 +193,76 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
     setUpdating(false);
   };
 
-  const handleConfirmTimes = async (bookingId: string) => {
-    setUpdating(true);
-    const { error } = await supabase
-      .from("bookings")
-      .update({ parent_confirmed_at: new Date().toISOString() } as any)
-      .eq("id", bookingId);
+  const attemptConfirmTimes = async (bookingId: string): Promise<{ ok: true } | { ok: false; message: string; retryable: boolean }> => {
+    try {
+      const { error } = await supabase
+        .from("bookings")
+        .update({ parent_confirmed_at: new Date().toISOString() } as any)
+        .eq("id", bookingId);
 
-    if (error) {
-      toast({ title: "Fehler", description: error.message, variant: "destructive" });
-    } else {
+      if (!error) return { ok: true };
+
+      const code = (error as any).code as string | undefined;
+      // Netzwerk / Server / Rate-Limit → retryable
+      const retryable =
+        !code ||
+        code === "PGRST301" ||
+        code === "PGRST000" ||
+        /network|fetch|timeout|503|504/i.test(error.message ?? "");
+
+      let message = error.message || "Unbekannter Fehler beim Speichern.";
+      if (code === "42501" || /row-level security|permission/i.test(message)) {
+        message = "Du bist nicht berechtigt, diese Buchung zu bestätigen. Bitte neu anmelden.";
+      } else if (retryable) {
+        message = "Verbindung zum Server fehlgeschlagen. Bitte erneut versuchen.";
+      }
+      return { ok: false, message, retryable };
+    } catch (e: any) {
+      return {
+        ok: false,
+        message: "Netzwerkfehler – bitte Verbindung prüfen und erneut versuchen.",
+        retryable: true,
+      };
+    }
+  };
+
+  const handleConfirmTimes = async (bookingId: string, isRetry = false) => {
+    setUpdating(true);
+    setConfirmError((prev) => {
+      const n = new Map(prev);
+      n.delete(bookingId);
+      return n;
+    });
+
+    // Bis zu 2 automatische Retries bei retry-baren Fehlern
+    const maxAttempts = isRetry ? 1 : 3;
+    let lastResult: { ok: true } | { ok: false; message: string; retryable: boolean } | null = null;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      lastResult = await attemptConfirmTimes(bookingId);
+      if (lastResult.ok) break;
+      if (lastResult.ok === false && !lastResult.retryable) break;
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 400 * attempt));
+      }
+    }
+
+    if (lastResult && lastResult.ok) {
       toast({ title: "Zeiten bestätigt ✅", description: "Einsatz ist jetzt abrechnungsfähig." });
       setBillingDialogBookingId(bookingId);
       fetchBookings();
+    } else if (lastResult && lastResult.ok === false) {
+      const failure = lastResult;
+      setConfirmError((prev) => {
+        const n = new Map(prev);
+        n.set(bookingId, { message: failure.message, retryable: failure.retryable });
+        return n;
+      });
+      toast({
+        title: "Bestätigung fehlgeschlagen",
+        description: failure.message,
+        variant: "destructive",
+      });
     }
     setUpdating(false);
   };
@@ -277,10 +336,16 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
                   Tatsächlich: {formatDuration(b.actual_start, b.actual_end)}
                 </p>
               )}
-              {needsParentConfirmation && (
+              {needsParentConfirmation && !confirmError.get(b.id) && (
                 <p className="text-xs text-warning font-medium">
                   ⚠️ Bitte Zeiten gegenzeichnen, damit der Einsatz abgerechnet werden kann.
                 </p>
+              )}
+              {confirmError.get(b.id) && (
+                <div className="rounded-md border border-destructive/40 bg-danger-muted p-2 text-xs text-destructive space-y-1">
+                  <p className="font-medium">Bestätigung fehlgeschlagen</p>
+                  <p>{confirmError.get(b.id)?.message}</p>
+                </div>
               )}
               {b.status === "completed" && parentConfirmed && (
                 <p className="text-xs text-success font-medium">✅ Zeiten bestätigt — abrechnungsfähig</p>
@@ -363,16 +428,34 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
                 </Button>
               )}
 
-              {needsParentConfirmation && (
-                <Button
-                  size="sm"
-                  onClick={() => handleConfirmTimes(b.id)}
-                  disabled={updating}
-                  className="text-xs bg-success text-success-foreground hover:bg-success/90"
-                >
-                  <CheckCircle2 className="w-3 h-3 mr-1" /> Zeiten bestätigen
-                </Button>
-              )}
+              {needsParentConfirmation && (() => {
+                const err = confirmError.get(b.id);
+                const isBusy = confirmingId === b.id;
+                const isRetry = !!err && err.retryable;
+                return (
+                  <Button
+                    size="sm"
+                    onClick={async () => {
+                      setConfirmingId(b.id);
+                      await handleConfirmTimes(b.id, !!err);
+                      setConfirmingId(null);
+                    }}
+                    disabled={updating || isBusy || (!!err && !err.retryable)}
+                    className="text-xs bg-success text-success-foreground hover:bg-success/90"
+                  >
+                    {isBusy ? (
+                      <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="w-3 h-3 mr-1" />
+                    )}
+                    {isBusy
+                      ? "Speichere…"
+                      : isRetry
+                        ? "Erneut versuchen"
+                        : "Zeiten bestätigen"}
+                  </Button>
+                );
+              })()}
             </>
           );
 
