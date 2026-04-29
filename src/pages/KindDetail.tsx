@@ -699,8 +699,8 @@ function SectionCard({
     <div>
       <button
         onClick={onToggle}
-        className={`w-full flex items-center justify-between p-5 rounded-[2.5rem] border-[3px] transition-all ${
-          expanded ? "border-emerald-300 bg-white shadow-lg shadow-emerald-50" : "border-slate-100 bg-white/60"
+        className={`w-full flex items-center justify-between p-5 rounded-[2.5rem] border-[3px] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+          expanded ? "border-emerald-300 bg-white shadow-lg" : "border-slate-100 bg-white/60"
         }`}
       >
         <div className="flex items-center gap-4">
