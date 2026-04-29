@@ -377,6 +377,61 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
           </Link>
         </motion.div>
 
+        {/* ── PROFIL-AUFRUFE ── */}
+        {viewStats && (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="rounded-3xl bg-card border border-border p-4 shadow-sm"
+          >
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+                  <Eye className="w-4 h-4 text-primary" strokeWidth={2} />
+                </div>
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                    Profil-Aufrufe
+                  </p>
+                  <p className="text-xs font-bold text-foreground">
+                    Wer schaut sich dich an?
+                  </p>
+                </div>
+              </div>
+              {viewStats.today > viewStats.yesterday && viewStats.today > 0 && (
+                <div className="flex items-center gap-1 text-success text-[10px] font-black bg-success-muted px-2 py-1 rounded-full">
+                  <TrendingUp className="w-3 h-3" />
+                  +{viewStats.today - viewStats.yesterday} vs. gestern
+                </div>
+              )}
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <div className="text-center p-2.5 rounded-2xl bg-primary/5">
+                <p className="text-xl font-black text-primary">{viewStats.today}</p>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wide mt-0.5">Heute</p>
+              </div>
+              <div className="text-center p-2.5 rounded-2xl bg-secondary/30">
+                <p className="text-xl font-black text-foreground">{viewStats.last_7_days}</p>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wide mt-0.5">7 Tage</p>
+              </div>
+              <div className="text-center p-2.5 rounded-2xl bg-muted">
+                <p className="text-xl font-black text-foreground">{viewStats.total}</p>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wide mt-0.5">Gesamt</p>
+              </div>
+            </div>
+            {viewStats.last_view_at && (
+              <p className="text-[10px] text-muted-foreground mt-2 text-center font-medium">
+                Letzter Aufruf: {new Date(viewStats.last_view_at).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} Uhr
+              </p>
+            )}
+            {viewStats.total === 0 && (
+              <p className="text-[10px] text-muted-foreground mt-2 text-center italic">
+                Noch keine Aufrufe — vervollständige dein Profil, um sichtbarer zu werden.
+              </p>
+            )}
+          </motion.div>
+        )}
+
         {/* ── AKTIVER EINSATZ (höchste Priorität) ── */}
         {activeBooking && (
           <motion.div
