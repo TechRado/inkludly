@@ -201,6 +201,13 @@ export function generateVerhinderungspflegeAntrag(data: VerhinderungspflegeData)
     logId: data.confirmation.logId,
   });
 
+  // Final certification stamp (top-right, every page)
+  drawSubmissionStamp(doc, {
+    fullName: data.confirmation.fullName || data.antragstellerName,
+    confirmedAt: data.confirmation.confirmedAt,
+    logId: data.confirmation.logId,
+  });
+
   return doc.output("blob");
 }
 
