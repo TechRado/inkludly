@@ -248,7 +248,8 @@ const CareNeedsSelector = ({ childId, selected, onChange, disabled = false }: Ca
 
   const toggle = (key: string) => {
     if (disabled) return;
-    const next = selected.includes(key) ? selected.filter((k) => k !== key) : [...selected, key];
+    const k = key as CareNeedType;
+    const next = selected.includes(k) ? selected.filter((x) => x !== k) : [...selected, k];
     onChange(next);
   };
 
