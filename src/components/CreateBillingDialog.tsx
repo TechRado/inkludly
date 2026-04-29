@@ -406,6 +406,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
           confirmedAt: new Date(),
           logId: "VORSCHAU – noch nicht eingereicht",
         },
+        watermark: true,
       });
 
       const url = URL.createObjectURL(blob);
