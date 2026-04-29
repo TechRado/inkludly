@@ -182,11 +182,27 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
       toast({ title: "Fehler", description: error.message, variant: "destructive" });
     } else {
       if (sitterAlreadyEnded) {
-        toast({ title: "Einsatz beendet! ✅", description: "Beide Seiten haben bestätigt – Einsatz ist abrechnungsfähig." });
-        setBillingDialogBookingId(bookingId);
+        toast({ title: "Einsatz beendet ✅", description: "Bitte abschließend die Zeiten gegenzeichnen." });
       } else {
         toast({ title: "Ende bestätigt ✓", description: "Warte auf Bestätigung der Fachkraft." });
       }
+      fetchBookings();
+    }
+    setUpdating(false);
+  };
+
+  const handleConfirmTimes = async (bookingId: string) => {
+    setUpdating(true);
+    const { error } = await supabase
+      .from("bookings")
+      .update({ parent_confirmed_at: new Date().toISOString() } as any)
+      .eq("id", bookingId);
+
+    if (error) {
+      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Zeiten bestätigt ✅", description: "Einsatz ist jetzt abrechnungsfähig." });
+      setBillingDialogBookingId(bookingId);
       fetchBookings();
     }
     setUpdating(false);
