@@ -287,38 +287,40 @@ const SitterSearch = () => {
           {/* Ergebnisse */}
           <div className="lg:col-span-3 space-y-3">
             {/* Sort + Filter-Reset Zeile */}
-            <div className="flex items-center justify-between flex-wrap gap-2">
-              <p className="text-xs text-slate-400 font-medium">
-                {matchLoading ? "Matching läuft..." : `${displaySitters.length} Fachkräfte gefunden`}
-              </p>
-              <div className="flex items-center gap-2">
-                <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
-                  <SelectTrigger className="h-7 text-xs rounded-lg w-auto gap-1 border-slate-200 px-2">
-                    <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="match">Match-Score</SelectItem>
-                    <SelectItem value="trust">Trust-Score</SelectItem>
-                    <SelectItem value="price_asc">Preis ↑</SelectItem>
-                    <SelectItem value="price_desc">Preis ↓</SelectItem>
-                  </SelectContent>
-                </Select>
-                {activeFilterCount > 0 && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={resetFilters}
-                    className="text-xs h-7 px-2 text-slate-400 hover:text-slate-600"
-                  >
-                    <X className="w-3 h-3 mr-1" /> Filter löschen
-                  </Button>
-                )}
+            {childrenLoaded && (
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <p className="text-xs text-slate-400 font-medium">
+                  {matchLoading ? "Matching läuft..." : `${displaySitters.length} Fachkräfte gefunden`}
+                </p>
+                <div className="flex items-center gap-2">
+                  <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
+                    <SelectTrigger className="h-7 text-xs rounded-lg w-auto gap-1 border-slate-200 px-2">
+                      <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="match">Match-Score</SelectItem>
+                      <SelectItem value="trust">Trust-Score</SelectItem>
+                      <SelectItem value="price_asc">Preis ↑</SelectItem>
+                      <SelectItem value="price_desc">Preis ↓</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {activeFilterCount > 0 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={resetFilters}
+                      className="text-xs h-7 px-2 text-slate-400 hover:text-slate-600"
+                    >
+                      <X className="w-3 h-3 mr-1" /> Filter löschen
+                    </Button>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Loading Skeletons */}
-            {matchLoading && (
+            {(!childrenLoaded || matchLoading) && (
               <div className="space-y-3">
                 {[1, 2, 3].map((i) => (
                   <div key={i} className="bg-white rounded-2xl p-4 border border-slate-100 space-y-3">
@@ -337,7 +339,7 @@ const SitterSearch = () => {
             )}
 
             {/* Sitter Cards */}
-            {!matchLoading && (
+            {childrenLoaded && !matchLoading && (
               <AnimatePresence>
                 {displaySitters.map(
                   ({ sitter, score, matchedNeeds, isFullMatch, radiusOk, skillsOk, languageMatch }, index) => (
@@ -366,7 +368,7 @@ const SitterSearch = () => {
             )}
 
             {/* Empty State */}
-            {!matchLoading && displaySitters.length === 0 && (
+            {childrenLoaded && !matchLoading && displaySitters.length === 0 && (
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="text-center py-16">
                 <div className="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3">
                   <Filter className="w-6 h-6 text-slate-300" />
