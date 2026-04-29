@@ -195,24 +195,59 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
     setUpdating(false);
   };
 
-  const attemptConfirmTimes = async (bookingId: string): Promise<{ ok: true } | { ok: false; message: string; retryable: boolean }> => {
+  const attemptConfirmTimes = async (
+    bookingId: string,
+  ): Promise<
+    | { ok: true; alreadyConfirmed?: boolean }
+    | { ok: false; message: string; retryable: boolean; conflict?: boolean }
+  > => {
     try {
+      // Vorab-Prüfung: Wurde die Buchung bereits bestätigt? → Konflikt, KEIN Retry
+      const { data: current, error: fetchErr } = await supabase
+        .from("bookings")
+        .select("parent_confirmed_at, status")
+        .eq("id", bookingId)
+        .maybeSingle();
+
+      if (!fetchErr && current?.parent_confirmed_at) {
+        return { ok: true, alreadyConfirmed: true };
+      }
+
       const { error } = await supabase
         .from("bookings")
         .update({ parent_confirmed_at: new Date().toISOString() } as any)
-        .eq("id", bookingId);
+        .eq("id", bookingId)
+        .is("parent_confirmed_at", null); // Konflikt-Schutz: nur wenn noch leer
 
       if (!error) return { ok: true };
 
       const code = (error as any).code as string | undefined;
+      const status = (error as any).status as number | undefined;
+      const msg = error.message ?? "";
+
+      // Konflikt: bereits bestätigt / Versionskonflikt → sofort abbrechen, NICHT retry
+      const isConflict =
+        status === 409 ||
+        code === "23505" ||
+        /conflict|already confirmed|bereits bestätigt|duplicate/i.test(msg);
+
+      if (isConflict) {
+        return {
+          ok: false,
+          conflict: true,
+          retryable: false,
+          message: "Dieser Einsatz wurde bereits bestätigt.",
+        };
+      }
+
       // Netzwerk / Server / Rate-Limit → retryable
       const retryable =
         !code ||
         code === "PGRST301" ||
         code === "PGRST000" ||
-        /network|fetch|timeout|503|504/i.test(error.message ?? "");
+        /network|fetch|timeout|503|504/i.test(msg);
 
-      let message = error.message || "Unbekannter Fehler beim Speichern.";
+      let message = msg || "Unbekannter Fehler beim Speichern.";
       if (code === "42501" || /row-level security|permission/i.test(message)) {
         message = "Du bist nicht berechtigt, diese Buchung zu bestätigen. Bitte neu anmelden.";
       } else if (retryable) {
