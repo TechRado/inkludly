@@ -34,8 +34,8 @@ export const CARE_NEEDS_CATALOG: { need_type: CareNeedType; label: string }[] = 
 
 export interface CareNeedsSelectorProps {
   childId?: string;
-  selected: string[];
-  onChange: (selected: string[]) => void;
+  selected: CareNeedType[];
+  onChange: (selected: CareNeedType[]) => void;
   disabled?: boolean;
   verifiedSkills?: Set<string>;
 }
