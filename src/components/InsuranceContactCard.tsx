@@ -1,24 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Mail, Copy, Check, MapPin, Inbox, ChevronsUpDown, Search } from "lucide-react";
+import { Mail, Copy, Check, MapPin, Inbox, ChevronsUpDown } from "lucide-react";
 import { toast } from "sonner";
 import { INSURANCE_CONTACTS, findInsuranceContact, type InsuranceContact } from "@/lib/insuranceContacts";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
 interface Props {
-  /** Vorbelegte Krankenkasse aus dem Kindprofil (freier String). */
   defaultInsuranceName?: string | null;
-  /** Name des Kindes — für mailto-Betreff. */
   childName?: string | null;
 }
 
@@ -30,7 +21,6 @@ export default function InsuranceContactCard({ defaultInsuranceName, childName }
   const [open, setOpen] = useState(false);
   const initialisedRef = useRef(false);
 
-  // Lade gespeicherte Präferenz aus dem Profil; Fallback = Kind-Krankenkasse
   useEffect(() => {
     if (!user || initialisedRef.current) return;
     initialisedRef.current = true;
@@ -49,7 +39,6 @@ export default function InsuranceContactCard({ defaultInsuranceName, childName }
     })();
   }, [user, matched]);
 
-  // Persistiere Auswahl bei Änderung
   const handleSelect = async (key: string) => {
     setSelectedKey(key);
     setOpen(false);
@@ -86,41 +75,42 @@ export default function InsuranceContactCard({ defaultInsuranceName, childName }
       `anbei erhalten Sie meinen Leistungsantrag für die Verhinderungspflege / den Entlastungsbetrag` +
       `${childName ? ` für ${childName}` : ""}.\n\n` +
       `Mit freundlichen Grüßen`;
-    const url = `mailto:${selected.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    window.location.href = url;
+    window.location.href = `mailto:${selected.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   };
 
   return (
-    <div className="p-5 bg-gradient-to-br from-sky-50 to-blue-50 rounded-[2rem] border-2 border-sky-100">
+    <div className="p-5 bg-white rounded-[2rem] border-2 border-sky-100">
+      {/* Header */}
       <div className="flex items-center gap-3 mb-4">
-        <div className="w-10 h-10 rounded-2xl bg-white flex items-center justify-center shadow-sm">
+        <div className="w-10 h-10 rounded-2xl bg-sky-50 flex items-center justify-center shrink-0">
           <Inbox className="w-5 h-5 text-sky-600" />
         </div>
         <div>
-          <p className="text-sm font-black text-slate-700">📬 Wohin mit dem Antrag?</p>
-          <p className="text-[11px] text-slate-500 font-medium">Adresse & E-Mail deiner Pflegekasse</p>
+          <p className="text-sm font-black text-slate-700">Wohin mit dem Antrag?</p>
+          <p className="text-[11px] text-slate-400 font-bold">Adresse & E-Mail deiner Pflegekasse</p>
         </div>
       </div>
 
+      {/* Dropdown */}
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button
             type="button"
             role="combobox"
             aria-expanded={open}
-            className="w-full flex items-center justify-between gap-2 bg-white rounded-2xl border-2 border-sky-100 h-11 px-3 text-sm font-semibold text-slate-700"
+            className="w-full flex items-center justify-between gap-2 bg-slate-50 rounded-2xl border-2 border-slate-100 h-11 px-3 text-sm font-bold text-slate-700 hover:border-sky-200 transition-colors"
           >
-            <span className={cn("truncate", !selected && "text-slate-400 font-medium")}>
-              {selected ? selected.label : "Wähle deine Krankenkasse"}
+            <span className={cn("truncate", !selected && "text-slate-400")}>
+              {selected ? selected.label : "Krankenkasse wählen"}
             </span>
-            <ChevronsUpDown className="w-4 h-4 opacity-50 shrink-0" />
+            <ChevronsUpDown className="w-4 h-4 text-slate-400 shrink-0" />
           </button>
         </PopoverTrigger>
         <PopoverContent className="p-0 rounded-2xl w-[--radix-popover-trigger-width] min-w-[260px]" align="start">
           <Command>
             <CommandInput placeholder="Kasse suchen…" className="h-10" />
             <CommandList>
-              <CommandEmpty className="py-4 text-xs text-slate-500">Keine Kasse gefunden.</CommandEmpty>
+              <CommandEmpty className="py-4 text-xs text-slate-500 text-center">Keine Kasse gefunden.</CommandEmpty>
               <CommandGroup>
                 {INSURANCE_CONTACTS.map((c) => (
                   <CommandItem
@@ -141,43 +131,46 @@ export default function InsuranceContactCard({ defaultInsuranceName, childName }
 
       {selected ? (
         <div className="mt-3 space-y-3">
-          <div className="p-4 bg-white rounded-2xl border border-sky-100">
-            <div className="flex items-start gap-2">
+          {/* Address row — inline, no nested card */}
+          <div className="flex items-start justify-between gap-3 px-1">
+            <div className="flex items-start gap-2 min-w-0">
               <MapPin className="w-4 h-4 text-sky-500 mt-0.5 shrink-0" />
-              <pre className="text-xs font-semibold text-slate-700 whitespace-pre-wrap leading-relaxed font-sans">
+              <pre className="text-xs font-bold text-slate-600 whitespace-pre-wrap leading-relaxed font-sans">
                 {selected.address}
               </pre>
             </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-2">
             <button
               onClick={copyAddress}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white border-2 border-sky-200 text-sky-700 text-xs font-bold rounded-full hover:bg-sky-50 transition-colors"
+              title="Adresse kopieren"
+              className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-sky-100 flex items-center justify-center shrink-0 transition-colors"
             >
-              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              {copied ? "Kopiert!" : "Adresse kopieren"}
-            </button>
-            <button
-              onClick={sendEmail}
-              disabled={!selected.email}
-              title={selected.email ? `An ${selected.email} senden` : "Keine offizielle E-Mail hinterlegt"}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-sky-600 text-white text-xs font-bold rounded-full hover:bg-sky-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              <Mail className="w-3.5 h-3.5" />
-              Per E-Mail einreichen
+              {copied ? (
+                <Check className="w-3.5 h-3.5 text-emerald-500" />
+              ) : (
+                <Copy className="w-3.5 h-3.5 text-slate-500" />
+              )}
             </button>
           </div>
+
+          {/* Primary CTA */}
+          <button
+            onClick={sendEmail}
+            disabled={!selected.email}
+            title={selected.email ? `An ${selected.email} senden` : "Keine offizielle E-Mail hinterlegt"}
+            className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-sky-500 text-white text-sm font-black rounded-2xl hover:bg-sky-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            <Mail className="w-4 h-4" />
+            Per E-Mail einreichen
+          </button>
         </div>
       ) : (
-        <p className="mt-3 text-[11px] text-slate-500 font-medium px-1">
-          Wähle deine Kasse oben, um die offizielle Anschrift einzublenden.
-        </p>
+        <p className="mt-3 text-[11px] text-slate-400 font-bold px-1">Kasse wählen, um Anschrift einzublenden.</p>
       )}
 
+      {/* Fallback warning */}
       {defaultInsuranceName && !matched && (
         <p className="mt-3 text-[11px] text-amber-700 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2">
-          Adresse für „{defaultInsuranceName}" ist nicht hinterlegt — bitte das Anschreiben deiner Kasse prüfen.
+          Adresse für „{defaultInsuranceName}" nicht hinterlegt — bitte Anschreiben deiner Kasse prüfen.
         </p>
       )}
     </div>
