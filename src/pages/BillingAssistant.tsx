@@ -39,7 +39,7 @@ import ManualTrackingsList from "@/components/ManualTrackingsList";
 import CreateBillingDialog from "@/components/CreateBillingDialog";
 import SubmittedBillingsList from "@/components/SubmittedBillingsList";
 import InsuranceContactCard from "@/components/InsuranceContactCard";
-import EntlastungsbetragGuard from "@/components/EntlastungsbetragGuard";
+
 import ReferralCard from "@/components/ReferralCard";
 import { ClipboardEdit, FileSignature, FileBadge } from "lucide-react";
 import { calculateBudget } from "@/lib/careBudgets2026";
@@ -1156,8 +1156,6 @@ function ParentView() {
           </div>
 
           {/* ── GUARDS & EXTRAS ── */}
-          <EntlastungsbetragGuard />
-
           <InsuranceContactCard
             defaultInsuranceName={selectedChild?.health_insurance ?? null}
             childName={selectedChild?.first_name ?? null}
