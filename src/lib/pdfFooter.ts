@@ -160,10 +160,12 @@ export async function drawConfirmationFooterPdfLib(pdf: PDFDocument, opts: Confi
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const truncate = (s: string, max = 80) =>
     s.length > max ? s.slice(0, max) + "…" : s;
+  const code = buildConfirmationCode(opts);
   const lines = [
     truncate(`Elektronisch autorisiert durch: ${opts.fullName || "—"}`),
     `Autorisierungszeitpunkt: ${formatUtcTimestamp(opts.confirmedAt)}`,
     truncate(`Dokument-ID: ${opts.logId}`),
+    `Bestätigungscode: ${code}`,
     `Erstellt mit: ${appName} – kein handschriftliches Dokument`,
   ];
 
