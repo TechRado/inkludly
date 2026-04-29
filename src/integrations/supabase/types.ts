@@ -1143,6 +1143,30 @@ export type Database = {
           },
         ]
       }
+      sitter_profile_views: {
+        Row: {
+          created_at: string
+          id: string
+          sitter_profile_id: string
+          viewer_session_id: string | null
+          viewer_user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          sitter_profile_id: string
+          viewer_session_id?: string | null
+          viewer_user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          sitter_profile_id?: string
+          viewer_session_id?: string | null
+          viewer_user_id?: string | null
+        }
+        Relationships: []
+      }
       sitter_profiles: {
         Row: {
           address: string | null
@@ -1437,6 +1461,16 @@ export type Database = {
         }[]
       }
       get_own_sitter_profile_id: { Args: { _user_id: string }; Returns: string }
+      get_profile_view_stats: {
+        Args: { _sitter_profile_id: string }
+        Returns: {
+          last_7_days: number
+          last_view_at: string
+          today: number
+          total: number
+          yesterday: number
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
