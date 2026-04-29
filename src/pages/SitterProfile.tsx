@@ -122,7 +122,7 @@ const SectionCollapsible = ({ icon, iconBg, sectionBg, title, subtitle, children
     <motion.div whileHover={{ y: -2 }} transition={{ duration: 0.2 }}>
       <CollapsibleTrigger className="flex items-center justify-between w-full p-4 lg:p-5 transition-colors group cursor-pointer">
         <div className="flex items-center gap-3">
-          <div className={`w-10 h-10 rounded-xl flex items-center justify-center shadow-sm ${iconBg}`}>
+          <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shadow-sm ${iconBg}`}>
             {icon}
           </div>
           <div className="text-left">
