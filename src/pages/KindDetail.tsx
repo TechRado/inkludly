@@ -323,7 +323,7 @@ const KindDetail = () => {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
-              className="flex items-center justify-between p-3 bg-slate-900 rounded-2xl text-white"
+              className="flex items-center justify-between p-3 bg-slate-700 rounded-2xl text-white"
             >
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
@@ -565,8 +565,8 @@ const KindDetail = () => {
                       disabled={!isEditing}
                       className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border-2 disabled:cursor-default ${
                         active
-                          ? "bg-amber-500 border-amber-500 text-white"
-                          : `bg-white border-slate-100 text-slate-500 ${isEditing ? "hover:border-amber-200" : ""}`
+                          ? "bg-sky-500 border-sky-500 text-white"
+                          : `bg-white border-slate-100 text-slate-500 ${isEditing ? "hover:border-sky-200" : ""}`
                       }`}
                     >
                       {c.label}
