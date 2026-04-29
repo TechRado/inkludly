@@ -191,19 +191,75 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
     setUpdating(false);
   };
 
-  const handleConfirmTimes = async (bookingId: string) => {
-    setUpdating(true);
-    const { error } = await supabase
-      .from("bookings")
-      .update({ parent_confirmed_at: new Date().toISOString() } as any)
-      .eq("id", bookingId);
+  const attemptConfirmTimes = async (bookingId: string): Promise<{ ok: true } | { ok: false; message: string; retryable: boolean }> => {
+    try {
+      const { error } = await supabase
+        .from("bookings")
+        .update({ parent_confirmed_at: new Date().toISOString() } as any)
+        .eq("id", bookingId);
 
-    if (error) {
-      toast({ title: "Fehler", description: error.message, variant: "destructive" });
-    } else {
+      if (!error) return { ok: true };
+
+      const code = (error as any).code as string | undefined;
+      // Netzwerk / Server / Rate-Limit → retryable
+      const retryable =
+        !code ||
+        code === "PGRST301" ||
+        code === "PGRST000" ||
+        /network|fetch|timeout|503|504/i.test(error.message ?? "");
+
+      let message = error.message || "Unbekannter Fehler beim Speichern.";
+      if (code === "42501" || /row-level security|permission/i.test(message)) {
+        message = "Du bist nicht berechtigt, diese Buchung zu bestätigen. Bitte neu anmelden.";
+      } else if (retryable) {
+        message = "Verbindung zum Server fehlgeschlagen. Bitte erneut versuchen.";
+      }
+      return { ok: false, message, retryable };
+    } catch (e: any) {
+      return {
+        ok: false,
+        message: "Netzwerkfehler – bitte Verbindung prüfen und erneut versuchen.",
+        retryable: true,
+      };
+    }
+  };
+
+  const handleConfirmTimes = async (bookingId: string, isRetry = false) => {
+    setUpdating(true);
+    setConfirmError((prev) => {
+      const n = new Map(prev);
+      n.delete(bookingId);
+      return n;
+    });
+
+    // Bis zu 2 automatische Retries bei retry-baren Fehlern
+    const maxAttempts = isRetry ? 1 : 3;
+    let lastResult: { ok: true } | { ok: false; message: string; retryable: boolean } | null = null;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      lastResult = await attemptConfirmTimes(bookingId);
+      if (lastResult.ok) break;
+      if (!lastResult.retryable) break;
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 400 * attempt));
+      }
+    }
+
+    if (lastResult?.ok) {
       toast({ title: "Zeiten bestätigt ✅", description: "Einsatz ist jetzt abrechnungsfähig." });
       setBillingDialogBookingId(bookingId);
       fetchBookings();
+    } else if (lastResult) {
+      setConfirmError((prev) => {
+        const n = new Map(prev);
+        n.set(bookingId, { message: lastResult!.message, retryable: lastResult!.retryable });
+        return n;
+      });
+      toast({
+        title: "Bestätigung fehlgeschlagen",
+        description: lastResult.message,
+        variant: "destructive",
+      });
     }
     setUpdating(false);
   };
