@@ -32,11 +32,19 @@ export function useChildMatching() {
   const { user, profile } = useAuth();
   const [children, setChildren] = useState<ChildWithNeeds[]>([]);
   const [childrenLoaded, setChildrenLoaded] = useState(false);
+  const [childrenError, setChildrenError] = useState<string | null>(null);
+  const [childrenReloadKey, setChildrenReloadKey] = useState(0);
   const [matchedSitters, setMatchedSitters] = useState<MatchedSitter[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
 
   const isParentWithChildren = !!user && children.length > 0;
+
+  const reloadChildren = () => {
+    setChildrenError(null);
+    setChildrenLoaded(false);
+    setChildrenReloadKey((k) => k + 1);
+  };
 
   // Fetch children
   useEffect(() => {
@@ -47,47 +55,58 @@ export function useChildMatching() {
     }
 
     const fetchChildren = async () => {
-      const [childrenRes, careNeedsRes] = await Promise.all([
-        supabase.from("children").select("id, first_name, parent_id, diagnoses, native_languages, languages").eq("parent_id", user.id),
-        supabase.from("child_care_needs").select("child_id, care_need_type"),
-      ]);
+      try {
+        const [childrenRes, careNeedsRes] = await Promise.all([
+          supabase.from("children").select("id, first_name, parent_id, diagnoses, native_languages, languages").eq("parent_id", user.id),
+          supabase.from("child_care_needs").select("child_id, care_need_type"),
+        ]);
 
-      const needsByChild: Record<string, string[]> = {};
-      for (const n of careNeedsRes.data || []) {
-        if (!needsByChild[n.child_id]) needsByChild[n.child_id] = [];
-        needsByChild[n.child_id].push(n.care_need_type);
-      }
+        if (childrenRes.error) throw childrenRes.error;
+        if (careNeedsRes.error) throw careNeedsRes.error;
 
-      const parentPLZ = profile?.postal_code || null;
+        const needsByChild: Record<string, string[]> = {};
+        for (const n of careNeedsRes.data || []) {
+          if (!needsByChild[n.child_id]) needsByChild[n.child_id] = [];
+          needsByChild[n.child_id].push(n.care_need_type);
+        }
 
-      const childrenWithNeeds: ChildWithNeeds[] = await Promise.all(
-        (childrenRes.data || []).map(async (c) => {
-          const rawDiagnoses = (c.diagnoses as string[]) || [];
-          const decryptedDiagnoses = await Promise.all(
-            rawDiagnoses.map((d) => decryptField(d, user.id).then((v) => v ?? d))
-          );
-          return {
-            id: c.id,
-            first_name: c.first_name,
-            parent_id: c.parent_id,
-            diagnoses: decryptedDiagnoses,
-            care_needs: needsByChild[c.id] || [],
-            parentPostalCode: parentPLZ,
-            nativeLanguages: (c as any).native_languages || [],
-            languages: (c as any).languages || [],
-          };
-        })
-      );
+        const parentPLZ = profile?.postal_code || null;
 
-      setChildren(childrenWithNeeds);
-      setChildrenLoaded(true);
-      if (childrenWithNeeds.length > 0 && !selectedChildId) {
-        setSelectedChildId(childrenWithNeeds[0].id);
+        const childrenWithNeeds: ChildWithNeeds[] = await Promise.all(
+          (childrenRes.data || []).map(async (c) => {
+            const rawDiagnoses = (c.diagnoses as string[]) || [];
+            const decryptedDiagnoses = await Promise.all(
+              rawDiagnoses.map((d) => decryptField(d, user.id).then((v) => v ?? d))
+            );
+            return {
+              id: c.id,
+              first_name: c.first_name,
+              parent_id: c.parent_id,
+              diagnoses: decryptedDiagnoses,
+              care_needs: needsByChild[c.id] || [],
+              parentPostalCode: parentPLZ,
+              nativeLanguages: (c as any).native_languages || [],
+              languages: (c as any).languages || [],
+            };
+          })
+        );
+
+        setChildren(childrenWithNeeds);
+        setChildrenError(null);
+        setChildrenLoaded(true);
+        if (childrenWithNeeds.length > 0 && !selectedChildId) {
+          setSelectedChildId(childrenWithNeeds[0].id);
+        }
+      } catch (err: any) {
+        console.error("Failed to load children:", err);
+        setChildrenError(err?.message || "Unbekannter Fehler beim Laden der Kinddaten.");
+        setChildrenLoaded(true);
+        setLoading(false);
       }
     };
 
     fetchChildren();
-  }, [user, profile]);
+  }, [user, profile, childrenReloadKey]);
 
   // Fetch matching sitters via server-side RPC
   const selectedChild = useMemo(() => children.find((c) => c.id === selectedChildId), [children, selectedChildId]);
@@ -223,5 +242,7 @@ export function useChildMatching() {
     loading,
     isParentWithChildren,
     childrenLoaded,
+    childrenError,
+    reloadChildren,
   };
 }

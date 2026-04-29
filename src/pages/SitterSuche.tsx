@@ -5,7 +5,7 @@ import { useChildMatching } from "@/hooks/useChildMatching";
 import AppShell from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, Filter, SlidersHorizontal, X, ArrowUpDown, Sparkles, Info } from "lucide-react";
+import { Search, Filter, SlidersHorizontal, X, ArrowUpDown, Sparkles, Info, AlertTriangle, RotateCw } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AnimatePresence, motion } from "framer-motion";
@@ -26,6 +26,8 @@ const SitterSearch = () => {
     loading: matchLoading,
     isParentWithChildren,
     childrenLoaded,
+    childrenError,
+    reloadChildren,
   } = useChildMatching();
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -319,8 +321,36 @@ const SitterSearch = () => {
               </div>
             )}
 
+            {/* Fehler beim Laden der Kinddaten */}
+            {childrenError && (
+              <motion.div
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                role="alert"
+                className="flex items-start gap-3 p-4 bg-rose-50 border border-rose-200 rounded-2xl"
+              >
+                <div className="w-9 h-9 rounded-xl bg-rose-100 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-4 h-4 text-rose-600" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-black text-rose-800">Kinddaten konnten nicht geladen werden</p>
+                  <p className="text-xs text-rose-700 mt-1 leading-relaxed">
+                    Bitte prüfe deine Internetverbindung und versuche es erneut. Solange werden keine passenden
+                    Fachkräfte angezeigt.
+                  </p>
+                  <Button
+                    size="sm"
+                    onClick={reloadChildren}
+                    className="mt-3 h-8 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs"
+                  >
+                    <RotateCw className="w-3.5 h-3.5 mr-1.5" /> Erneut laden
+                  </Button>
+                </div>
+              </motion.div>
+            )}
+
             {/* Loading Skeletons */}
-            {(!childrenLoaded || matchLoading) && (
+            {!childrenError && (!childrenLoaded || matchLoading) && (
               <div className="space-y-3">
                 {!childrenLoaded && (
                   <motion.div
