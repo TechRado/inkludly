@@ -735,20 +735,16 @@ const Nachrichten = () => {
         )}
 
         {conversations.length === 0 ? (
-          <div className="text-center py-16 px-6">
-            <div className="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-rose-100 to-amber-100 flex items-center justify-center mb-4 shadow-sm">
-              <MessageSquare className="w-9 h-9 text-rose-500" strokeWidth={1.5} />
+          <div className="flex flex-col items-center gap-4 py-20 text-center px-6">
+            <div className="w-16 h-16 rounded-full bg-violet-100 flex items-center justify-center">
+              <MessageCircle className="w-8 h-8 text-violet-400" />
             </div>
-            <h2 className="font-heading font-bold text-foreground">Noch keine Nachrichten</h2>
-            <p className="text-sm text-muted-foreground mt-1.5 max-w-[280px] mx-auto leading-relaxed">
-              Starte ein Gespräch über das Profil einer Fachkraft.
+            <p className="font-black text-lg text-slate-700">
+              Noch keine Nachrichten
             </p>
-            <button
-              onClick={() => navigate("/suche")}
-              className="mt-5 inline-flex items-center gap-2 px-5 h-10 rounded-full bg-rose-500 text-white text-sm font-semibold hover:bg-rose-600 active:scale-95 transition-all shadow-sm"
-            >
-              Fachkraft finden
-            </button>
+            <p className="text-sm text-slate-400 max-w-xs leading-relaxed">
+              Sobald du eine Fachkraft angefragt hast, erscheint hier euer Gespräch.
+            </p>
           </div>
         ) : filteredConversations.length === 0 ? (
           <div className="text-center py-12">
