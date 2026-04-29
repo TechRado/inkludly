@@ -5,7 +5,7 @@ import { useChildMatching } from "@/hooks/useChildMatching";
 import AppShell from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, Filter, SlidersHorizontal, X, ArrowUpDown, Sparkles, Info } from "lucide-react";
+import { Search, Filter, SlidersHorizontal, X, ArrowUpDown, Sparkles, Info, AlertTriangle, RotateCw } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AnimatePresence, motion } from "framer-motion";
