@@ -494,7 +494,30 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
                   </div>
                 );
               })()}
-              {b.status === "completed" && parentConfirmed && (
+              {conflictInfo.get(b.id) && (() => {
+                const ci = conflictInfo.get(b.id)!;
+                const when = ci.confirmedAt
+                  ? new Date(ci.confirmedAt).toLocaleString("de-DE", {
+                      day: "2-digit",
+                      month: "2-digit",
+                      year: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })
+                  : null;
+                return (
+                  <div className="rounded-md border border-success/40 bg-success-muted p-2 text-xs text-success-foreground space-y-0.5">
+                    <p className="font-medium flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-success" />
+                      Schon gegengezeichnet
+                    </p>
+                    <p className="opacity-90">
+                      {when ? `Bestätigt am ${when} Uhr` : "Bestätigung bereits vorhanden"} — keine weitere Aktion nötig.
+                    </p>
+                  </div>
+                );
+              })()}
+              {b.status === "completed" && parentConfirmed && !conflictInfo.get(b.id) && (
                 <p className="text-xs text-success font-medium">✅ Zeiten bestätigt — abrechnungsfähig</p>
               )}
               {b.response_note && b.status !== "pending" && (
