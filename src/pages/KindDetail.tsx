@@ -269,9 +269,9 @@ const KindDetail = () => {
           <button
             ref={avatarButtonRef}
             onClick={() => isEditing && setShowAvatarPicker(!showAvatarPicker)}
-            className={`w-16 h-16 rounded-full bg-white shadow-lg border-2 flex items-center justify-center text-3xl transition-all ${
+            className={`w-16 h-16 rounded-full bg-white shadow-lg border-2 ring-2 ring-slate-100 flex items-center justify-center text-3xl transition-all ${
               isEditing
-                ? "border-emerald-400 hover:scale-105 ring-2 ring-emerald-200 cursor-pointer"
+                ? "border-emerald-400 hover:scale-105 ring-emerald-200 cursor-pointer"
                 : "border-slate-100"
             }`}
           >
@@ -708,7 +708,7 @@ function SectionCard({
             {icon}
           </div>
           <div className="flex items-center gap-2">
-            <span className="font-black text-slate-700 text-lg">{label}</span>
+            <span className="font-black text-slate-700 text-base whitespace-nowrap">{label}</span>
             {complete !== undefined && (
               <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${complete ? "bg-emerald-400" : "bg-amber-300"}`} />
             )}
