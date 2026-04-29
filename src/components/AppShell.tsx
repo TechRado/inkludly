@@ -86,41 +86,48 @@ const AppShell = ({ children, backTo, title, hideTabs = false, bgClassName = "bg
             : "shadow-lg shadow-emerald-500/20"
         )}
       >
-        {backTo ? (
-          <button
-            onClick={() => navigate(backTo)}
-            className="flex items-center gap-1.5 text-white/90 hover:text-white transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            {title && <span className="text-sm font-medium">Zurück</span>}
-          </button>
-        ) : (
-          <Link to={user ? "/dashboard" : "/"} className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-white" strokeWidth={2} />
-            </div>
-            <span className="text-white font-black text-xl tracking-tight leading-none">
-              inkludly
-            </span>
-          </Link>
-        )}
-
-        {title ? (
-          <h1 className="absolute left-1/2 -translate-x-1/2 font-heading font-bold text-white text-base truncate max-w-[200px]">
-            {title}
-          </h1>
-        ) : (
-          user && (
-            <div className="absolute left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-full bg-violet-100/20 backdrop-blur-sm border border-violet-300/30 flex items-center gap-1.5 transition-all duration-200 hover:bg-violet-100/30 hover:scale-[1.02]">
-              <Star className="w-3 h-3 text-yellow-300 fill-yellow-300" />
-              <span className="text-violet-100 font-bold text-xs tracking-wide">
-                Pionier · Kostenlos
+        {/* Left: Logo or Back */}
+        <div className="flex items-center gap-2 flex-1 min-w-0">
+          {backTo ? (
+            <button
+              onClick={() => navigate(backTo)}
+              className="flex items-center gap-1.5 text-white/90 hover:text-white transition-colors"
+            >
+              <ArrowLeft className="w-5 h-5" />
+              {title && <span className="text-sm font-medium">Zurück</span>}
+            </button>
+          ) : (
+            <Link to={user ? "/dashboard" : "/"} className="flex items-center gap-2">
+              <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center flex-shrink-0">
+                <Sparkles className="w-5 h-5 text-white" strokeWidth={2} />
+              </div>
+              <span className="text-white font-black text-xl tracking-tight leading-none">
+                inkludly
               </span>
-            </div>
-          )
-        )}
+            </Link>
+          )}
+        </div>
 
-        <div className="ml-auto flex items-center gap-2">
+        {/* Center: Title or Pionier badge */}
+        <div className="flex-shrink-0">
+          {title ? (
+            <h1 className="font-heading font-bold text-white text-base truncate max-w-[160px]">
+              {title}
+            </h1>
+          ) : (
+            user && (
+              <div className="px-3 py-1.5 rounded-full bg-violet-100/20 backdrop-blur-sm border border-violet-300/30 flex items-center gap-1.5 transition-all duration-200 hover:bg-violet-100/30 hover:scale-[1.02]">
+                <Star className="w-3 h-3 text-yellow-300 fill-yellow-300" />
+                <span className="text-violet-100 font-bold text-xs tracking-wide whitespace-nowrap">
+                  Pionier · Kostenlos
+                </span>
+              </div>
+            )
+          )}
+        </div>
+
+        {/* Right: Action */}
+        <div className="flex justify-end flex-1">
           {user && (
             <button
               onClick={signOut}
