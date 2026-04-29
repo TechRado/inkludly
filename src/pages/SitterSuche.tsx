@@ -5,7 +5,7 @@ import { useChildMatching } from "@/hooks/useChildMatching";
 import AppShell from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, Filter, SlidersHorizontal, X, ArrowUpDown, Sparkles } from "lucide-react";
+import { Search, Filter, SlidersHorizontal, X, ArrowUpDown, Sparkles, Info } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AnimatePresence, motion } from "framer-motion";
@@ -25,7 +25,6 @@ const SitterSearch = () => {
     matchedSitters,
     loading: matchLoading,
     isParentWithChildren,
-    childrenLoaded,
   } = useChildMatching();
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -35,9 +34,7 @@ const SitterSearch = () => {
 
   const selectedChild = children.find((c) => c.id === selectedChildId);
 
-  // Apply text search + filters on top of matched sitters
   const displaySitters = useMemo(() => {
-    if (!childrenLoaded) return [];
     let results = matchedSitters;
 
     if (filters.favoritesOnly) {
@@ -74,7 +71,6 @@ const SitterSearch = () => {
       results = results.filter((m) => m.sitter.has_pets);
     }
 
-    // Sort
     const sorted = [...results];
     sorted.sort((a, b) => {
       switch (sortBy) {
@@ -105,7 +101,7 @@ const SitterSearch = () => {
     });
 
     return sorted;
-  }, [matchedSitters, searchTerm, filters, sortBy, isFavorite, childrenLoaded]);
+  }, [matchedSitters, searchTerm, filters, sortBy, isFavorite]);
 
   const activeFilterCount =
     (filters.radius !== "all" ? 1 : 0) +
@@ -119,20 +115,20 @@ const SitterSearch = () => {
 
   return (
     <AppShell bgClassName="bg-gradient-to-br from-sky-50 via-white to-emerald-50">
-      <div className="px-4 pt-4 pb-4">
-        {/* Matching header for parents with children */}
+      <div className="px-4 pt-4 pb-8">
+        {/* Matching header — Eltern mit Kind-Profil */}
         {isParentWithChildren && (
           <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="mb-4 space-y-3">
-            <div className="bg-gradient-to-br from-primary/10 via-primary/5 to-transparent rounded-2xl p-4 border border-primary/15">
+            <div className="bg-gradient-to-br from-emerald-50 via-emerald-50/30 to-transparent rounded-2xl p-4 border border-emerald-100">
               <div className="flex items-start gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-primary/15 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <Sparkles className="w-4 h-4 text-primary" />
+                <div className="w-8 h-8 rounded-xl bg-emerald-100 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <Sparkles className="w-4 h-4 text-emerald-600" />
                 </div>
                 <div>
-                  <h1 className="text-base font-bold text-foreground leading-tight">
+                  <h1 className="text-base font-black text-slate-800 leading-tight">
                     Passende Fachkräfte für {selectedChild?.first_name || "dein Kind"}
                   </h1>
-                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
                     Unsere KI hat automatisch die Fachkräfte gefunden, die am besten zu den Bedürfnissen deines Kindes
                     passen!
                   </p>
@@ -146,10 +142,10 @@ const SitterSearch = () => {
                     <button
                       key={child.id}
                       onClick={() => setSelectedChildId(child.id)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                         child.id === selectedChildId
-                          ? "bg-primary text-primary-foreground shadow-sm"
-                          : "bg-white/70 text-muted-foreground hover:bg-white border border-border"
+                          ? "bg-emerald-500 text-white shadow-sm"
+                          : "bg-white/70 text-slate-500 hover:bg-white border border-slate-200"
                       }`}
                     >
                       {child.first_name}
@@ -158,17 +154,17 @@ const SitterSearch = () => {
                 </div>
               )}
 
-              <div className="mt-3 flex items-start gap-2 p-2.5 bg-white/60 rounded-xl border border-primary/10">
-                <Sparkles className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
-                <p className="text-[10px] text-muted-foreground leading-snug">
-                  <strong className="text-foreground">100% Match</strong>{" "}
-                  = Fachkraft deckt alle Bedürfnisse deines Kindes ab und ist in deiner Nähe.
-                  Teilmatches werden ebenfalls angezeigt.
+              {/* 100% Match Erklärung */}
+              <div className="mt-3 flex items-start gap-2 p-2.5 bg-white/60 rounded-xl border border-emerald-100">
+                <Info className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                <p className="text-[10px] text-slate-500 leading-snug">
+                  <strong className="text-slate-700">100% Match</strong> = Fachkraft deckt alle Bedürfnisse deines
+                  Kindes ab und ist in deiner Nähe. Teilmatches werden ebenfalls angezeigt.
                 </p>
               </div>
             </div>
 
-            {/* Hint when selected child has no care needs */}
+            {/* Warning: Kind ohne Diagnosen */}
             {selectedChild && selectedChild.care_needs.length === 0 && (
               <motion.div
                 initial={{ opacity: 0, y: -4 }}
@@ -177,7 +173,7 @@ const SitterSearch = () => {
               >
                 <span className="text-amber-500 text-base mt-0.5">⚠️</span>
                 <div>
-                  <p className="text-xs font-semibold text-amber-800">
+                  <p className="text-xs font-black text-amber-800">
                     Keine Bedürfnisse für {selectedChild.first_name} hinterlegt
                   </p>
                   <p className="text-xs text-amber-700 mt-0.5 leading-relaxed">
@@ -185,7 +181,7 @@ const SitterSearch = () => {
                   </p>
                   <a
                     href="/eltern/profil"
-                    className="text-xs font-semibold text-primary hover:underline mt-1 inline-block"
+                    className="text-xs font-bold text-amber-800 hover:underline mt-1 inline-block"
                   >
                     Profil bearbeiten →
                   </a>
@@ -195,19 +191,20 @@ const SitterSearch = () => {
           </motion.div>
         )}
 
-        {/* Fallback header */}
-        {!isParentWithChildren && childrenLoaded && (
+        {/* Fallback header — kein Kind-Profil */}
+        {!isParentWithChildren && (
           <div className="mb-4 space-y-3">
             <div>
-              <h1 className="text-xl font-black text-foreground">Fachkraft finden</h1>
-              <p className="text-xs text-muted-foreground mt-0.5">Smart Matching für passende Betreuung</p>
+              <h1 className="text-xl font-black text-slate-800">Fachkraft finden</h1>
+              <p className="text-xs text-slate-400 mt-0.5">Smart Matching für passende Betreuung</p>
             </div>
             <div className="p-4 bg-amber-50 border-2 border-amber-200 rounded-2xl flex items-start gap-3">
               <span className="text-xl shrink-0">👶</span>
               <div>
                 <p className="text-sm font-black text-amber-800">Kein Kind-Profil gefunden</p>
                 <p className="text-xs text-amber-700 mt-1 leading-relaxed">
-                  Lege erst ein Kind-Profil mit Diagnosen an — dann findet unsere KI automatisch die passendsten Fachkräfte.
+                  Lege erst ein Kind-Profil mit Diagnosen an — dann findet unsere KI automatisch die passendsten
+                  Fachkräfte.
                 </p>
                 <a
                   href="/eltern/profil"
@@ -220,13 +217,13 @@ const SitterSearch = () => {
           </div>
         )}
 
-        {/* Search + filter toggle */}
+        {/* Suche + Filter-Toggle */}
         <div className="flex gap-2 mb-4">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
             <Input
               placeholder="Stadt oder Name..."
-              className="pl-9 rounded-xl text-sm h-10"
+              className="pl-9 rounded-xl text-sm h-10 border-slate-200"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -235,10 +232,10 @@ const SitterSearch = () => {
           <div className="lg:hidden">
             <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
               <SheetTrigger asChild>
-                <Button variant="outline" size="icon" className="rounded-xl h-10 w-10 relative">
+                <Button variant="outline" size="icon" className="rounded-xl h-10 w-10 relative border-slate-200">
                   <SlidersHorizontal className="w-4 h-4" />
                   {activeFilterCount > 0 && (
-                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-primary text-primary-foreground text-[10px] flex items-center justify-center font-bold">
+                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 text-white text-[10px] flex items-center justify-center font-bold">
                       {activeFilterCount}
                     </span>
                   )}
@@ -256,7 +253,10 @@ const SitterSearch = () => {
                     showFavoritesFilter={!!user}
                   />
                 </div>
-                <Button className="w-full mt-6 rounded-xl" onClick={() => setMobileFiltersOpen(false)}>
+                <Button
+                  className="w-full mt-6 rounded-xl bg-emerald-600 hover:bg-emerald-700"
+                  onClick={() => setMobileFiltersOpen(false)}
+                >
                   {displaySitters.length} Ergebnisse anzeigen
                 </Button>
               </SheetContent>
@@ -264,10 +264,11 @@ const SitterSearch = () => {
           </div>
         </div>
 
-        {/* Desktop layout */}
+        {/* Desktop Layout */}
         <div className="lg:grid lg:grid-cols-4 lg:gap-6">
+          {/* Desktop Filter Sidebar */}
           <div className="hidden lg:block lg:col-span-1">
-            <div className="bg-card rounded-[1.5rem] border border-border p-4 shadow-sm sticky top-4">
+            <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm sticky top-4">
               <SitterSearchFilters
                 filters={filters}
                 onChange={setFilters}
@@ -277,15 +278,17 @@ const SitterSearch = () => {
             </div>
           </div>
 
+          {/* Ergebnisse */}
           <div className="lg:col-span-3 space-y-3">
+            {/* Sort + Filter-Reset Zeile */}
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <p className="text-xs text-muted-foreground">
-                {!childrenLoaded || matchLoading ? "Matching läuft..." : `${displaySitters.length} Fachkräfte gefunden`}
+              <p className="text-xs text-slate-400 font-medium">
+                {matchLoading ? "Matching läuft..." : `${displaySitters.length} Fachkräfte gefunden`}
               </p>
               <div className="flex items-center gap-2">
                 <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
-                  <SelectTrigger className="h-7 text-xs rounded-lg w-auto gap-1 border-border px-2">
-                    <ArrowUpDown className="w-3 h-3 text-muted-foreground" />
+                  <SelectTrigger className="h-7 text-xs rounded-lg w-auto gap-1 border-slate-200 px-2">
+                    <ArrowUpDown className="w-3 h-3 text-slate-400" />
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -300,7 +303,7 @@ const SitterSearch = () => {
                     variant="ghost"
                     size="sm"
                     onClick={resetFilters}
-                    className="text-xs h-7 px-2 text-muted-foreground"
+                    className="text-xs h-7 px-2 text-slate-400 hover:text-slate-600"
                   >
                     <X className="w-3 h-3 mr-1" /> Filter löschen
                   </Button>
@@ -308,10 +311,11 @@ const SitterSearch = () => {
               </div>
             </div>
 
-            {(!childrenLoaded || matchLoading) && (
+            {/* Loading Skeletons */}
+            {matchLoading && (
               <div className="space-y-3">
                 {[1, 2, 3].map((i) => (
-                  <div key={i} className="bg-card rounded-[1.5rem] p-4 border border-border space-y-3">
+                  <div key={i} className="bg-white rounded-2xl p-4 border border-slate-100 space-y-3">
                     <div className="flex gap-3">
                       <Skeleton className="w-16 h-16 rounded-2xl" />
                       <div className="flex-1 space-y-2">
@@ -326,36 +330,47 @@ const SitterSearch = () => {
               </div>
             )}
 
-            {childrenLoaded && !matchLoading && (
+            {/* Sitter Cards */}
+            {!matchLoading && (
               <AnimatePresence>
                 {displaySitters.map(
-                  ({ sitter, score, matchedNeeds, isFullMatch, radiusOk, skillsOk, languageMatch }) => (
-                    <SitterCard
+                  ({ sitter, score, matchedNeeds, isFullMatch, radiusOk, skillsOk, languageMatch }, index) => (
+                    <motion.div
                       key={sitter.id}
-                      sitter={sitter}
-                      matchScore={score}
-                      matchedNeeds={matchedNeeds}
-                      isFullMatch={isFullMatch}
-                      radiusOk={radiusOk}
-                      skillsOk={skillsOk}
-                      isFavorite={isFavorite(sitter.id)}
-                      onToggleFavorite={toggleFavorite}
-                      languageMatch={languageMatch}
-                    />
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={{ duration: 0.3, delay: index * 0.05 }}
+                    >
+                      <SitterCard
+                        sitter={sitter}
+                        matchScore={score}
+                        matchedNeeds={matchedNeeds}
+                        isFullMatch={isFullMatch}
+                        radiusOk={radiusOk}
+                        skillsOk={skillsOk}
+                        isFavorite={isFavorite(sitter.id)}
+                        onToggleFavorite={toggleFavorite}
+                        languageMatch={languageMatch}
+                      />
+                    </motion.div>
                   ),
                 )}
               </AnimatePresence>
             )}
 
-            {childrenLoaded && !matchLoading && displaySitters.length === 0 && (
-              <div className="text-center py-16">
-                <Filter className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-                <h3 className="font-bold text-foreground">Keine Fachkräfte gefunden</h3>
-                <p className="text-sm text-muted-foreground mt-1">Versuche es mit weniger Filtern.</p>
-                <Button variant="link" onClick={resetFilters} className="mt-2 text-primary text-sm">
+            {/* Empty State */}
+            {!matchLoading && displaySitters.length === 0 && (
+              <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="text-center py-16">
+                <div className="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3">
+                  <Filter className="w-6 h-6 text-slate-300" />
+                </div>
+                <h3 className="font-black text-slate-700">Keine Fachkräfte gefunden</h3>
+                <p className="text-sm text-slate-400 mt-1">Versuche es mit weniger Filtern.</p>
+                <Button variant="link" onClick={resetFilters} className="mt-2 text-emerald-600 text-sm font-bold">
                   Filter zurücksetzen
                 </Button>
-              </div>
+              </motion.div>
             )}
           </div>
         </div>
