@@ -18,27 +18,20 @@ import {
   History,
   ChevronDown,
   ChevronUp,
-  ShieldCheck,
   Euro,
   TrendingUp,
   Archive,
   Heart,
   Settings,
   Sparkles,
-  Plus,
-  ArrowUpRight,
   Pen,
+  XCircle,
+  Info,
 } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { toast as sonnerToast } from "sonner";
-import { decryptField, isEncrypted } from "@/lib/encryption";
+import { decryptField } from "@/lib/encryption";
 import SignaturePad from "@/components/SignaturePad";
 import CompletedBookingsList from "@/components/CompletedBookingsList";
 import ManualTrackingDialog from "@/components/ManualTrackingDialog";
@@ -49,7 +42,7 @@ import InsuranceContactCard from "@/components/InsuranceContactCard";
 import EntlastungsbetragGuard from "@/components/EntlastungsbetragGuard";
 import ReferralCard from "@/components/ReferralCard";
 import { ClipboardEdit, FileSignature, FileBadge } from "lucide-react";
-import { calculateBudget, GEMEINSAMER_JAHRESBETRAG } from "@/lib/careBudgets2026";
+import { calculateBudget } from "@/lib/careBudgets2026";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 
@@ -137,6 +130,8 @@ const sharePdf = async (blob: Blob, filename: string, title: string, text: strin
   return true;
 };
 
+// ── Section accordion ──────────────────────────────────────────────────────
+
 function Section({
   label,
   icon,
@@ -153,31 +148,32 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <div>
-      <button
-        onClick={onToggle}
-        className={`w-full flex items-center justify-between p-5 
-        rounded-[2.5rem] border-[3px] transition-all ${
-          expanded ? "border-slate-800 bg-white shadow-xl" : "border-slate-50 bg-slate-50/50"
-        }`}
-      >
+    <div
+      className={`rounded-[2.5rem] border-[3px] overflow-hidden transition-all ${
+        expanded ? "border-emerald-200 bg-white shadow-md" : "border-slate-100 bg-slate-50/50"
+      }`}
+    >
+      <button onClick={onToggle} className="w-full flex items-center justify-between p-5 transition-colors">
         <div className="flex items-center gap-4">
-          <div
-            className={`w-12 h-12 rounded-2xl flex items-center 
-          justify-center bg-white shadow-sm ${iconColor}`}
-          >
+          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-white shadow-sm ${iconColor}`}>
             {icon}
           </div>
           <span className="font-black text-slate-700 text-lg">{label}</span>
         </div>
-        {expanded ? <ChevronUp className="text-slate-400" /> : <ChevronDown className="text-slate-400" />}
+        {expanded ? (
+          <ChevronUp className="text-slate-400 shrink-0" />
+        ) : (
+          <ChevronDown className="text-slate-400 shrink-0" />
+        )}
       </button>
-      <AnimatePresence>
+
+      <AnimatePresence initial={false}>
         {expanded && (
           <motion.div
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.25, ease: "easeInOut" }}
             className="overflow-hidden"
           >
             {ch}
@@ -210,12 +206,14 @@ function SitterView() {
     if (!user) return;
     setLoading(true);
     const { data: prof } = await supabase.from("profiles").select("id").eq("user_id", user.id).single();
+
     if (prof) {
       const { data: sp } = await supabase
         .from("sitter_profiles")
         .select("id, address, tax_id, hourly_rate, profile_id")
         .eq("profile_id", prof.id)
         .single();
+
       if (sp) {
         const [decAddr, decTax] = await Promise.all([
           sp.address ? decryptField(sp.address, user.id) : Promise.resolve(""),
@@ -223,8 +221,8 @@ function SitterView() {
         ]);
         setSitterProfile({
           id: sp.id,
-          address: decAddr ?? "🔒 Verschlüsselt",
-          tax_id: decTax ?? "🔒 Verschlüsselt",
+          address: decAddr ?? "Verschlüsselt",
+          tax_id: decTax ?? "Verschlüsselt",
           hourly_rate: sp.hourly_rate,
           profile_id: sp.profile_id,
         });
@@ -352,7 +350,10 @@ function SitterView() {
       body: stammdaten,
       theme: "plain",
       styles: { fontSize: 9, cellPadding: { top: 1.5, bottom: 1.5, left: 2, right: 2 } },
-      columnStyles: { 0: { fontStyle: "bold", cellWidth: 35 }, 1: { cellWidth: cw - 35 } },
+      columnStyles: {
+        0: { fontStyle: "bold", cellWidth: 35 },
+        1: { cellWidth: cw - 35 },
+      },
       margin: { left: ml, right: ml },
     });
 
@@ -372,7 +373,7 @@ function SitterView() {
       ]),
       foot: [["", "", "", "", "Gesamt:", `${exportTotal.toFixed(2)} €`]],
       styles: { fontSize: 8, cellPadding: 2 },
-      headStyles: { fillColor: [74, 127, 181], textColor: 255 },
+      headStyles: { fillColor: [14, 165, 233], textColor: 255 },
       footStyles: { fillColor: [240, 240, 240], fontStyle: "bold" },
       theme: "grid",
       margin: { left: ml, right: ml },
@@ -396,7 +397,10 @@ function SitterView() {
 
     const filename = `Einnahmenbeleg_${(profile.full_name ?? "Sitter").replace(/\s/g, "_")}.pdf`;
     await sharePdf(doc.output("blob"), filename, "Einnahmenbeleg", `${exportTotal.toFixed(2)} €`);
-    toast({ title: "Einnahmenbeleg erstellt", description: `${exportTotal.toFixed(2)} € wurden exportiert.` });
+    toast({
+      title: "Einnahmenbeleg erstellt",
+      description: `${exportTotal.toFixed(2)} € wurden exportiert.`,
+    });
   };
 
   const toggleSection = (id: string) => setExpandedSection(expandedSection === id ? null : id);
@@ -405,7 +409,7 @@ function SitterView() {
     return (
       <AppShell backTo="/sitter/profil" title="Einnahmen">
         <div className="flex items-center justify-center pt-32">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          <Loader2 className="w-8 h-8 animate-spin text-emerald-500" />
         </div>
       </AppShell>
     );
@@ -413,15 +417,15 @@ function SitterView() {
 
   return (
     <AppShell backTo="/sitter/profil" title="Einnahmen">
-      <div className="space-y-5 max-w-2xl mx-auto p-4 pb-6">
+      <div className="space-y-4 max-w-2xl mx-auto p-4 pb-8">
         {/* Header */}
-        <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-blue-50 flex items-center justify-center shadow-sm">
-            <Euro className="w-7 h-7 text-blue-600" />
+        <div className="flex items-center gap-4 pt-2">
+          <div className="w-14 h-14 rounded-2xl bg-sky-50 flex items-center justify-center shadow-sm shrink-0">
+            <Euro className="w-7 h-7 text-sky-600" />
           </div>
           <div>
             <h1 className="text-2xl font-black text-slate-800 tracking-tight">Einnahmen-Übersicht</h1>
-            <p className="text-sm text-slate-400 font-medium">Deine Einsätze & Einnahmenbeleg</p>
+            <p className="text-sm text-slate-400 font-bold">Deine Einsätze & Einnahmenbeleg</p>
           </div>
         </div>
 
@@ -430,8 +434,7 @@ function SitterView() {
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="flex items-start gap-3 p-4 bg-amber-50 
-            rounded-2xl border-2 border-amber-200"
+            className="flex items-start gap-3 p-4 bg-amber-50 rounded-[2.5rem] border-2 border-amber-200"
           >
             <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
             <div>
@@ -457,7 +460,7 @@ function SitterView() {
           expanded={expandedSection === "dashboard"}
           onToggle={() => toggleSection("dashboard")}
         >
-          <div className="p-6">
+          <div className="px-6 pb-6">
             <div className="grid grid-cols-2 gap-4">
               <div className="p-5 bg-emerald-50 rounded-[2rem] border-2 border-emerald-100">
                 <p className="text-[10px] font-black uppercase text-emerald-600 mb-1">Bestätigt</p>
@@ -477,11 +480,11 @@ function SitterView() {
         <Section
           label={`Aktive Einsätze (${activeBookings.length})`}
           icon={<CalendarCheck className="w-5 h-5" />}
-          iconColor="text-blue-500"
+          iconColor="text-sky-500"
           expanded={expandedSection === "einsaetze"}
           onToggle={() => toggleSection("einsaetze")}
         >
-          <div className="p-6 space-y-3">
+          <div className="px-6 pb-6 space-y-3">
             {activeBookings.length === 0 ? (
               <div className="text-center py-8">
                 <CalendarCheck className="w-8 h-8 text-slate-200 mx-auto mb-2" />
@@ -525,8 +528,7 @@ function SitterView() {
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="p-4 bg-slate-800 rounded-2xl 
-                flex items-center justify-between"
+                className="p-4 bg-slate-800 rounded-2xl flex items-center justify-between"
               >
                 <div>
                   <p className="text-xs font-bold text-slate-400">{exportBookings.length} Einsätze im Beleg</p>
@@ -535,9 +537,9 @@ function SitterView() {
                 <button
                   onClick={generateSitterPDF}
                   disabled={!canExport}
-                  className="px-5 py-3 bg-blue-500 text-white rounded-2xl 
-                  font-black text-sm hover:bg-blue-600 transition-all 
-                  hover:scale-105 disabled:opacity-40 
+                  className="px-5 py-3 bg-sky-500 text-white rounded-2xl
+                  font-black text-sm hover:bg-sky-600 transition-all
+                  hover:scale-105 disabled:opacity-40
                   disabled:hover:scale-100 flex items-center gap-2"
                 >
                   <Download className="w-4 h-4" />
@@ -556,7 +558,7 @@ function SitterView() {
           expanded={expandedSection === "history"}
           onToggle={() => toggleSection("history")}
         >
-          <div className="p-6 space-y-3">
+          <div className="px-6 pb-6 space-y-3">
             {submittedBookings.length === 0 ? (
               <div className="text-center py-8">
                 <History className="w-8 h-8 text-slate-200 mx-auto mb-2" />
@@ -569,7 +571,7 @@ function SitterView() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <p className="text-sm font-bold text-slate-500">{b.parent_name}</p>
-                        <span className="text-[10px] font-bold text-blue-500 bg-blue-50 px-2 py-0.5 rounded-full flex items-center gap-1">
+                        <span className="text-[10px] font-bold text-sky-500 bg-sky-50 px-2 py-0.5 rounded-full flex items-center gap-1">
                           <FileText className="w-3 h-3" /> Eingereicht
                         </span>
                       </div>
@@ -592,23 +594,18 @@ function SitterView() {
         <Section
           label="Unterschrift (optional)"
           icon={<Pen className="w-5 h-5" />}
-          iconColor="text-indigo-500"
+          iconColor="text-violet-500"
           expanded={expandedSection === "unterschrift"}
           onToggle={() => toggleSection("unterschrift")}
         >
-          <div className="p-6">
-            <p
-              className="text-[11px] text-amber-700 bg-amber-50 border 
-            border-amber-200 rounded-xl p-2.5 mb-4"
-            >
-              ℹ️ Für Abrechnungen wird die elektronische Bestätigung verwendet — keine Unterschrift nötig.
-            </p>
+          <div className="px-6 pb-6">
+            <div className="flex items-start gap-2 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 mb-4">
+              <Info className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+              <p>Für Abrechnungen wird die elektronische Bestätigung verwendet — keine Unterschrift nötig.</p>
+            </div>
             {profile?.signature_data ? (
               <div className="space-y-3">
-                <div
-                  className="bg-white border-2 border-slate-100 
-                rounded-2xl p-4 inline-block"
-                >
+                <div className="bg-white border-2 border-slate-100 rounded-2xl p-4 inline-block">
                   <img src={profile.signature_data} alt="Unterschrift" className="max-h-[80px]" />
                 </div>
                 <button
@@ -620,8 +617,7 @@ function SitterView() {
                       .eq("user_id", user.id);
                     toast({ title: "Unterschrift gelöscht" });
                   }}
-                  className="block text-xs font-black text-rose-500 
-                  hover:text-rose-600 transition-colors"
+                  className="block text-xs font-black text-rose-500 hover:text-rose-600 transition-colors"
                 >
                   Unterschrift löschen & neu zeichnen
                 </button>
@@ -635,7 +631,7 @@ function SitterView() {
                     .update({ signature_data: base64 } as any)
                     .eq("user_id", user.id);
                   if (error) toast({ title: "Fehler", variant: "destructive" });
-                  else toast({ title: "Unterschrift gespeichert ✍️" });
+                  else toast({ title: "Unterschrift gespeichert" });
                 }}
               />
             )}
@@ -650,13 +646,13 @@ function SitterView() {
           expanded={expandedSection === "archiv"}
           onToggle={() => toggleSection("archiv")}
         >
-          <div className="p-6">
+          <div className="px-6 pb-6">
             <CompletedBookingsList role="sitter" id={sitterProfile?.id || ""} />
           </div>
         </Section>
 
         {/* Steuer-Hinweis */}
-        <div className="p-5 bg-slate-50 rounded-[2rem] border-2 border-slate-100">
+        <div className="p-5 bg-slate-50 rounded-[2.5rem] border-2 border-slate-100">
           <p className="text-[10px] font-black uppercase text-slate-400 mb-2">Steuer-Hinweis</p>
           <p className="text-xs text-slate-500 leading-relaxed">
             Einnahmen aus Betreuungstätigkeit können unter die <strong>Übungsleiterpauschale (§ 3 Nr. 26 EStG)</strong>{" "}
@@ -710,14 +706,7 @@ function ParentView() {
       });
   }, [user, submittedReloadKey]);
 
-  const ANTRAG_META: Record<
-    string,
-    {
-      label: string;
-      route: string | null;
-      Icon: any;
-    }
-  > = {
+  const ANTRAG_META: Record<string, { label: string; route: string | null; Icon: any }> = {
     Verhinderungspflege: {
       label: "Antrag Verhinderungspflege",
       route: "/antrag-verhinderungspflege",
@@ -770,7 +759,7 @@ function ParentView() {
           id: k.id,
           first_name: k.first_name,
           health_insurance: k.health_insurance ? ((await decryptField(k.health_insurance, user.id)) ?? "") : "",
-          insurance_number: k.insurance_number ? ((await decryptField(k.insurance_number, user.id)) ?? "🔒") : "",
+          insurance_number: k.insurance_number ? ((await decryptField(k.insurance_number, user.id)) ?? "") : "",
           care_level: k.care_level ?? null,
           birth_year: k.birth_year ?? null,
           last_billing_generated_at: k.last_billing_generated_at ?? null,
@@ -831,7 +820,10 @@ function ParentView() {
           (sitters ?? []).map((s: any) => [s.id, { name: s.profiles?.full_name ?? "Fachkraft", rate: s.hourly_rate }]),
         );
         const manualMapped = manualData.map((m: any) => {
-          const sitter = sitterMap.get(m.sitter_profile_id) ?? { name: "Fachkraft", rate: 0 };
+          const sitter = sitterMap.get(m.sitter_profile_id) ?? {
+            name: "Fachkraft",
+            rate: 0,
+          };
           return {
             id: `manual_${m.id}`,
             day_of_week: new Date(m.date).getDay(),
@@ -875,20 +867,33 @@ function ParentView() {
     [bookings, currentYear],
   );
 
-  // ✅ FIX: calculateBudget nimmt nur einen Parameter
   const breakdown = calculateBudget((profile ?? {}) as any);
   const budgetMax = breakdown.vp;
   const budgetUsed = allYearTotal + externalExpenses;
   const budgetRemaining = Math.max(0, budgetMax - budgetUsed);
   const budgetPercent = Math.min((budgetUsed / budgetMax) * 100, 100);
 
-  // Budget-Farbe basierend auf Verbrauch
   const budgetColor =
     budgetPercent >= 90
-      ? { bar: "bg-rose-500", text: "text-rose-600", border: "border-rose-100", bg: "bg-rose-50" }
+      ? {
+          bar: "bg-rose-500",
+          text: "text-rose-600",
+          border: "border-rose-100",
+          bg: "bg-rose-50",
+        }
       : budgetPercent >= 70
-        ? { bar: "bg-amber-500", text: "text-amber-600", border: "border-amber-100", bg: "bg-amber-50" }
-        : { bar: "bg-emerald-500", text: "text-emerald-600", border: "border-emerald-100", bg: "bg-emerald-50" };
+        ? {
+            bar: "bg-amber-500",
+            text: "text-amber-600",
+            border: "border-amber-100",
+            bg: "bg-amber-50",
+          }
+        : {
+            bar: "bg-emerald-500",
+            text: "text-emerald-600",
+            border: "border-emerald-100",
+            bg: "bg-emerald-50",
+          };
 
   const saveExternalExpenses = async (value: number) => {
     setExternalExpenses(value);
@@ -901,7 +906,7 @@ function ParentView() {
     return (
       <AppShell title="Abrechnung">
         <div className="flex items-center justify-center pt-32">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          <Loader2 className="w-8 h-8 animate-spin text-emerald-500" />
         </div>
       </AppShell>
     );
@@ -918,7 +923,7 @@ function ParentView() {
             </div>
             <div>
               <h1 className="text-2xl font-black text-slate-800 tracking-tight">Abrechnung</h1>
-              <p className="text-sm text-slate-400 font-medium">Budget · Einsätze · Einreichen</p>
+              <p className="text-sm text-slate-400 font-bold">Budget · Einsätze · Einreichen</p>
             </div>
           </div>
 
@@ -970,11 +975,15 @@ function ParentView() {
             </div>
 
             {budgetPercent >= 100 && (
-              <p className="text-[11px] font-bold text-rose-600 mt-2">🚫 Budget aufgebraucht</p>
+              <p className="text-[11px] font-bold text-rose-600 mt-2 flex items-center gap-1">
+                <XCircle className="w-3.5 h-3.5 shrink-0" />
+                Budget aufgebraucht
+              </p>
             )}
             {budgetPercent >= 90 && budgetPercent < 100 && (
-              <p className="text-[11px] font-bold text-rose-600 mt-2">
-                ⚠️ Nur noch {budgetRemaining.toFixed(0)} € übrig
+              <p className="text-[11px] font-bold text-rose-600 mt-2 flex items-center gap-1">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                Nur noch {budgetRemaining.toFixed(0)} € übrig
               </p>
             )}
 
@@ -985,9 +994,7 @@ function ParentView() {
                     key={c.id}
                     onClick={() => setSelectedChildId(c.id)}
                     className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${
-                      selectedChildId === c.id
-                        ? "bg-emerald-600 text-white"
-                        : "bg-white/70 text-slate-500"
+                      selectedChildId === c.id ? "bg-emerald-600 text-white" : "bg-white/70 text-slate-500"
                     }`}
                   >
                     {c.first_name}
@@ -999,9 +1006,7 @@ function ParentView() {
 
           {/* ── ZONE 2: JETZT TUN ── */}
           <div className="space-y-2">
-            <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest px-1">
-              Was möchtest du tun?
-            </p>
+            <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest px-1">Was möchtest du tun?</p>
 
             {(() => {
               const budgetExhausted = budgetRemaining <= 0;
@@ -1034,11 +1039,7 @@ function ParentView() {
                       budgetExhausted ? "bg-slate-300/60" : "bg-white/20"
                     }`}
                   >
-                    {budgetExhausted ? (
-                      <AlertTriangle className="w-6 h-6" />
-                    ) : (
-                      <Sparkles className="w-6 h-6" />
-                    )}
+                    {budgetExhausted ? <AlertTriangle className="w-6 h-6" /> : <Sparkles className="w-6 h-6" />}
                   </div>
                   <div className="text-left flex-1">
                     <p className="font-black text-base leading-tight">
@@ -1050,9 +1051,7 @@ function ParentView() {
                         : "Einsätze auswählen · PDF generieren · Einreichen"}
                     </p>
                   </div>
-                  {!budgetExhausted && (
-                    <ChevronDown className="w-5 h-5 -rotate-90 shrink-0 opacity-80" />
-                  )}
+                  {!budgetExhausted && <ChevronDown className="w-5 h-5 -rotate-90 shrink-0 opacity-80" />}
                 </motion.button>
               );
             })()}
@@ -1105,16 +1104,11 @@ function ParentView() {
 
             <SubmittedBillingsList reloadKey={submittedReloadKey} />
 
-            <ManualTrackingsList
-              reloadKey={trackingsReloadKey}
-              onUpdate={() => setTrackingsReloadKey((k) => k + 1)}
-            />
+            <ManualTrackingsList reloadKey={trackingsReloadKey} onUpdate={() => setTrackingsReloadKey((k) => k + 1)} />
 
             {antragArchive.length > 0 && (
               <div className="space-y-2 pt-2">
-                <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest px-1">
-                  Antrag-Archiv
-                </p>
+                <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest px-1">Antrag-Archiv</p>
                 {antragArchive.map((entry) => {
                   const meta = ANTRAG_META[entry.document_type] ?? {
                     label: entry.document_type,
@@ -1169,7 +1163,7 @@ function ParentView() {
             childName={selectedChild?.first_name ?? null}
           />
 
-          <div className="p-5 bg-gradient-to-r from-violet-50 to-indigo-50 rounded-[2rem] border-2 border-violet-100">
+          <div className="p-5 bg-gradient-to-r from-violet-50 to-violet-100 rounded-[2rem] border-2 border-violet-100">
             <div className="flex items-start gap-3">
               <div className="w-9 h-9 rounded-full bg-violet-100 flex items-center justify-center shrink-0">
                 <Heart className="w-4 h-4 text-violet-500" />
@@ -1264,7 +1258,7 @@ const BillingAssistant = () => {
     return (
       <AppShell title="Abrechnung">
         <div className="flex items-center justify-center pt-32">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          <Loader2 className="w-8 h-8 animate-spin text-emerald-500" />
         </div>
       </AppShell>
     );
