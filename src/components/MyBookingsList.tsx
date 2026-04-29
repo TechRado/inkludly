@@ -195,24 +195,59 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
     setUpdating(false);
   };
 
-  const attemptConfirmTimes = async (bookingId: string): Promise<{ ok: true } | { ok: false; message: string; retryable: boolean }> => {
+  const attemptConfirmTimes = async (
+    bookingId: string,
+  ): Promise<
+    | { ok: true; alreadyConfirmed?: boolean }
+    | { ok: false; message: string; retryable: boolean; conflict?: boolean }
+  > => {
     try {
+      // Vorab-Prüfung: Wurde die Buchung bereits bestätigt? → Konflikt, KEIN Retry
+      const { data: current, error: fetchErr } = await supabase
+        .from("bookings")
+        .select("parent_confirmed_at, status")
+        .eq("id", bookingId)
+        .maybeSingle();
+
+      if (!fetchErr && current?.parent_confirmed_at) {
+        return { ok: true, alreadyConfirmed: true };
+      }
+
       const { error } = await supabase
         .from("bookings")
         .update({ parent_confirmed_at: new Date().toISOString() } as any)
-        .eq("id", bookingId);
+        .eq("id", bookingId)
+        .is("parent_confirmed_at", null); // Konflikt-Schutz: nur wenn noch leer
 
       if (!error) return { ok: true };
 
       const code = (error as any).code as string | undefined;
+      const status = (error as any).status as number | undefined;
+      const msg = error.message ?? "";
+
+      // Konflikt: bereits bestätigt / Versionskonflikt → sofort abbrechen, NICHT retry
+      const isConflict =
+        status === 409 ||
+        code === "23505" ||
+        /conflict|already confirmed|bereits bestätigt|duplicate/i.test(msg);
+
+      if (isConflict) {
+        return {
+          ok: false,
+          conflict: true,
+          retryable: false,
+          message: "Dieser Einsatz wurde bereits bestätigt.",
+        };
+      }
+
       // Netzwerk / Server / Rate-Limit → retryable
       const retryable =
         !code ||
         code === "PGRST301" ||
         code === "PGRST000" ||
-        /network|fetch|timeout|503|504/i.test(error.message ?? "");
+        /network|fetch|timeout|503|504/i.test(msg);
 
-      let message = error.message || "Unbekannter Fehler beim Speichern.";
+      let message = msg || "Unbekannter Fehler beim Speichern.";
       if (code === "42501" || /row-level security|permission/i.test(message)) {
         message = "Du bist nicht berechtigt, diese Buchung zu bestätigen. Bitte neu anmelden.";
       } else if (retryable) {
@@ -243,7 +278,10 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
 
     // Bis zu 3 automatische Retries pro Klick bei retry-baren Fehlern
     const maxAttempts = 3;
-    let lastResult: { ok: true } | { ok: false; message: string; retryable: boolean } | null = null;
+    let lastResult:
+      | { ok: true; alreadyConfirmed?: boolean }
+      | { ok: false; message: string; retryable: boolean; conflict?: boolean }
+      | null = null;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       setAttemptState((prev) => {
@@ -254,6 +292,7 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
 
       lastResult = await attemptConfirmTimes(bookingId);
       if (lastResult.ok) break;
+      // Nicht-retrybar (inkl. Konflikt) → sofort abbrechen, keine weiteren Versuche
       if (lastResult.ok === false && !lastResult.retryable) break;
       if (attempt < maxAttempts) {
         await new Promise((r) => setTimeout(r, 400 * attempt));
@@ -278,21 +317,47 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
         n.delete(bookingId);
         return n;
       });
-      toast({ title: "Zeiten bestätigt ✅", description: "Einsatz ist jetzt abrechnungsfähig." });
-      setBillingDialogBookingId(bookingId);
+      if (lastResult.alreadyConfirmed) {
+        toast({
+          title: "Bereits bestätigt ✓",
+          description: "Dieser Einsatz war schon gegengezeichnet — er ist abrechnungsfähig.",
+        });
+      } else {
+        toast({ title: "Zeiten bestätigt ✅", description: "Einsatz ist jetzt abrechnungsfähig." });
+        setBillingDialogBookingId(bookingId);
+      }
       fetchBookings();
     } else if (lastResult && lastResult.ok === false) {
       const failure = lastResult;
-      setConfirmError((prev) => {
-        const n = new Map(prev);
-        n.set(bookingId, { message: failure.message, retryable: failure.retryable });
-        return n;
-      });
-      toast({
-        title: "Bestätigung fehlgeschlagen",
-        description: failure.message,
-        variant: "destructive",
-      });
+      // Konflikt: als Status (nicht als Fehler) behandeln und State neu laden
+      if (failure.conflict) {
+        setAttemptState((prev) => {
+          const n = new Map(prev);
+          n.delete(bookingId);
+          return n;
+        });
+        setClickAttempts((prev) => {
+          const n = new Map(prev);
+          n.delete(bookingId);
+          return n;
+        });
+        toast({
+          title: "Schon bestätigt ✓",
+          description: "Dieser Einsatz wurde bereits gegengezeichnet — Status wird aktualisiert.",
+        });
+        fetchBookings();
+      } else {
+        setConfirmError((prev) => {
+          const n = new Map(prev);
+          n.set(bookingId, { message: failure.message, retryable: failure.retryable });
+          return n;
+        });
+        toast({
+          title: "Bestätigung fehlgeschlagen",
+          description: failure.message,
+          variant: "destructive",
+        });
+      }
     }
     setUpdating(false);
   };
