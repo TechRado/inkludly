@@ -162,9 +162,11 @@ const AppShell = ({ children, backTo, title, hideTabs = false, bgClassName = "bg
         <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-slate-100 shadow-[0_-4px_24px_rgba(0,0,0,0.08)] safe-area-pb">
           <div className="flex items-center justify-around h-[72px] max-w-lg mx-auto px-2">
             {tabs.map((tab) => {
-              const active = location.pathname === tab.href ||
-                (tab.href === "/dashboard" && location.pathname === "/") ||
-                (tab.href !== "/" && tab.href !== "/dashboard" && location.pathname.startsWith(tab.href));
+              const path = location.pathname;
+              const isHome = tab.href === "/dashboard" || tab.href === "/";
+              const active = isHome
+                ? path === tab.href || (tab.href === "/dashboard" && path === "/")
+                : path === tab.href || path.startsWith(tab.href + "/") || path.startsWith(tab.href);
               const showDot = tab.href === "/nachrichten" && unreadCount > 0;
               return (
                 <Link
@@ -179,7 +181,7 @@ const AppShell = ({ children, backTo, title, hideTabs = false, bgClassName = "bg
                     className={cn(
                       "relative flex flex-col items-center gap-1",
                       active &&
-                        "px-4 py-2 rounded-2xl bg-emerald-500 shadow-lg shadow-emerald-500/30"
+                        "px-4 py-2 rounded-2xl bg-emerald-500 shadow-lg shadow-emerald-500/30 text-white"
                     )}
                   >
                     <tab.icon
