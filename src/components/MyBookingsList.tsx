@@ -293,7 +293,7 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
       lastResult = await attemptConfirmTimes(bookingId);
       if (lastResult.ok) break;
       // Nicht-retrybar (inkl. Konflikt) → sofort abbrechen, keine weiteren Versuche
-      if (!lastResult.retryable) break;
+      if (lastResult.ok === false && !lastResult.retryable) break;
       if (attempt < maxAttempts) {
         await new Promise((r) => setTimeout(r, 400 * attempt));
       }
