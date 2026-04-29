@@ -277,6 +277,14 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
                   Tatsächlich: {formatDuration(b.actual_start, b.actual_end)}
                 </p>
               )}
+              {needsParentConfirmation && (
+                <p className="text-xs text-warning font-medium">
+                  ⚠️ Bitte Zeiten gegenzeichnen, damit der Einsatz abgerechnet werden kann.
+                </p>
+              )}
+              {b.status === "completed" && parentConfirmed && (
+                <p className="text-xs text-success font-medium">✅ Zeiten bestätigt — abrechnungsfähig</p>
+              )}
               {b.response_note && b.status !== "pending" && (
                 <p className="text-xs text-muted-foreground pl-2 border-l-2 border-border">
                   {b.response_note}
