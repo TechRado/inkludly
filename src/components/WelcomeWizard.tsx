@@ -8,10 +8,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
-  CARE_BUDGETS_2026,
   GEMEINSAMER_JAHRESBETRAG,
   ENTLASTUNGSBETRAG_MONTHLY,
-  OPTIMIZED_THRESHOLD,
   type Pflegegrad,
   type WizardAnswers,
   calculateBudget,
@@ -37,7 +35,6 @@ const fireConfetti = () => {
   });
 };
 
-// Step-Vorschau damit Eltern wissen was kommt
 const STEP_LABELS = [
   { id: "care_level", label: "Pflegegrad", icon: "🏥" },
   { id: "entlastung", label: "125 € Bonus", icon: "💰" },
@@ -109,21 +106,16 @@ const WelcomeWizard = () => {
   const stepOrder: StepId[] = ["care_level", "entlastung", "vp", "rente"];
   const currentStepId = stepOrder[Math.min(step, stepOrder.length - 1)];
   const isLastStep = step >= stepOrder.length - 1;
-
-  // Jahresbudget für PG-Karten
   const jahresMax = JAHRES_MAXIMUM;
 
   return (
-    <div
-      className="min-h-screen bg-gradient-to-br from-emerald-50 
-    via-sky-50 to-emerald-50 px-4 py-6"
-    >
+    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-sky-50 to-emerald-50 px-4 py-6">
       <div className="max-w-xl mx-auto">
-        {/* ── HEADER ── */}
+        {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <button
             onClick={() => (step === 0 ? navigate("/dashboard") : prev())}
-            className="p-2 -ml-2 rounded-full hover:bg-white/60"
+            className="p-3 -ml-2 rounded-full hover:bg-white/60 transition-colors"
           >
             <ArrowLeft className="w-5 h-5 text-slate-600" />
           </button>
@@ -133,13 +125,12 @@ const WelcomeWizard = () => {
           <div className="w-9" />
         </div>
 
-        {/* ── STEP-VORSCHAU ── */}
+        {/* Step-Chips */}
         <div className="flex items-center gap-1 mb-4 overflow-x-auto pb-1">
           {STEP_LABELS.map((s, i) => (
             <div
               key={s.id}
-              className={`flex items-center gap-1 px-2.5 py-1.5 
-              rounded-xl text-[10px] font-bold transition-all shrink-0 ${
+              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-bold transition-all shrink-0 ${
                 i === step
                   ? "bg-emerald-500 text-white"
                   : i < step
@@ -154,7 +145,7 @@ const WelcomeWizard = () => {
           ))}
         </div>
 
-        {/* ── PROGRESS ── */}
+        {/* Progress Bar */}
         <div className="h-1.5 bg-white/60 rounded-full overflow-hidden mb-6">
           <motion.div
             className="h-full bg-gradient-to-r from-emerald-400 to-sky-400"
@@ -164,11 +155,8 @@ const WelcomeWizard = () => {
           />
         </div>
 
-        {/* ── DISCLAIMER ── */}
-        <div
-          className="mb-4 p-3 rounded-2xl bg-white/70 backdrop-blur 
-        border border-slate-200 flex items-start gap-2"
-        >
+        {/* Disclaimer */}
+        <div className="mb-4 p-3 rounded-2xl bg-white/70 backdrop-blur border border-slate-200 flex items-start gap-2">
           <span className="text-base leading-none mt-0.5">🔒</span>
           <p className="text-[11px] text-slate-600 leading-snug">
             <strong className="font-bold text-slate-700">Unverbindliche Simulation</strong> — finale Prüfung durch deine
@@ -176,7 +164,7 @@ const WelcomeWizard = () => {
           </p>
         </div>
 
-        {/* ── STEPS ── */}
+        {/* Steps */}
         <AnimatePresence mode="wait">
           <motion.div
             key={step}
@@ -193,15 +181,13 @@ const WelcomeWizard = () => {
                     <button
                       key={pg}
                       onClick={() => handleAnswer({ care_level: pg })}
-                      className={`p-5 rounded-3xl border-2 text-left 
-                      transition-all hover:scale-[1.02] active:scale-[0.98] ${
+                      className={`p-5 rounded-[2.5rem] border-2 text-left transition-all hover:scale-[1.02] active:scale-[0.98] ${
                         answers.care_level === pg
                           ? "border-emerald-500 bg-emerald-50"
                           : "border-white bg-white/70 hover:border-emerald-200"
                       }`}
                     >
                       <p className="text-2xl font-black text-slate-800">PG {pg}</p>
-                      {/* Jahres-Sitter-Budget statt Monatswerte */}
                       <p className="text-xs font-black text-emerald-600 mt-1">Bis zu {formatEuro(jahresMax)} / Jahr</p>
                       <div className="mt-1.5 space-y-0.5">
                         <p className="text-[10px] text-slate-400">Sitter: {formatEuro(GEMEINSAMER_JAHRESBETRAG)}</p>
@@ -221,30 +207,21 @@ const WelcomeWizard = () => {
             {/* STEP 2: Entlastungsbetrag */}
             {currentStepId === "entlastung" && (
               <div className="space-y-4">
-                {/* Hero-Erklärung */}
                 <div className="bg-white/80 backdrop-blur rounded-[2rem] p-6 border-2 border-white">
                   <div className="flex items-center gap-3 mb-4">
                     <div className="w-12 h-12 rounded-2xl bg-emerald-100 flex items-center justify-center shrink-0 text-2xl">
                       💶
                     </div>
                     <div>
-                      <p className="text-[10px] font-black uppercase text-emerald-700 tracking-widest">
-                        § 45b SGB XI
-                      </p>
-                      <h2 className="text-xl font-black text-slate-800 leading-tight">
-                        Dein Entlastungsbetrag
-                      </h2>
+                      <p className="text-[10px] font-black uppercase text-emerald-700 tracking-widest">§ 45b SGB XI</p>
+                      <h2 className="text-xl font-black text-slate-800 leading-tight">Dein Entlastungsbetrag</h2>
                     </div>
                   </div>
-                  {/* Was ist es */}
                   <p className="text-sm text-slate-600 leading-relaxed">
-                    Die Pflegekasse zahlt dir{" "}
-                    <strong className="text-slate-800">125 € pro Monat</strong>{" "}
-                    — das sind{" "}
-                    <strong className="text-emerald-700">1.500 € pro Jahr</strong>.
-                    Kein Antrag nötig, einfach abrechnen.
+                    Die Pflegekasse zahlt dir <strong className="text-slate-800">125 € pro Monat</strong> — das sind{" "}
+                    <strong className="text-emerald-700">1.500 € pro Jahr</strong>. Kein Antrag nötig, einfach
+                    abrechnen.
                   </p>
-                  {/* Wofür nutzbar */}
                   <div className="mt-4 space-y-2">
                     <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">
                       Wofür kannst du es nutzen?
@@ -256,43 +233,29 @@ const WelcomeWizard = () => {
                         { icon: "🌱", label: "Gartenarbeit", hint: "Rasenmähen etc." },
                         { icon: "🚗", label: "Fahrdienste", hint: "Arzt, Therapie" },
                       ].map((item) => (
-                        <div
-                          key={item.label}
-                          className="flex items-start gap-2 p-3 bg-slate-50/80 rounded-xl"
-                        >
+                        <div key={item.label} className="flex items-start gap-2 p-3 bg-slate-50/80 rounded-xl">
                           <span className="text-lg shrink-0">{item.icon}</span>
                           <div>
-                            <p className="text-[11px] font-black text-slate-700">
-                              {item.label}
-                            </p>
-                            <p className="text-[10px] text-slate-400">
-                              {item.hint}
-                            </p>
+                            <p className="text-[11px] font-black text-slate-700">{item.label}</p>
+                            <p className="text-[10px] text-slate-400">{item.hint}</p>
                           </div>
                         </div>
                       ))}
                     </div>
                   </div>
-                  {/* inkludly Highlight */}
                   <div className="mt-4 p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200 flex items-start gap-2">
                     <span className="text-base shrink-0">✨</span>
                     <p className="text-[11px] text-emerald-800 leading-snug">
-                      <strong>inkludly-Tipp:</strong> Du kannst den
-                      Entlastungsbetrag direkt für deinen Sitter über
-                      inkludly abrechnen — zusätzlich zum
-                      Verhinderungspflege-Budget!
+                      <strong>inkludly-Tipp:</strong> Du kannst den Entlastungsbetrag direkt für deinen Sitter über
+                      inkludly abrechnen — zusätzlich zum Verhinderungspflege-Budget!
                     </p>
                   </div>
                 </div>
 
-                {/* Frage + Auswahl */}
                 <div className="bg-white/80 backdrop-blur rounded-[2rem] p-6 border-2 border-white">
-                  <h3 className="text-base font-black text-slate-800 mb-1">
-                    Nutzt du die 125 € schon?
-                  </h3>
+                  <h3 className="text-base font-black text-slate-800 mb-1">Nutzt du die 125 € schon?</h3>
                   <p className="text-xs text-slate-500 mb-4">
-                    Gib an was am ehesten passt — wir optimieren dann
-                    dein Budget.
+                    Gib an was am ehesten passt — wir optimieren dann dein Budget.
                   </p>
                   <div className="space-y-2">
                     {[
@@ -321,14 +284,12 @@ const WelcomeWizard = () => {
                         activeColor: "border-emerald-500 bg-emerald-50",
                       },
                     ].map((option) => {
-                      const isSelected =
-                        answers.uses_entlastungsbetrag === option.value;
+                      const isSelected = answers.uses_entlastungsbetrag === option.value;
                       return (
                         <button
                           key={option.value}
                           onClick={() => {
-                            const val = option.value as
-                              "yes" | "partially" | "no";
+                            const val = option.value as "yes" | "partially" | "no";
                             handleAnswer(
                               { uses_entlastungsbetrag: val },
                               val === "no"
@@ -338,28 +299,28 @@ const WelcomeWizard = () => {
                                     subtitle:
                                       "Jetzt weißt du Bescheid — und kannst es gleich für deinen Sitter nutzen.",
                                   }
-                                : undefined
+                                : undefined,
                             );
                           }}
                           className={`w-full p-4 rounded-2xl border-2 text-left flex items-center gap-3 transition-all hover:scale-[1.01] active:scale-[0.99] ${
                             isSelected ? option.activeColor : option.color + " bg-white/70"
                           }`}
                         >
-                          <span className="text-2xl shrink-0">
-                            {option.icon}
-                          </span>
+                          <span className="text-2xl shrink-0">{option.icon}</span>
                           <div className="flex-1 min-w-0">
-                            <p className="font-black text-slate-700 text-sm">
-                              {option.label}
-                            </p>
-                            <p className="text-[11px] text-slate-400 mt-0.5">
-                              {option.sub}
-                            </p>
+                            <p className="font-black text-slate-700 text-sm">{option.label}</p>
+                            <p className="text-[11px] text-slate-400 mt-0.5">{option.sub}</p>
                           </div>
                           {isSelected && (
                             <div className="w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center shrink-0">
                               <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
-                                <path d="M1 4L3.5 6.5L9 1" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                <path
+                                  d="M1 4L3.5 6.5L9 1"
+                                  stroke="white"
+                                  strokeWidth="2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
                               </svg>
                             </div>
                           )}
@@ -382,7 +343,7 @@ const WelcomeWizard = () => {
                   yesLabel="Ja, schon genutzt"
                   noLabel="Noch nicht"
                   yesIcon="✅"
-                  noIcon="🎁"
+                  noIcon="📦"
                   onSelect={(b) =>
                     handleAnswer(
                       { plans_verhinderungspflege: b },
@@ -396,11 +357,7 @@ const WelcomeWizard = () => {
                     )
                   }
                 />
-                {/* Erklärungs-Box */}
-                <div
-                  className="mt-4 p-3 rounded-2xl bg-sky-50 
-                border border-sky-200"
-                >
+                <div className="mt-4 p-3 rounded-2xl bg-sky-50 border border-sky-200">
                   <p className="text-[11px] text-sky-800 leading-snug">
                     💡 Seit Juli 2025 gibt es nur noch <strong>einen gemeinsamen Topf</strong> für Verhinderungspflege +
                     Kurzzeitpflege. Kein Transfer mehr nötig — einfach flexibel nutzen.
@@ -417,6 +374,7 @@ const WelcomeWizard = () => {
               >
                 <YesNo
                   selected={answers.works_under_30h}
+                  noIcon="➡️"
                   onSelect={(b) =>
                     handleAnswer(
                       { works_under_30h: b },
@@ -430,11 +388,7 @@ const WelcomeWizard = () => {
                     )
                   }
                 />
-                {/* Renten-Info */}
-                <div
-                  className="mt-4 p-3 rounded-2xl bg-violet-50 
-                border border-violet-200"
-                >
+                <div className="mt-4 p-3 rounded-2xl bg-violet-50 border border-violet-200">
                   <p className="text-[11px] text-violet-800 leading-snug">
                     💡 Je nach Pflegegrad zahlt die Kasse <strong>139–736 € Rentenbeiträge pro Monat</strong> für dich.
                     Das kann deine spätere Rente um mehrere Rentenpunkte erhöhen.
@@ -445,27 +399,21 @@ const WelcomeWizard = () => {
           </motion.div>
         </AnimatePresence>
 
-        {/* ── FINAL CTA ── */}
+        {/* Final CTA */}
         {isLastStep && answers.works_under_30h !== undefined && (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
-            className="mt-6 p-5 rounded-3xl bg-white/80 backdrop-blur 
-            border-2 border-emerald-100"
+            className="mt-6 p-5 rounded-[2.5rem] bg-white/80 backdrop-blur border-2 border-emerald-100"
           >
-            <p
-              className="text-xs font-bold text-slate-500 uppercase 
-            tracking-wider"
-            >
+            <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
               Dein voraussichtliches Jahres-Potenzial
             </p>
 
-            {/* Haupt-Zahl */}
             <p className="text-4xl font-black text-emerald-600 mt-1">{formatEuro(breakdown.total)}</p>
             <p className="text-xs text-slate-500 mt-1">jährlich · unverbindliche Simulation</p>
 
-            {/* Aufschlüsselung */}
             <div className="mt-3 space-y-1.5">
               {breakdown.entlastung > 0 && (
                 <div className="flex justify-between text-[11px]">
@@ -477,22 +425,14 @@ const WelcomeWizard = () => {
                 <span className="text-slate-500">Sitter-Budget § 42a</span>
                 <span className="font-bold text-emerald-700">{formatEuro(breakdown.vp)}</span>
               </div>
-              <div
-                className="pt-1 border-t border-slate-100 flex 
-              justify-between text-xs font-black"
-              >
+              <div className="pt-1 border-t border-slate-100 flex justify-between text-xs font-black">
                 <span className="text-slate-600">Gesamt</span>
                 <span className="text-emerald-600">{formatEuro(breakdown.total)}</span>
               </div>
             </div>
 
-            {/* Renten-Badge */}
             {breakdown.rente === 1 && (
-              <div
-                className="mt-3 p-2.5 rounded-xl bg-violet-50 
-              border border-violet-200 text-[11px] text-violet-800 
-              leading-snug flex items-center gap-2"
-              >
+              <div className="mt-3 p-2.5 rounded-xl bg-violet-50 border border-violet-200 text-[11px] text-violet-800 leading-snug flex items-center gap-2">
                 <span>✓</span>
                 <span>
                   <strong>Rentenversicherungsanspruch vorhanden.</strong> Die Pflegekasse zahlt Rentenbeiträge für dich.
@@ -500,7 +440,6 @@ const WelcomeWizard = () => {
               </div>
             )}
 
-            {/* Maximum-Hinweis */}
             {breakdown.total < jahresMax && (
               <p className="text-[10px] text-slate-400 mt-2">Maximum möglich: {formatEuro(jahresMax)} / Jahr</p>
             )}
@@ -508,9 +447,7 @@ const WelcomeWizard = () => {
             <Button
               onClick={handleFinish}
               disabled={saving}
-              className="w-full mt-4 bg-gradient-to-r from-emerald-500 
-              to-sky-500 hover:from-emerald-600 hover:to-sky-600 
-              text-white font-black rounded-2xl h-12"
+              className="w-full mt-4 bg-gradient-to-r from-emerald-500 to-sky-500 hover:from-emerald-600 hover:to-sky-600 text-white font-black rounded-[3rem] h-12"
             >
               {saving ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -525,31 +462,26 @@ const WelcomeWizard = () => {
         )}
       </div>
 
-      {/* ── CELEBRATION ── */}
+      {/* Celebration Modal */}
       <AnimatePresence>
         {celebration && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center 
-            bg-black/40 backdrop-blur-sm px-6"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm px-6"
           >
             <motion.div
               initial={{ scale: 0.7, y: 30 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.7, y: 30 }}
               transition={{ type: "spring", damping: 15 }}
-              className="bg-white rounded-[2.5rem] p-8 text-center 
-              max-w-sm shadow-2xl"
+              className="bg-white rounded-[2.5rem] p-8 text-center max-w-sm shadow-2xl"
             >
               <div className="text-6xl mb-3">{celebration.emoji}</div>
               <h3 className="text-xl font-black text-slate-800">{celebration.title}</h3>
               <p className="text-sm text-slate-500 mt-2 font-medium">{celebration.subtitle}</p>
-              <div
-                className="mt-4 flex items-center justify-center 
-              gap-1.5 text-emerald-600 text-xs font-bold"
-              >
+              <div className="mt-4 flex items-center justify-center gap-1.5 text-emerald-600 text-xs font-bold">
                 <Sparkles className="w-3.5 h-3.5" /> Booster aktiviert
               </div>
             </motion.div>
@@ -560,53 +492,23 @@ const WelcomeWizard = () => {
   );
 };
 
+/* ── StepCard ── */
 const StepCard = ({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) => (
-  <div
-    className="bg-white/70 backdrop-blur rounded-[2rem] p-6 
-  border-2 border-white"
-  >
+  <div className="bg-white/70 backdrop-blur rounded-[2rem] p-6 border-2 border-white">
     <h2 className="text-xl font-black text-slate-800 leading-tight">{title}</h2>
     <p className="text-sm text-slate-500 mt-1 mb-5 font-medium">{subtitle}</p>
     {children}
   </div>
 );
 
-const ChoiceList = ({
-  options,
-  selected,
-  onSelect,
-}: {
-  options: { value: string; label: string; icon: string }[];
-  selected?: string;
-  onSelect: (v: string) => void;
-}) => (
-  <div className="space-y-2">
-    {options.map((o) => (
-      <button
-        key={o.value}
-        onClick={() => onSelect(o.value)}
-        className={`w-full p-4 rounded-2xl border-2 text-left 
-        flex items-center gap-3 transition-all 
-        hover:scale-[1.01] active:scale-[0.99] ${
-          selected === o.value
-            ? "border-emerald-500 bg-emerald-50"
-            : "border-white bg-white/70 hover:border-emerald-200"
-        }`}
-      >
-        <span className="text-2xl">{o.icon}</span>
-        <span className="font-bold text-slate-700">{o.label}</span>
-      </button>
-    ))}
-  </div>
-);
-
+/* ── YesNo ── */
 const YesNo = ({
   selected,
   onSelect,
   yesLabel = "Ja",
   noLabel = "Nein",
   yesIcon = "✅",
-  noIcon = "❌",
+  noIcon = "📦",
 }: {
   selected?: boolean;
   onSelect: (b: boolean) => void;
@@ -623,8 +525,7 @@ const YesNo = ({
       <button
         key={String(o.val)}
         onClick={() => onSelect(o.val)}
-        className={`p-5 rounded-3xl border-2 transition-all 
-        hover:scale-[1.02] active:scale-[0.98] ${
+        className={`p-5 rounded-[2.5rem] border-2 transition-all hover:scale-[1.02] active:scale-[0.98] ${
           selected === o.val ? "border-emerald-500 bg-emerald-50" : "border-white bg-white/70 hover:border-emerald-200"
         }`}
       >
