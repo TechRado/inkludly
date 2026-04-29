@@ -1006,181 +1006,267 @@ function ParentView() {
             )}
           </motion.div>
 
-          {/* ── ZONE 2: JETZT TUN ── */}
-          <div className="space-y-2">
-            <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest px-1">Was möchtest du tun?</p>
+          {/* ── STEPPER ── */}
+          {(() => {
+            const completed = new Set<BillingStepKey>();
+            if (bookings.length > 0) completed.add("track");
+            if (submittedReloadKey > 0 || (antragArchive?.length ?? 0) > 0) completed.add("submit");
+            return (
+              <BillingStepper
+                active={activeStep}
+                completed={completed}
+                onChange={setActiveStep}
+              />
+            );
+          })()}
 
-            {(() => {
-              const budgetExhausted = budgetRemaining <= 0;
-              return (
-                <motion.button
-                  whileHover={budgetExhausted ? undefined : { scale: 1.01 }}
-                  whileTap={budgetExhausted ? undefined : { scale: 0.99 }}
-                  onClick={() => {
-                    if (budgetExhausted) {
-                      sonnerToast.error("Budget aufgebraucht", {
-                        description: `Du hast 0,00 € von ${budgetMax.toFixed(0)} € übrig. Neue Abrechnungen sind erst im nächsten Jahr oder nach Korrektur möglich.`,
-                        duration: 6000,
-                      });
-                      return;
-                    }
-                    setShowCreateBilling(true);
-                  }}
-                  aria-disabled={budgetExhausted}
-                  className={`relative w-full flex items-center gap-4 p-5 rounded-[2rem] overflow-hidden group transition-all ${
-                    budgetExhausted
-                      ? "bg-slate-200 text-slate-500 cursor-not-allowed"
-                      : "bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-400/30"
-                  }`}
+          <AnimatePresence mode="wait">
+            {/* ── STEP 1: EINSÄTZE ERFASSEN ── */}
+            {activeStep === "track" && (
+              <motion.div
+                key="step-track"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+                className="space-y-3"
+              >
+                <div className="px-1">
+                  <p className="text-sm font-black text-slate-700">Schritt 1 · Einsätze erfassen</p>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Bestätigte Einsätze deiner Fachkräfte oder eigene Stunden eintragen.
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => setShowTrackingDialog(true)}
+                  className="w-full flex items-center gap-4 p-4 bg-white border-2 border-slate-100 hover:border-emerald-200 hover:shadow-sm rounded-[2rem] transition-all text-left"
                 >
-                  {!budgetExhausted && (
-                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
-                  )}
-                  <div
-                    className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
-                      budgetExhausted ? "bg-slate-300/60" : "bg-white/20"
-                    }`}
-                  >
-                    {budgetExhausted ? <AlertTriangle className="w-6 h-6" /> : <Sparkles className="w-6 h-6" />}
+                  <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">
+                    <ClipboardEdit className="w-5 h-5 text-emerald-600" />
                   </div>
-                  <div className="text-left flex-1">
-                    <p className="font-black text-base leading-tight">
-                      {budgetExhausted ? "Budget aufgebraucht" : "Abrechnung bei Pflegekasse einreichen"}
-                    </p>
-                    <p className={`text-xs mt-0.5 ${budgetExhausted ? "text-slate-500" : "opacity-80"}`}>
-                      {budgetExhausted
-                        ? `0,00 € von ${budgetMax.toFixed(0)} € übrig — keine neue Abrechnung möglich`
-                        : "Einsätze auswählen · PDF generieren · Einreichen"}
-                    </p>
+                  <div className="flex-1">
+                    <p className="text-sm font-black text-slate-700">Einsatz nachträglich erfassen</p>
+                    <p className="text-[11px] text-slate-400">Stunden manuell eintragen</p>
                   </div>
-                  {!budgetExhausted && <ChevronDown className="w-5 h-5 -rotate-90 shrink-0 opacity-80" />}
-                </motion.button>
-              );
-            })()}
+                  <ChevronDown className="w-4 h-4 text-slate-300 -rotate-90 shrink-0" />
+                </button>
 
-            <button
-              onClick={() => setShowTrackingDialog(true)}
-              className="w-full flex items-center gap-4 p-4 bg-white border-2 border-slate-100 hover:border-emerald-200 hover:shadow-sm rounded-[2rem] transition-all text-left"
-            >
-              <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center shrink-0">
-                <ClipboardEdit className="w-5 h-5 text-slate-500" />
-              </div>
-              <div className="flex-1">
-                <p className="text-sm font-black text-slate-700">Einsatz nachträglich erfassen</p>
-                <p className="text-[11px] text-slate-400">Stunden manuell eintragen</p>
-              </div>
-              <ChevronDown className="w-4 h-4 text-slate-300 -rotate-90 shrink-0" />
-            </button>
+                <ManualTrackingsList
+                  reloadKey={trackingsReloadKey}
+                  onUpdate={() => setTrackingsReloadKey((k) => k + 1)}
+                />
 
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                onClick={() => navigate("/antrag-verhinderungspflege")}
-                className="flex items-center gap-2 p-4 bg-white border-2 border-slate-100 hover:border-emerald-200 rounded-[2rem] transition-all text-left"
-              >
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">
-                  <FileSignature className="w-4 h-4 text-emerald-600" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-black text-slate-700 leading-tight">Verhinderungs&shy;pflege</p>
-                  <p className="text-[10px] text-slate-400">Antrag stellen</p>
-                </div>
-              </button>
-              <button
-                onClick={() => navigate("/antrag-rentenversicherung")}
-                className="flex items-center gap-2 p-4 bg-white border-2 border-slate-100 hover:border-violet-200 rounded-[2rem] transition-all text-left"
-              >
-                <div className="w-9 h-9 rounded-xl bg-violet-50 flex items-center justify-center shrink-0">
-                  <FileBadge className="w-4 h-4 text-violet-600" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-black text-slate-700 leading-tight">Renten&shy;versicherung</p>
-                  <p className="text-[10px] text-slate-400">V0060 Antrag</p>
-                </div>
-              </button>
-            </div>
-          </div>
-
-          {/* ── ZONE 3: VERLAUF ── */}
-          <div className="space-y-2">
-            <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest px-1">Verlauf</p>
-
-            <SubmittedBillingsList reloadKey={submittedReloadKey} />
-
-            <ManualTrackingsList reloadKey={trackingsReloadKey} onUpdate={() => setTrackingsReloadKey((k) => k + 1)} />
-
-            {antragArchive.length > 0 && (
-              <div className="space-y-2 pt-2">
-                <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest px-1">Antrag-Archiv</p>
-                {antragArchive.map((entry) => {
-                  const meta = ANTRAG_META[entry.document_type] ?? {
-                    label: entry.document_type,
-                    route: null,
-                    Icon: FileText,
-                  };
-                  const Icon = meta.Icon;
-                  const date = new Date(entry.confirmed_at);
-                  const dateStr =
-                    date.toLocaleDateString("de-DE", {
-                      day: "2-digit",
-                      month: "2-digit",
-                      year: "numeric",
-                    }) +
-                    " · " +
-                    date.toLocaleTimeString("de-DE", {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    });
-                  return (
-                    <div
-                      key={entry.id}
-                      className="flex items-center gap-2 p-3.5 bg-white border-2 border-slate-100 rounded-[2rem] hover:border-emerald-200 transition-all"
-                    >
-                      <div className="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">
-                        <Icon className="w-4 h-4 text-emerald-600" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-black text-slate-700 truncate">{meta.label}</p>
-                        <p className="text-[10px] text-slate-400">{dateStr}</p>
-                      </div>
-                      {entry.pdf_file_path && (
-                        <button
-                          onClick={() => downloadArchivePdf(entry.pdf_file_path!)}
-                          className="w-8 h-8 rounded-xl bg-emerald-600 hover:bg-emerald-700 flex items-center justify-center shrink-0 transition-colors"
-                        >
-                          <Download className="w-3.5 h-3.5 text-white" />
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+                <button
+                  onClick={() => setActiveStep("submit")}
+                  className="w-full mt-2 flex items-center justify-center gap-2 p-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-[2rem] font-black text-sm transition-all"
+                >
+                  Weiter zu Schritt 2
+                  <ChevronDown className="w-4 h-4 -rotate-90" />
+                </button>
+              </motion.div>
             )}
+
+            {/* ── STEP 2: ABRECHNUNG EINREICHEN ── */}
+            {activeStep === "submit" && (
+              <motion.div
+                key="step-submit"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+                className="space-y-3"
+              >
+                <div className="px-1">
+                  <p className="text-sm font-black text-slate-700">Schritt 2 · Abrechnung einreichen</p>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    PDF erzeugen und bei deiner Pflegekasse einreichen.
+                  </p>
+                </div>
+
+                {(() => {
+                  const budgetExhausted = budgetRemaining <= 0;
+                  return (
+                    <motion.button
+                      whileHover={budgetExhausted ? undefined : { scale: 1.01 }}
+                      whileTap={budgetExhausted ? undefined : { scale: 0.99 }}
+                      onClick={() => {
+                        if (budgetExhausted) {
+                          sonnerToast.error("Budget aufgebraucht", {
+                            description: `Du hast 0,00 € von ${budgetMax.toFixed(0)} € übrig. Neue Abrechnungen sind erst im nächsten Jahr oder nach Korrektur möglich.`,
+                            duration: 6000,
+                          });
+                          return;
+                        }
+                        setShowCreateBilling(true);
+                      }}
+                      aria-disabled={budgetExhausted}
+                      className={`relative w-full flex items-center gap-4 p-5 rounded-[2rem] overflow-hidden group transition-all ${
+                        budgetExhausted
+                          ? "bg-slate-200 text-slate-500 cursor-not-allowed"
+                          : "bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-400/30"
+                      }`}
+                    >
+                      {!budgetExhausted && (
+                        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
+                      )}
+                      <div
+                        className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
+                          budgetExhausted ? "bg-slate-300/60" : "bg-white/20"
+                        }`}
+                      >
+                        {budgetExhausted ? <AlertTriangle className="w-6 h-6" /> : <Sparkles className="w-6 h-6" />}
+                      </div>
+                      <div className="text-left flex-1">
+                        <p className="font-black text-base leading-tight">
+                          {budgetExhausted ? "Budget aufgebraucht" : "Abrechnung erstellen"}
+                        </p>
+                        <p className={`text-xs mt-0.5 ${budgetExhausted ? "text-slate-500" : "opacity-80"}`}>
+                          {budgetExhausted
+                            ? `0,00 € von ${budgetMax.toFixed(0)} € übrig`
+                            : "Einsätze auswählen · PDF generieren · Einreichen"}
+                        </p>
+                      </div>
+                      {!budgetExhausted && <ChevronDown className="w-5 h-5 -rotate-90 shrink-0 opacity-80" />}
+                    </motion.button>
+                  );
+                })()}
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={() => navigate("/antrag-verhinderungspflege")}
+                    className="flex items-center gap-2 p-4 bg-white border-2 border-slate-100 hover:border-emerald-200 rounded-[2rem] transition-all text-left"
+                  >
+                    <div className="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">
+                      <FileSignature className="w-4 h-4 text-emerald-600" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-black text-slate-700 leading-tight">Verhinderungs&shy;pflege</p>
+                      <p className="text-[10px] text-slate-400">Antrag stellen</p>
+                    </div>
+                  </button>
+                  <button
+                    onClick={() => navigate("/antrag-rentenversicherung")}
+                    className="flex items-center gap-2 p-4 bg-white border-2 border-slate-100 hover:border-violet-200 rounded-[2rem] transition-all text-left"
+                  >
+                    <div className="w-9 h-9 rounded-xl bg-violet-50 flex items-center justify-center shrink-0">
+                      <FileBadge className="w-4 h-4 text-violet-600" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-black text-slate-700 leading-tight">Renten&shy;versicherung</p>
+                      <p className="text-[10px] text-slate-400">V0060 Antrag</p>
+                    </div>
+                  </button>
+                </div>
+
+                <InsuranceContactCard
+                  defaultInsuranceName={selectedChild?.health_insurance ?? null}
+                  childName={selectedChild?.first_name ?? null}
+                />
+
+                <div className="flex gap-2 pt-1">
+                  <button
+                    onClick={() => setActiveStep("track")}
+                    className="flex-1 p-3 bg-white border-2 border-slate-100 hover:border-slate-200 rounded-2xl font-bold text-xs text-slate-500 transition-all"
+                  >
+                    ← Zurück
+                  </button>
+                  <button
+                    onClick={() => setActiveStep("history")}
+                    className="flex-1 p-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl font-black text-xs transition-all"
+                  >
+                    Weiter zu Verlauf →
+                  </button>
+                </div>
+              </motion.div>
+            )}
+
+            {/* ── STEP 3: VERLAUF ── */}
+            {activeStep === "history" && (
+              <motion.div
+                key="step-history"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+                className="space-y-3"
+              >
+                <div className="px-1">
+                  <p className="text-sm font-black text-slate-700">Schritt 3 · Verlauf & Archiv</p>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Eingereichte Abrechnungen und gespeicherte Anträge.
+                  </p>
+                </div>
+
+                <SubmittedBillingsList reloadKey={submittedReloadKey} />
+
+                {antragArchive.length > 0 && (
+                  <div className="space-y-2 pt-2">
+                    <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest px-1">
+                      Antrag-Archiv
+                    </p>
+                    {antragArchive.map((entry) => {
+                      const meta = ANTRAG_META[entry.document_type] ?? {
+                        label: entry.document_type,
+                        route: null,
+                        Icon: FileText,
+                      };
+                      const Icon = meta.Icon;
+                      const date = new Date(entry.confirmed_at);
+                      const dateStr =
+                        date.toLocaleDateString("de-DE", {
+                          day: "2-digit",
+                          month: "2-digit",
+                          year: "numeric",
+                        }) +
+                        " · " +
+                        date.toLocaleTimeString("de-DE", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        });
+                      return (
+                        <div
+                          key={entry.id}
+                          className="flex items-center gap-2 p-3.5 bg-white border-2 border-slate-100 rounded-[2rem] hover:border-emerald-200 transition-all"
+                        >
+                          <div className="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">
+                            <Icon className="w-4 h-4 text-emerald-600" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-black text-slate-700 truncate">{meta.label}</p>
+                            <p className="text-[10px] text-slate-400">{dateStr}</p>
+                          </div>
+                          {entry.pdf_file_path && (
+                            <button
+                              onClick={() => downloadArchivePdf(entry.pdf_file_path!)}
+                              className="w-8 h-8 rounded-xl bg-emerald-600 hover:bg-emerald-700 flex items-center justify-center shrink-0 transition-colors"
+                            >
+                              <Download className="w-3.5 h-3.5 text-white" />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <button
+                  onClick={() => setActiveStep("submit")}
+                  className="w-full p-3 bg-white border-2 border-slate-100 hover:border-slate-200 rounded-2xl font-bold text-xs text-slate-500 transition-all"
+                >
+                  ← Zurück zu Schritt 2
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* ── EXTRAS (immer sichtbar, ruhig unten) ── */}
+          <div className="pt-4 space-y-3 border-t border-slate-100">
+            <ReferralCard />
           </div>
-
-          {/* ── GUARDS & EXTRAS ── */}
-          <InsuranceContactCard
-            defaultInsuranceName={selectedChild?.health_insurance ?? null}
-            childName={selectedChild?.first_name ?? null}
-          />
-
-          <div className="p-5 bg-gradient-to-r from-violet-50 to-violet-100 rounded-[2rem] border-2 border-violet-100">
-            <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-full bg-violet-100 flex items-center justify-center shrink-0">
-                <Heart className="w-4 h-4 text-violet-500" />
-              </div>
-              <div>
-                <p className="text-sm font-black text-slate-800">Pionier-Vorteil</p>
-                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                  Zukünftig Teil unseres Premium-Pakets. Als Pionier sicherst du dir exklusive Rabatte für den
-                  offiziellen Start.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <ReferralCard />
         </div>
       </AppShell>
+
 
       {/* Dialogs */}
       <ManualTrackingDialog
