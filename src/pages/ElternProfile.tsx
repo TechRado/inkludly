@@ -267,12 +267,6 @@ const ElternProfile = () => {
               )}
             </div>
           </div>
-          <button
-            onClick={() => signOut()}
-            className="p-3 rounded-2xl bg-slate-50 text-slate-400 hover:bg-red-50 hover:text-red-500 transition-all"
-          >
-            <LogOut className="w-5 h-5" />
-          </button>
         </div>
 
         {/* ── PROFIL-VOLLSTÄNDIGKEIT ── */}
