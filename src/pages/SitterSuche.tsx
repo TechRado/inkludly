@@ -195,7 +195,7 @@ const SitterSearch = () => {
         )}
 
         {/* Fallback header */}
-        {!isParentWithChildren && (
+        {!isParentWithChildren && childrenLoaded && (
           <div className="mb-4 space-y-3">
             <div>
               <h1 className="text-xl font-black text-foreground">Fachkraft finden</h1>
