@@ -42,6 +42,8 @@ export interface SitterBillingInput {
     confirmedAt: Date;
     logId: string;
   };
+  /** Optional: render a large diagonal "VORSCHAU" watermark on every page. */
+  watermark?: boolean;
 }
 
 const fmtDate = (iso: string) => {
