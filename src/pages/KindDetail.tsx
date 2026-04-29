@@ -323,7 +323,7 @@ const KindDetail = () => {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
-              className="flex items-center justify-between p-3 bg-slate-900 rounded-2xl text-white"
+              className="flex items-center justify-between p-3 bg-slate-700 rounded-2xl text-white"
             >
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
