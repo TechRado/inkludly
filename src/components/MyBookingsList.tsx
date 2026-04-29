@@ -329,11 +329,22 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
         return n;
       });
       if (lastResult.alreadyConfirmed) {
+        // Persistente Inline-Anzeige setzen
+        setConflictInfo((prev) => {
+          const n = new Map(prev);
+          n.set(bookingId, { confirmedAt: lastResult.confirmedAt ?? null });
+          return n;
+        });
         toast({
           title: "Bereits bestätigt ✓",
           description: "Dieser Einsatz war schon gegengezeichnet — er ist abrechnungsfähig.",
         });
       } else {
+        setConflictInfo((prev) => {
+          const n = new Map(prev);
+          n.delete(bookingId);
+          return n;
+        });
         toast({ title: "Zeiten bestätigt ✅", description: "Einsatz ist jetzt abrechnungsfähig." });
         setBillingDialogBookingId(bookingId);
       }
@@ -350,6 +361,11 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
         setClickAttempts((prev) => {
           const n = new Map(prev);
           n.delete(bookingId);
+          return n;
+        });
+        setConflictInfo((prev) => {
+          const n = new Map(prev);
+          n.set(bookingId, { confirmedAt: failure.confirmedAt ?? null });
           return n;
         });
         toast({
