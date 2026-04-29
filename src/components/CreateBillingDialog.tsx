@@ -424,9 +424,10 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         watermark: true,
       });
 
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
       const url = URL.createObjectURL(blob);
-      window.open(url, "_blank", "noopener,noreferrer");
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      setPreviewUrl(url);
+      setPreviewFilename(filename);
     } catch (err) {
       console.error("[CreateBillingDialog] preview failed", err);
       toast.error("Vorschau konnte nicht erstellt werden.");
