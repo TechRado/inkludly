@@ -271,16 +271,18 @@ const SitterSearch = () => {
         {/* Desktop Layout */}
         <div className="lg:grid lg:grid-cols-4 lg:gap-6">
           {/* Desktop Filter Sidebar */}
-          <div className="hidden lg:block lg:col-span-1">
-            <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm sticky top-4">
-              <SitterSearchFilters
-                filters={filters}
-                onChange={setFilters}
-                onReset={resetFilters}
-                showFavoritesFilter={!!user}
-              />
+          {childrenLoaded && (
+            <div className="hidden lg:block lg:col-span-1">
+              <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm sticky top-4">
+                <SitterSearchFilters
+                  filters={filters}
+                  onChange={setFilters}
+                  onReset={resetFilters}
+                  showFavoritesFilter={!!user}
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Ergebnisse */}
           <div className="lg:col-span-3 space-y-3">
