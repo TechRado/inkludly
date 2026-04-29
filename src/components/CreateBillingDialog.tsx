@@ -1023,7 +1023,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <a
-                href={previewUrl ?? "#"}
+                href={previewBlobUrl ?? previewDataUrl ?? "#"}
                 download={previewFilename}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-black bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
               >
