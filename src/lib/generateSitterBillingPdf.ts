@@ -335,6 +335,13 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
       });
       doc.restoreGraphicsState();
     }
+  } else {
+    // Final document — add the green "EINGEREICHT" certification stamp
+    drawSubmissionStamp(doc, {
+      fullName: data.confirmation.fullName || data.parent.name,
+      confirmedAt: data.confirmation.confirmedAt,
+      logId: data.confirmation.logId,
+    });
   }
 
   const safeName = (data.sitter.name || "Sitter").replace(/[^a-zA-Z0-9_-]/g, "_");
