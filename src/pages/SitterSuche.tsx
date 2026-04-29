@@ -25,6 +25,7 @@ const SitterSearch = () => {
     matchedSitters,
     loading: matchLoading,
     isParentWithChildren,
+    childrenLoaded,
   } = useChildMatching();
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -194,7 +195,7 @@ const SitterSearch = () => {
         )}
 
         {/* Fallback header */}
-        {!isParentWithChildren && (
+        {!isParentWithChildren && childrenLoaded && (
           <div className="mb-4 space-y-3">
             <div>
               <h1 className="text-xl font-black text-foreground">Fachkraft finden</h1>
