@@ -42,6 +42,8 @@ export interface SitterBillingInput {
     confirmedAt: Date;
     logId: string;
   };
+  /** Optional: render a large diagonal "VORSCHAU" watermark on every page. */
+  watermark?: boolean;
 }
 
 const fmtDate = (iso: string) => {
@@ -307,8 +309,37 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
     logId: data.confirmation.logId,
   });
 
+  // Watermark (every page) — only for non-final preview
+  if (data.watermark) {
+    const total = doc.getNumberOfPages();
+    for (let i = 1; i <= total; i++) {
+      doc.setPage(i);
+      doc.saveGraphicsState();
+      // jsPDF GState for transparency
+      // @ts-expect-error GState exists at runtime
+      doc.setGState(new doc.GState({ opacity: 0.18 }));
+      doc.setTextColor(220, 38, 38); // red-600
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(110);
+      doc.text("VORSCHAU", pw / 2, ph / 2, {
+        align: "center",
+        baseline: "middle",
+        angle: 35,
+      });
+      // Subline
+      doc.setFontSize(18);
+      doc.text("nicht zur Einreichung", pw / 2, ph / 2 + 30, {
+        align: "center",
+        baseline: "middle",
+        angle: 35,
+      });
+      doc.restoreGraphicsState();
+    }
+  }
+
   const safeName = (data.sitter.name || "Sitter").replace(/[^a-zA-Z0-9_-]/g, "_");
-  const filename = `Leistungsnachweis_${safeName}_${data.periodStart}_${data.periodEnd}.pdf`;
+  const prefix = data.watermark ? "VORSCHAU_" : "";
+  const filename = `${prefix}Leistungsnachweis_${safeName}_${data.periodStart}_${data.periodEnd}.pdf`;
   const blob = doc.output("blob");
   return { blob, filename };
 }
