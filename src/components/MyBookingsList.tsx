@@ -428,16 +428,34 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
                 </Button>
               )}
 
-              {needsParentConfirmation && (
-                <Button
-                  size="sm"
-                  onClick={() => handleConfirmTimes(b.id)}
-                  disabled={updating}
-                  className="text-xs bg-success text-success-foreground hover:bg-success/90"
-                >
-                  <CheckCircle2 className="w-3 h-3 mr-1" /> Zeiten bestätigen
-                </Button>
-              )}
+              {needsParentConfirmation && (() => {
+                const err = confirmError.get(b.id);
+                const isBusy = confirmingId === b.id;
+                const isRetry = !!err && err.retryable;
+                return (
+                  <Button
+                    size="sm"
+                    onClick={async () => {
+                      setConfirmingId(b.id);
+                      await handleConfirmTimes(b.id, !!err);
+                      setConfirmingId(null);
+                    }}
+                    disabled={updating || isBusy || (!!err && !err.retryable)}
+                    className="text-xs bg-success text-success-foreground hover:bg-success/90"
+                  >
+                    {isBusy ? (
+                      <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="w-3 h-3 mr-1" />
+                    )}
+                    {isBusy
+                      ? "Speichere…"
+                      : isRetry
+                        ? "Erneut versuchen"
+                        : "Zeiten bestätigen"}
+                  </Button>
+                );
+              })()}
             </>
           );
 
