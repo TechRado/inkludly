@@ -131,6 +131,13 @@ const GROUPS: Group[] = [
   },
 ];
 
+// Populate flat catalog from grouped definitions for consumers (AI suggestions etc.)
+CARE_NEEDS_CATALOG.push(
+  ...GROUPS.flatMap((g) =>
+    g.items.map((i) => ({ need_type: i.key as CareNeedType, label: i.label })),
+  ),
+);
+
 // ── Sub-components ─────────────────────────────────────────────────────────
 
 interface DiagnosisChipProps {
