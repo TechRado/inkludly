@@ -336,10 +336,16 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
                   Tatsächlich: {formatDuration(b.actual_start, b.actual_end)}
                 </p>
               )}
-              {needsParentConfirmation && (
+              {needsParentConfirmation && !confirmError.get(b.id) && (
                 <p className="text-xs text-warning font-medium">
                   ⚠️ Bitte Zeiten gegenzeichnen, damit der Einsatz abgerechnet werden kann.
                 </p>
+              )}
+              {confirmError.get(b.id) && (
+                <div className="rounded-md border border-destructive/40 bg-danger-muted p-2 text-xs text-destructive space-y-1">
+                  <p className="font-medium">Bestätigung fehlgeschlagen</p>
+                  <p>{confirmError.get(b.id)?.message}</p>
+                </div>
               )}
               {b.status === "completed" && parentConfirmed && (
                 <p className="text-xs text-success font-medium">✅ Zeiten bestätigt — abrechnungsfähig</p>
