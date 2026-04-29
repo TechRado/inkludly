@@ -66,6 +66,8 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
   const [billingType, setBillingType] = useState<string>("verhinderungspflege");
   const [confirmError, setConfirmError] = useState<Map<string, { message: string; retryable: boolean }>>(new Map());
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [attemptState, setAttemptState] = useState<Map<string, { attempt: number; maxAttempts: number; running: boolean }>>(new Map());
+  const [clickAttempts, setClickAttempts] = useState<Map<string, number>>(new Map());
 
   useEffect(() => {
     fetchBookings();
@@ -233,12 +235,23 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
       n.delete(bookingId);
       return n;
     });
+    setClickAttempts((prev) => {
+      const n = new Map(prev);
+      n.set(bookingId, (n.get(bookingId) ?? 0) + 1);
+      return n;
+    });
 
-    // Bis zu 2 automatische Retries bei retry-baren Fehlern
-    const maxAttempts = isRetry ? 1 : 3;
+    // Bis zu 3 automatische Retries pro Klick bei retry-baren Fehlern
+    const maxAttempts = 3;
     let lastResult: { ok: true } | { ok: false; message: string; retryable: boolean } | null = null;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      setAttemptState((prev) => {
+        const n = new Map(prev);
+        n.set(bookingId, { attempt, maxAttempts, running: true });
+        return n;
+      });
+
       lastResult = await attemptConfirmTimes(bookingId);
       if (lastResult.ok) break;
       if (lastResult.ok === false && !lastResult.retryable) break;
@@ -247,7 +260,24 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
       }
     }
 
+    setAttemptState((prev) => {
+      const n = new Map(prev);
+      const last = n.get(bookingId);
+      if (last) n.set(bookingId, { ...last, running: false });
+      return n;
+    });
+
     if (lastResult && lastResult.ok) {
+      setAttemptState((prev) => {
+        const n = new Map(prev);
+        n.delete(bookingId);
+        return n;
+      });
+      setClickAttempts((prev) => {
+        const n = new Map(prev);
+        n.delete(bookingId);
+        return n;
+      });
       toast({ title: "Zeiten bestätigt ✅", description: "Einsatz ist jetzt abrechnungsfähig." });
       setBillingDialogBookingId(bookingId);
       fetchBookings();
@@ -341,12 +371,37 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
                   ⚠️ Bitte Zeiten gegenzeichnen, damit der Einsatz abgerechnet werden kann.
                 </p>
               )}
-              {confirmError.get(b.id) && (
-                <div className="rounded-md border border-destructive/40 bg-danger-muted p-2 text-xs text-destructive space-y-1">
-                  <p className="font-medium">Bestätigung fehlgeschlagen</p>
-                  <p>{confirmError.get(b.id)?.message}</p>
-                </div>
-              )}
+              {(() => {
+                const a = attemptState.get(b.id);
+                if (!a || !a.running) return null;
+                const remaining = a.maxAttempts - a.attempt;
+                return (
+                  <p className="text-xs text-info font-medium flex items-center gap-1">
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                    Versuch {a.attempt}/{a.maxAttempts} läuft…
+                    {remaining > 0
+                      ? ` (noch ${remaining} ${remaining === 1 ? "Auto-Retry" : "Auto-Retries"} übrig)`
+                      : " (letzter Versuch)"}
+                  </p>
+                );
+              })()}
+              {confirmError.get(b.id) && (() => {
+                const a = attemptState.get(b.id);
+                const clicks = clickAttempts.get(b.id) ?? 0;
+                return (
+                  <div className="rounded-md border border-destructive/40 bg-danger-muted p-2 text-xs text-destructive space-y-1">
+                    <p className="font-medium">Bestätigung fehlgeschlagen</p>
+                    <p>{confirmError.get(b.id)?.message}</p>
+                    {a && (
+                      <p className="text-[11px] opacity-80">
+                        Letzter Klick: Versuch {a.attempt}/{a.maxAttempts} fehlgeschlagen
+                        {a.attempt >= a.maxAttempts ? " — keine Auto-Retries übrig" : ""}.
+                        {clicks > 1 && ` Klick-Versuche insgesamt: ${clicks}.`}
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
               {b.status === "completed" && parentConfirmed && (
                 <p className="text-xs text-success font-medium">✅ Zeiten bestätigt — abrechnungsfähig</p>
               )}
