@@ -356,6 +356,69 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
     });
   };
 
+  /* ─── PDF-Vorschau (kein Submit, kein Log) ─── */
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const handlePreview = () => {
+    if (!selectedChild || !selectedSitter || selectedEntries.length === 0) return;
+    setPreviewLoading(true);
+    try {
+      const sortedDates = [...selectedEntries].map((e) => e.date).sort();
+      const periodStart = sortedDates[0];
+      const periodEnd = sortedDates[sortedDates.length - 1];
+      const healthInsurance = selectedChild.health_insurance || KRANKENKASSEN_FALLBACK;
+
+      const pdfEntries: SitterBillingEntry[] = selectedEntries.map((e) => ({
+        date: e.date,
+        startTime: e.start_time,
+        endTime: e.end_time,
+        hours: e.hours,
+        amount: e.amount,
+        source: e.source_type,
+      }));
+
+      const { blob } = generateSitterBillingPdf({
+        child: {
+          name: selectedChild.first_name,
+          birthYear: selectedChild.birth_year,
+          careLevel: selectedChild.care_level,
+          insuranceNumber: selectedChild.insurance_number,
+        },
+        parent: {
+          name: profile?.full_name ?? "",
+          address: "",
+          plz: profile?.postal_code ?? "",
+          city: profile?.city ?? "",
+          iban: profile?.iban ?? "",
+        },
+        sitter: {
+          name: selectedSitter.name,
+          address: selectedSitter.address,
+          plz: selectedSitter.plz,
+          city: selectedSitter.city,
+          hourlyRate: selectedSitter.hourly_rate,
+        },
+        healthInsurance,
+        periodStart,
+        periodEnd,
+        entries: pdfEntries,
+        confirmation: {
+          fullName: profile?.full_name ?? "Vorschau",
+          confirmedAt: new Date(),
+          logId: "VORSCHAU – noch nicht eingereicht",
+        },
+      });
+
+      const url = URL.createObjectURL(blob);
+      window.open(url, "_blank", "noopener,noreferrer");
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (err) {
+      console.error("[CreateBillingDialog] preview failed", err);
+      toast.error("Vorschau konnte nicht erstellt werden.");
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
   /* ─── Open final confirmation modal (writes confirmation_logs) ─── */
   const handleSubmitClick = () => {
     if (!user || !selectedChild || !selectedSitter || selectedEntries.length === 0) return;
