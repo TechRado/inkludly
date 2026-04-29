@@ -48,6 +48,8 @@ interface Booking {
   sitter_started_at?: string | null;
   parent_ended_at?: string | null;
   sitter_ended_at?: string | null;
+  parent_confirmed_at?: string | null;
+  sitter_confirmed_at?: string | null;
 }
 
 interface MyBookingsListProps {
