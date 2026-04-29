@@ -37,6 +37,7 @@ const SitterSearch = () => {
 
   // Apply text search + filters on top of matched sitters
   const displaySitters = useMemo(() => {
+    if (!childrenLoaded) return [];
     let results = matchedSitters;
 
     if (filters.favoritesOnly) {
