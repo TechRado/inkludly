@@ -242,5 +242,7 @@ export function useChildMatching() {
     loading,
     isParentWithChildren,
     childrenLoaded,
+    childrenError,
+    reloadChildren,
   };
 }
