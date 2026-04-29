@@ -308,7 +308,7 @@ const SitterSearch = () => {
               </div>
             </div>
 
-            {matchLoading && (
+            {(!childrenLoaded || matchLoading) && (
               <div className="space-y-3">
                 {[1, 2, 3].map((i) => (
                   <div key={i} className="bg-card rounded-[1.5rem] p-4 border border-border space-y-3">
