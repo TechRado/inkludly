@@ -544,17 +544,17 @@ const SitterProfile = () => {
               <h3 className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] px-1">Management</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <SectionCollapsible
-                  icon={<CalendarCheck className="w-5 h-5 text-white" />}
-                  iconBg="bg-orange-500"
-                  sectionBg="bg-orange-50/40"
+                  icon={<CalendarCheck className="w-5 h-5 text-amber-600" />}
+                  iconBg="bg-amber-100"
+                  sectionBg="bg-amber-50/40"
                   title="Offene Anfragen"
                 >
                   <BookingManager sitterProfileId={sitterProfile?.id} />
                 </SectionCollapsible>
 
               <SectionCollapsible
-                  icon={<Archive className="w-5 h-5 text-white" />}
-                  iconBg="bg-slate-500"
+                  icon={<Archive className="w-5 h-5 text-slate-500" />}
+                  iconBg="bg-slate-100"
                   sectionBg="bg-slate-50/60"
                   title="Einsatz-Archiv"
                 >
@@ -562,9 +562,9 @@ const SitterProfile = () => {
                 </SectionCollapsible>
 
                 <SectionCollapsible
-                  icon={<ClipboardList className="w-5 h-5 text-white" />}
-                  iconBg="bg-indigo-500"
-                  sectionBg="bg-indigo-50/40"
+                  icon={<ClipboardList className="w-5 h-5 text-violet-600" />}
+                  iconBg="bg-violet-100"
+                  sectionBg="bg-violet-50/40"
                   title="Einsatz-Nacherfassungen"
                 >
                   <PendingTrackingsList key={trackingKey} onUpdate={() => setTrackingKey((k) => k + 1)} />
