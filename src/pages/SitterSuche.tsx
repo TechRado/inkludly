@@ -25,6 +25,7 @@ const SitterSearch = () => {
     matchedSitters,
     loading: matchLoading,
     isParentWithChildren,
+    childrenLoaded,
   } = useChildMatching();
 
   const [searchTerm, setSearchTerm] = useState("");
