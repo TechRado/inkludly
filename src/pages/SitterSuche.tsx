@@ -25,6 +25,7 @@ const SitterSearch = () => {
     matchedSitters,
     loading: matchLoading,
     isParentWithChildren,
+    childrenLoaded,
   } = useChildMatching();
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -35,6 +36,7 @@ const SitterSearch = () => {
   const selectedChild = children.find((c) => c.id === selectedChildId);
 
   const displaySitters = useMemo(() => {
+    if (!childrenLoaded) return [];
     let results = matchedSitters;
 
     if (filters.favoritesOnly) {
@@ -101,7 +103,7 @@ const SitterSearch = () => {
     });
 
     return sorted;
-  }, [matchedSitters, searchTerm, filters, sortBy, isFavorite]);
+  }, [matchedSitters, searchTerm, filters, sortBy, isFavorite, childrenLoaded]);
 
   const activeFilterCount =
     (filters.radius !== "all" ? 1 : 0) +
@@ -229,90 +231,96 @@ const SitterSearch = () => {
             />
           </div>
 
-          <div className="lg:hidden">
-            <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
-              <SheetTrigger asChild>
-                <Button variant="outline" size="icon" className="rounded-xl h-10 w-10 relative border-slate-200">
-                  <SlidersHorizontal className="w-4 h-4" />
-                  {activeFilterCount > 0 && (
-                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 text-white text-[10px] flex items-center justify-center font-bold">
-                      {activeFilterCount}
-                    </span>
-                  )}
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="bottom" className="rounded-t-[1.5rem] max-h-[85vh] overflow-y-auto">
-                <SheetHeader>
-                  <SheetTitle>Filter</SheetTitle>
-                </SheetHeader>
-                <div className="mt-4">
-                  <SitterSearchFilters
-                    filters={filters}
-                    onChange={setFilters}
-                    onReset={resetFilters}
-                    showFavoritesFilter={!!user}
-                  />
-                </div>
-                <Button
-                  className="w-full mt-6 rounded-xl bg-emerald-600 hover:bg-emerald-700"
-                  onClick={() => setMobileFiltersOpen(false)}
-                >
-                  {displaySitters.length} Ergebnisse anzeigen
-                </Button>
-              </SheetContent>
-            </Sheet>
-          </div>
+          {childrenLoaded && (
+            <div className="lg:hidden">
+              <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
+                <SheetTrigger asChild>
+                  <Button variant="outline" size="icon" className="rounded-xl h-10 w-10 relative border-slate-200">
+                    <SlidersHorizontal className="w-4 h-4" />
+                    {activeFilterCount > 0 && (
+                      <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 text-white text-[10px] flex items-center justify-center font-bold">
+                        {activeFilterCount}
+                      </span>
+                    )}
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="bottom" className="rounded-t-[1.5rem] max-h-[85vh] overflow-y-auto">
+                  <SheetHeader>
+                    <SheetTitle>Filter</SheetTitle>
+                  </SheetHeader>
+                  <div className="mt-4">
+                    <SitterSearchFilters
+                      filters={filters}
+                      onChange={setFilters}
+                      onReset={resetFilters}
+                      showFavoritesFilter={!!user}
+                    />
+                  </div>
+                  <Button
+                    className="w-full mt-6 rounded-xl bg-emerald-600 hover:bg-emerald-700"
+                    onClick={() => setMobileFiltersOpen(false)}
+                  >
+                    {displaySitters.length} Ergebnisse anzeigen
+                  </Button>
+                </SheetContent>
+              </Sheet>
+            </div>
+          )}
         </div>
 
         {/* Desktop Layout */}
         <div className="lg:grid lg:grid-cols-4 lg:gap-6">
           {/* Desktop Filter Sidebar */}
-          <div className="hidden lg:block lg:col-span-1">
-            <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm sticky top-4">
-              <SitterSearchFilters
-                filters={filters}
-                onChange={setFilters}
-                onReset={resetFilters}
-                showFavoritesFilter={!!user}
-              />
+          {childrenLoaded && (
+            <div className="hidden lg:block lg:col-span-1">
+              <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm sticky top-4">
+                <SitterSearchFilters
+                  filters={filters}
+                  onChange={setFilters}
+                  onReset={resetFilters}
+                  showFavoritesFilter={!!user}
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Ergebnisse */}
           <div className="lg:col-span-3 space-y-3">
             {/* Sort + Filter-Reset Zeile */}
-            <div className="flex items-center justify-between flex-wrap gap-2">
-              <p className="text-xs text-slate-400 font-medium">
-                {matchLoading ? "Matching läuft..." : `${displaySitters.length} Fachkräfte gefunden`}
-              </p>
-              <div className="flex items-center gap-2">
-                <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
-                  <SelectTrigger className="h-7 text-xs rounded-lg w-auto gap-1 border-slate-200 px-2">
-                    <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="match">Match-Score</SelectItem>
-                    <SelectItem value="trust">Trust-Score</SelectItem>
-                    <SelectItem value="price_asc">Preis ↑</SelectItem>
-                    <SelectItem value="price_desc">Preis ↓</SelectItem>
-                  </SelectContent>
-                </Select>
-                {activeFilterCount > 0 && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={resetFilters}
-                    className="text-xs h-7 px-2 text-slate-400 hover:text-slate-600"
-                  >
-                    <X className="w-3 h-3 mr-1" /> Filter löschen
-                  </Button>
-                )}
+            {childrenLoaded && (
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <p className="text-xs text-slate-400 font-medium">
+                  {matchLoading ? "Matching läuft..." : `${displaySitters.length} Fachkräfte gefunden`}
+                </p>
+                <div className="flex items-center gap-2">
+                  <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
+                    <SelectTrigger className="h-7 text-xs rounded-lg w-auto gap-1 border-slate-200 px-2">
+                      <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="match">Match-Score</SelectItem>
+                      <SelectItem value="trust">Trust-Score</SelectItem>
+                      <SelectItem value="price_asc">Preis ↑</SelectItem>
+                      <SelectItem value="price_desc">Preis ↓</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {activeFilterCount > 0 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={resetFilters}
+                      className="text-xs h-7 px-2 text-slate-400 hover:text-slate-600"
+                    >
+                      <X className="w-3 h-3 mr-1" /> Filter löschen
+                    </Button>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Loading Skeletons */}
-            {matchLoading && (
+            {(!childrenLoaded || matchLoading) && (
               <div className="space-y-3">
                 {[1, 2, 3].map((i) => (
                   <div key={i} className="bg-white rounded-2xl p-4 border border-slate-100 space-y-3">
@@ -331,7 +339,7 @@ const SitterSearch = () => {
             )}
 
             {/* Sitter Cards */}
-            {!matchLoading && (
+            {childrenLoaded && !matchLoading && (
               <AnimatePresence>
                 {displaySitters.map(
                   ({ sitter, score, matchedNeeds, isFullMatch, radiusOk, skillsOk, languageMatch }, index) => (
@@ -360,7 +368,7 @@ const SitterSearch = () => {
             )}
 
             {/* Empty State */}
-            {!matchLoading && displaySitters.length === 0 && (
+            {childrenLoaded && !matchLoading && displaySitters.length === 0 && (
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="text-center py-16">
                 <div className="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3">
                   <Filter className="w-6 h-6 text-slate-300" />
