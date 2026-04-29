@@ -848,7 +848,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
               PDF-Vorschau ansehen
             </Button>
             <p className="text-[11px] text-slate-400 text-center -mt-2">
-              Öffnet den Antrag in einem neuen Tab — noch ohne rechtsverbindliche Bestätigung.
+              Zeigt den Antrag direkt hier an — noch ohne rechtsverbindliche Bestätigung.
             </p>
           </div>
         )}
