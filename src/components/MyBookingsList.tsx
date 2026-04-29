@@ -200,8 +200,8 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
   const attemptConfirmTimes = async (
     bookingId: string,
   ): Promise<
-    | { ok: true; alreadyConfirmed?: boolean }
-    | { ok: false; message: string; retryable: boolean; conflict?: boolean }
+    | { ok: true; alreadyConfirmed?: boolean; confirmedAt?: string | null }
+    | { ok: false; message: string; retryable: boolean; conflict?: boolean; confirmedAt?: string | null }
   > => {
     try {
       // Vorab-Prüfung: Wurde die Buchung bereits bestätigt? → Konflikt, KEIN Retry
@@ -212,7 +212,7 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
         .maybeSingle();
 
       if (!fetchErr && current?.parent_confirmed_at) {
-        return { ok: true, alreadyConfirmed: true };
+        return { ok: true, alreadyConfirmed: true, confirmedAt: current.parent_confirmed_at };
       }
 
       const { error } = await supabase
@@ -234,11 +234,20 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
         /conflict|already confirmed|bereits bestätigt|duplicate/i.test(msg);
 
       if (isConflict) {
+        // Datum nachladen, damit wir es persistent anzeigen können
+        let confirmedAt: string | null = null;
+        const { data: latest } = await supabase
+          .from("bookings")
+          .select("parent_confirmed_at")
+          .eq("id", bookingId)
+          .maybeSingle();
+        confirmedAt = latest?.parent_confirmed_at ?? null;
         return {
           ok: false,
           conflict: true,
           retryable: false,
           message: "Dieser Einsatz wurde bereits bestätigt.",
+          confirmedAt,
         };
       }
 
