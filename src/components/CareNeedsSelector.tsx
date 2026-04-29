@@ -30,7 +30,11 @@ import type { Database } from "@/integrations/supabase/types";
 
 export type CareNeedType = Database["public"]["Enums"]["care_need_type"];
 
-export const CARE_NEEDS_CATALOG: { need_type: CareNeedType; label: string }[] = [];
+export interface CareNeedCatalogEntry {
+  need_type: CareNeedType;
+  label: string;
+}
+export const CARE_NEEDS_CATALOG: CareNeedCatalogEntry[] = [];
 
 export interface CareNeedsSelectorProps {
   childId?: string;
@@ -126,6 +130,13 @@ const GROUPS: Group[] = [
     ],
   },
 ];
+
+// Populate flat catalog from grouped definitions for consumers (AI suggestions etc.)
+CARE_NEEDS_CATALOG.push(
+  ...GROUPS.flatMap((g) =>
+    g.items.map((i) => ({ need_type: i.key as CareNeedType, label: i.label })),
+  ),
+);
 
 // ── Sub-components ─────────────────────────────────────────────────────────
 
