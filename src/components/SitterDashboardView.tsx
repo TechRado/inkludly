@@ -84,6 +84,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
   const [monthlyEarnings, setMonthlyEarnings] = useState(0);
   const [activeBooking, setActiveBooking] = useState<ActiveBooking | null>(null);
   const [showLongSessionWarning, setShowLongSessionWarning] = useState(false);
+  const [viewStats, setViewStats] = useState<{ total: number; last_7_days: number; today: number; yesterday: number; last_view_at: string | null } | null>(null);
 
   useEffect(() => {
     if (user) fetchBookings();
