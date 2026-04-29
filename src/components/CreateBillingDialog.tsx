@@ -21,7 +21,7 @@ import {
 } from "@/lib/careBudgets2026";
 import SubmitConfirmationModal, { type ConfirmationLog } from "@/components/SubmitConfirmationModal";
 import { toast } from "sonner";
-import { Loader2, ArrowRight, ArrowLeft, FileSignature, AlertTriangle, CheckCircle, User as UserIcon, Baby, ListChecks, Shield, Eye } from "lucide-react";
+import { Loader2, ArrowRight, ArrowLeft, FileSignature, AlertTriangle, CheckCircle, User as UserIcon, Baby, ListChecks, Shield, Eye, Download, X } from "lucide-react";
 
 interface ChildLite {
   id: string;
@@ -358,6 +358,21 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
 
   /* ─── PDF-Vorschau (kein Submit, kein Log) ─── */
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewFilename, setPreviewFilename] = useState<string>("vorschau.pdf");
+
+  // Cleanup blob URL when closed/unmounted
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  const closePreview = () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setPreviewUrl(null);
+  };
+
   const handlePreview = () => {
     if (!selectedChild || !selectedSitter || selectedEntries.length === 0) return;
     setPreviewLoading(true);
@@ -376,7 +391,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         source: e.source_type,
       }));
 
-      const { blob } = generateSitterBillingPdf({
+      const { blob, filename } = generateSitterBillingPdf({
         child: {
           name: selectedChild.first_name,
           birthYear: selectedChild.birth_year,
@@ -409,9 +424,10 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         watermark: true,
       });
 
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
       const url = URL.createObjectURL(blob);
-      window.open(url, "_blank", "noopener,noreferrer");
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      setPreviewUrl(url);
+      setPreviewFilename(filename);
     } catch (err) {
       console.error("[CreateBillingDialog] preview failed", err);
       toast.error("Vorschau konnte nicht erstellt werden.");
@@ -832,7 +848,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
               PDF-Vorschau ansehen
             </Button>
             <p className="text-[11px] text-slate-400 text-center -mt-2">
-              Öffnet den Antrag in einem neuen Tab — noch ohne rechtsverbindliche Bestätigung.
+              Zeigt den Antrag direkt hier an — noch ohne rechtsverbindliche Bestätigung.
             </p>
           </div>
         )}
@@ -978,6 +994,48 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         }
         onConfirmed={handleSubmit}
       />
+
+      {/* PDF-Vorschau Dialog (inline iframe — adblocker/popup safe) */}
+      <Dialog open={!!previewUrl} onOpenChange={(o) => { if (!o) closePreview(); }}>
+        <DialogContent className="max-w-4xl w-[95vw] h-[90vh] p-0 gap-0 flex flex-col rounded-3xl overflow-hidden">
+          <DialogHeader className="px-5 py-3 border-b-2 border-slate-100 flex-row items-center justify-between space-y-0">
+            <div className="min-w-0">
+              <DialogTitle className="text-sm font-black text-slate-800 flex items-center gap-2">
+                <Eye className="w-4 h-4 text-emerald-600" /> PDF-Vorschau
+              </DialogTitle>
+              <DialogDescription className="text-[11px] text-slate-400 font-bold truncate">
+                Mit Wasserzeichen — nicht zur Einreichung
+              </DialogDescription>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <a
+                href={previewUrl ?? "#"}
+                download={previewFilename}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-black bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" /> Download
+              </a>
+              <button
+                type="button"
+                onClick={closePreview}
+                className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center transition-colors"
+                aria-label="Schließen"
+              >
+                <X className="w-4 h-4 text-slate-600" />
+              </button>
+            </div>
+          </DialogHeader>
+          <div className="flex-1 bg-slate-100 min-h-0">
+            {previewUrl && (
+              <iframe
+                src={previewUrl}
+                title="PDF-Vorschau"
+                className="w-full h-full border-0"
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </Dialog>
   );
 }
