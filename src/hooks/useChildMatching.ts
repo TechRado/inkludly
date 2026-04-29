@@ -80,6 +80,7 @@ export function useChildMatching() {
       );
 
       setChildren(childrenWithNeeds);
+      setChildrenLoaded(true);
       if (childrenWithNeeds.length > 0 && !selectedChildId) {
         setSelectedChildId(childrenWithNeeds[0].id);
       }
