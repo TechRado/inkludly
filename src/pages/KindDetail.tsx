@@ -545,6 +545,7 @@ const KindDetail = () => {
         <SectionCard
           label="Diagnosen & Bedürfnisse"
           icon={<Heart className="w-5 h-5" />}
+          iconBg="bg-rose-50"
           iconColor="text-rose-500"
           expanded={expandedSection === "diagnosen"}
           onToggle={() => toggleSection("diagnosen")}
