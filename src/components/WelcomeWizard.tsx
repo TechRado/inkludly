@@ -2,7 +2,24 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import confetti from "canvas-confetti";
-import { ArrowLeft, Check, Sparkles, Loader2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  Sparkles,
+  Loader2,
+  Lock,
+  Wallet,
+  Baby,
+  Star,
+  Heart,
+  Home,
+  Leaf,
+  Car,
+  Info,
+  Gift,
+  CheckCircle,
+  Circle,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,7 +36,7 @@ import {
 type Answers = Partial<WizardAnswers>;
 
 interface Celebration {
-  emoji: string;
+  icon: React.ReactNode;
   title: string;
   subtitle: string;
 }
@@ -35,11 +52,11 @@ const fireConfetti = () => {
   });
 };
 
-const STEP_LABELS = [
-  { id: "care_level", label: "Pflegegrad", icon: "🏥" },
-  { id: "entlastung", label: "125 € Bonus", icon: "💰" },
-  { id: "vp", label: "Sitter-Budget", icon: "👶" },
-  { id: "rente", label: "Rente", icon: "✨" },
+const STEP_LABELS: { id: string; label: string; icon: React.ReactNode }[] = [
+  { id: "care_level", label: "Pflegegrad", icon: <Heart className="w-3 h-3" /> },
+  { id: "entlastung", label: "125 € Bonus", icon: <Wallet className="w-3 h-3" /> },
+  { id: "vp", label: "Sitter-Budget", icon: <Baby className="w-3 h-3" /> },
+  { id: "rente", label: "Rente", icon: <Star className="w-3 h-3" /> },
 ];
 
 const WelcomeWizard = () => {
@@ -130,7 +147,7 @@ const WelcomeWizard = () => {
           {STEP_LABELS.map((s, i) => (
             <div
               key={s.id}
-              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-bold transition-all shrink-0 ${
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[10px] font-bold transition-all shrink-0 ${
                 i === step
                   ? "bg-emerald-500 text-white"
                   : i < step
@@ -138,9 +155,9 @@ const WelcomeWizard = () => {
                     : "bg-white/60 text-slate-400"
               }`}
             >
-              <span>{s.icon}</span>
+              {s.icon}
               <span>{s.label}</span>
-              {i < step && <span>✓</span>}
+              {i < step && <Check className="w-2.5 h-2.5" />}
             </div>
           ))}
         </div>
@@ -157,7 +174,7 @@ const WelcomeWizard = () => {
 
         {/* Disclaimer */}
         <div className="mb-4 p-3 rounded-2xl bg-white/70 backdrop-blur border border-slate-200 flex items-start gap-2">
-          <span className="text-base leading-none mt-0.5">🔒</span>
+          <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
           <p className="text-[11px] text-slate-600 leading-snug">
             <strong className="font-bold text-slate-700">Unverbindliche Simulation</strong> — finale Prüfung durch deine
             Pflegekasse. Keine Rechtsberatung.
@@ -209,8 +226,8 @@ const WelcomeWizard = () => {
               <div className="space-y-4">
                 <div className="bg-white/80 backdrop-blur rounded-[2rem] p-6 border-2 border-white">
                   <div className="flex items-center gap-3 mb-4">
-                    <div className="w-12 h-12 rounded-2xl bg-emerald-100 flex items-center justify-center shrink-0 text-2xl">
-                      💶
+                    <div className="w-12 h-12 rounded-2xl bg-emerald-100 flex items-center justify-center shrink-0">
+                      <Wallet className="w-6 h-6 text-emerald-600" />
                     </div>
                     <div>
                       <p className="text-[10px] font-black uppercase text-emerald-700 tracking-widest">§ 45b SGB XI</p>
@@ -222,19 +239,38 @@ const WelcomeWizard = () => {
                     <strong className="text-emerald-700">1.500 € pro Jahr</strong>. Kein Antrag nötig, einfach
                     abrechnen.
                   </p>
+
                   <div className="mt-4 space-y-2">
                     <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">
                       Wofür kannst du es nutzen?
                     </p>
                     <div className="grid grid-cols-2 gap-2">
                       {[
-                        { icon: "🧹", label: "Haushaltshilfe", hint: "Putzen, Einkaufen" },
-                        { icon: "👶", label: "Sitter / Betreuung", hint: "Auch für inkludly!" },
-                        { icon: "🌱", label: "Gartenarbeit", hint: "Rasenmähen etc." },
-                        { icon: "🚗", label: "Fahrdienste", hint: "Arzt, Therapie" },
+                        {
+                          icon: <Home className="w-4 h-4 text-slate-500" />,
+                          label: "Haushaltshilfe",
+                          hint: "Putzen, Einkaufen",
+                        },
+                        {
+                          icon: <Baby className="w-4 h-4 text-emerald-500" />,
+                          label: "Sitter / Betreuung",
+                          hint: "Auch für inkludly!",
+                        },
+                        {
+                          icon: <Leaf className="w-4 h-4 text-emerald-500" />,
+                          label: "Gartenarbeit",
+                          hint: "Rasenmähen etc.",
+                        },
+                        {
+                          icon: <Car className="w-4 h-4 text-slate-500" />,
+                          label: "Fahrdienste",
+                          hint: "Arzt, Therapie",
+                        },
                       ].map((item) => (
                         <div key={item.label} className="flex items-start gap-2 p-3 bg-slate-50/80 rounded-xl">
-                          <span className="text-lg shrink-0">{item.icon}</span>
+                          <div className="w-7 h-7 rounded-lg bg-white flex items-center justify-center shrink-0 shadow-sm">
+                            {item.icon}
+                          </div>
                           <div>
                             <p className="text-[11px] font-black text-slate-700">{item.label}</p>
                             <p className="text-[10px] text-slate-400">{item.hint}</p>
@@ -243,8 +279,9 @@ const WelcomeWizard = () => {
                       ))}
                     </div>
                   </div>
+
                   <div className="mt-4 p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200 flex items-start gap-2">
-                    <span className="text-base shrink-0">✨</span>
+                    <Sparkles className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
                     <p className="text-[11px] text-emerald-800 leading-snug">
                       <strong>inkludly-Tipp:</strong> Du kannst den Entlastungsbetrag direkt für deinen Sitter über
                       inkludly abrechnen — zusätzlich zum Verhinderungspflege-Budget!
@@ -261,7 +298,6 @@ const WelcomeWizard = () => {
                     {[
                       {
                         value: "yes",
-                        icon: "✅",
                         label: "Ja, vollständig",
                         sub: "Ich nutze alle 125 € jeden Monat",
                         color: "border-emerald-200 hover:border-emerald-400",
@@ -269,7 +305,6 @@ const WelcomeWizard = () => {
                       },
                       {
                         value: "partially",
-                        icon: "🤔",
                         label: "Nur teilweise",
                         sub: "Manchmal, aber nicht regelmäßig",
                         color: "border-slate-100 hover:border-emerald-200",
@@ -277,7 +312,6 @@ const WelcomeWizard = () => {
                       },
                       {
                         value: "no",
-                        icon: "💡",
                         label: "Noch gar nicht",
                         sub: "Kannte ich nicht oder hab's vergessen",
                         color: "border-slate-100 hover:border-emerald-200",
@@ -294,7 +328,7 @@ const WelcomeWizard = () => {
                               { uses_entlastungsbetrag: val },
                               val === "no"
                                 ? {
-                                    emoji: "🎁",
+                                    icon: <Gift className="w-10 h-10 text-emerald-500" />,
                                     title: "1.500 € pro Jahr gesichert!",
                                     subtitle:
                                       "Jetzt weißt du Bescheid — und kannst es gleich für deinen Sitter nutzen.",
@@ -306,22 +340,13 @@ const WelcomeWizard = () => {
                             isSelected ? option.activeColor : option.color + " bg-white/70"
                           }`}
                         >
-                          <span className="text-2xl shrink-0">{option.icon}</span>
                           <div className="flex-1 min-w-0">
                             <p className="font-black text-slate-700 text-sm">{option.label}</p>
                             <p className="text-[11px] text-slate-400 mt-0.5">{option.sub}</p>
                           </div>
                           {isSelected && (
                             <div className="w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center shrink-0">
-                              <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
-                                <path
-                                  d="M1 4L3.5 6.5L9 1"
-                                  stroke="white"
-                                  strokeWidth="2"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                />
-                              </svg>
+                              <Check className="w-3 h-3 text-white" />
                             </div>
                           )}
                         </button>
@@ -342,14 +367,14 @@ const WelcomeWizard = () => {
                   selected={answers.plans_verhinderungspflege}
                   yesLabel="Ja, schon genutzt"
                   noLabel="Noch nicht"
-                  yesIcon="✅"
-                  noIcon="📦"
+                  yesIcon={<CheckCircle className="w-7 h-7 text-emerald-500" />}
+                  noIcon={<Circle className="w-7 h-7 text-slate-300" />}
                   onSelect={(b) =>
                     handleAnswer(
                       { plans_verhinderungspflege: b },
                       b === false
                         ? {
-                            emoji: "🎁",
+                            icon: <Gift className="w-10 h-10 text-emerald-500" />,
                             title: `${formatEuro(GEMEINSAMER_JAHRESBETRAG)} warten auf dich!`,
                             subtitle: "Dein Sitter-Budget ist noch komplett verfügbar.",
                           }
@@ -357,9 +382,10 @@ const WelcomeWizard = () => {
                     )
                   }
                 />
-                <div className="mt-4 p-3 rounded-2xl bg-sky-50 border border-sky-200">
+                <div className="mt-4 p-3 rounded-2xl bg-sky-50 border border-sky-200 flex items-start gap-2">
+                  <Info className="w-3.5 h-3.5 text-sky-500 shrink-0 mt-0.5" />
                   <p className="text-[11px] text-sky-800 leading-snug">
-                    💡 Seit Juli 2025 gibt es nur noch <strong>einen gemeinsamen Topf</strong> für Verhinderungspflege +
+                    Seit Juli 2025 gibt es nur noch <strong>einen gemeinsamen Topf</strong> für Verhinderungspflege +
                     Kurzzeitpflege. Kein Transfer mehr nötig — einfach flexibel nutzen.
                   </p>
                 </div>
@@ -374,13 +400,14 @@ const WelcomeWizard = () => {
               >
                 <YesNo
                   selected={answers.works_under_30h}
-                  noIcon="➡️"
+                  yesIcon={<CheckCircle className="w-7 h-7 text-emerald-500" />}
+                  noIcon={<Circle className="w-7 h-7 text-slate-300" />}
                   onSelect={(b) =>
                     handleAnswer(
                       { works_under_30h: b },
                       b === true
                         ? {
-                            emoji: "✨",
+                            icon: <Sparkles className="w-10 h-10 text-violet-500" />,
                             title: "Rente wird mitbezahlt!",
                             subtitle: "Eine Sorge weniger für später.",
                           }
@@ -388,10 +415,11 @@ const WelcomeWizard = () => {
                     )
                   }
                 />
-                <div className="mt-4 p-3 rounded-2xl bg-violet-50 border border-violet-200">
+                <div className="mt-4 p-3 rounded-2xl bg-violet-50 border border-violet-200 flex items-start gap-2">
+                  <Info className="w-3.5 h-3.5 text-violet-500 shrink-0 mt-0.5" />
                   <p className="text-[11px] text-violet-800 leading-snug">
-                    💡 Je nach Pflegegrad zahlt die Kasse <strong>139–736 € Rentenbeiträge pro Monat</strong> für dich.
-                    Das kann deine spätere Rente um mehrere Rentenpunkte erhöhen.
+                    Je nach Pflegegrad zahlt die Kasse <strong>139–736 € Rentenbeiträge pro Monat</strong> für dich. Das
+                    kann deine spätere Rente um mehrere Rentenpunkte erhöhen.
                   </p>
                 </div>
               </StepCard>
@@ -433,7 +461,7 @@ const WelcomeWizard = () => {
 
             {breakdown.rente === 1 && (
               <div className="mt-3 p-2.5 rounded-xl bg-violet-50 border border-violet-200 text-[11px] text-violet-800 leading-snug flex items-center gap-2">
-                <span>✓</span>
+                <Check className="w-3.5 h-3.5 text-violet-500 shrink-0" />
                 <span>
                   <strong>Rentenversicherungsanspruch vorhanden.</strong> Die Pflegekasse zahlt Rentenbeiträge für dich.
                 </span>
@@ -478,7 +506,9 @@ const WelcomeWizard = () => {
               transition={{ type: "spring", damping: 15 }}
               className="bg-white rounded-[2.5rem] p-8 text-center max-w-sm shadow-2xl"
             >
-              <div className="text-6xl mb-3">{celebration.emoji}</div>
+              <div className="w-20 h-20 rounded-full bg-emerald-50 flex items-center justify-center mx-auto mb-4">
+                {celebration.icon}
+              </div>
               <h3 className="text-xl font-black text-slate-800">{celebration.title}</h3>
               <p className="text-sm text-slate-500 mt-2 font-medium">{celebration.subtitle}</p>
               <div className="mt-4 flex items-center justify-center gap-1.5 text-emerald-600 text-xs font-bold">
@@ -507,15 +537,15 @@ const YesNo = ({
   onSelect,
   yesLabel = "Ja",
   noLabel = "Nein",
-  yesIcon = "✅",
-  noIcon = "📦",
+  yesIcon,
+  noIcon,
 }: {
   selected?: boolean;
   onSelect: (b: boolean) => void;
   yesLabel?: string;
   noLabel?: string;
-  yesIcon?: string;
-  noIcon?: string;
+  yesIcon?: React.ReactNode;
+  noIcon?: React.ReactNode;
 }) => (
   <div className="grid grid-cols-2 gap-3">
     {[
@@ -529,7 +559,11 @@ const YesNo = ({
           selected === o.val ? "border-emerald-500 bg-emerald-50" : "border-white bg-white/70 hover:border-emerald-200"
         }`}
       >
-        <div className="text-3xl mb-1">{o.icon}</div>
+        {o.icon && (
+          <div className="w-12 h-12 rounded-2xl bg-white/80 flex items-center justify-center mx-auto mb-3 shadow-sm">
+            {o.icon}
+          </div>
+        )}
         <p className="font-black text-slate-700 text-sm">{o.label}</p>
       </button>
     ))}
