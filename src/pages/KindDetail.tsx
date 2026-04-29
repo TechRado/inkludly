@@ -565,8 +565,8 @@ const KindDetail = () => {
                       disabled={!isEditing}
                       className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border-2 disabled:cursor-default ${
                         active
-                          ? "bg-amber-500 border-amber-500 text-white"
-                          : `bg-white border-slate-100 text-slate-500 ${isEditing ? "hover:border-amber-200" : ""}`
+                          ? "bg-sky-500 border-sky-500 text-white"
+                          : `bg-white border-slate-100 text-slate-500 ${isEditing ? "hover:border-sky-200" : ""}`
                       }`}
                     >
                       {c.label}
