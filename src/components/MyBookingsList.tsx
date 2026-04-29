@@ -371,12 +371,37 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
                   ⚠️ Bitte Zeiten gegenzeichnen, damit der Einsatz abgerechnet werden kann.
                 </p>
               )}
-              {confirmError.get(b.id) && (
-                <div className="rounded-md border border-destructive/40 bg-danger-muted p-2 text-xs text-destructive space-y-1">
-                  <p className="font-medium">Bestätigung fehlgeschlagen</p>
-                  <p>{confirmError.get(b.id)?.message}</p>
-                </div>
-              )}
+              {(() => {
+                const a = attemptState.get(b.id);
+                if (!a || !a.running) return null;
+                const remaining = a.maxAttempts - a.attempt;
+                return (
+                  <p className="text-xs text-info font-medium flex items-center gap-1">
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                    Versuch {a.attempt}/{a.maxAttempts} läuft…
+                    {remaining > 0
+                      ? ` (noch ${remaining} ${remaining === 1 ? "Auto-Retry" : "Auto-Retries"} übrig)`
+                      : " (letzter Versuch)"}
+                  </p>
+                );
+              })()}
+              {confirmError.get(b.id) && (() => {
+                const a = attemptState.get(b.id);
+                const clicks = clickAttempts.get(b.id) ?? 0;
+                return (
+                  <div className="rounded-md border border-destructive/40 bg-danger-muted p-2 text-xs text-destructive space-y-1">
+                    <p className="font-medium">Bestätigung fehlgeschlagen</p>
+                    <p>{confirmError.get(b.id)?.message}</p>
+                    {a && (
+                      <p className="text-[11px] opacity-80">
+                        Letzter Klick: Versuch {a.attempt}/{a.maxAttempts} fehlgeschlagen
+                        {a.attempt >= a.maxAttempts ? " — keine Auto-Retries übrig" : ""}.
+                        {clicks > 1 && ` Klick-Versuche insgesamt: ${clicks}.`}
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
               {b.status === "completed" && parentConfirmed && (
                 <p className="text-xs text-success font-medium">✅ Zeiten bestätigt — abrechnungsfähig</p>
               )}
