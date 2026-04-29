@@ -358,22 +358,32 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
 
   /* ─── PDF-Vorschau (kein Submit, kein Log) ─── */
   const [previewLoading, setPreviewLoading] = useState(false);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewDataUrl, setPreviewDataUrl] = useState<string | null>(null);
+  const [previewBlobUrl, setPreviewBlobUrl] = useState<string | null>(null);
   const [previewFilename, setPreviewFilename] = useState<string>("vorschau.pdf");
 
   // Cleanup blob URL when closed/unmounted
   useEffect(() => {
     return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      if (previewBlobUrl) URL.revokeObjectURL(previewBlobUrl);
     };
-  }, [previewUrl]);
+  }, [previewBlobUrl]);
 
   const closePreview = () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setPreviewUrl(null);
+    if (previewBlobUrl) URL.revokeObjectURL(previewBlobUrl);
+    setPreviewBlobUrl(null);
+    setPreviewDataUrl(null);
   };
 
-  const handlePreview = () => {
+  const blobToDataUrl = (blob: Blob): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+
+  const handlePreview = async () => {
     if (!selectedChild || !selectedSitter || selectedEntries.length === 0) return;
     setPreviewLoading(true);
     try {
@@ -424,9 +434,13 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         watermark: true,
       });
 
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-      const url = URL.createObjectURL(blob);
-      setPreviewUrl(url);
+      // Provide BOTH a data-URL (for iframe — bypasses adblockers that block blob:)
+      // and a blob-URL (for the Download link — better memory/perf for large files).
+      const dataUrl = await blobToDataUrl(blob);
+      if (previewBlobUrl) URL.revokeObjectURL(previewBlobUrl);
+      const blobUrl = URL.createObjectURL(blob);
+      setPreviewDataUrl(dataUrl);
+      setPreviewBlobUrl(blobUrl);
       setPreviewFilename(filename);
     } catch (err) {
       console.error("[CreateBillingDialog] preview failed", err);
@@ -996,7 +1010,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
       />
 
       {/* PDF-Vorschau Dialog (inline iframe — adblocker/popup safe) */}
-      <Dialog open={!!previewUrl} onOpenChange={(o) => { if (!o) closePreview(); }}>
+      <Dialog open={!!previewDataUrl} onOpenChange={(o) => { if (!o) closePreview(); }}>
         <DialogContent className="max-w-4xl w-[95vw] h-[90vh] p-0 gap-0 flex flex-col rounded-3xl overflow-hidden">
           <DialogHeader className="px-5 py-3 border-b-2 border-slate-100 flex-row items-center justify-between space-y-0">
             <div className="min-w-0">
@@ -1009,7 +1023,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <a
-                href={previewUrl ?? "#"}
+                href={previewBlobUrl ?? previewDataUrl ?? "#"}
                 download={previewFilename}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-black bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
               >
@@ -1026,9 +1040,9 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
             </div>
           </DialogHeader>
           <div className="flex-1 bg-slate-100 min-h-0">
-            {previewUrl && (
+            {previewDataUrl && (
               <iframe
-                src={previewUrl}
+                src={previewDataUrl}
                 title="PDF-Vorschau"
                 className="w-full h-full border-0"
               />
