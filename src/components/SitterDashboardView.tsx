@@ -19,6 +19,8 @@ import {
   Play,
   Inbox,
   Square,
+  Eye,
+  TrendingUp,
 } from "lucide-react";
 import LiveTimer from "@/components/LiveTimer";
 import { Button } from "@/components/ui/button";
