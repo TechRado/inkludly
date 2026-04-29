@@ -241,25 +241,26 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       lastResult = await attemptConfirmTimes(bookingId);
       if (lastResult.ok) break;
-      if (!lastResult.retryable) break;
+      if (lastResult.ok === false && !lastResult.retryable) break;
       if (attempt < maxAttempts) {
         await new Promise((r) => setTimeout(r, 400 * attempt));
       }
     }
 
-    if (lastResult?.ok) {
+    if (lastResult && lastResult.ok) {
       toast({ title: "Zeiten bestätigt ✅", description: "Einsatz ist jetzt abrechnungsfähig." });
       setBillingDialogBookingId(bookingId);
       fetchBookings();
-    } else if (lastResult) {
+    } else if (lastResult && lastResult.ok === false) {
+      const failure = lastResult;
       setConfirmError((prev) => {
         const n = new Map(prev);
-        n.set(bookingId, { message: lastResult!.message, retryable: lastResult!.retryable });
+        n.set(bookingId, { message: failure.message, retryable: failure.retryable });
         return n;
       });
       toast({
         title: "Bestätigung fehlgeschlagen",
-        description: lastResult.message,
+        description: failure.message,
         variant: "destructive",
       });
     }
