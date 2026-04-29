@@ -1156,8 +1156,6 @@ function ParentView() {
           </div>
 
           {/* ── GUARDS & EXTRAS ── */}
-          <EntlastungsbetragGuard />
-
           <InsuranceContactCard
             defaultInsuranceName={selectedChild?.health_insurance ?? null}
             childName={selectedChild?.first_name ?? null}
