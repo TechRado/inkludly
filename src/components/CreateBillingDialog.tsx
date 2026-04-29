@@ -358,6 +358,21 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
 
   /* ─── PDF-Vorschau (kein Submit, kein Log) ─── */
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewFilename, setPreviewFilename] = useState<string>("vorschau.pdf");
+
+  // Cleanup blob URL when closed/unmounted
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  const closePreview = () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setPreviewUrl(null);
+  };
+
   const handlePreview = () => {
     if (!selectedChild || !selectedSitter || selectedEntries.length === 0) return;
     setPreviewLoading(true);
