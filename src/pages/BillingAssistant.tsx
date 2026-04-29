@@ -685,6 +685,7 @@ function ParentView() {
   const [trackingsReloadKey, setTrackingsReloadKey] = useState(0);
   const [showCreateBilling, setShowCreateBilling] = useState(false);
   const [submittedReloadKey, setSubmittedReloadKey] = useState(0);
+  const [activeStep, setActiveStep] = useState<BillingStepKey>("track");
   const [antragArchive, setAntragArchive] = useState<
     Array<{
       id: string;
