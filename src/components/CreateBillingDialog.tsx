@@ -1040,9 +1040,9 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
             </div>
           </DialogHeader>
           <div className="flex-1 bg-slate-100 min-h-0">
-            {previewUrl && (
+            {previewDataUrl && (
               <iframe
-                src={previewUrl}
+                src={previewDataUrl}
                 title="PDF-Vorschau"
                 className="w-full h-full border-0"
               />
