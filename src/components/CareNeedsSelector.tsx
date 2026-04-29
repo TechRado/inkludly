@@ -26,11 +26,14 @@ interface Group {
   medicalWarning?: boolean;
 }
 
+export type CareNeedType = string;
+
 export interface CareNeedsSelectorProps {
-  childId: string;
+  childId?: string;
   selected: string[];
   onChange: (selected: string[]) => void;
   disabled?: boolean;
+  verifiedSkills?: Set<string>;
 }
 
 // ── Diagnosis Groups ───────────────────────────────────────────────────────
