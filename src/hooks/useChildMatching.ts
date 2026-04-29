@@ -222,5 +222,6 @@ export function useChildMatching() {
     matchedSitters,
     loading,
     isParentWithChildren,
+    childrenLoaded,
   };
 }
