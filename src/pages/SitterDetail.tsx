@@ -68,6 +68,33 @@ const SitterDetail = () => {
 
   useEffect(() => { if (id) fetchAll(); }, [id]);
 
+  // Profil-Aufruf tracken (nicht für eigenes Profil, max. 1x pro 30 Min pro Viewer)
+  useEffect(() => {
+    if (!id || !sitter) return;
+    const ownerUserId = sitter.profiles?.user_id;
+    if (user?.id && ownerUserId && user.id === ownerUserId) return;
+
+    const throttleKey = `sitter_view_${id}`;
+    const lastTracked = localStorage.getItem(throttleKey);
+    const THIRTY_MIN = 30 * 60 * 1000;
+    if (lastTracked && Date.now() - parseInt(lastTracked, 10) < THIRTY_MIN) return;
+
+    let sessionId = localStorage.getItem("anon_viewer_id");
+    if (!sessionId) {
+      sessionId = crypto.randomUUID();
+      localStorage.setItem("anon_viewer_id", sessionId);
+    }
+
+    (async () => {
+      const { error } = await supabase.from("sitter_profile_views").insert({
+        sitter_profile_id: id,
+        viewer_user_id: user?.id ?? null,
+        viewer_session_id: user?.id ? null : sessionId,
+      });
+      if (!error) localStorage.setItem(throttleKey, String(Date.now()));
+    })();
+  }, [id, sitter, user?.id]);
+
   const fetchAll = async () => {
     setLoading(true);
     setError(null);
