@@ -105,7 +105,7 @@ const SitterSearch = () => {
     });
 
     return sorted;
-  }, [matchedSitters, searchTerm, filters, sortBy, isFavorite]);
+  }, [matchedSitters, searchTerm, filters, sortBy, isFavorite, childrenLoaded]);
 
   const activeFilterCount =
     (filters.radius !== "all" ? 1 : 0) +
