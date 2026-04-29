@@ -708,7 +708,7 @@ function SectionCard({
             {icon}
           </div>
           <div className="flex items-center gap-2">
-            <span className="font-black text-slate-700 text-lg">{label}</span>
+            <span className="font-black text-slate-700 text-base whitespace-nowrap">{label}</span>
             {complete !== undefined && (
               <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${complete ? "bg-emerald-400" : "bg-amber-300"}`} />
             )}
