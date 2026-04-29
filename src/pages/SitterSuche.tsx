@@ -37,6 +37,7 @@ const SitterSearch = () => {
 
   // Apply text search + filters on top of matched sitters
   const displaySitters = useMemo(() => {
+    if (!childrenLoaded) return [];
     let results = matchedSitters;
 
     if (filters.favoritesOnly) {
@@ -104,7 +105,7 @@ const SitterSearch = () => {
     });
 
     return sorted;
-  }, [matchedSitters, searchTerm, filters, sortBy, isFavorite]);
+  }, [matchedSitters, searchTerm, filters, sortBy, isFavorite, childrenLoaded]);
 
   const activeFilterCount =
     (filters.radius !== "all" ? 1 : 0) +
@@ -279,7 +280,7 @@ const SitterSearch = () => {
           <div className="lg:col-span-3 space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <p className="text-xs text-muted-foreground">
-                {matchLoading ? "Matching läuft..." : `${displaySitters.length} Fachkräfte gefunden`}
+                {!childrenLoaded || matchLoading ? "Matching läuft..." : `${displaySitters.length} Fachkräfte gefunden`}
               </p>
               <div className="flex items-center gap-2">
                 <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
@@ -307,7 +308,7 @@ const SitterSearch = () => {
               </div>
             </div>
 
-            {matchLoading && (
+            {(!childrenLoaded || matchLoading) && (
               <div className="space-y-3">
                 {[1, 2, 3].map((i) => (
                   <div key={i} className="bg-card rounded-[1.5rem] p-4 border border-border space-y-3">
@@ -325,7 +326,7 @@ const SitterSearch = () => {
               </div>
             )}
 
-            {!matchLoading && (
+            {childrenLoaded && !matchLoading && (
               <AnimatePresence>
                 {displaySitters.map(
                   ({ sitter, score, matchedNeeds, isFullMatch, radiusOk, skillsOk, languageMatch }) => (
@@ -346,7 +347,7 @@ const SitterSearch = () => {
               </AnimatePresence>
             )}
 
-            {!matchLoading && displaySitters.length === 0 && (
+            {childrenLoaded && !matchLoading && displaySitters.length === 0 && (
               <div className="text-center py-16">
                 <Filter className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
                 <h3 className="font-bold text-foreground">Keine Fachkräfte gefunden</h3>
