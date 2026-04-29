@@ -622,7 +622,8 @@ const KindDetail = () => {
         <SectionCard
           label="Notizen"
           icon={<StickyNote className="w-5 h-5" />}
-          iconColor="text-sky-500"
+          iconBg="bg-amber-50"
+          iconColor="text-amber-500"
           expanded={expandedSection === "notizen"}
           onToggle={() => toggleSection("notizen")}
         >
