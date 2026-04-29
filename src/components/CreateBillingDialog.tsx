@@ -1010,7 +1010,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
       />
 
       {/* PDF-Vorschau Dialog (inline iframe — adblocker/popup safe) */}
-      <Dialog open={!!previewUrl} onOpenChange={(o) => { if (!o) closePreview(); }}>
+      <Dialog open={!!previewDataUrl} onOpenChange={(o) => { if (!o) closePreview(); }}>
         <DialogContent className="max-w-4xl w-[95vw] h-[90vh] p-0 gap-0 flex flex-col rounded-3xl overflow-hidden">
           <DialogHeader className="px-5 py-3 border-b-2 border-slate-100 flex-row items-center justify-between space-y-0">
             <div className="min-w-0">
