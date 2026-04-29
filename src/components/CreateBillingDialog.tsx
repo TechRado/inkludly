@@ -391,7 +391,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         source: e.source_type,
       }));
 
-      const { blob } = generateSitterBillingPdf({
+      const { blob, filename } = generateSitterBillingPdf({
         child: {
           name: selectedChild.first_name,
           birthYear: selectedChild.birth_year,
