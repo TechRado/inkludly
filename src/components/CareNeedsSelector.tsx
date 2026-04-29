@@ -30,7 +30,11 @@ import type { Database } from "@/integrations/supabase/types";
 
 export type CareNeedType = Database["public"]["Enums"]["care_need_type"];
 
-export const CARE_NEEDS_CATALOG: { need_type: CareNeedType; label: string }[] = [];
+export interface CareNeedCatalogEntry {
+  need_type: CareNeedType;
+  label: string;
+}
+export const CARE_NEEDS_CATALOG: CareNeedCatalogEntry[] = [];
 
 export interface CareNeedsSelectorProps {
   childId?: string;
