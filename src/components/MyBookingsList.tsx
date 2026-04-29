@@ -235,12 +235,23 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
       n.delete(bookingId);
       return n;
     });
+    setClickAttempts((prev) => {
+      const n = new Map(prev);
+      n.set(bookingId, (n.get(bookingId) ?? 0) + 1);
+      return n;
+    });
 
-    // Bis zu 2 automatische Retries bei retry-baren Fehlern
-    const maxAttempts = isRetry ? 1 : 3;
+    // Bis zu 3 automatische Retries pro Klick bei retry-baren Fehlern
+    const maxAttempts = 3;
     let lastResult: { ok: true } | { ok: false; message: string; retryable: boolean } | null = null;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      setAttemptState((prev) => {
+        const n = new Map(prev);
+        n.set(bookingId, { attempt, maxAttempts, running: true });
+        return n;
+      });
+
       lastResult = await attemptConfirmTimes(bookingId);
       if (lastResult.ok) break;
       if (lastResult.ok === false && !lastResult.retryable) break;
@@ -249,7 +260,24 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
       }
     }
 
+    setAttemptState((prev) => {
+      const n = new Map(prev);
+      const last = n.get(bookingId);
+      if (last) n.set(bookingId, { ...last, running: false });
+      return n;
+    });
+
     if (lastResult && lastResult.ok) {
+      setAttemptState((prev) => {
+        const n = new Map(prev);
+        n.delete(bookingId);
+        return n;
+      });
+      setClickAttempts((prev) => {
+        const n = new Map(prev);
+        n.delete(bookingId);
+        return n;
+      });
       toast({ title: "Zeiten bestätigt ✅", description: "Einsatz ist jetzt abrechnungsfähig." });
       setBillingDialogBookingId(bookingId);
       fetchBookings();
