@@ -290,8 +290,8 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
     // Bis zu 3 automatische Retries pro Klick bei retry-baren Fehlern
     const maxAttempts = 3;
     let lastResult:
-      | { ok: true; alreadyConfirmed?: boolean }
-      | { ok: false; message: string; retryable: boolean; conflict?: boolean }
+      | { ok: true; alreadyConfirmed?: boolean; confirmedAt?: string | null }
+      | { ok: false; message: string; retryable: boolean; conflict?: boolean; confirmedAt?: string | null }
       | null = null;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
