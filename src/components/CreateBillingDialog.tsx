@@ -21,7 +21,7 @@ import {
 } from "@/lib/careBudgets2026";
 import SubmitConfirmationModal, { type ConfirmationLog } from "@/components/SubmitConfirmationModal";
 import { toast } from "sonner";
-import { Loader2, ArrowRight, ArrowLeft, FileSignature, AlertTriangle, CheckCircle, User as UserIcon, Baby, ListChecks, Shield, Eye } from "lucide-react";
+import { Loader2, ArrowRight, ArrowLeft, FileSignature, AlertTriangle, CheckCircle, User as UserIcon, Baby, ListChecks, Shield, Eye, Download, X } from "lucide-react";
 
 interface ChildLite {
   id: string;
