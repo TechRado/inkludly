@@ -231,39 +231,41 @@ const SitterSearch = () => {
             />
           </div>
 
-          <div className="lg:hidden">
-            <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
-              <SheetTrigger asChild>
-                <Button variant="outline" size="icon" className="rounded-xl h-10 w-10 relative border-slate-200">
-                  <SlidersHorizontal className="w-4 h-4" />
-                  {activeFilterCount > 0 && (
-                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 text-white text-[10px] flex items-center justify-center font-bold">
-                      {activeFilterCount}
-                    </span>
-                  )}
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="bottom" className="rounded-t-[1.5rem] max-h-[85vh] overflow-y-auto">
-                <SheetHeader>
-                  <SheetTitle>Filter</SheetTitle>
-                </SheetHeader>
-                <div className="mt-4">
-                  <SitterSearchFilters
-                    filters={filters}
-                    onChange={setFilters}
-                    onReset={resetFilters}
-                    showFavoritesFilter={!!user}
-                  />
-                </div>
-                <Button
-                  className="w-full mt-6 rounded-xl bg-emerald-600 hover:bg-emerald-700"
-                  onClick={() => setMobileFiltersOpen(false)}
-                >
-                  {displaySitters.length} Ergebnisse anzeigen
-                </Button>
-              </SheetContent>
-            </Sheet>
-          </div>
+          {childrenLoaded && (
+            <div className="lg:hidden">
+              <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
+                <SheetTrigger asChild>
+                  <Button variant="outline" size="icon" className="rounded-xl h-10 w-10 relative border-slate-200">
+                    <SlidersHorizontal className="w-4 h-4" />
+                    {activeFilterCount > 0 && (
+                      <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 text-white text-[10px] flex items-center justify-center font-bold">
+                        {activeFilterCount}
+                      </span>
+                    )}
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="bottom" className="rounded-t-[1.5rem] max-h-[85vh] overflow-y-auto">
+                  <SheetHeader>
+                    <SheetTitle>Filter</SheetTitle>
+                  </SheetHeader>
+                  <div className="mt-4">
+                    <SitterSearchFilters
+                      filters={filters}
+                      onChange={setFilters}
+                      onReset={resetFilters}
+                      showFavoritesFilter={!!user}
+                    />
+                  </div>
+                  <Button
+                    className="w-full mt-6 rounded-xl bg-emerald-600 hover:bg-emerald-700"
+                    onClick={() => setMobileFiltersOpen(false)}
+                  >
+                    {displaySitters.length} Ergebnisse anzeigen
+                  </Button>
+                </SheetContent>
+              </Sheet>
+            </div>
+          )}
         </div>
 
         {/* Desktop Layout */}
