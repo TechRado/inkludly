@@ -56,8 +56,10 @@ const CARE_NEED_LABELS: Record<string, string> = {
   spina_bifida: "Spina Bifida",
   fehlbildungen_dysmelien: "Fehlbildungen / Dysmelien",
   muskelerkrankungen: "Muskelerkrankungen",
-  epilepsie: "Epilepsie",
-  diabetes_typ1: "Diabetes Typ 1",
+  epilepsie: "Epilepsie ⚠️",
+  diabetes_typ1: "Diabetes Typ 1 ⚠️",
+  selbstverletzendes_verhalten: "Selbstverletzendes Verhalten",
+  beatmungspflicht: "Beatmungspflicht",
   chronische_erkrankungen: "Chronische Erkrankungen",
   schwere_allergien: "Schwere Allergien",
   hoerschaedigung_gehoerlosigkeit: "Hörschädigung / Gehörlosigkeit",
@@ -267,7 +269,7 @@ const KindDetail = () => {
           <button
             ref={avatarButtonRef}
             onClick={() => isEditing && setShowAvatarPicker(!showAvatarPicker)}
-            className={`w-16 h-16 rounded-2xl bg-white shadow-lg border-2 flex items-center justify-center text-3xl transition-all ${
+            className={`w-16 h-16 rounded-full bg-white shadow-lg border-2 flex items-center justify-center text-3xl transition-all ${
               isEditing
                 ? "border-emerald-400 hover:scale-105 ring-2 ring-emerald-200 cursor-pointer"
                 : "border-slate-100"
@@ -375,7 +377,7 @@ const KindDetail = () => {
         <SectionCard
           label="Stammdaten"
           icon={<Baby className="w-5 h-5" />}
-          iconColor="text-blue-500"
+          iconColor="text-sky-500"
           expanded={expandedSection === "stammdaten"}
           onToggle={() => toggleSection("stammdaten")}
           complete={!!editCareLevel && !!editInsurance && editNativeLanguages.length > 0}
