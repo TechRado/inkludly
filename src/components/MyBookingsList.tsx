@@ -68,6 +68,8 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [attemptState, setAttemptState] = useState<Map<string, { attempt: number; maxAttempts: number; running: boolean }>>(new Map());
   const [clickAttempts, setClickAttempts] = useState<Map<string, number>>(new Map());
+  // Persistente Inline-Statusanzeige bei Konflikt (bereits bestätigt)
+  const [conflictInfo, setConflictInfo] = useState<Map<string, { confirmedAt: string | null }>>(new Map());
 
   useEffect(() => {
     fetchBookings();
