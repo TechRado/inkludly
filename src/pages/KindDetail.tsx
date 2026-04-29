@@ -377,7 +377,7 @@ const KindDetail = () => {
         <SectionCard
           label="Stammdaten"
           icon={<Baby className="w-5 h-5" />}
-          iconColor="text-blue-500"
+          iconColor="text-sky-500"
           expanded={expandedSection === "stammdaten"}
           onToggle={() => toggleSection("stammdaten")}
           complete={!!editCareLevel && !!editInsurance && editNativeLanguages.length > 0}
