@@ -819,6 +819,20 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                 <Row label="Gesamtbetrag" value={`${totalAmount.toFixed(2).replace(".", ",")} €`} bold />
               </div>
             </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handlePreview}
+              disabled={previewLoading || selectedEntries.length === 0}
+              className="w-full border-2 border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 rounded-2xl"
+            >
+              {previewLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Eye className="w-4 h-4 mr-2" />}
+              PDF-Vorschau ansehen
+            </Button>
+            <p className="text-[11px] text-slate-400 text-center -mt-2">
+              Öffnet den Antrag in einem neuen Tab — noch ohne rechtsverbindliche Bestätigung.
+            </p>
           </div>
         )}
 
