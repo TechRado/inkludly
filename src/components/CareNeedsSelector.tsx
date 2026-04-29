@@ -26,11 +26,18 @@ interface Group {
   medicalWarning?: boolean;
 }
 
+import type { Database } from "@/integrations/supabase/types";
+
+export type CareNeedType = Database["public"]["Enums"]["care_need_type"];
+
+export const CARE_NEEDS_CATALOG: { need_type: CareNeedType; label: string }[] = [];
+
 export interface CareNeedsSelectorProps {
-  childId: string;
-  selected: string[];
-  onChange: (selected: string[]) => void;
+  childId?: string;
+  selected: CareNeedType[];
+  onChange: (selected: CareNeedType[]) => void;
   disabled?: boolean;
+  verifiedSkills?: Set<string>;
 }
 
 // ── Diagnosis Groups ───────────────────────────────────────────────────────
@@ -241,7 +248,8 @@ const CareNeedsSelector = ({ childId, selected, onChange, disabled = false }: Ca
 
   const toggle = (key: string) => {
     if (disabled) return;
-    const next = selected.includes(key) ? selected.filter((k) => k !== key) : [...selected, key];
+    const k = key as CareNeedType;
+    const next = selected.includes(k) ? selected.filter((x) => x !== k) : [...selected, k];
     onChange(next);
   };
 
