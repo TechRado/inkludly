@@ -278,7 +278,10 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
 
     // Bis zu 3 automatische Retries pro Klick bei retry-baren Fehlern
     const maxAttempts = 3;
-    let lastResult: { ok: true } | { ok: false; message: string; retryable: boolean } | null = null;
+    let lastResult:
+      | { ok: true; alreadyConfirmed?: boolean }
+      | { ok: false; message: string; retryable: boolean; conflict?: boolean }
+      | null = null;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       setAttemptState((prev) => {
@@ -289,7 +292,8 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
 
       lastResult = await attemptConfirmTimes(bookingId);
       if (lastResult.ok) break;
-      if (lastResult.ok === false && !lastResult.retryable) break;
+      // Nicht-retrybar (inkl. Konflikt) → sofort abbrechen, keine weiteren Versuche
+      if (!lastResult.retryable) break;
       if (attempt < maxAttempts) {
         await new Promise((r) => setTimeout(r, 400 * attempt));
       }
@@ -313,21 +317,47 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
         n.delete(bookingId);
         return n;
       });
-      toast({ title: "Zeiten bestätigt ✅", description: "Einsatz ist jetzt abrechnungsfähig." });
-      setBillingDialogBookingId(bookingId);
+      if (lastResult.alreadyConfirmed) {
+        toast({
+          title: "Bereits bestätigt ✓",
+          description: "Dieser Einsatz war schon gegengezeichnet — er ist abrechnungsfähig.",
+        });
+      } else {
+        toast({ title: "Zeiten bestätigt ✅", description: "Einsatz ist jetzt abrechnungsfähig." });
+        setBillingDialogBookingId(bookingId);
+      }
       fetchBookings();
     } else if (lastResult && lastResult.ok === false) {
       const failure = lastResult;
-      setConfirmError((prev) => {
-        const n = new Map(prev);
-        n.set(bookingId, { message: failure.message, retryable: failure.retryable });
-        return n;
-      });
-      toast({
-        title: "Bestätigung fehlgeschlagen",
-        description: failure.message,
-        variant: "destructive",
-      });
+      // Konflikt: als Status (nicht als Fehler) behandeln und State neu laden
+      if (failure.conflict) {
+        setAttemptState((prev) => {
+          const n = new Map(prev);
+          n.delete(bookingId);
+          return n;
+        });
+        setClickAttempts((prev) => {
+          const n = new Map(prev);
+          n.delete(bookingId);
+          return n;
+        });
+        toast({
+          title: "Schon bestätigt ✓",
+          description: "Dieser Einsatz wurde bereits gegengezeichnet — Status wird aktualisiert.",
+        });
+        fetchBookings();
+      } else {
+        setConfirmError((prev) => {
+          const n = new Map(prev);
+          n.set(bookingId, { message: failure.message, retryable: failure.retryable });
+          return n;
+        });
+        toast({
+          title: "Bestätigung fehlgeschlagen",
+          description: failure.message,
+          variant: "destructive",
+        });
+      }
     }
     setUpdating(false);
   };
