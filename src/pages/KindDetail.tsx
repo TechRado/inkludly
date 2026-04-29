@@ -269,9 +269,9 @@ const KindDetail = () => {
           <button
             ref={avatarButtonRef}
             onClick={() => isEditing && setShowAvatarPicker(!showAvatarPicker)}
-            className={`w-16 h-16 rounded-full bg-white shadow-lg border-2 flex items-center justify-center text-3xl transition-all ${
+            className={`w-16 h-16 rounded-full bg-white shadow-lg border-2 ring-2 ring-slate-100 flex items-center justify-center text-3xl transition-all ${
               isEditing
-                ? "border-emerald-400 hover:scale-105 ring-2 ring-emerald-200 cursor-pointer"
+                ? "border-emerald-400 hover:scale-105 ring-emerald-200 cursor-pointer"
                 : "border-slate-100"
             }`}
           >
