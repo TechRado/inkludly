@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { CalendarDays, Loader2, Ban, AlertTriangle, Play, Square } from "lucide-react";
+import { CalendarDays, Loader2, Ban, AlertTriangle, Play, Square, CheckCircle2 } from "lucide-react";
 import BookingCard from "@/components/booking/BookingCard";
 import type { BookingStatus } from "@/lib/bookingStatus";
 import {
@@ -48,6 +48,8 @@ interface Booking {
   sitter_started_at?: string | null;
   parent_ended_at?: string | null;
   sitter_ended_at?: string | null;
+  parent_confirmed_at?: string | null;
+  sitter_confirmed_at?: string | null;
 }
 
 interface MyBookingsListProps {
@@ -71,7 +73,7 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
     setLoading(true);
     const { data } = await supabase
       .from("bookings")
-      .select("id, sitter_profile_id, day_of_week, start_time, end_time, status, response_note, created_at, actual_start, actual_end, billing_type, parent_started_at, sitter_started_at, parent_ended_at, sitter_ended_at")
+      .select("id, sitter_profile_id, day_of_week, start_time, end_time, status, response_note, created_at, actual_start, actual_end, billing_type, parent_started_at, sitter_started_at, parent_ended_at, sitter_ended_at, parent_confirmed_at, sitter_confirmed_at")
       .eq("parent_id", parentId)
       .order("created_at", { ascending: false });
 
@@ -180,11 +182,27 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
       toast({ title: "Fehler", description: error.message, variant: "destructive" });
     } else {
       if (sitterAlreadyEnded) {
-        toast({ title: "Einsatz beendet! ✅", description: "Beide Seiten haben bestätigt – Einsatz ist abrechnungsfähig." });
-        setBillingDialogBookingId(bookingId);
+        toast({ title: "Einsatz beendet ✅", description: "Bitte abschließend die Zeiten gegenzeichnen." });
       } else {
         toast({ title: "Ende bestätigt ✓", description: "Warte auf Bestätigung der Fachkraft." });
       }
+      fetchBookings();
+    }
+    setUpdating(false);
+  };
+
+  const handleConfirmTimes = async (bookingId: string) => {
+    setUpdating(true);
+    const { error } = await supabase
+      .from("bookings")
+      .update({ parent_confirmed_at: new Date().toISOString() } as any)
+      .eq("id", bookingId);
+
+    if (error) {
+      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Zeiten bestätigt ✅", description: "Einsatz ist jetzt abrechnungsfähig." });
+      setBillingDialogBookingId(bookingId);
       fetchBookings();
     }
     setUpdating(false);
@@ -244,6 +262,8 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
           const sitterStarted = !!b.sitter_started_at;
           const parentEnded = !!b.parent_ended_at;
           const sitterEnded = !!b.sitter_ended_at;
+          const parentConfirmed = !!b.parent_confirmed_at;
+          const needsParentConfirmation = b.status === "completed" && !parentConfirmed;
 
           const extras = (
             <>
@@ -256,6 +276,14 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
                 <p className="text-xs text-muted-foreground">
                   Tatsächlich: {formatDuration(b.actual_start, b.actual_end)}
                 </p>
+              )}
+              {needsParentConfirmation && (
+                <p className="text-xs text-warning font-medium">
+                  ⚠️ Bitte Zeiten gegenzeichnen, damit der Einsatz abgerechnet werden kann.
+                </p>
+              )}
+              {b.status === "completed" && parentConfirmed && (
+                <p className="text-xs text-success font-medium">✅ Zeiten bestätigt — abrechnungsfähig</p>
               )}
               {b.response_note && b.status !== "pending" && (
                 <p className="text-xs text-muted-foreground pl-2 border-l-2 border-border">
@@ -332,6 +360,17 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
                   className="text-xs bg-success text-success-foreground hover:bg-success/90"
                 >
                   <Square className="w-3 h-3 mr-1" /> Einsatz beenden
+                </Button>
+              )}
+
+              {needsParentConfirmation && (
+                <Button
+                  size="sm"
+                  onClick={() => handleConfirmTimes(b.id)}
+                  disabled={updating}
+                  className="text-xs bg-success text-success-foreground hover:bg-success/90"
+                >
+                  <CheckCircle2 className="w-3 h-3 mr-1" /> Zeiten bestätigen
                 </Button>
               )}
             </>

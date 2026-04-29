@@ -786,6 +786,7 @@ function ParentView() {
       .eq("parent_id", user.id)
       .in("status", ["completed", "submitted"])
       .not("sitter_confirmed_at", "is", null)
+      .not("parent_confirmed_at", "is", null)
       .order("created_at", { ascending: false });
 
     if (bk) {

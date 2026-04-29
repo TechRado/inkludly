@@ -1,0 +1,1 @@
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS parent_confirmed_at TIMESTAMP WITH TIME ZONE;
