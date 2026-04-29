@@ -68,6 +68,8 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [attemptState, setAttemptState] = useState<Map<string, { attempt: number; maxAttempts: number; running: boolean }>>(new Map());
   const [clickAttempts, setClickAttempts] = useState<Map<string, number>>(new Map());
+  // Persistente Inline-Statusanzeige bei Konflikt (bereits bestätigt)
+  const [conflictInfo, setConflictInfo] = useState<Map<string, { confirmedAt: string | null }>>(new Map());
 
   useEffect(() => {
     fetchBookings();
@@ -198,8 +200,8 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
   const attemptConfirmTimes = async (
     bookingId: string,
   ): Promise<
-    | { ok: true; alreadyConfirmed?: boolean }
-    | { ok: false; message: string; retryable: boolean; conflict?: boolean }
+    | { ok: true; alreadyConfirmed?: boolean; confirmedAt?: string | null }
+    | { ok: false; message: string; retryable: boolean; conflict?: boolean; confirmedAt?: string | null }
   > => {
     try {
       // Vorab-Prüfung: Wurde die Buchung bereits bestätigt? → Konflikt, KEIN Retry
@@ -210,7 +212,7 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
         .maybeSingle();
 
       if (!fetchErr && current?.parent_confirmed_at) {
-        return { ok: true, alreadyConfirmed: true };
+        return { ok: true, alreadyConfirmed: true, confirmedAt: current.parent_confirmed_at };
       }
 
       const { error } = await supabase
@@ -232,11 +234,20 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
         /conflict|already confirmed|bereits bestätigt|duplicate/i.test(msg);
 
       if (isConflict) {
+        // Datum nachladen, damit wir es persistent anzeigen können
+        let confirmedAt: string | null = null;
+        const { data: latest } = await supabase
+          .from("bookings")
+          .select("parent_confirmed_at")
+          .eq("id", bookingId)
+          .maybeSingle();
+        confirmedAt = latest?.parent_confirmed_at ?? null;
         return {
           ok: false,
           conflict: true,
           retryable: false,
           message: "Dieser Einsatz wurde bereits bestätigt.",
+          confirmedAt,
         };
       }
 
@@ -279,8 +290,8 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
     // Bis zu 3 automatische Retries pro Klick bei retry-baren Fehlern
     const maxAttempts = 3;
     let lastResult:
-      | { ok: true; alreadyConfirmed?: boolean }
-      | { ok: false; message: string; retryable: boolean; conflict?: boolean }
+      | { ok: true; alreadyConfirmed?: boolean; confirmedAt?: string | null }
+      | { ok: false; message: string; retryable: boolean; conflict?: boolean; confirmedAt?: string | null }
       | null = null;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -318,11 +329,22 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
         return n;
       });
       if (lastResult.alreadyConfirmed) {
+        // Persistente Inline-Anzeige setzen
+        setConflictInfo((prev) => {
+          const n = new Map(prev);
+          n.set(bookingId, { confirmedAt: lastResult.confirmedAt ?? null });
+          return n;
+        });
         toast({
           title: "Bereits bestätigt ✓",
           description: "Dieser Einsatz war schon gegengezeichnet — er ist abrechnungsfähig.",
         });
       } else {
+        setConflictInfo((prev) => {
+          const n = new Map(prev);
+          n.delete(bookingId);
+          return n;
+        });
         toast({ title: "Zeiten bestätigt ✅", description: "Einsatz ist jetzt abrechnungsfähig." });
         setBillingDialogBookingId(bookingId);
       }
@@ -339,6 +361,11 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
         setClickAttempts((prev) => {
           const n = new Map(prev);
           n.delete(bookingId);
+          return n;
+        });
+        setConflictInfo((prev) => {
+          const n = new Map(prev);
+          n.set(bookingId, { confirmedAt: failure.confirmedAt ?? null });
           return n;
         });
         toast({
@@ -467,7 +494,30 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
                   </div>
                 );
               })()}
-              {b.status === "completed" && parentConfirmed && (
+              {conflictInfo.get(b.id) && (() => {
+                const ci = conflictInfo.get(b.id)!;
+                const when = ci.confirmedAt
+                  ? new Date(ci.confirmedAt).toLocaleString("de-DE", {
+                      day: "2-digit",
+                      month: "2-digit",
+                      year: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })
+                  : null;
+                return (
+                  <div className="rounded-md border border-success/40 bg-success-muted p-2 text-xs text-success-foreground space-y-0.5">
+                    <p className="font-medium flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-success" />
+                      Schon gegengezeichnet
+                    </p>
+                    <p className="opacity-90">
+                      {when ? `Bestätigt am ${when} Uhr` : "Bestätigung bereits vorhanden"} — keine weitere Aktion nötig.
+                    </p>
+                  </div>
+                );
+              })()}
+              {b.status === "completed" && parentConfirmed && !conflictInfo.get(b.id) && (
                 <p className="text-xs text-success font-medium">✅ Zeiten bestätigt — abrechnungsfähig</p>
               )}
               {b.response_note && b.status !== "pending" && (
