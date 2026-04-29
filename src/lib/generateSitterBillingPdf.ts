@@ -1,6 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { drawConfirmationFooter } from "./pdfFooter";
+import { drawConfirmationFooter, drawSubmissionStamp } from "./pdfFooter";
 
 export interface SitterBillingEntry {
   date: string;        // ISO date "YYYY-MM-DD"
