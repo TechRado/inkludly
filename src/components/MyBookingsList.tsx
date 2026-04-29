@@ -66,6 +66,8 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
   const [billingType, setBillingType] = useState<string>("verhinderungspflege");
   const [confirmError, setConfirmError] = useState<Map<string, { message: string; retryable: boolean }>>(new Map());
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [attemptState, setAttemptState] = useState<Map<string, { attempt: number; maxAttempts: number; running: boolean }>>(new Map());
+  const [clickAttempts, setClickAttempts] = useState<Map<string, number>>(new Map());
 
   useEffect(() => {
     fetchBookings();
