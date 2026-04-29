@@ -36,6 +36,7 @@ const SitterSearch = () => {
   const selectedChild = children.find((c) => c.id === selectedChildId);
 
   const displaySitters = useMemo(() => {
+    if (!childrenLoaded) return [];
     let results = matchedSitters;
 
     if (filters.favoritesOnly) {
