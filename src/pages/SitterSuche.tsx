@@ -326,7 +326,7 @@ const SitterSearch = () => {
               </div>
             )}
 
-            {!matchLoading && (
+            {childrenLoaded && !matchLoading && (
               <AnimatePresence>
                 {displaySitters.map(
                   ({ sitter, score, matchedNeeds, isFullMatch, radiusOk, skillsOk, languageMatch }) => (
