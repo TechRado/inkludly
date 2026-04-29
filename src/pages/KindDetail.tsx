@@ -677,6 +677,7 @@ function SectionCard({
   label,
   icon,
   iconColor,
+  iconBg = "bg-white",
   expanded,
   onToggle,
   children,
@@ -685,6 +686,7 @@ function SectionCard({
   label: string;
   icon: React.ReactNode;
   iconColor: string;
+  iconBg?: string;
   expanded: boolean;
   onToggle: () => void;
   children: React.ReactNode;
@@ -699,7 +701,7 @@ function SectionCard({
         }`}
       >
         <div className="flex items-center gap-4">
-          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-white shadow-sm ${iconColor}`}>
+          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm ${iconBg} ${iconColor}`}>
             {icon}
           </div>
           <div className="flex items-center gap-2">
