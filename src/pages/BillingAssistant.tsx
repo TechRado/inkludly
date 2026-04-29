@@ -39,6 +39,7 @@ import ManualTrackingsList from "@/components/ManualTrackingsList";
 import CreateBillingDialog from "@/components/CreateBillingDialog";
 import SubmittedBillingsList from "@/components/SubmittedBillingsList";
 import InsuranceContactCard from "@/components/InsuranceContactCard";
+import BillingStepper, { type BillingStepKey } from "@/components/billing/BillingStepper";
 
 import ReferralCard from "@/components/ReferralCard";
 import { ClipboardEdit, FileSignature, FileBadge } from "lucide-react";
