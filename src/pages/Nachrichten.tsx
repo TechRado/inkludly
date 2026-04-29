@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import AppShell from "@/components/AppShell";
@@ -745,6 +745,15 @@ const Nachrichten = () => {
             </p>
             <p className="text-sm text-slate-400 max-w-xs leading-relaxed">
               Sobald du eine Fachkraft angefragt hast, erscheint hier euer Gespräch.
+            </p>
+            <Link
+              to="/suche"
+              className="mt-2 inline-flex items-center gap-2 rounded-full bg-violet-500 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-violet-600 transition-colors"
+            >
+              Anfrage senden
+            </Link>
+            <p className="text-xs text-slate-400">
+              Finde eine passende Fachkraft und kontaktiere sie direkt.
             </p>
           </div>
         ) : filteredConversations.length === 0 ? (
