@@ -262,6 +262,8 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
           const sitterStarted = !!b.sitter_started_at;
           const parentEnded = !!b.parent_ended_at;
           const sitterEnded = !!b.sitter_ended_at;
+          const parentConfirmed = !!b.parent_confirmed_at;
+          const needsParentConfirmation = b.status === "completed" && !parentConfirmed;
 
           const extras = (
             <>
