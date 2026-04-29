@@ -1,5 +1,5 @@
 import jsPDF from "jspdf";
-import { drawConfirmationFooter } from "./pdfFooter";
+import { drawConfirmationFooter, drawSubmissionStamp } from "./pdfFooter";
 import { GEMEINSAMER_JAHRESBETRAG } from "./careBudgets2026";
 
 export interface VerhinderungspflegeData {
@@ -196,6 +196,13 @@ export function generateVerhinderungspflegeAntrag(data: VerhinderungspflegeData)
 
   // Footer (every page) — replaces previous brand footer + handwritten signature
   drawConfirmationFooter(doc, {
+    fullName: data.confirmation.fullName || data.antragstellerName,
+    confirmedAt: data.confirmation.confirmedAt,
+    logId: data.confirmation.logId,
+  });
+
+  // Final certification stamp (top-right, every page)
+  drawSubmissionStamp(doc, {
     fullName: data.confirmation.fullName || data.antragstellerName,
     confirmedAt: data.confirmation.confirmedAt,
     logId: data.confirmation.logId,
