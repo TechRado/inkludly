@@ -280,7 +280,7 @@ const SitterSearch = () => {
           <div className="lg:col-span-3 space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <p className="text-xs text-muted-foreground">
-                {matchLoading ? "Matching läuft..." : `${displaySitters.length} Fachkräfte gefunden`}
+                {!childrenLoaded || matchLoading ? "Matching läuft..." : `${displaySitters.length} Fachkräfte gefunden`}
               </p>
               <div className="flex items-center gap-2">
                 <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
