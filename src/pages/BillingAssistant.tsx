@@ -39,7 +39,7 @@ import ManualTrackingsList from "@/components/ManualTrackingsList";
 import CreateBillingDialog from "@/components/CreateBillingDialog";
 import SubmittedBillingsList from "@/components/SubmittedBillingsList";
 import InsuranceContactCard from "@/components/InsuranceContactCard";
-import EntlastungsbetragGuard from "@/components/EntlastungsbetragGuard";
+
 import ReferralCard from "@/components/ReferralCard";
 import { ClipboardEdit, FileSignature, FileBadge } from "lucide-react";
 import { calculateBudget } from "@/lib/careBudgets2026";
