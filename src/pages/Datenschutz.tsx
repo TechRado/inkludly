@@ -348,7 +348,7 @@ const Datenschutz = () => {
         <div className="space-y-3 text-sm text-slate-700">
           <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3">
             <p className="font-semibold text-emerald-900 mb-2">📧 Datenschutz-Kontakt</p>
-            
+            <a
               href="mailto:datenschutz@inkludly.de"
               className="text-emerald-600 hover:underline flex items-center gap-2 text-sm"
             >
@@ -430,7 +430,7 @@ const Datenschutz = () => {
         <div className="mt-8 pt-6 border-t border-slate-200 space-y-3">
           <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
             <p className="text-sm font-semibold text-emerald-900 mb-2">Weitere Fragen?</p>
-            
+            <a
               href="mailto:datenschutz@inkludly.de"
               className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors text-sm font-medium"
             >
