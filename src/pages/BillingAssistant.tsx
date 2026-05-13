@@ -204,6 +204,8 @@ function SitterView() {
     fetchSitterData();
   }, [user]);
 
+  const [signatureData, setSignatureData] = useState<string | null>(null);
+
   const fetchSitterData = async () => {
     if (!user) return;
     setLoading(true);
@@ -212,24 +214,23 @@ function SitterView() {
     if (prof) {
       const { data: sp } = await supabase
         .from("sitter_profiles")
-        .select("id, address, tax_id, hourly_rate, profile_id")
+        .select("id, hourly_rate, profile_id")
         .eq("profile_id", prof.id)
         .single();
 
       if (sp) {
-        const [decAddr, decTax] = await Promise.all([
-          sp.address ? decryptField(sp.address, user.id) : Promise.resolve(""),
-          sp.tax_id ? decryptField(sp.tax_id, user.id) : Promise.resolve(""),
-        ]);
+        const priv = await loadSitterPrivate(user.id);
         setSitterProfile({
           id: sp.id,
-          address: decAddr ?? "Verschlüsselt",
-          tax_id: decTax ?? "Verschlüsselt",
+          address: priv.address || "",
+          tax_id: priv.tax_id || "",
           hourly_rate: sp.hourly_rate,
           profile_id: sp.profile_id,
         });
         await fetchBookings(sp.id);
       }
+      const pp = await loadProfilePrivate(user.id);
+      setSignatureData(pp.signature_data);
     }
     setLoading(false);
   };
