@@ -6,7 +6,7 @@ import {
   ArrowRight,
   Sparkles,
   ShieldCheck,
-  Video,
+  MessageCircle,
   HandHeart,
   Quote,
 } from "lucide-react";
@@ -166,9 +166,9 @@ const Index = () => {
               iconColor: "text-amber-700",
             },
             {
-              icon: Video,
+              icon: MessageCircle,
               title: "Erst kennenlernen",
-              desc: "Video-Gespräch direkt in der App. Ohne Druck. Ohne Verpflichtung.",
+              desc: "Schreibt euch in Ruhe in der App. Ohne Druck. Ohne Verpflichtung.",
               gradient: "from-emerald-100 to-emerald-50",
               iconColor: "text-emerald-700",
             },
