@@ -63,7 +63,7 @@ interface Props {
   initialChildId?: string;
 }
 
-const KRANKENKASSEN_FALLBACK = "[Krankenkasse]";
+const KRANKENKASSEN_FALLBACK = "Alexander Radowski ";
 
 const toHHMM = (t: string) => (t?.length >= 5 ? t.slice(0, 5) : t);
 
