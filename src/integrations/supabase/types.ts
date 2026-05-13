@@ -1425,6 +1425,7 @@ export type Database = {
         Args: { lat1: number; lat2: number; lon1: number; lon2: number }
         Returns: number
       }
+      can_notify_user: { Args: { _target_user: string }; Returns: boolean }
       get_matching_sitters: {
         Args: {
           _care_needs?: string[]
