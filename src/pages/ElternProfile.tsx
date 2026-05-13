@@ -41,6 +41,7 @@ const ElternProfile = () => {
   const navigate = useNavigate();
 
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [signatureData, setSignatureData] = useState<string | null>(null);
   const [children, setChildren] = useState<Child[]>([]);
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
