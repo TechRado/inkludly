@@ -444,7 +444,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
           address: "",
           plz: profile?.postal_code ?? "",
           city: profile?.city ?? "",
-          iban: profile?.iban ?? "",
+          iban: parentIban,
         },
         sitter: {
           name: selectedSitter.name,
@@ -519,7 +519,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
           address: "",
           plz: profile?.postal_code ?? "",
           city: profile?.city ?? "",
-          iban: profile?.iban ?? "",
+          iban: parentIban,
         },
         sitter: {
           name: selectedSitter.name,
@@ -634,7 +634,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
     }
   };
 
-  const parentSigOk = !!profile?.signature_data;
+  const parentSigOk = !!parentSignature;
   const sitterSigOk = !!selectedSitter?.signature_data;
 
   return (
