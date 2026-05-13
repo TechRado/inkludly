@@ -806,31 +806,21 @@ export type Database = {
           bio: string | null
           budget_boost_active: boolean | null
           care_level: number | null
-          care_start_date: string | null
-          child_name_for_billing: string | null
           city: string | null
           created_at: string
           external_spent: number | null
           full_name: string
           has_pets: boolean | null
-          house_number: string | null
-          iban: string | null
           id: string
-          insurance_number: string | null
           is_blocked: boolean
           is_pioneer: boolean
           is_smoker: boolean | null
           languages: string[]
           native_languages: string[]
-          pension_application_generated_at: string | null
           pioneer_card_dismissed_at: string | null
           pioneer_status: string
           plans_verhinderungspflege: boolean
           postal_code: string | null
-          preferred_insurance_key: string | null
-          rv_number: string | null
-          signature_data: string | null
-          street: string | null
           updated_at: string
           user_id: string
           uses_entlastungsbetrag: string
@@ -843,31 +833,21 @@ export type Database = {
           bio?: string | null
           budget_boost_active?: boolean | null
           care_level?: number | null
-          care_start_date?: string | null
-          child_name_for_billing?: string | null
           city?: string | null
           created_at?: string
           external_spent?: number | null
           full_name?: string
           has_pets?: boolean | null
-          house_number?: string | null
-          iban?: string | null
           id?: string
-          insurance_number?: string | null
           is_blocked?: boolean
           is_pioneer?: boolean
           is_smoker?: boolean | null
           languages?: string[]
           native_languages?: string[]
-          pension_application_generated_at?: string | null
           pioneer_card_dismissed_at?: string | null
           pioneer_status?: string
           plans_verhinderungspflege?: boolean
           postal_code?: string | null
-          preferred_insurance_key?: string | null
-          rv_number?: string | null
-          signature_data?: string | null
-          street?: string | null
           updated_at?: string
           user_id: string
           uses_entlastungsbetrag?: string
@@ -880,36 +860,77 @@ export type Database = {
           bio?: string | null
           budget_boost_active?: boolean | null
           care_level?: number | null
-          care_start_date?: string | null
-          child_name_for_billing?: string | null
           city?: string | null
           created_at?: string
           external_spent?: number | null
           full_name?: string
           has_pets?: boolean | null
-          house_number?: string | null
-          iban?: string | null
           id?: string
-          insurance_number?: string | null
           is_blocked?: boolean
           is_pioneer?: boolean
           is_smoker?: boolean | null
           languages?: string[]
           native_languages?: string[]
-          pension_application_generated_at?: string | null
           pioneer_card_dismissed_at?: string | null
           pioneer_status?: string
           plans_verhinderungspflege?: boolean
           postal_code?: string | null
-          preferred_insurance_key?: string | null
-          rv_number?: string | null
-          signature_data?: string | null
-          street?: string | null
           updated_at?: string
           user_id?: string
           uses_entlastungsbetrag?: string
           wizard_completed?: boolean
           works_under_30h?: boolean
+        }
+        Relationships: []
+      }
+      profiles_private: {
+        Row: {
+          care_start_date: string | null
+          child_name_for_billing: string | null
+          created_at: string
+          house_number: string | null
+          iban: string | null
+          insurance_number: string | null
+          pension_application_generated_at: string | null
+          preferred_insurance_key: string | null
+          profile_id: string
+          rv_number: string | null
+          signature_data: string | null
+          street: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          care_start_date?: string | null
+          child_name_for_billing?: string | null
+          created_at?: string
+          house_number?: string | null
+          iban?: string | null
+          insurance_number?: string | null
+          pension_application_generated_at?: string | null
+          preferred_insurance_key?: string | null
+          profile_id: string
+          rv_number?: string | null
+          signature_data?: string | null
+          street?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          care_start_date?: string | null
+          child_name_for_billing?: string | null
+          created_at?: string
+          house_number?: string | null
+          iban?: string | null
+          insurance_number?: string | null
+          pension_application_generated_at?: string | null
+          preferred_insurance_key?: string | null
+          profile_id?: string
+          rv_number?: string | null
+          signature_data?: string | null
+          street?: string | null
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -1169,7 +1190,6 @@ export type Database = {
       }
       sitter_profiles: {
         Row: {
-          address: string | null
           created_at: string
           experience_years: number | null
           has_pets: boolean | null
@@ -1186,12 +1206,10 @@ export type Database = {
           profile_id: string
           qualifications: string | null
           setting_preference: string[] | null
-          tax_id: string | null
           updated_at: string
           verification_status: string
         }
         Insert: {
-          address?: string | null
           created_at?: string
           experience_years?: number | null
           has_pets?: boolean | null
@@ -1208,12 +1226,10 @@ export type Database = {
           profile_id: string
           qualifications?: string | null
           setting_preference?: string[] | null
-          tax_id?: string | null
           updated_at?: string
           verification_status?: string
         }
         Update: {
-          address?: string | null
           created_at?: string
           experience_years?: number | null
           has_pets?: boolean | null
@@ -1230,7 +1246,6 @@ export type Database = {
           profile_id?: string
           qualifications?: string | null
           setting_preference?: string[] | null
-          tax_id?: string | null
           updated_at?: string
           verification_status?: string
         }
@@ -1243,6 +1258,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      sitter_profiles_private: {
+        Row: {
+          address: string | null
+          created_at: string
+          sitter_profile_id: string
+          tax_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string
+          sitter_profile_id: string
+          tax_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          sitter_profile_id?: string
+          tax_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       sitter_special_skills: {
         Row: {
