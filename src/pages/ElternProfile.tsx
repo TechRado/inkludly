@@ -86,6 +86,7 @@ const ElternProfile = () => {
       setBioChanged(false);
       setSelectedLanguages((p as any).languages ?? []);
       setSelectedNativeLanguages((p as any).native_languages ?? []);
+      loadProfilePrivate(user.id).then((pp) => setSignatureData(pp.signature_data));
     }
     if (childrenRes.data) {
       setChildren(childrenRes.data);
