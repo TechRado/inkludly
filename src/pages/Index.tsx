@@ -79,17 +79,6 @@ const Index = () => {
           </motion.div>
         </motion.div>
 
-        {/* Hero Image */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.7, delay: 0.3 }}
-          className="mt-6"
-        >
-          <div className="rounded-2xl overflow-hidden border border-border">
-            <img src={heroImage} alt="Sitter betreut Kind in sicherer Umgebung" className="w-full h-auto" loading="lazy" />
-          </div>
-        </motion.div>
       </section>
 
       {/* Stats */}
