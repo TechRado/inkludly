@@ -3,25 +3,24 @@ import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Heart,
-  Search,
-  Users,
-  Star,
   ArrowRight,
   Sparkles,
+  ShieldCheck,
   Video,
+  HandHeart,
+  Quote,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import AppShell from "@/components/AppShell";
 import Footer from "@/components/Footer";
 import { useAuth } from "@/hooks/useAuth";
 
-
 const fadeUp = {
-  hidden: { opacity: 0, y: 24 },
+  hidden: { opacity: 0, y: 20 },
   visible: (i: number) => ({
     opacity: 1,
     y: 0,
-    transition: { delay: i * 0.12, duration: 0.6, ease: "easeOut" as const },
+    transition: { delay: i * 0.1, duration: 0.6, ease: "easeOut" as const },
   }),
 };
 
@@ -37,122 +36,204 @@ const Index = () => {
 
   return (
     <AppShell>
-      {/* Hero */}
-      <section className="px-4 pt-6 pb-8">
-        <motion.div initial="hidden" animate="visible" className="space-y-5">
+      {/* Hero – warm, emotional */}
+      <section className="relative px-5 pt-8 pb-12 overflow-hidden">
+        {/* soft warm glow */}
+        <div className="absolute inset-0 -z-10">
+          <div className="absolute top-0 -left-20 w-72 h-72 rounded-full bg-rose-200/40 blur-3xl" />
+          <div className="absolute top-32 -right-16 w-72 h-72 rounded-full bg-amber-200/40 blur-3xl" />
+        </div>
+
+        <motion.div initial="hidden" animate="visible" className="space-y-6">
           <motion.div custom={0} variants={fadeUp}>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-100/80 text-rose-600 text-sm font-semibold">
-              <Heart className="w-4 h-4 fill-rose-200" />
-              Von einem Vater für Eltern
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 backdrop-blur border border-rose-200 text-rose-600 text-xs font-semibold shadow-sm">
+              <Sparkles className="w-3.5 h-3.5" />
+              Gerade live · von einem Vater gebaut
             </span>
           </motion.div>
 
           <motion.h1
             custom={1}
             variants={fadeUp}
-            className="font-heading text-3xl font-extrabold text-foreground leading-tight tracking-tight"
+            className="font-heading text-4xl font-extrabold text-foreground leading-[1.1] tracking-tight"
           >
-            <span className="block text-lg text-muted-foreground mb-1 font-semibold tracking-normal">
+            <span className="block text-base text-muted-foreground mb-2 font-semibold tracking-normal">
               Willkommen bei inkludly.
             </span>
-            Damit ihr wieder{" "}
+            Betreuung,{" "}
             <span className="relative inline-block">
-              <span className="relative z-10">Zeit füreinander</span>
-              <span className="absolute bottom-0.5 left-0 w-full h-2.5 bg-rose-200/60 -z-10 rounded-sm" />
+              <span className="relative z-10">die euer Kind</span>
+              <span className="absolute bottom-1 left-0 w-full h-3 bg-amber-200/70 -z-10 rounded-sm" />
             </span>{" "}
-            habt.
+            wirklich versteht.
           </motion.h1>
 
-          <motion.p custom={2} variants={fadeUp} className="text-muted-foreground leading-relaxed">
-            Sitter, denen ihr vertrauen könnt. Keine Extra-Bürokratie. Abrechnung mit der Pflegekasse? Erledigt die App für euch.
+          <motion.p
+            custom={2}
+            variants={fadeUp}
+            className="text-foreground/80 text-base leading-relaxed"
+          >
+            Die Betreuungsplattform für inklusive Kinderbetreuung. Für Familien
+            mit Kindern mit Behinderung – damit Eltern wieder durchatmen können.
           </motion.p>
 
-          <motion.div custom={3} variants={fadeUp} className="flex flex-col gap-3">
-            <Button size="lg" className="rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold" asChild>
+          <motion.div custom={3} variants={fadeUp} className="flex flex-col gap-3 pt-2">
+            <Button
+              size="lg"
+              className="rounded-2xl h-14 bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 text-white font-bold shadow-lg shadow-rose-500/20"
+              asChild
+            >
               <Link to="/registrieren">
-                Sitter finden <ArrowRight className="ml-2 w-4 h-4 opacity-80" />
+                Betreuung finden <ArrowRight className="ml-2 w-4 h-4" />
               </Link>
             </Button>
-            <Button size="lg" variant="outline" className="rounded-2xl" asChild>
-              <Link to="/registrieren">Ich bin Sitter</Link>
+            <Button
+              size="lg"
+              variant="outline"
+              className="rounded-2xl h-14 border-2 font-semibold"
+              asChild
+            >
+              <Link to="/registrieren">Ich möchte betreuen</Link>
             </Button>
           </motion.div>
-        </motion.div>
 
+          <motion.p
+            custom={4}
+            variants={fadeUp}
+            className="text-xs text-muted-foreground text-center pt-1"
+          >
+            Kostenlos für die ersten Familien · Keine versteckten Kosten
+          </motion.p>
+        </motion.div>
       </section>
 
-      {/* Stats */}
-      <section className="px-4 py-8">
-        <div className="flex overflow-x-auto gap-4 pb-2 -mx-4 px-4 scrollbar-hide">
-          {[
-            { icon: Users, value: "250+", label: "Sitter" },
-            { icon: Heart, value: "1.200+", label: "Familien" },
-            { icon: Star, value: "4.9", label: "Bewertung" },
-            { icon: Sparkles, value: "15+", label: "Förderbereiche" },
-          ].map((stat) => (
-            <div key={stat.label} className="flex-shrink-0 bg-card rounded-2xl border border-border p-4 text-center min-w-[120px]">
-              <stat.icon className="w-6 h-6 text-primary mx-auto mb-2" />
-              <p className="font-heading text-2xl font-extrabold text-foreground">{stat.value}</p>
-              <p className="text-xs text-muted-foreground font-medium">{stat.label}</p>
+      {/* Founder story – emotional core */}
+      <section className="px-5 py-10">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-80px" }}
+          transition={{ duration: 0.6 }}
+          className="relative bg-gradient-to-br from-rose-50 via-amber-50 to-white rounded-3xl border border-rose-100 p-6 shadow-sm"
+        >
+          <Quote className="absolute top-4 right-4 w-10 h-10 text-rose-200" />
+          <div className="flex items-center gap-3 mb-4">
+            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-rose-300 to-amber-200 flex items-center justify-center shadow-md">
+              <Heart className="w-7 h-7 text-rose-600 fill-rose-100" strokeWidth={1.5} />
             </div>
+            <div>
+              <p className="font-heading font-bold text-foreground">Alex</p>
+              <p className="text-xs text-muted-foreground">Gründer & Vater</p>
+            </div>
+          </div>
+          <p className="font-heading text-lg font-bold text-foreground leading-snug mb-3">
+            „Ich bin Vater eines Kindes mit Behinderung. Eine Betreuung zu
+            finden, der ich vertrauen kann – das war fast unmöglich."
+          </p>
+          <p className="text-sm text-foreground/75 leading-relaxed">
+            Wir wollten einfach mal wieder einen Abend zu zweit. Stattdessen:
+            endlose Telefonate, Absagen, Unsicherheit. Deshalb baue ich
+            inkludly. Damit keine Familie sich allein fühlt.
+          </p>
+        </motion.div>
+      </section>
+
+      {/* What makes us different */}
+      <section className="px-5 py-10 space-y-5">
+        <div className="text-center space-y-2">
+          <h2 className="font-heading text-2xl font-extrabold text-foreground">
+            Was uns wichtig ist
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Drei Dinge, die wir besser machen.
+          </p>
+        </div>
+
+        <div className="space-y-3">
+          {[
+            {
+              icon: HandHeart,
+              title: "Betreuer, die zuhören",
+              desc: "Erfahrung mit Autismus, ADHS, Down-Syndrom, körperlichen Behinderungen und mehr. Kein Kind ist gleich – wir matchen passend.",
+              gradient: "from-rose-100 to-rose-50",
+              iconColor: "text-rose-600",
+            },
+            {
+              icon: ShieldCheck,
+              title: "Vertrauen von Anfang an",
+              desc: "Qualifikationen werden geprüft. Erweiterte Führungszeugnisse möglich. Ihr entscheidet, wem ihr euer Kind anvertraut.",
+              gradient: "from-amber-100 to-amber-50",
+              iconColor: "text-amber-700",
+            },
+            {
+              icon: Video,
+              title: "Erst kennenlernen",
+              desc: "Video-Gespräch direkt in der App. Ohne Druck. Ohne Verpflichtung.",
+              gradient: "from-emerald-100 to-emerald-50",
+              iconColor: "text-emerald-700",
+            },
+          ].map((f, i) => (
+            <motion.div
+              key={f.title}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ duration: 0.5, delay: i * 0.1 }}
+              className={`bg-gradient-to-br ${f.gradient} rounded-2xl border border-white p-5 shadow-sm`}
+            >
+              <div className="w-12 h-12 rounded-2xl bg-white/80 backdrop-blur flex items-center justify-center mb-3 shadow-sm">
+                <f.icon className={`w-6 h-6 ${f.iconColor}`} strokeWidth={2} />
+              </div>
+              <h3 className="font-heading font-bold text-foreground text-base mb-1">
+                {f.title}
+              </h3>
+              <p className="text-sm text-foreground/70 leading-relaxed">{f.desc}</p>
+            </motion.div>
           ))}
         </div>
       </section>
 
-      {/* Features */}
-      <section className="px-4 py-8 space-y-4">
-        <h2 className="font-heading text-xl font-extrabold text-foreground">Was wir anders machen</h2>
-        {[
-          { icon: Search, title: "Sitter, die dein Kind verstehen", desc: "Filter nach Autismus, ADHS, Down-Syndrom und mehr." },
-          { icon: Heart, title: "Vertrauen von Anfang an", desc: "Alle Sitter können Qualifikationen prüfen lassen." },
-          { icon: Video, title: "Erstmal kennenlernen", desc: "Video-Gespräch direkt in der App." },
-        ].map((f) => (
-          <div key={f.title} className="bg-card rounded-2xl border border-border p-4 flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-              <f.icon className="w-5 h-5 text-primary" />
-            </div>
-            <div>
-              <h3 className="font-heading font-bold text-foreground text-sm">{f.title}</h3>
-              <p className="text-xs text-muted-foreground mt-0.5">{f.desc}</p>
-            </div>
+      {/* Honest, founding-member message instead of fake stats */}
+      <section className="px-5 py-10">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+          className="bg-foreground text-background rounded-3xl p-7 text-center"
+        >
+          <Sparkles className="w-8 h-8 mx-auto mb-3 text-amber-300" />
+          <h3 className="font-heading text-xl font-extrabold mb-3">
+            Wir starten gerade
+          </h3>
+          <p className="text-sm text-background/80 leading-relaxed mb-4">
+            inkludly ist frisch live. Jede Familie und jede Betreuungsperson,
+            die jetzt mitmacht, gestaltet diese Plattform mit.
+          </p>
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-300/20 border border-amber-300/40">
+            <Heart className="w-4 h-4 text-amber-300 fill-amber-300/40" />
+            <span className="text-xs font-bold text-amber-100 tracking-wide">
+              Pionier-Familien kostenlos
+            </span>
           </div>
-        ))}
-      </section>
-
-      {/* Founder Story */}
-      <section className="px-4 py-8">
-        <div className="bg-card rounded-2xl border border-border p-6">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-rose-200 to-amber-200 flex items-center justify-center">
-              <Heart className="w-6 h-6 text-rose-500 fill-rose-100" strokeWidth={1.5} />
-            </div>
-            <div>
-              <h3 className="font-heading font-bold text-foreground">Warum ich inkludly baue</h3>
-              <p className="text-xs text-muted-foreground">Alex – Gründer & Vater</p>
-            </div>
-          </div>
-          <div className="space-y-3 text-sm text-muted-foreground leading-relaxed">
-            <p className="font-bold text-foreground">
-              „Ich bin Alex, Vater eines 4-jährigen-verbalen autistischen Sohnes. Ich wollte nie eine App bauen – ich wollte einen sorgenfreien Abend mit meiner Frau."
-            </p>
-            <p>
-              Einen Babysitter für unseren Sohn zu finden, war unmöglich. Meine Mission: Echte Entlastung. Alles in einer App. Abrechnung mit der Pflegekasse inklusive.
-            </p>
-          </div>
-        </div>
+        </motion.div>
       </section>
 
       {/* CTA */}
-      <section className="px-4 py-8 text-center">
-        <h2 className="font-heading text-xl font-extrabold text-foreground mb-3">
-          Bereit für euren freien Abend?
+      <section className="px-5 py-10 text-center space-y-4">
+        <h2 className="font-heading text-2xl font-extrabold text-foreground leading-tight">
+          Bereit für einen ruhigen Abend?
         </h2>
-        <p className="text-muted-foreground text-sm mb-6">
-          Findet einen Sitter, dem ihr vertrauen könnt.
+        <p className="text-muted-foreground text-sm">
+          Erstellt euer Profil in wenigen Minuten.
         </p>
-        <Button size="lg" className="rounded-2xl w-full" asChild>
+        <Button
+          size="lg"
+          className="rounded-2xl w-full h-14 bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 text-white font-bold shadow-lg shadow-rose-500/20"
+          asChild
+        >
           <Link to="/registrieren">
-            Jetzt Sitter finden <ArrowRight className="ml-2 w-4 h-4" />
+            Jetzt starten <ArrowRight className="ml-2 w-4 h-4" />
           </Link>
         </Button>
       </section>
