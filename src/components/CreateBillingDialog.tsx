@@ -99,6 +99,16 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
 
   const [entries, setEntries] = useState<OpenEntry[]>([]);
   const [selectedEntryKeys, setSelectedEntryKeys] = useState<Set<string>>(new Set());
+  const [parentIban, setParentIban] = useState<string>("");
+  const [parentSignature, setParentSignature] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    loadProfilePrivate(user.id).then((p) => {
+      setParentIban(p.iban ?? "");
+      setParentSignature(p.signature_data);
+    });
+  }, [user]);
 
   // Dynamic budget warning (Modul 5)
   const [yearlySubmittedTotal, setYearlySubmittedTotal] = useState<number>(0);
