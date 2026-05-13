@@ -949,11 +949,12 @@ const SitterProfile = () => {
               >
                 <SignaturePad
                   onSave={async (base64) => {
-                    if (!user) return;
-                    await supabase.from("profiles").update({ signature_data: base64 }).eq("user_id", user.id);
+                    if (!user || !profile) return;
+                    await saveProfilePrivate(user.id, profile.id, { signature_data: base64 });
+                    setSignatureData(base64);
                     toast({ title: "Unterschrift gespeichert ✓" });
                   }}
-                  initialValue={profile?.signature_data}
+                  initialValue={signatureData}
                 />
               </SectionCollapsible>
             </div>
