@@ -12,6 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { decryptField } from "@/lib/encryption";
+import { loadProfilePrivate } from "@/lib/privateProfile";
 import { generateSitterBillingPdf, type SitterBillingEntry } from "@/lib/generateSitterBillingPdf";
 import { logAccess } from "@/lib/auditLog";
 import {
@@ -98,6 +99,16 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
 
   const [entries, setEntries] = useState<OpenEntry[]>([]);
   const [selectedEntryKeys, setSelectedEntryKeys] = useState<Set<string>>(new Set());
+  const [parentIban, setParentIban] = useState<string>("");
+  const [parentSignature, setParentSignature] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    loadProfilePrivate(user.id).then((p) => {
+      setParentIban(p.iban ?? "");
+      setParentSignature(p.signature_data);
+    });
+  }, [user]);
 
   // Dynamic budget warning (Modul 5)
   const [yearlySubmittedTotal, setYearlySubmittedTotal] = useState<number>(0);
@@ -195,22 +206,42 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
     if (sitterIds.size > 0) {
       const { data: sitterRows } = await supabase
         .from("sitter_profiles")
-        .select("id, hourly_rate, address, profile_id, profiles!inner(full_name, signature_data, postal_code, city, user_id)")
+        .select("id, hourly_rate, profile_id, profiles!inner(full_name, postal_code, city, user_id)")
         .in("id", [...sitterIds]);
+
+      // Adressen separat aus sitter_profiles_private (nur für eigene sichtbar — hier nutzen wir öffentliche Felder; Adresse bleibt leer)
+      const sitterPrivateMap = new Map<string, { address: string }>();
+      const { data: sitterPrivRows } = await supabase
+        .from("sitter_profiles_private")
+        .select("sitter_profile_id, address")
+        .in("sitter_profile_id", [...sitterIds]);
+      (sitterPrivRows ?? []).forEach((r: any) => sitterPrivateMap.set(r.sitter_profile_id, { address: r.address ?? "" }));
+
+      // Signaturen der Sitter aus profiles_private (RLS: nur eigene sichtbar – ggf. leer)
+      const sitterUserIds = (sitterRows ?? [])
+        .map((s: any) => (Array.isArray(s.profiles) ? s.profiles[0]?.user_id : s.profiles?.user_id))
+        .filter(Boolean);
+      const sigMap = new Map<string, string | null>();
+      if (sitterUserIds.length > 0) {
+        const { data: sigRows } = await supabase
+          .from("profiles_private")
+          .select("user_id, signature_data")
+          .in("user_id", sitterUserIds);
+        (sigRows ?? []).forEach((r: any) => sigMap.set(r.user_id, r.signature_data ?? null));
+      }
 
       (sitterRows ?? []).forEach((s: {
         id: string;
         hourly_rate: number | null;
-        address: string | null;
-        profiles: { full_name: string; signature_data: string | null; postal_code: string | null; city: string | null; user_id: string | null }
-                | { full_name: string; signature_data: string | null; postal_code: string | null; city: string | null; user_id: string | null }[];
+        profiles: { full_name: string; postal_code: string | null; city: string | null; user_id: string | null }
+                | { full_name: string; postal_code: string | null; city: string | null; user_id: string | null }[];
       }) => {
         const p = Array.isArray(s.profiles) ? s.profiles[0] : s.profiles;
         sitterMap.set(s.id, {
           name: p?.full_name ?? "Sitter",
           hourly_rate: Number(s.hourly_rate ?? 0),
-          signature_data: p?.signature_data ?? null,
-          address: s.address ?? "",
+          signature_data: p?.user_id ? (sigMap.get(p.user_id) ?? null) : null,
+          address: sitterPrivateMap.get(s.id)?.address ?? "",
           plz: p?.postal_code ?? "",
           city: p?.city ?? "",
           user_id: p?.user_id ?? null,
@@ -413,7 +444,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
           address: "",
           plz: profile?.postal_code ?? "",
           city: profile?.city ?? "",
-          iban: profile?.iban ?? "",
+          iban: parentIban,
         },
         sitter: {
           name: selectedSitter.name,
@@ -488,7 +519,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
           address: "",
           plz: profile?.postal_code ?? "",
           city: profile?.city ?? "",
-          iban: profile?.iban ?? "",
+          iban: parentIban,
         },
         sitter: {
           name: selectedSitter.name,
@@ -603,7 +634,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
     }
   };
 
-  const parentSigOk = !!profile?.signature_data;
+  const parentSigOk = !!parentSignature;
   const sitterSigOk = !!selectedSitter?.signature_data;
 
   return (

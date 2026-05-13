@@ -23,6 +23,7 @@ import AppShell from "@/components/AppShell";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { loadProfilePrivate, saveProfilePrivate } from "@/lib/privateProfile";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import type { Database } from "@/integrations/supabase/types";
@@ -40,6 +41,7 @@ const ElternProfile = () => {
   const navigate = useNavigate();
 
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [signatureData, setSignatureData] = useState<string | null>(null);
   const [children, setChildren] = useState<Child[]>([]);
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -84,6 +86,7 @@ const ElternProfile = () => {
       setBioChanged(false);
       setSelectedLanguages((p as any).languages ?? []);
       setSelectedNativeLanguages((p as any).native_languages ?? []);
+      loadProfilePrivate(user.id).then((pp) => setSignatureData(pp.signature_data));
     }
     if (childrenRes.data) {
       setChildren(childrenRes.data);
@@ -589,21 +592,18 @@ const ElternProfile = () => {
               ℹ️ Anträge werden über elektronische Bestätigung autorisiert — keine Unterschrift im PDF nötig.
             </p>
             <p className="text-sm text-slate-500 mb-4">Optional: Zeichne deine Unterschrift für eigene Zwecke.</p>
-            {profile?.signature_data ? (
+            {signatureData ? (
               <div className="space-y-3">
                 <p className="text-xs font-black uppercase text-slate-400 tracking-widest">Gespeicherte Unterschrift</p>
                 <div className="bg-white border-2 border-slate-100 rounded-2xl p-4 inline-block">
-                  <img src={profile.signature_data} alt="Unterschrift" className="max-h-[80px]" />
+                  <img src={signatureData} alt="Unterschrift" className="max-h-[80px]" />
                 </div>
                 <button
                   onClick={async () => {
-                    if (!user) return;
-                    const { error } = await supabase
-                      .from("profiles")
-                      .update({ signature_data: null } as any)
-                      .eq("user_id", user.id);
+                    if (!user || !profile) return;
+                    const { error } = await saveProfilePrivate(user.id, profile.id, { signature_data: null });
                     if (!error) {
-                      setProfile((p) => (p ? { ...p, signature_data: null } : p));
+                      setSignatureData(null);
                       toast.success("Unterschrift gelöscht");
                     }
                   }}
@@ -615,19 +615,16 @@ const ElternProfile = () => {
             ) : (
               <SignaturePad
                 onSave={async (base64) => {
-                  if (!user) return;
-                  const { error } = await supabase
-                    .from("profiles")
-                    .update({ signature_data: base64 } as any)
-                    .eq("user_id", user.id);
+                  if (!user || !profile) return;
+                  const { error } = await saveProfilePrivate(user.id, profile.id, { signature_data: base64 });
                   if (error) {
                     toast.error("Fehler beim Speichern");
                   } else {
-                    setProfile((p) => (p ? { ...p, signature_data: base64 } : p));
+                    setSignatureData(base64);
                     toast.success("Unterschrift gespeichert ✍️");
                   }
                 }}
-                initialValue={profile?.signature_data}
+                initialValue={signatureData}
               />
             )}
           </div>

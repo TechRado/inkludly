@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { loadProfilePrivate, saveProfilePrivate, loadSitterPrivate } from "@/lib/privateProfile";
 import AppShell from "@/components/AppShell";
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -203,6 +204,8 @@ function SitterView() {
     fetchSitterData();
   }, [user]);
 
+  const [signatureData, setSignatureData] = useState<string | null>(null);
+
   const fetchSitterData = async () => {
     if (!user) return;
     setLoading(true);
@@ -211,24 +214,23 @@ function SitterView() {
     if (prof) {
       const { data: sp } = await supabase
         .from("sitter_profiles")
-        .select("id, address, tax_id, hourly_rate, profile_id")
+        .select("id, hourly_rate, profile_id")
         .eq("profile_id", prof.id)
         .single();
 
       if (sp) {
-        const [decAddr, decTax] = await Promise.all([
-          sp.address ? decryptField(sp.address, user.id) : Promise.resolve(""),
-          sp.tax_id ? decryptField(sp.tax_id, user.id) : Promise.resolve(""),
-        ]);
+        const priv = await loadSitterPrivate(user.id);
         setSitterProfile({
           id: sp.id,
-          address: decAddr ?? "Verschlüsselt",
-          tax_id: decTax ?? "Verschlüsselt",
+          address: priv.address || "",
+          tax_id: priv.tax_id || "",
           hourly_rate: sp.hourly_rate,
           profile_id: sp.profile_id,
         });
         await fetchBookings(sp.id);
       }
+      const pp = await loadProfilePrivate(user.id);
+      setSignatureData(pp.signature_data);
     }
     setLoading(false);
   };
@@ -604,18 +606,16 @@ function SitterView() {
               <Info className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
               <p>Für Abrechnungen wird die elektronische Bestätigung verwendet — keine Unterschrift nötig.</p>
             </div>
-            {profile?.signature_data ? (
+            {signatureData ? (
               <div className="space-y-3">
                 <div className="bg-white border-2 border-slate-100 rounded-2xl p-4 inline-block">
-                  <img src={profile.signature_data} alt="Unterschrift" className="max-h-[80px]" />
+                  <img src={signatureData} alt="Unterschrift" className="max-h-[80px]" />
                 </div>
                 <button
                   onClick={async () => {
-                    if (!user) return;
-                    await supabase
-                      .from("profiles")
-                      .update({ signature_data: null } as any)
-                      .eq("user_id", user.id);
+                    if (!user || !profile) return;
+                    await saveProfilePrivate(user.id, profile.id, { signature_data: null });
+                    setSignatureData(null);
                     toast({ title: "Unterschrift gelöscht" });
                   }}
                   className="block text-xs font-black text-rose-500 hover:text-rose-600 transition-colors"
@@ -626,13 +626,13 @@ function SitterView() {
             ) : (
               <SignaturePad
                 onSave={async (base64) => {
-                  if (!user) return;
-                  const { error } = await supabase
-                    .from("profiles")
-                    .update({ signature_data: base64 } as any)
-                    .eq("user_id", user.id);
+                  if (!user || !profile) return;
+                  const { error } = await saveProfilePrivate(user.id, profile.id, { signature_data: base64 });
                   if (error) toast({ title: "Fehler", variant: "destructive" });
-                  else toast({ title: "Unterschrift gespeichert" });
+                  else {
+                    setSignatureData(base64);
+                    toast({ title: "Unterschrift gespeichert" });
+                  }
                 }}
               />
             )}

@@ -5,6 +5,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { loadProfilePrivate, saveProfilePrivate } from "@/lib/privateProfile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -181,6 +182,12 @@ const SitterProfile = () => {
   const [experienceYears, setExperienceYears] = useState(0);
   const [hourlyRate, setHourlyRate] = useState("");
   const [maxRadius, setMaxRadius] = useState(10);
+  const [signatureData, setSignatureData] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    loadProfilePrivate(user.id).then((p) => setSignatureData(p.signature_data));
+  }, [user]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -949,11 +956,12 @@ const SitterProfile = () => {
               >
                 <SignaturePad
                   onSave={async (base64) => {
-                    if (!user) return;
-                    await supabase.from("profiles").update({ signature_data: base64 }).eq("user_id", user.id);
+                    if (!user || !profile) return;
+                    await saveProfilePrivate(user.id, profile.id, { signature_data: base64 });
+                    setSignatureData(base64);
                     toast({ title: "Unterschrift gespeichert ✓" });
                   }}
-                  initialValue={profile?.signature_data}
+                  initialValue={signatureData}
                 />
               </SectionCollapsible>
             </div>
