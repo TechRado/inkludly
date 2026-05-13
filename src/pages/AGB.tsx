@@ -10,7 +10,7 @@ const AGB = () => (
         </div>
         <div>
           <h2 className="font-heading text-base font-semibold text-foreground mb-1">2. Leistungsbeschreibung</h2>
-          <p>inkludly ist ein Vermittlungsportal für Familien mit besonderen Kindern und qualifizierte Betreuungsfachkräfte.</p>
+          <p>inkludly ist ein Vermittlungsportal für Familien mit Kindern mit Behinderung und qualifizierte Betreuungsfachkräfte.</p>
         </div>
         <div>
           <h2 className="font-heading text-base font-semibold text-foreground mb-1">3. Registrierung</h2>
