@@ -48,7 +48,7 @@ const Index = () => {
           <motion.div custom={0} variants={fadeUp}>
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 backdrop-blur border border-rose-200 text-rose-600 text-xs font-semibold shadow-sm">
               <Sparkles className="w-3.5 h-3.5" />
-              Gerade live · von einem Vater gebaut
+              Plattform im Aufbau · von einem Vater gebaut
             </span>
           </motion.div>
 

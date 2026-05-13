@@ -6,23 +6,15 @@ const Impressum = () => (
       <section className="space-y-5 text-sm text-muted-foreground leading-relaxed">
         <div>
           <h2 className="font-heading text-base font-semibold text-foreground mb-1">Angaben gemäß § 5 TMG</h2>
-          <p>[Vorname Nachname / Firmenname]</p>
-          <p>[Straße Hausnummer]</p>
-          <p>[PLZ Ort]</p>
+          <p>Alexander Radowski</p>
+          <p>Herresbachstraße 40</p>
+          <p>12719 Zogen</p>
+          <p>Deutschland</p>
         </div>
         <div>
           <h2 className="font-heading text-base font-semibold text-foreground mb-1">Kontakt</h2>
           <p>E-Mail: info@inkludly.de</p>
-          <p>Telefon: [Telefonnummer]</p>
-        </div>
-        <div>
-          <h2 className="font-heading text-base font-semibold text-foreground mb-1">Handelsregister</h2>
-          <p>Registergericht: [Amtsgericht]</p>
-          <p>Registernummer: [HRB-Nummer]</p>
-        </div>
-        <div>
-          <h2 className="font-heading text-base font-semibold text-foreground mb-1">Umsatzsteuer-ID</h2>
-          <p>[USt-IdNr.]</p>
+          <p>Telefon: 01726 857260</p>
         </div>
         <div>
           <h2 className="font-heading text-base font-semibold text-foreground mb-1">Streitschlichtung</h2>
