@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import AppShell from "@/components/AppShell";
 import Footer from "@/components/Footer";
 import { useAuth } from "@/hooks/useAuth";
-import heroImage from "@/assets/hero-illustration.jpg";
+
 
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
