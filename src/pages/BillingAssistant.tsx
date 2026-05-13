@@ -606,18 +606,16 @@ function SitterView() {
               <Info className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
               <p>Für Abrechnungen wird die elektronische Bestätigung verwendet — keine Unterschrift nötig.</p>
             </div>
-            {profile?.signature_data ? (
+            {signatureData ? (
               <div className="space-y-3">
                 <div className="bg-white border-2 border-slate-100 rounded-2xl p-4 inline-block">
-                  <img src={profile.signature_data} alt="Unterschrift" className="max-h-[80px]" />
+                  <img src={signatureData} alt="Unterschrift" className="max-h-[80px]" />
                 </div>
                 <button
                   onClick={async () => {
-                    if (!user) return;
-                    await supabase
-                      .from("profiles")
-                      .update({ signature_data: null } as any)
-                      .eq("user_id", user.id);
+                    if (!user || !profile) return;
+                    await saveProfilePrivate(user.id, profile.id, { signature_data: null });
+                    setSignatureData(null);
                     toast({ title: "Unterschrift gelöscht" });
                   }}
                   className="block text-xs font-black text-rose-500 hover:text-rose-600 transition-colors"
@@ -628,13 +626,13 @@ function SitterView() {
             ) : (
               <SignaturePad
                 onSave={async (base64) => {
-                  if (!user) return;
-                  const { error } = await supabase
-                    .from("profiles")
-                    .update({ signature_data: base64 } as any)
-                    .eq("user_id", user.id);
+                  if (!user || !profile) return;
+                  const { error } = await saveProfilePrivate(user.id, profile.id, { signature_data: base64 });
                   if (error) toast({ title: "Fehler", variant: "destructive" });
-                  else toast({ title: "Unterschrift gespeichert" });
+                  else {
+                    setSignatureData(base64);
+                    toast({ title: "Unterschrift gespeichert" });
+                  }
                 }}
               />
             )}
