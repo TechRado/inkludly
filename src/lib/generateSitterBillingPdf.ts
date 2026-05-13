@@ -187,7 +187,7 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
   doc.text("An die", ml, y); y += 5;
   setFont("bold", 11);
   doc.setTextColor(0);
-  doc.text(data.healthInsurance || "[Name der Pflegekasse]", ml, y);
+  doc.text(data.healthInsurance || "Alexander Radowski ", ml, y);
   y += 12;
 
   drawLine(y); y += 7;
