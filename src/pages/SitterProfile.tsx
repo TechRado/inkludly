@@ -181,6 +181,12 @@ const SitterProfile = () => {
   const [experienceYears, setExperienceYears] = useState(0);
   const [hourlyRate, setHourlyRate] = useState("");
   const [maxRadius, setMaxRadius] = useState(10);
+  const [signatureData, setSignatureData] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    loadProfilePrivate(user.id).then((p) => setSignatureData(p.signature_data));
+  }, [user]);
 
   useEffect(() => {
     if (authLoading) return;
