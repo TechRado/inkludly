@@ -17,9 +17,10 @@ const Datenschutz = () => {
         <div className="space-y-2 text-sm text-slate-700">
           <p className="font-semibold text-foreground">inkludly UG (haftungsbeschränkt)</p>
           <div className="space-y-0.5 text-muted-foreground">
-            <p>Geschäftsführer: Alex [Nachname]</p>
-            <p>Adresse: [Straße, PLZ Ort], Solingen, NRW</p>
-            <p>Handelsregister: [HRB-Nummer]</p>
+            {/* TODO: Vollständige Anschrift + HRB-Nummer + ggf. Telefonnummer ergänzen sobald UG-Eintragung erfolgt */}
+            <p>Geschäftsführer: Alex Radowski</p>
+            <p>Adresse: Wird nachgepflegt, Solingen, NRW</p>
+            <p>Handelsregister: Wird nachgepflegt (Eintragung läuft)</p>
           </div>
           <div className="pt-2 border-t border-slate-200">
             <p className="font-medium text-foreground mb-1">Datenschutz-Kontakt:</p>
@@ -264,11 +265,13 @@ const Datenschutz = () => {
               <p className="font-semibold text-foreground">Stripe (Zahlungen, USA)</p>
               <p className="text-muted-foreground">Verarbeitet Zahlungen – erhält NUR Transaktions-ID & Rechnungsadresse</p>
               <p className="text-slate-500">✅ DPA vorhanden | SCCs eingerichtet</p>
+              <p className="text-slate-500">Grundlage der Übermittlung: EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO)</p>
             </div>
             <div className="border-l-4 border-violet-500 pl-3">
               <p className="font-semibold text-foreground">SendGrid/Email (E-Mail, USA)</p>
               <p className="text-muted-foreground">Sendet Buchungsbestätigungen – erhält NUR Name & E-Mail, KEINE Gesundheitsdaten</p>
               <p className="text-slate-500">✅ DPA vorhanden</p>
+              <p className="text-slate-500">Grundlage der Übermittlung: EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO)</p>
             </div>
           </div>
 
