@@ -28,6 +28,7 @@ import Buchungen from "./pages/Buchungen.tsx";
 import Termine from "./pages/Termine.tsx";
 import Onboarding from "./pages/Onboarding.tsx";
 import WelcomeWizard from "./components/WelcomeWizard.tsx";
+import { ProtectedRoute } from "./components/ProtectedRoute";
 
 const queryClient = new QueryClient();
 
@@ -40,26 +41,26 @@ const AnimatedRoutes = () => {
         <Route path="/auth" element={<Auth />} />
         <Route path="/login" element={<Auth />} />
         <Route path="/registrieren" element={<Auth />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/sitter/profil" element={<SitterProfile />} />
-        <Route path="/eltern/profil" element={<ElternProfile />} />
-        <Route path="/suche" element={<SitterSuche />} />
+        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+        <Route path="/sitter/profil" element={<ProtectedRoute><SitterProfile /></ProtectedRoute>} />
+        <Route path="/eltern/profil" element={<ProtectedRoute><ElternProfile /></ProtectedRoute>} />
+        <Route path="/suche" element={<ProtectedRoute><SitterSuche /></ProtectedRoute>} />
         <Route path="/fachkraft/:id" element={<SitterDetail />} />
-        <Route path="/nachrichten" element={<Nachrichten />} />
+        <Route path="/nachrichten" element={<ProtectedRoute><Nachrichten /></ProtectedRoute>} />
         <Route path="/impressum" element={<Impressum />} />
         <Route path="/datenschutz" element={<Datenschutz />} />
         <Route path="/agb" element={<AGB />} />
-        <Route path="/admin" element={<Admin />} />
-        <Route path="/admin/audit-log" element={<AdminAuditLog />} />
+        <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
+        <Route path="/admin/audit-log" element={<ProtectedRoute><AdminAuditLog /></ProtectedRoute>} />
         <Route path="/antrag-verhinderungspflege" element={<AntragVerhinderungspflege />} />
         <Route path="/antrag-rentenversicherung" element={<PensionApplicationView />} />
-        <Route path="/abrechnung" element={<BillingAssistant />} />
+        <Route path="/abrechnung" element={<ProtectedRoute><BillingAssistant /></ProtectedRoute>} />
         <Route path="/passwort-zuruecksetzen" element={<PasswortZuruecksetzen />} />
-        <Route path="/kind/:id" element={<KindDetail />} />
-        <Route path="/buchungen" element={<Buchungen />} />
-        <Route path="/termine" element={<Termine />} />
-        <Route path="/onboarding" element={<Onboarding />} />
-        <Route path="/budget-wizard" element={<WelcomeWizard />} />
+        <Route path="/kind/:id" element={<ProtectedRoute><KindDetail /></ProtectedRoute>} />
+        <Route path="/buchungen" element={<ProtectedRoute><Buchungen /></ProtectedRoute>} />
+        <Route path="/termine" element={<ProtectedRoute><Termine /></ProtectedRoute>} />
+        <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
+        <Route path="/budget-wizard" element={<ProtectedRoute><WelcomeWizard /></ProtectedRoute>} />
         {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
         <Route path="*" element={<NotFound />} />
       </Routes>
