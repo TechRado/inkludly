@@ -166,6 +166,31 @@ serve(async (req) => {
   }
 
   try {
+    // --- Auth: verify JWT and bind userId to the token's subject ---
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const token = authHeader.slice("Bearer ".length);
+
+    const authClient = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_ANON_KEY")!,
+      { global: { headers: { Authorization: authHeader } } },
+    );
+
+    const { data: userData, error: authError } = await authClient.auth.getUser(token);
+    if (authError || !userData?.user) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const authUserId = userData.user.id;
+
     const { document_id, file_path, sitter_profile_id, education_label, document_type } = await req.json();
 
     if (!document_id || !file_path || !sitter_profile_id) {
@@ -183,6 +208,21 @@ serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, serviceRoleKey);
+
+    // --- Authorization: ensure sitter_profile_id belongs to authenticated user ---
+    const { data: ownerCheck, error: ownerErr } = await supabase
+      .from("sitter_profiles")
+      .select("id, profiles:profile_id(user_id)")
+      .eq("id", sitter_profile_id)
+      .maybeSingle();
+
+    if (ownerErr || !ownerCheck || (ownerCheck as any).profiles?.user_id !== authUserId) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
 
     // Get signed URL for the document
     const { data: signedUrlData, error: urlError } = await supabase.storage
