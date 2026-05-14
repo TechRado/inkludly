@@ -204,7 +204,7 @@ const Index = () => {
           transition={{ duration: 0.6 }}
           className="bg-foreground text-background rounded-3xl p-7 text-center"
         >
-          <Sparkles className="w-8 h-8 mx-auto mb-3 text-amber-300" />
+          <Sparkles className="w-8 h-8 mx-auto mb-3 text-amber-400 dark:text-amber-600" />
           <h3 className="font-heading text-xl font-extrabold mb-3">
             Wir starten gerade
           </h3>
