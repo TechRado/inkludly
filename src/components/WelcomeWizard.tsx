@@ -102,7 +102,6 @@ const WelcomeWizard = () => {
         uses_pflegedienst: false,
         pflegedienst_sachleistung_monthly: 0,
         smart_trade_willing: false,
-        knows_kurzzeitpflege_transfer: true,
         budget_boost_active: true,
       } as any)
       .eq("user_id", user.id);

@@ -16,7 +16,6 @@ import { loadProfilePrivate } from "@/lib/privateProfile";
 import { generateSitterBillingPdf, type SitterBillingEntry } from "@/lib/generateSitterBillingPdf";
 import { logAccess } from "@/lib/auditLog";
 import {
-  VERHINDERUNGSPFLEGE_YEARLY,
   VP_MAX_YEARLY,
   ENTLASTUNGSBETRAG_MONTHLY,
 } from "@/lib/careBudgets2026";
