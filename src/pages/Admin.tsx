@@ -311,6 +311,45 @@ const Admin = () => {
     }
   };
 
+  const openDemoDialog = async () => {
+    setDemoOpen(true);
+    setDemoPreview(null);
+    setDemoLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("delete-demo-data", {
+        body: { mode: "preview" },
+      });
+      if (error) throw error;
+      setDemoPreview({ sitters: data.sitters || [], counts: data.counts || {} });
+    } catch (e: any) {
+      toast.error("Vorschau fehlgeschlagen: " + (e?.message || "Unbekannt"));
+      setDemoOpen(false);
+    } finally {
+      setDemoLoading(false);
+    }
+  };
+
+  const handleDeleteDemo = async () => {
+    setSubmitting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("delete-demo-data", {
+        body: { mode: "delete" },
+      });
+      if (error) throw error;
+      if (data?.errors?.length) {
+        toast.warning(`Teilweise gelöscht (${data.deleted_auth_users} Auth-User). Fehler: ${data.errors.join("; ")}`);
+      } else {
+        toast.success(`Demo-Daten gelöscht (${data.deleted_auth_users} Sitter entfernt).`);
+      }
+      setDemoOpen(false);
+      setDemoPreview(null);
+      fetchData();
+    } catch (e: any) {
+      toast.error("Löschen fehlgeschlagen: " + (e?.message || "Unbekannt"));
+    } finally {
+      setSubmitting(false);
+    }
+
   const handleDocAction = async () => {
     if (!docDialog) return;
     setSubmitting(true);
