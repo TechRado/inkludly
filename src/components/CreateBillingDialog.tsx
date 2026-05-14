@@ -606,6 +606,10 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
   const handleSubmitClick = () => {
     if (!user || !selectedChild || !selectedSitter || selectedEntries.length === 0) return;
     if (!allConfirmed) return;
+    if (!billingReadiness.ok) {
+      toast.error("Bitte ergänze zuerst die fehlenden Pflichtangaben für die Pflegekasse.");
+      return;
+    }
     setConfirmOpen(true);
   };
 
