@@ -262,7 +262,7 @@ const KindDetail = () => {
   }
 
   // Consent fehlt → nur Dialog zeigen, keine Health-Daten rendern.
-  if (consentChecked && showConsentDialog && !child) {
+  if (showConsentDialog && !child) {
     return (
       <AppShell backTo="/eltern/profil" title="Einwilligung erforderlich">
         <div className="px-4 pt-8 text-center space-y-3">
@@ -278,9 +278,10 @@ const KindDetail = () => {
         <HealthDataConsentDialog
           open={showConsentDialog}
           userId={user?.id || ""}
+          childId={id ?? null}
           onConsent={() => {
             setShowConsentDialog(false);
-            fetchChild();
+            refreshConsent();
           }}
           onCancel={() => {
             setShowConsentDialog(false);
