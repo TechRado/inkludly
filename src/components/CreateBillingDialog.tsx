@@ -1139,6 +1139,59 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
               );
             })()}
 
+            {/* Live-Vorschau: Sitter-Adresse exakt wie sie im PDF erscheint */}
+            {(() => {
+              const sStreet = composeStreetLine(
+                selectedSitter.street,
+                selectedSitter.house_number,
+                selectedSitter.address,
+              );
+              const sPlzCity = composePlzCity(
+                selectedSitter.postal_code || selectedSitter.plz,
+                selectedSitter.city_priv || selectedSitter.city,
+              );
+              const oneLine = composeAddressOneLine(sStreet, sPlzCity);
+              const hasAny = Boolean(sStreet || sPlzCity);
+              const incomplete = !sStreet || !sPlzCity;
+              return (
+                <div
+                  className={`p-4 rounded-2xl border-2 ${
+                    incomplete
+                      ? "bg-amber-50 border-amber-200"
+                      : "bg-slate-50 border-slate-200"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <p className="text-[11px] font-black uppercase tracking-widest text-slate-600 flex items-center gap-1.5">
+                      <Eye className="w-3.5 h-3.5" /> Adresse von {selectedSitter.name} im PDF
+                    </p>
+                    {!incomplete && hasAny && (
+                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                        ✓ vollständig
+                      </span>
+                    )}
+                  </div>
+                  {hasAny ? (
+                    <div className="bg-white rounded-xl p-3 font-mono text-xs text-slate-800 leading-relaxed border border-slate-200">
+                      <div>{selectedSitter.name || <span className="text-slate-400">— Name —</span>}</div>
+                      <div>{sStreet || <span className="text-amber-600">— Straße + Nr. fehlt —</span>}</div>
+                      <div>{sPlzCity || <span className="text-amber-600">— PLZ + Ort fehlt —</span>}</div>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-amber-800">Keine Adresse hinterlegt – kann nicht ins PDF übernommen werden.</p>
+                  )}
+                  {oneLine && (
+                    <p className="text-[11px] text-slate-500 mt-2">
+                      Einzeilig im Anschrift-Feld: <span className="font-mono text-slate-700">„{oneLine}"</span>
+                    </p>
+                  )}
+                  <p className="text-[11px] text-slate-500 mt-2 italic">
+                    Bitte kurz prüfen – Tippfehler werden 1:1 ans Pflegekassen-PDF übernommen.
+                  </p>
+                </div>
+              );
+            })()}
+
 
             <div className="p-4 bg-slate-50 rounded-2xl space-y-2">
               <Row label="Kind" value={selectedChild.first_name} />
