@@ -121,24 +121,29 @@ const ElternProfile = () => {
   };
 
   // Profil-Vollständigkeit
+  const hasFullAddress = !!(editStreet && editHouseNumber && profile?.postal_code && profile?.city);
   const completenessScore = useMemo(() => {
     let score = 0;
-    if (profile?.postal_code) score += 20;
-    if (profile?.city) score += 10;
-    if (children.length > 0) score += 20;
-    if (children[0]?.care_level) score += 20;
-    if (profile?.full_name) score += 10;
+    if (profile?.postal_code) score += 15;
+    if (profile?.city) score += 5;
+    if (children.length > 0) score += 15;
+    if (children[0]?.care_level) score += 15;
+    if (profile?.full_name) score += 5;
+    if (editLastName) score += 10;
+    if (editStreet && editHouseNumber) score += 15;
     if ((profile as any)?.languages?.length > 0) score += 10;
     if (profile?.bio) score += 10;
-    return score;
-  }, [profile, children]);
+    return Math.min(100, score);
+  }, [profile, children, editLastName, editStreet, editHouseNumber]);
 
   const completenessHint = useMemo(() => {
     if (children.length === 0) return "👶 Füge dein Kind hinzu um Fachkräfte zu finden.";
     if (!children[0]?.care_level) return "📋 Trage den Pflegegrad ein — er ist für das Matching nötig.";
     if (!profile?.postal_code) return "📍 PLZ fehlt — ohne sie finden wir keine Fachkräfte in deiner Nähe.";
+    if (!editLastName) return "✍️ Nachname fehlt — wird für den Verhinderungspflege-Antrag benötigt.";
+    if (!editStreet || !editHouseNumber) return "🏠 Straße & Hausnummer fehlen — werden für den Antrag benötigt.";
     return "Vervollständige dein Profil für bessere Matches.";
-  }, [profile, children]);
+  }, [profile, children, editLastName, editStreet, editHouseNumber]);
 
   const handleSaveProfile = async () => {
     if (!user || !profile) return;
