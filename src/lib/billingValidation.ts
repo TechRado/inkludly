@@ -56,19 +56,117 @@ export interface BillingReadinessResult {
 const isFilled = (v: string | null | undefined): boolean =>
   typeof v === "string" && v.trim().length > 0;
 
+/** Deutsche PLZ: exakt 5 Ziffern, keine Buchstaben/Leerzeichen. */
+const isValidGermanPostalCode = (v: string | null | undefined): boolean =>
+  typeof v === "string" && /^\d{5}$/.test(v.trim());
+
+/** Erkennt, ob eine "Straße" wahrscheinlich bereits die Hausnummer enthält
+ *  (endet auf Ziffer + optional Buchstaben-Suffix wie 12a). */
+const streetLikelyContainsHouseNumber = (v: string | null | undefined): boolean =>
+  typeof v === "string" && /\s\d+\s*[a-zA-Z]?\s*$/.test(v.trim());
+
+/** Hausnummer-Format: führende Ziffer(n), optional Buchstaben-/Schrägstrich-Suffix. */
+const isPlausibleHouseNumber = (v: string | null | undefined): boolean =>
+  typeof v === "string" && /^\d+\s*[a-zA-Z]?(\s*[/-]\s*\d+\s*[a-zA-Z]?)?$/.test(v.trim());
+
+/** Validiert einen Adressblock und schiebt sowohl fehlende als auch
+ *  unvollständig/teilweise vorhandene Felder in `missing`. */
+function validateAddressBlock(
+  scope: BillingMissingScope,
+  link: string,
+  who: string,
+  street: string | null | undefined,
+  houseNumber: string | null | undefined,
+  postalCode: string | null | undefined,
+  city: string | null | undefined,
+  out: BillingMissingField[],
+) {
+  const sFilled = isFilled(street);
+  const hFilled = isFilled(houseNumber);
+  const pFilled = isFilled(postalCode);
+  const cFilled = isFilled(city);
+
+  // Komplett-fehlend ODER teilweise (nur Straße / nur Hausnummer)
+  if (!sFilled) {
+    out.push({
+      scope,
+      field: "street",
+      label: hFilled
+        ? `Straße fehlt – nur Hausnummer hinterlegt (${who})`
+        : `Straße (${who})`,
+      link,
+    });
+  }
+  if (!hFilled) {
+    out.push({
+      scope,
+      field: "house_number",
+      label: sFilled
+        ? `Hausnummer fehlt – nur Straße hinterlegt (${who})`
+        : `Hausnummer (${who})`,
+      link,
+    });
+  }
+  // Beide vorhanden → Format-Plausibilität
+  if (sFilled && hFilled) {
+    if (streetLikelyContainsHouseNumber(street)) {
+      out.push({
+        scope,
+        field: "street_format",
+        label: `Straße enthält vermutlich die Hausnummer – bitte trennen (${who})`,
+        link,
+      });
+    }
+    if (!isPlausibleHouseNumber(houseNumber)) {
+      out.push({
+        scope,
+        field: "house_number_format",
+        label: `Hausnummer ungültig – z. B. „12", „12a", „12/3" (${who})`,
+        link,
+      });
+    }
+  }
+
+  // PLZ / Ort
+  if (!pFilled) {
+    out.push({
+      scope,
+      field: "postal_code",
+      label: cFilled ? `PLZ fehlt – nur Ort hinterlegt (${who})` : `PLZ (${who})`,
+      link,
+    });
+  } else if (!isValidGermanPostalCode(postalCode)) {
+    out.push({
+      scope,
+      field: "postal_code_format",
+      label: `PLZ ungültig – 5 Ziffern erforderlich (${who})`,
+      link,
+    });
+  }
+  if (!cFilled) {
+    out.push({
+      scope,
+      field: "city",
+      label: pFilled ? `Ort fehlt – nur PLZ hinterlegt (${who})` : `Ort (${who})`,
+      link,
+    });
+  }
+}
+
 export function validateBillingReadiness(input: BillingReadinessInput): BillingReadinessResult {
   const missing: BillingMissingField[] = [];
 
   // ── Antragsteller:in (Eltern) ───────────────────────────────────
-  const parentLink = "/eltern/profil";
-  if (!isFilled(input.parent.street))
-    missing.push({ scope: "parent", field: "street", label: "Straße (Antragsteller:in)", link: parentLink });
-  if (!isFilled(input.parent.houseNumber))
-    missing.push({ scope: "parent", field: "house_number", label: "Hausnummer (Antragsteller:in)", link: parentLink });
-  if (!isFilled(input.parent.postalCode))
-    missing.push({ scope: "parent", field: "postal_code", label: "PLZ (Antragsteller:in)", link: parentLink });
-  if (!isFilled(input.parent.city))
-    missing.push({ scope: "parent", field: "city", label: "Ort (Antragsteller:in)", link: parentLink });
+  validateAddressBlock(
+    "parent",
+    "/eltern/profil",
+    "Antragsteller:in",
+    input.parent.street,
+    input.parent.houseNumber,
+    input.parent.postalCode,
+    input.parent.city,
+    missing,
+  );
 
   // ── Pflegebedürftiges Kind ──────────────────────────────────────
   const childLink = `/kind/${input.child.id}`;
@@ -84,14 +182,16 @@ export function validateBillingReadiness(input: BillingReadinessInput): BillingR
   const sitterLink = "/sitter/profil";
   if (!isFilled(input.sitter.lastName))
     missing.push({ scope: "sitter", field: "last_name", label: `Nachname (${input.sitter.name})`, link: sitterLink });
-  if (!isFilled(input.sitter.street))
-    missing.push({ scope: "sitter", field: "street", label: `Straße (${input.sitter.name})`, link: sitterLink });
-  if (!isFilled(input.sitter.houseNumber))
-    missing.push({ scope: "sitter", field: "house_number", label: `Hausnummer (${input.sitter.name})`, link: sitterLink });
-  if (!isFilled(input.sitter.postalCode))
-    missing.push({ scope: "sitter", field: "postal_code", label: `PLZ (${input.sitter.name})`, link: sitterLink });
-  if (!isFilled(input.sitter.city))
-    missing.push({ scope: "sitter", field: "city", label: `Ort (${input.sitter.name})`, link: sitterLink });
+  validateAddressBlock(
+    "sitter",
+    sitterLink,
+    input.sitter.name,
+    input.sitter.street,
+    input.sitter.houseNumber,
+    input.sitter.postalCode,
+    input.sitter.city,
+    missing,
+  );
   if (!isFilled(input.sitter.phone))
     missing.push({ scope: "sitter", field: "phone", label: `Telefon (${input.sitter.name})`, link: sitterLink });
   if (!isFilled(input.sitter.qualificationCategory))
