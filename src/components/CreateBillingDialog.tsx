@@ -240,28 +240,41 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
   const loadSitters = useCallback(async () => {
     if (!user) return;
     setLoading(true);
+    setLoadError(null);
+    setMissingSitterCount(0);
 
     // 1. Already-submitted source IDs
-    const { data: subs } = await supabase
+    const { data: subs, error: subsErr } = await supabase
       .from("billing_submissions" as never)
       .select("source_type, source_id");
+    if (subsErr) {
+      setLoadError("Bereits eingereichte Einsätze konnten nicht geladen werden. Bitte versuche es erneut.");
+      setLoading(false);
+      return;
+    }
     const submittedKeys = new Set(
       (subs ?? []).map((s: { source_type: string; source_id: string }) => `${s.source_type}:${s.source_id}`),
     );
 
     // 2. Completed bookings
-    const { data: bookingsData } = await supabase
+    const { data: bookingsData, error: bookingsErr } = await supabase
       .from("bookings")
       .select("id, sitter_profile_id, hourly_rate_at_booking, sitter_earnings, total_price, actual_start, actual_end, day_of_week, start_time, end_time, created_at, status")
       .eq("parent_id", user.id)
       .in("status", ["completed", "submitted"]);
 
     // 3. Confirmed manual trackings
-    const { data: trackingsData } = await supabase
+    const { data: trackingsData, error: trackingsErr } = await supabase
       .from("manual_trackings")
       .select("id, sitter_profile_id, date, start_time, end_time, status")
       .eq("parent_id", user.id)
       .eq("status", "confirmed");
+
+    if (bookingsErr || trackingsErr) {
+      setLoadError("Deine Einsätze konnten nicht geladen werden. Bitte lade die Seite neu.");
+      setLoading(false);
+      return;
+    }
 
     // 4. Sitter profiles for these
     const sitterIds = new Set<string>();
@@ -270,17 +283,37 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
 
     let sitterMap = new Map<string, { name: string; last_name: string; hourly_rate: number; signature_data: string | null; address: string; street: string; house_number: string; postal_code: string; city_priv: string; email: string; qualification_category: string; qualification_label: string; qualification_description: string; plz: string; city: string; user_id: string | null; tax_id: string; birth_date: string | null; phone: string }>();
     if (sitterIds.size > 0) {
-      const { data: sitterRows } = await supabase
+      const { data: sitterRows, error: sitterErr } = await supabase
         .from("sitter_profiles")
         .select("id, hourly_rate, profile_id, profiles!inner(full_name, last_name, postal_code, city, user_id)")
         .in("id", [...sitterIds]);
 
+      if (sitterErr) {
+        setLoadError("Die Sitter-Stammdaten konnten nicht geladen werden (Zugriff verweigert). Bitte versuche es später erneut oder kontaktiere den Support.");
+        setLoading(false);
+        return;
+      }
+
+      if (!sitterRows || sitterRows.length === 0) {
+        setLoadError(
+          `Für deine ${sitterIds.size} offene${sitterIds.size === 1 ? "n Einsatz" : "n Einsätze"} konnten keine Sitter-Daten geladen werden. ` +
+          `Das passiert meist, wenn der Sitter sein Profil noch nicht freigegeben hat. Bitte bitte den/die Sitter:in, das Profil zu vervollständigen.`,
+        );
+        setLoading(false);
+        return;
+      }
+
       // Adressen + Steuer-/Stammdaten + Qualifikation aus sitter_profiles_private
       const sitterPrivateMap = new Map<string, { address: string; tax_id: string; birth_date: string | null; phone: string; street: string; house_number: string; postal_code: string; city: string; email: string; qualification_category: string; qualification_description: string }>();
-      const { data: sitterPrivRows } = await supabase
+      const { data: sitterPrivRows, error: sitterPrivErr } = await supabase
         .from("sitter_profiles_private")
         .select("sitter_profile_id, address, tax_id, birth_date, phone, street, house_number, postal_code, city, email, qualification_category, qualification_description")
         .in("sitter_profile_id", [...sitterIds]);
+      if (sitterPrivErr) {
+        setLoadError("Die Abrechnungs-Stammdaten der Sitter:innen konnten nicht geladen werden. Bitte versuche es später erneut.");
+        setLoading(false);
+        return;
+      }
       (sitterPrivRows ?? []).forEach((r: any) => sitterPrivateMap.set(r.sitter_profile_id, {
         address: r.address ?? "",
         tax_id: r.tax_id ?? "",
@@ -307,6 +340,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
           .in("user_id", sitterUserIds);
         (sigRows ?? []).forEach((r: any) => sigMap.set(r.user_id, r.signature_data ?? null));
       }
+
 
       (sitterRows ?? []).forEach((s: any) => {
         const p = Array.isArray(s.profiles) ? s.profiles[0] : s.profiles;
