@@ -3,21 +3,25 @@ import { Shield, FileText, ExternalLink } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { recordHealthConsent } from "@/lib/dsgvo";
+import { recordHealthConsent, recordChildHealthConsent } from "@/lib/dsgvo";
 
 interface HealthDataConsentDialogProps {
   open: boolean;
   userId: string;
+  /** Wenn gesetzt → per-Kind Consent (Art. 9 DSGVO, Zweckbindung). Sonst global (legacy). */
+  childId?: string | null;
   onConsent: () => void;
   onCancel: () => void;
 }
 
-const HealthDataConsentDialog = ({ open, userId, onConsent, onCancel }: HealthDataConsentDialogProps) => {
+const HealthDataConsentDialog = ({ open, userId, childId, onConsent, onCancel }: HealthDataConsentDialogProps) => {
   const [saving, setSaving] = useState(false);
 
   const handleConsent = async () => {
     setSaving(true);
-    const { error } = await recordHealthConsent(userId);
+    const { error } = childId
+      ? await recordChildHealthConsent(userId, childId)
+      : await recordHealthConsent(userId);
     if (error) {
       toast.error("Fehler beim Speichern der Einwilligung");
       setSaving(false);
