@@ -275,6 +275,7 @@ const SitterProfile = () => {
     }
 
     setFullName(profile.full_name || "");
+    setLastName((profile as any).last_name || "");
     setBio(profile.bio || "");
     setCity(profile.city || "");
     setPostalCode(profile.postal_code || "");
