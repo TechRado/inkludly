@@ -42,7 +42,15 @@ interface SitterLite {
   name: string;
   hourly_rate: number;
   signature_data: string | null;
+  /** Legacy single-line address — fallback */
   address: string;
+  street: string;
+  house_number: string;
+  postal_code: string;
+  city_priv: string;
+  email: string;
+  qualification_category: string;
+  qualification_description: string;
   plz: string;
   city: string;
   tax_id: string;
