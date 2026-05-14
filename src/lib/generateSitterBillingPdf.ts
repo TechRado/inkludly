@@ -118,10 +118,29 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
   setFont("bold", 11);
   doc.setTextColor(0);
   doc.text(data.healthInsurance || "Alexander Radowski ", ml, y); y += 5;
+  if (data.healthInsuranceAddress) {
+    setFont("normal", 10);
+    doc.setTextColor(40);
+    const addrLines = data.healthInsuranceAddress
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean)
+      // Erste Zeile = Kassenname, oben schon gerendert → überspringen
+      .filter((l) => l.toLowerCase() !== (data.healthInsurance || "").toLowerCase());
+    addrLines.forEach((line) => {
+      doc.text(line, ml, y);
+      y += 4.5;
+    });
+    y += 1;
+  }
   setFont("normal", 10);
   doc.setTextColor(80);
   doc.text("— Sachbearbeitung Verhinderungspflege /", ml, y); y += 4.5;
-  doc.text("  Entlastungsbetrag —", ml, y); y += 12;
+  doc.text("  Entlastungsbetrag —", ml, y); y += 4.5;
+  if (data.healthInsuranceEmail) {
+    doc.text(`E-Mail: ${data.healthInsuranceEmail}`, ml, y); y += 4.5;
+  }
+  y += 8;
 
   // Datum (rechts)
   const today = new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "long", year: "numeric" });
