@@ -38,7 +38,7 @@ const Index = () => {
     <AppShell>
       {/* Top banner – transparently upfront */}
       <div className="px-5 pt-4 pb-2 flex justify-center">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[10px] sm:text-xs font-semibold shadow-sm whitespace-nowrap">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-700 dark:text-amber-300 text-[10px] sm:text-xs font-semibold shadow-sm whitespace-nowrap">
           <Sparkles className="w-3.5 h-3.5" />
           <span className="sm:hidden">Im Aufbau · von Alex</span>
           <span className="hidden sm:inline">Plattform im Aufbau · von einem Vater gebaut</span>
