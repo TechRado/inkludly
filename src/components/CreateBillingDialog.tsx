@@ -233,24 +233,31 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
     (bookingsData ?? []).forEach((b) => sitterIds.add(b.sitter_profile_id));
     (trackingsData ?? []).forEach((t) => sitterIds.add(t.sitter_profile_id));
 
-    let sitterMap = new Map<string, { name: string; hourly_rate: number; signature_data: string | null; address: string; plz: string; city: string; user_id: string | null; tax_id: string; birth_date: string | null; phone: string }>();
+    let sitterMap = new Map<string, { name: string; hourly_rate: number; signature_data: string | null; address: string; street: string; house_number: string; postal_code: string; city_priv: string; email: string; qualification_category: string; qualification_description: string; plz: string; city: string; user_id: string | null; tax_id: string; birth_date: string | null; phone: string }>();
     if (sitterIds.size > 0) {
       const { data: sitterRows } = await supabase
         .from("sitter_profiles")
         .select("id, hourly_rate, profile_id, profiles!inner(full_name, postal_code, city, user_id)")
         .in("id", [...sitterIds]);
 
-      // Adressen + Steuer-/Stammdaten aus sitter_profiles_private (eigene RLS-Sicht)
-      const sitterPrivateMap = new Map<string, { address: string; tax_id: string; birth_date: string | null; phone: string }>();
+      // Adressen + Steuer-/Stammdaten + Qualifikation aus sitter_profiles_private
+      const sitterPrivateMap = new Map<string, { address: string; tax_id: string; birth_date: string | null; phone: string; street: string; house_number: string; postal_code: string; city: string; email: string; qualification_category: string; qualification_description: string }>();
       const { data: sitterPrivRows } = await supabase
         .from("sitter_profiles_private")
-        .select("sitter_profile_id, address, tax_id, birth_date, phone")
+        .select("sitter_profile_id, address, tax_id, birth_date, phone, street, house_number, postal_code, city, email, qualification_category, qualification_description")
         .in("sitter_profile_id", [...sitterIds]);
       (sitterPrivRows ?? []).forEach((r: any) => sitterPrivateMap.set(r.sitter_profile_id, {
         address: r.address ?? "",
         tax_id: r.tax_id ?? "",
         birth_date: r.birth_date ?? null,
         phone: r.phone ?? "",
+        street: r.street ?? "",
+        house_number: r.house_number ?? "",
+        postal_code: r.postal_code ?? "",
+        city: r.city ?? "",
+        email: r.email ?? "",
+        qualification_category: r.qualification_category ?? "",
+        qualification_description: r.qualification_description ?? "",
       }));
 
       // Signaturen der Sitter aus profiles_private (RLS: nur eigene sichtbar – ggf. leer)
@@ -279,6 +286,13 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
           hourly_rate: Number(s.hourly_rate ?? 0),
           signature_data: p?.user_id ? (sigMap.get(p.user_id) ?? null) : null,
           address: priv?.address ?? "",
+          street: priv?.street ?? "",
+          house_number: priv?.house_number ?? "",
+          postal_code: priv?.postal_code ?? "",
+          city_priv: priv?.city ?? "",
+          email: priv?.email ?? "",
+          qualification_category: priv?.qualification_category ?? "",
+          qualification_description: priv?.qualification_description ?? "",
           plz: p?.postal_code ?? "",
           city: p?.city ?? "",
           user_id: p?.user_id ?? null,
