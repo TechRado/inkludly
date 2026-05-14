@@ -1232,7 +1232,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
           ) : (
             <Button
               onClick={handleSubmitClick}
-              disabled={submitting || selectedEntries.length === 0 || !allConfirmed}
+              disabled={submitting || selectedEntries.length === 0 || !allConfirmed || !billingReadiness.ok}
               className="bg-emerald-600 hover:bg-emerald-700 text-white"
             >
               {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
