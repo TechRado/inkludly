@@ -59,15 +59,23 @@ export async function saveProfilePrivate(
 export interface SitterPrivate {
   tax_id: string | null;
   address: string | null;
+  birth_date: string | null;
+  phone: string | null;
 }
 
 export async function loadSitterPrivate(userId: string): Promise<SitterPrivate> {
   const { data } = await supabase
     .from("sitter_profiles_private")
-    .select("tax_id, address")
+    .select("tax_id, address, birth_date, phone")
     .eq("user_id", userId)
     .maybeSingle();
-  return { tax_id: data?.tax_id ?? "", address: data?.address ?? "" };
+  const row = (data ?? {}) as Partial<SitterPrivate>;
+  return {
+    tax_id: row.tax_id ?? "",
+    address: row.address ?? "",
+    birth_date: row.birth_date ?? null,
+    phone: row.phone ?? "",
+  };
 }
 
 export async function saveSitterPrivate(
