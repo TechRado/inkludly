@@ -448,8 +448,21 @@ const SitterProfile = () => {
     try {
       await supabase
         .from("profiles")
-        .update({ full_name: fullName, bio, city, postal_code: postalCode })
+        .update({ full_name: fullName, last_name: lastName || null, bio, city, postal_code: postalCode })
         .eq("user_id", user.id);
+
+      await saveSitterPrivate(user.id, sitterProfile.id, {
+        street: billingStreet || null,
+        house_number: billingHouseNumber || null,
+        postal_code: billingPostalCode || null,
+        city: billingCity || null,
+        phone: billingPhone || null,
+        email: billingEmail || null,
+        birth_date: billingBirthDate || null,
+        tax_id: billingTaxId || null,
+        qualification_category: billingQualCategory,
+        qualification_description: billingQualDescription || null,
+      });
 
       const updateData: any = {
         experience_years: experienceYears,
