@@ -329,7 +329,7 @@ function SitterView() {
 
   const missingFields = useMemo(() => {
     const issues: string[] = [];
-    if (!sitterProfile?.address) issues.push("Adresse");
+    if (!sitterProfile?.formattedAddress) issues.push("Adresse");
     if (!sitterProfile?.tax_id) issues.push("Steuer-ID");
     return issues;
   }, [sitterProfile]);
