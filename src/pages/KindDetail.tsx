@@ -25,6 +25,8 @@ import type { Database } from "@/integrations/supabase/types";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 import { encryptField, decryptField, isEncrypted } from "@/lib/encryption";
 import { logAccess } from "@/lib/auditLog";
+import { checkHealthConsent } from "@/lib/dsgvo";
+import HealthDataConsentDialog from "@/components/HealthDataConsentDialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import LanguagePicker from "@/components/LanguagePicker";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -93,6 +95,8 @@ const KindDetail = () => {
   const [expandedSection, setExpandedSection] = useState<string | null>("stammdaten");
   const [saving, setSaving] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [consentChecked, setConsentChecked] = useState(false);
+  const [showConsentDialog, setShowConsentDialog] = useState(false);
 
   const [editName, setEditName] = useState("");
   const [editBirthYear, setEditBirthYear] = useState("");
@@ -137,7 +141,18 @@ const KindDetail = () => {
       return;
     }
     if (!id) return;
-    fetchChild();
+    // DSGVO Art. 9: Consent muss bei JEDEM Health-Data-View geprüft werden,
+    // nicht nur einmalig. Widerrufener Consent → Dialog erneut anzeigen.
+    (async () => {
+      const ok = await checkHealthConsent(user.id);
+      setConsentChecked(true);
+      if (!ok) {
+        setShowConsentDialog(true);
+        setLoading(false);
+        return;
+      }
+      fetchChild();
+    })();
   }, [user, authLoading, id]);
 
   const fetchChild = async () => {
@@ -243,6 +258,36 @@ const KindDetail = () => {
         <div className="flex items-center justify-center min-h-[60vh]">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
         </div>
+      </AppShell>
+    );
+  }
+
+  // Consent fehlt → nur Dialog zeigen, keine Health-Daten rendern.
+  if (consentChecked && showConsentDialog && !child) {
+    return (
+      <AppShell backTo="/eltern/profil" title="Einwilligung erforderlich">
+        <div className="px-4 pt-8 text-center space-y-3">
+          <Shield className="w-10 h-10 text-emerald-600 mx-auto" />
+          <p className="font-bold text-slate-700">
+            Zur Anzeige der Gesundheitsdaten dieses Kindes benötigen wir deine Einwilligung
+            gemäß Art. 9 Abs. 2 lit. a DSGVO.
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Die Einwilligung kannst du jederzeit in deinem Profil widerrufen.
+          </p>
+        </div>
+        <HealthDataConsentDialog
+          open={showConsentDialog}
+          userId={user?.id || ""}
+          onConsent={() => {
+            setShowConsentDialog(false);
+            fetchChild();
+          }}
+          onCancel={() => {
+            setShowConsentDialog(false);
+            navigate("/eltern/profil");
+          }}
+        />
       </AppShell>
     );
   }

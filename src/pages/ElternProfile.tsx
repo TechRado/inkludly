@@ -1,5 +1,6 @@
 import DsgvoNotice from "@/components/DsgvoNotice";
 import HealthDataConsentDialog from "@/components/HealthDataConsentDialog";
+import { checkHealthConsent, revokeHealthConsent } from "@/lib/dsgvo";
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -91,15 +92,7 @@ const ElternProfile = () => {
     if (childrenRes.data) {
       setChildren(childrenRes.data);
       migrateChildEncryption(user.id).catch(() => {});
-      supabase
-        .from("health_data_consents")
-        .select("revoked_at")
-        .eq("user_id", user.id)
-        .eq("consent_type", "health_data_processing")
-        .maybeSingle()
-        .then(({ data }) => {
-          setHasHealthConsent(!!data && !data.revoked_at);
-        });
+      checkHealthConsent(user.id).then(setHasHealthConsent);
       // Auto-open Kinder section if no children
       if (childrenRes.data.length === 0) {
         setExpandedSection("kinder");
@@ -636,11 +629,7 @@ const ElternProfile = () => {
           <button
             onClick={async () => {
               if (!user) return;
-              await supabase
-                .from("health_data_consents")
-                .update({ revoked_at: new Date().toISOString() })
-                .eq("user_id", user.id)
-                .eq("consent_type", "health_data_processing");
+              await revokeHealthConsent(user.id);
               setHasHealthConsent(false);
               toast.success("Einwilligung widerrufen. Gesundheitsdaten werden nicht mehr verarbeitet.");
             }}
