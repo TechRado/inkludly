@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, PDFFont, PDFPage } from "pdf-lib";
+import { composePlzCity } from "./addressFormat";
 import { drawConfirmationFooterPdfLib } from "./pdfFooter";
 
 export interface PensionApplicationData {
