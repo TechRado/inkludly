@@ -353,7 +353,7 @@ function SitterView() {
     let y = 38;
     const stammdaten = [
       ["Name:", profile.full_name ?? "–"],
-      ["Adresse:", sitterProfile.address || "–"],
+      ["Adresse:", sitterProfile.formattedAddress || "–"],
       ["Steuer-ID:", sitterProfile.tax_id || "–"],
       [
         "Zeitraum:",
