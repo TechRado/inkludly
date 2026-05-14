@@ -896,7 +896,7 @@ const Admin = () => {
           <DialogHeader>
             <DialogTitle>Nutzer wirklich löschen?</DialogTitle>
             <DialogDescription>
-              <strong>{deleteUser?.full_name}</strong> wird unwiderruflich gelöscht inkl. aller zugehörigen Daten.
+              <strong>{deleteUser?.full_name}</strong>: Dieser Nutzer wird vollständig und unwiderruflich gelöscht (DSGVO Art. 17). Fortfahren?
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
