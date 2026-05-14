@@ -30,8 +30,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import FeedbackDialog from "@/components/FeedbackDialog";
+import { DAYS_SHORT as DAYS, toIsoWeekday } from "@/lib/dateUtils";
 
-const DAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 
 interface PendingBooking {
   id: string;
@@ -276,9 +276,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
   };
 
   const nextConfirmed = confirmed[0];
-  const todayDow = new Date().getDay();
-  // Convert JS Sunday=0 to our Monday=0 format
-  const todayIndex = todayDow === 0 ? 6 : todayDow - 1;
+  const todayIndex = toIsoWeekday(new Date().getDay());
   const isToday = nextConfirmed && nextConfirmed.day_of_week === todayIndex;
 
   const handleStartSession = async (bookingId: string) => {
