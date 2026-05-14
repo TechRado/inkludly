@@ -85,7 +85,7 @@ async function buildFormPage(pdf: PDFDocument, data: PensionApplicationData) {
 
   drawBox(page, M + colW + 10, y - 30, colW, 36);
   drawLabel(page, font, "PLZ, Ort", M + colW + 16, y - 6);
-  drawValue(page, bold, `${data.parentPostalCode} ${data.parentCity}`.trim(), M + colW + 16, y - 22);
+  drawValue(page, bold, composePlzCity(data.parentPostalCode, data.parentCity), M + colW + 16, y - 22);
   y -= 44;
 
   // RV-Nummer
