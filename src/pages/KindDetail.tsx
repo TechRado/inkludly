@@ -95,6 +95,8 @@ const KindDetail = () => {
   const [expandedSection, setExpandedSection] = useState<string | null>("stammdaten");
   const [saving, setSaving] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [consentChecked, setConsentChecked] = useState(false);
+  const [showConsentDialog, setShowConsentDialog] = useState(false);
 
   const [editName, setEditName] = useState("");
   const [editBirthYear, setEditBirthYear] = useState("");
