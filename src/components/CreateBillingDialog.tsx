@@ -15,6 +15,7 @@ import { decryptField } from "@/lib/encryption";
 import { loadProfilePrivate, SITTER_QUALIFICATION_LABEL, type SitterQualificationCategory } from "@/lib/privateProfile";
 import { findInsuranceContact } from "@/lib/insuranceContacts";
 import { generateSitterBillingPdf, type SitterBillingEntry } from "@/lib/generateSitterBillingPdf";
+import { validateBillingReadiness, type BillingMissingField } from "@/lib/billingValidation";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
@@ -40,6 +41,7 @@ interface SitterLite {
   sitter_profile_id: string;
   user_id: string | null;
   name: string;
+  last_name: string;
   hourly_rate: number;
   signature_data: string | null;
   /** Legacy single-line address — fallback */
@@ -157,6 +159,36 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
   const totalHours = selectedEntries.reduce((s, e) => s + e.hours, 0);
   const totalAmount = selectedEntries.reduce((s, e) => s + e.amount, 0);
 
+  // Pre-Flight: prüft, ob alle für die Pflegekasse erforderlichen Stammdaten vorhanden sind.
+  const billingReadiness = useMemo(() => {
+    if (!selectedChild || !selectedSitter) return { ok: true, missing: [] as BillingMissingField[] };
+    return validateBillingReadiness({
+      parent: {
+        street: parentStreet,
+        houseNumber: parentHouseNumber,
+        postalCode: profile?.postal_code,
+        city: profile?.city,
+      },
+      child: {
+        id: selectedChild.id,
+        healthInsurance: selectedChild.health_insurance,
+        insuranceNumber: selectedChild.insurance_number,
+        careLevel: selectedChild.care_level,
+      },
+      sitter: {
+        name: selectedSitter.name,
+        lastName: selectedSitter.last_name,
+        street: selectedSitter.street,
+        houseNumber: selectedSitter.house_number,
+        postalCode: selectedSitter.postal_code || selectedSitter.plz,
+        city: selectedSitter.city_priv || selectedSitter.city,
+        phone: selectedSitter.phone,
+        qualificationCategory: selectedSitter.qualification_category,
+        qualificationDescription: selectedSitter.qualification_description,
+      },
+    });
+  }, [selectedChild, selectedSitter, parentStreet, parentHouseNumber, profile?.postal_code, profile?.city]);
+
   /* ─── Reset when opened ─── */
   useEffect(() => {
     if (open) {
@@ -234,7 +266,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
     (bookingsData ?? []).forEach((b) => sitterIds.add(b.sitter_profile_id));
     (trackingsData ?? []).forEach((t) => sitterIds.add(t.sitter_profile_id));
 
-    let sitterMap = new Map<string, { name: string; hourly_rate: number; signature_data: string | null; address: string; street: string; house_number: string; postal_code: string; city_priv: string; email: string; qualification_category: string; qualification_label: string; qualification_description: string; plz: string; city: string; user_id: string | null; tax_id: string; birth_date: string | null; phone: string }>();
+    let sitterMap = new Map<string, { name: string; last_name: string; hourly_rate: number; signature_data: string | null; address: string; street: string; house_number: string; postal_code: string; city_priv: string; email: string; qualification_category: string; qualification_label: string; qualification_description: string; plz: string; city: string; user_id: string | null; tax_id: string; birth_date: string | null; phone: string }>();
     if (sitterIds.size > 0) {
       const { data: sitterRows } = await supabase
         .from("sitter_profiles")
@@ -283,6 +315,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         const qualKey = (priv?.qualification_category ?? "") as SitterQualificationCategory;
         sitterMap.set(s.id, {
           name: fullName,
+          last_name: lastName,
           hourly_rate: Number(s.hourly_rate ?? 0),
           signature_data: p?.user_id ? (sigMap.get(p.user_id) ?? null) : null,
           address: priv?.address ?? "",
@@ -377,6 +410,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         sitter_profile_id: id,
         user_id: info.user_id,
         name: info.name,
+        last_name: info.last_name,
         hourly_rate: info.hourly_rate,
         signature_data: info.signature_data,
         address: info.address,
@@ -482,6 +516,10 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
 
   const handlePreview = async () => {
     if (!selectedChild || !selectedSitter || selectedEntries.length === 0) return;
+    if (!billingReadiness.ok) {
+      toast.error("Bitte ergänze zuerst die fehlenden Pflichtangaben für die Pflegekasse.");
+      return;
+    }
     setPreviewLoading(true);
     try {
       const sortedDates = [...selectedEntries].map((e) => e.date).sort();
@@ -568,6 +606,10 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
   const handleSubmitClick = () => {
     if (!user || !selectedChild || !selectedSitter || selectedEntries.length === 0) return;
     if (!allConfirmed) return;
+    if (!billingReadiness.ok) {
+      toast.error("Bitte ergänze zuerst die fehlenden Pflichtangaben für die Pflegekasse.");
+      return;
+    }
     setConfirmOpen(true);
   };
 
@@ -904,6 +946,61 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         {/* STEP 4: Confirm */}
         {step === 4 && selectedChild && selectedSitter && (
           <div className="space-y-4">
+            {/* Pre-Flight: blockierende Warnung bei fehlenden Stammdaten */}
+            {!billingReadiness.ok && (
+              <div className="p-4 bg-rose-50 rounded-2xl border-2 border-rose-200 space-y-3">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <p className="text-sm font-black text-rose-900">
+                      Antrag noch nicht vollständig
+                    </p>
+                    <p className="text-xs text-rose-800 mt-1 leading-relaxed">
+                      Diese Pflichtangaben werden von der Pflegekasse für § 39 SGB XI verlangt.
+                      Ohne sie wird der Antrag mit hoher Wahrscheinlichkeit abgelehnt.
+                    </p>
+                  </div>
+                </div>
+                {(["parent", "child", "sitter"] as const).map((scope) => {
+                  const items = billingReadiness.missing.filter((m) => m.scope === scope);
+                  if (items.length === 0) return null;
+                  const scopeLabel =
+                    scope === "parent" ? "Antragsteller:in (du)"
+                    : scope === "child" ? "Pflegebedürftiges Kind"
+                    : `Ersatzpflegeperson (${selectedSitter.name})`;
+                  const link = items[0].link;
+                  return (
+                    <div key={scope} className="bg-white/70 rounded-xl p-3 space-y-2">
+                      <p className="text-[11px] font-black text-rose-700 uppercase tracking-widest">
+                        {scopeLabel}
+                      </p>
+                      <ul className="space-y-1">
+                        {items.map((m) => (
+                          <li key={m.field} className="text-xs text-rose-900 flex items-center gap-2">
+                            <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                            {m.label}
+                          </li>
+                        ))}
+                      </ul>
+                      {scope === "sitter" ? (
+                        <p className="text-[11px] text-rose-700 italic pt-1">
+                          {selectedSitter.name} muss diese Daten im eigenen Profil ergänzen.
+                          Bitte kurz Bescheid geben.
+                        </p>
+                      ) : (
+                        <button
+                          onClick={() => navigate(link)}
+                          className="text-[11px] font-black text-rose-700 underline hover:text-rose-900"
+                        >
+                          Jetzt ergänzen →
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
             <div className="p-4 bg-emerald-50 rounded-2xl border-2 border-emerald-100">
               <p className="text-sm font-bold text-emerald-900 leading-relaxed">
                 <strong>Kein Drucker nötig!</strong> Wir setzen deine hinterlegte Unterschrift und die von <strong>{selectedSitter.name}</strong> automatisch ein. Dein fertiger Antrag ist bereit für den E-Mail-Versand an die Kasse.
@@ -984,7 +1081,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
               type="button"
               variant="outline"
               onClick={handlePreview}
-              disabled={previewLoading || selectedEntries.length === 0}
+              disabled={previewLoading || selectedEntries.length === 0 || !billingReadiness.ok}
               className="w-full border-2 border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 rounded-2xl"
             >
               {previewLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Eye className="w-4 h-4 mr-2" />}
@@ -1133,7 +1230,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                 (step === 1 && !selectedChildId) ||
                 (step === 2 && !selectedSitterId) ||
                 (step === 3 && selectedEntries.length === 0) ||
-                (step === 4 && (sitterIsRelated === null || (sitterIsRelated === "yes" && !sitterRelationLabel.trim())))
+                (step === 4 && (!billingReadiness.ok || sitterIsRelated === null || (sitterIsRelated === "yes" && !sitterRelationLabel.trim())))
               }
               className="bg-emerald-600 hover:bg-emerald-700 text-white"
             >
@@ -1143,7 +1240,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
           ) : (
             <Button
               onClick={handleSubmitClick}
-              disabled={submitting || selectedEntries.length === 0 || !allConfirmed}
+              disabled={submitting || selectedEntries.length === 0 || !allConfirmed || !billingReadiness.ok}
               className="bg-emerald-600 hover:bg-emerald-700 text-white"
             >
               {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
