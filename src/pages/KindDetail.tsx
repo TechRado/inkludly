@@ -141,7 +141,18 @@ const KindDetail = () => {
       return;
     }
     if (!id) return;
-    fetchChild();
+    // DSGVO Art. 9: Consent muss bei JEDEM Health-Data-View geprüft werden,
+    // nicht nur einmalig. Widerrufener Consent → Dialog erneut anzeigen.
+    (async () => {
+      const ok = await checkHealthConsent(user.id);
+      setConsentChecked(true);
+      if (!ok) {
+        setShowConsentDialog(true);
+        setLoading(false);
+        return;
+      }
+      fetchChild();
+    })();
   }, [user, authLoading, id]);
 
   const fetchChild = async () => {
