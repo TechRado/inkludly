@@ -1,4 +1,5 @@
 import jsPDF from "jspdf";
+import { composeStreetLine, composePlzCity, composeAddressOneLine, normWhitespace } from "./addressFormat";
 import autoTable from "jspdf-autotable";
 import { drawConfirmationFooter, drawSubmissionStamp } from "./pdfFooter";
 
