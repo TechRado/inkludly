@@ -152,12 +152,12 @@ export function generateVerhinderungspflegeAntrag(data: VerhinderungspflegeData)
   y += 11;
   drawLine(y); y += 1;
 
-  labelValue("Straße, Hausnummer", data.ersatzpflegeperson.strasse, ml, ml, y + 4);
+  labelValue("Straße, Hausnummer", normWhitespace(data.ersatzpflegeperson.strasse), ml, ml, y + 4);
   y += 11;
   drawLine(y); y += 1;
 
-  labelValue("PLZ", data.ersatzpflegeperson.plz, ml, ml, y + 4);
-  labelValue("Ort", data.ersatzpflegeperson.ort, col2, col2, y + 4);
+  labelValue("PLZ", normWhitespace(data.ersatzpflegeperson.plz).replace(/\s+/g, ""), ml, ml, y + 4);
+  labelValue("Ort", normWhitespace(data.ersatzpflegeperson.ort), col2, col2, y + 4);
   y += 11;
   drawLine(y); y += 10;
 
