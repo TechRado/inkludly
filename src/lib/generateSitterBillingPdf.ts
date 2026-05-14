@@ -31,8 +31,29 @@ export interface SitterBillingInput {
     plz: string;
     city: string;
     hourlyRate: number;
+    /** Optional: Steuer-ID der Ersatzpflegeperson */
+    taxId?: string;
+    /** Optional: Geburtsdatum (ISO yyyy-mm-dd) */
+    birthDate?: string | null;
+    /** Optional: Telefonnummer für Rückfragen der Kasse */
+    phone?: string;
+    /** Optional: E-Mail-Adresse */
+    email?: string;
   };
   healthInsurance: string;
+  /** Optional: Mehrzeilige Postanschrift der Pflegekasse */
+  healthInsuranceAddress?: string;
+  /** Optional: E-Mail-Adresse der Pflegekasse */
+  healthInsuranceEmail?: string;
+  /** Verwandtschaftsverhältnis Ersatzpflegeperson zur pflegebedürftigen Person.
+   *  Pflichtangabe für die Pflegekasse — entscheidet über die Erstattungshöhe. */
+  sitterRelationship: {
+    isRelated: boolean;
+    /** Falls verwandt: konkrete Beziehung (z. B. "Tante", "Großmutter") */
+    relationLabel?: string;
+    /** Falls verwandt: lebt im selben Haushalt? */
+    livesInSameHousehold?: boolean;
+  };
   periodStart: string;  // ISO date
   periodEnd: string;    // ISO date
   entries: SitterBillingEntry[];
