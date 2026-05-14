@@ -967,6 +967,74 @@ const Admin = () => {
           )}
         </DialogContent>
       </Dialog>
+      {/* Demo-Daten löschen */}
+      <Dialog open={demoOpen} onOpenChange={(o) => { if (!o) { setDemoOpen(false); setDemoPreview(null); } }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FlaskConical className="w-5 h-5 text-rose-600" />
+              Demo-Daten löschen
+            </DialogTitle>
+            <DialogDescription>
+              Entfernt alle Profile mit dem Präfix <code className="px-1 bg-muted rounded">[DEMO]</code> samt
+              Sitter-Profilen, Kompetenzen, Verfügbarkeiten, Buchungen, Bewertungen, Favoriten und Auth-Logins.
+            </DialogDescription>
+          </DialogHeader>
+
+          {demoLoading ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : demoPreview ? (
+            <div className="space-y-4 text-sm">
+              {demoPreview.sitters.length === 0 ? (
+                <p className="text-center py-6 text-muted-foreground">Keine Demo-Profile gefunden.</p>
+              ) : (
+                <>
+                  <div>
+                    <p className="font-medium mb-2">{demoPreview.sitters.length} Demo-Sitter werden gelöscht:</p>
+                    <ul className="list-disc pl-5 space-y-0.5 text-muted-foreground max-h-40 overflow-auto">
+                      {demoPreview.sitters.map((s) => (
+                        <li key={s.id}>{s.full_name}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <p className="font-medium mb-2">Abhängige Datensätze:</p>
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                      {Object.entries(demoPreview.counts)
+                        .filter(([, v]) => v > 0)
+                        .map(([k, v]) => (
+                          <div key={k} className="flex justify-between">
+                            <span className="text-muted-foreground">{k}</span>
+                            <span className="font-mono">{v}</span>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                  <p className="text-xs text-rose-600 font-medium">
+                    Diese Aktion ist nicht rückgängig zu machen.
+                  </p>
+                </>
+              )}
+            </div>
+          ) : null}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setDemoOpen(false); setDemoPreview(null); }}>
+              Abbrechen
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDeleteDemo}
+              disabled={submitting || demoLoading || !demoPreview || demoPreview.sitters.length === 0}
+            >
+              {submitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              Endgültig löschen
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AppShell>
   );
 };
