@@ -149,6 +149,9 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
       setConfirmTimes(false);
       setConfirmNoLegalAdvice(false);
       setConfirmFraudAware(false);
+      setSitterIsRelated(null);
+      setSitterRelationLabel("");
+      setSitterSameHousehold("no");
     }
   }, [open, initialChildId]);
 
