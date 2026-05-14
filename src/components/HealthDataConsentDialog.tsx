@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Shield, FileText, ExternalLink } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { recordHealthConsent } from "@/lib/dsgvo";
 
 interface HealthDataConsentDialogProps {
   open: boolean;
