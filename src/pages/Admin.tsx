@@ -39,6 +39,7 @@ import {
   ShieldCheck,
   Clock,
   RotateCcw,
+  FlaskConical,
 } from "lucide-react";
 
 interface DocRow {
@@ -132,6 +133,14 @@ const Admin = () => {
 
   // Test-Reset confirm (Eltern-Daten löschen)
   const [resetUser, setResetUser] = useState<UserRow | null>(null);
+
+  // Demo-Daten löschen
+  const [demoOpen, setDemoOpen] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
+  const [demoPreview, setDemoPreview] = useState<{
+    sitters: { id: string; full_name: string }[];
+    counts: Record<string, number>;
+  } | null>(null);
 
   // Name mapping
   const [sitterNameMap, setSitterNameMap] = useState<Record<string, string>>({});
@@ -302,6 +311,46 @@ const Admin = () => {
     }
   };
 
+  const openDemoDialog = async () => {
+    setDemoOpen(true);
+    setDemoPreview(null);
+    setDemoLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("delete-demo-data", {
+        body: { mode: "preview" },
+      });
+      if (error) throw error;
+      setDemoPreview({ sitters: data.sitters || [], counts: data.counts || {} });
+    } catch (e: any) {
+      toast.error("Vorschau fehlgeschlagen: " + (e?.message || "Unbekannt"));
+      setDemoOpen(false);
+    } finally {
+      setDemoLoading(false);
+    }
+  };
+
+  const handleDeleteDemo = async () => {
+    setSubmitting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("delete-demo-data", {
+        body: { mode: "delete" },
+      });
+      if (error) throw error;
+      if (data?.errors?.length) {
+        toast.warning(`Teilweise gelöscht (${data.deleted_auth_users} Auth-User). Fehler: ${data.errors.join("; ")}`);
+      } else {
+        toast.success(`Demo-Daten gelöscht (${data.deleted_auth_users} Sitter entfernt).`);
+      }
+      setDemoOpen(false);
+      setDemoPreview(null);
+      fetchData();
+    } catch (e: any) {
+      toast.error("Löschen fehlgeschlagen: " + (e?.message || "Unbekannt"));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleDocAction = async () => {
     if (!docDialog) return;
     setSubmitting(true);
@@ -441,9 +490,14 @@ const Admin = () => {
               <h1 className="font-heading text-2xl font-bold">Hallo Papa-Gründer!</h1>
             </div>
             <p className="text-muted-foreground">Hier ist der Puls deiner Community.</p>
-            <Button variant="outline" size="sm" className="mt-2" onClick={() => navigate("/admin/audit-log")}>
-              <ShieldCheck className="w-4 h-4 mr-1" /> Audit-Log (DSGVO)
-            </Button>
+            <div className="flex flex-wrap gap-2 mt-2">
+              <Button variant="outline" size="sm" onClick={() => navigate("/admin/audit-log")}>
+                <ShieldCheck className="w-4 h-4 mr-1" /> Audit-Log (DSGVO)
+              </Button>
+              <Button variant="outline" size="sm" onClick={openDemoDialog} className="text-rose-700 border-rose-200 hover:bg-rose-50">
+                <FlaskConical className="w-4 h-4 mr-1" /> Demo-Daten löschen
+              </Button>
+            </div>
           </div>
           <div className="w-full md:w-72 space-y-2">
             <div className="flex justify-between text-sm font-medium">
@@ -911,6 +965,74 @@ const Admin = () => {
               )}
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+      {/* Demo-Daten löschen */}
+      <Dialog open={demoOpen} onOpenChange={(o) => { if (!o) { setDemoOpen(false); setDemoPreview(null); } }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FlaskConical className="w-5 h-5 text-rose-600" />
+              Demo-Daten löschen
+            </DialogTitle>
+            <DialogDescription>
+              Entfernt alle Profile mit dem Präfix <code className="px-1 bg-muted rounded">[DEMO]</code> samt
+              Sitter-Profilen, Kompetenzen, Verfügbarkeiten, Buchungen, Bewertungen, Favoriten und Auth-Logins.
+            </DialogDescription>
+          </DialogHeader>
+
+          {demoLoading ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : demoPreview ? (
+            <div className="space-y-4 text-sm">
+              {demoPreview.sitters.length === 0 ? (
+                <p className="text-center py-6 text-muted-foreground">Keine Demo-Profile gefunden.</p>
+              ) : (
+                <>
+                  <div>
+                    <p className="font-medium mb-2">{demoPreview.sitters.length} Demo-Sitter werden gelöscht:</p>
+                    <ul className="list-disc pl-5 space-y-0.5 text-muted-foreground max-h-40 overflow-auto">
+                      {demoPreview.sitters.map((s) => (
+                        <li key={s.id}>{s.full_name}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <p className="font-medium mb-2">Abhängige Datensätze:</p>
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                      {Object.entries(demoPreview.counts)
+                        .filter(([, v]) => v > 0)
+                        .map(([k, v]) => (
+                          <div key={k} className="flex justify-between">
+                            <span className="text-muted-foreground">{k}</span>
+                            <span className="font-mono">{v}</span>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                  <p className="text-xs text-rose-600 font-medium">
+                    Diese Aktion ist nicht rückgängig zu machen.
+                  </p>
+                </>
+              )}
+            </div>
+          ) : null}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setDemoOpen(false); setDemoPreview(null); }}>
+              Abbrechen
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDeleteDemo}
+              disabled={submitting || demoLoading || !demoPreview || demoPreview.sitters.length === 0}
+            >
+              {submitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              Endgültig löschen
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </AppShell>
