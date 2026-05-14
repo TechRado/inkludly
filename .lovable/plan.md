@@ -1,107 +1,78 @@
 
-# § 39 SGB XI – PDF-Antrag kassenkonform machen
+# Vollständige Profildaten für Antragserstellung (§ 39 SGB XI)
 
-Ziel: Jeder generierte Verhinderungspflege-Antrag erfüllt die formalen TK-Anforderungen. Fehlende Daten werden VOR PDF-Erstellung blockiert, mit klarem Fix-Pfad zum jeweiligen Profil.
+## Ziel
+Eltern und Sitter pflegen Adresse + Nachname einmal im Profil. Beim Erstellen jeder Abrechnung / Antrags ziehen wir die Daten automatisch — kein erneutes Abtippen, keine fehlenden Felder. Sensible personenbezogene Daten (Adresse, Telefon, Geburtsdatum, Steuer-ID, Email) werden im Storage verschlüsselt.
 
-## Aktueller Datenbestand (was es schon gibt)
+---
 
-- `profiles_private`: `street`, `house_number` ✅ (PLZ/Stadt aus `profiles.postal_code` / `profiles.city`)
-- `sitter_profiles_private`: `address` (Freitext, einzeiliger String), `birth_date`, `phone`, `tax_id`
-- `children`: `health_insurance`, `insurance_number`, Pflegegrad, Geburtsjahr ✅
-- `sitter_profiles`: `qualifications` (Freitext), plus Tabelle `sitter_educations`
+## Schritt 1 – DB-Migration: Nachname
 
-Lücken:
-1. Eltern haben keine Telefonnummer (nice-to-have, nicht TK-blocking)
-2. Sitter-Adresse ist EIN Freitext-Feld → keine Validierung möglich
-3. Sitter hat keine **Qualifikations-Kategorie** (Familie / Ungelernt / Gelernt / Fachkraft) – nur Freitext
-4. Sitter hat keine Email für Antrag (Auth-Email existiert, aber nicht im Profil sichtbar)
-5. Keine Pre-Flight-Validation in `CreateBillingDialog`
+`profiles` bekommt eine separate `last_name`-Spalte (TEXT, nullable). `full_name` bleibt für Anzeige/Backwards-Compat. Beim ersten Speichern wird `full_name = first_name + " " + last_name` automatisch zusammengesetzt; falls `last_name` leer und `full_name` vorhanden, wird beim Profil-Load der letzte Token als Default vorgeschlagen.
 
-## Schritt 1 – DB-Migration
+(Sitter-Nachname läuft über dieselbe `profiles.last_name`, weil Sitter ebenfalls einen Eintrag in `profiles` haben.)
 
-`sitter_profiles_private` aufsplitten + Kategorisierung:
-- `street` (text)
-- `house_number` (text)
-- `postal_code` (text)
-- `city` (text)
-- `email` (text) – für TK-Rückfragen
-- `qualification_category` (text, enum-like: `family` | `unskilled` | `skilled` | `professional`)
-- `qualification_description` (text) – Freitext für „Altenpfleger, 5 Jahre Erfahrung"
+## Schritt 2 – Eltern-Profil-UI (`src/pages/ElternProfile.tsx`)
 
-Bestehendes `address` bleibt als Fallback erhalten (nicht löschen, nur zusätzliche Felder).
+Neuer Abschnitt **„Adresse & Kontakt für Pflegekassen-Antrag"** (eingeklappt unter dem bestehenden Profil-Block):
 
-## Schritt 2 – SitterProfile UI
+- Vorname (aus `full_name` ableiten / editierbar)
+- Nachname (neues Feld `profiles.last_name`) — Pflicht
+- Straße + Hausnummer (`profiles_private.street` / `house_number`) — Pflicht
+- PLZ + Ort (`profiles.postal_code` / `city`, vorhanden) — Pflicht
+- Hinweisbanner: „Diese Daten werden für jeden Verhinderungspflege-Antrag automatisch eingefügt."
+- Vollständigkeits-Score erweitert: +10 für Adresse, +10 für Nachname.
 
-Neuer Block „Daten für Pflegekassen-Abrechnung (§ 39 SGB XI)" in `src/pages/SitterProfile.tsx`:
-- Pflichtfelder: Straße, Hausnummer, PLZ, Ort, Telefon, Geburtsdatum
-- Empfohlen: Email (Auto-fill aus Auth)
-- Pflicht: Qualifikations-Kategorie (Dropdown) + Beschreibung (Textarea)
-- Inline-Hinweis: „Diese Daten werden automatisch in jeden Verhinderungspflege-Antrag eingefügt."
+## Schritt 3 – Sitter-Profil-UI (`src/pages/SitterProfile.tsx`)
 
-## Schritt 3 – ElternProfile UI
+Neuer Abschnitt **„Daten für Pflegekassen-Abrechnung"**:
 
-`src/pages/ElternProfile.tsx`: bestehenden Adress-Block (Straße/Hausnummer/PLZ/Ort) als **required für Antrag** markieren mit Hinweistext.
+- Nachname (`profiles.last_name`) — Pflicht
+- Straße + Hausnummer + PLZ + Ort (`sitter_profiles_private`) — Pflicht
+- Geburtsdatum, Telefon, Email — Pflicht (Email aus Auth vorausgefüllt)
+- Qualifikations-Kategorie (Dropdown) + Beschreibung (Textarea) — Pflicht
+- Steuer-ID — optional (für Selbstständigen-Hinweis)
+- Same Pattern wie ElternProfile: Hinweisbanner + Vollständigkeits-Indikator.
 
-## Schritt 4 – KindDetail UI
+## Schritt 4 – Verschlüsselung neuer / bestehender sensibler Felder
 
-`src/pages/KindDetail.tsx`: `health_insurance` + `insurance_number` als für Abrechnung erforderlich kennzeichnen (Hinweis-Banner falls leer).
+Aktuell sind in `profiles_private` und `sitter_profiles_private` Klartext-Adressdaten. Wir ziehen sie auf das gleiche AES-GCM-Schema wie Kind-Gesundheitsdaten (`encryptField` / `decryptFields` über die `encrypt-field` Edge-Function — Pepper bleibt server-side, kein Client-Fallback).
 
-## Schritt 5 – Pre-Flight-Validation in CreateBillingDialog
+Verschlüsselt werden:
 
-Neue Funktion `validateBillingReadiness({ parent, child, sitter })` in `src/lib/billingValidation.ts`:
+| Tabelle | Felder |
+|---|---|
+| `profiles_private` | `street`, `house_number`, `iban` (bereits sensitiv, aktuell Klartext) |
+| `sitter_profiles_private` | `street`, `house_number`, `phone`, `email`, `birth_date` (als ISO-String), `tax_id` |
 
-```text
-Returns: { ok: boolean; missing: Array<{
-  scope: 'parent' | 'child' | 'sitter';
-  field: string;
-  label: string;
-  link: string;       // /eltern/profil | /kind/:id | /sitter/profil
-}> }
-```
+Umsetzung:
 
-Geprüft wird:
-- Parent: street, house_number, postal_code, city
-- Child: health_insurance, insurance_number, care_level
-- Sitter: street, house_number, postal_code, city, phone, qualification_category, qualification_description
+1. **Lazy-Migration** analog `migrateChildEncryption`: neue Funktionen `migrateProfilePrivateEncryption(userId)` + `migrateSitterPrivateEncryption(userId)` werden beim Laden des jeweiligen Profils einmal still ausgeführt, prüfen `isEncrypted()` pro Feld und ver­schlüsseln nachträglich. Idempotent → kein Doppel-Encrypt.
+2. **Save-Pfad**: in `saveProfilePrivate` / `saveSitterPrivate` werden alle sensiblen Felder vor dem Upsert per `encryptField(value, userId)` durchgeschickt.
+3. **Load-Pfad**: in `loadProfilePrivate` / `loadSitterPrivate` werden sie per `decryptFields(...)` (Batch, ein Round-Trip) entschlüsselt, bevor das Objekt zurückgegeben wird. Bei Edge-Function-Ausfall → Felder bleiben `🔒 Verschlüsselt`-Placeholder, Profil-UI zeigt Reload-Hinweis statt Klartext zu raten.
+4. **PDF-Generator** (`generateSitterBillingPdf.ts`, `generateVerhinderungspflegeAntrag.ts`, `generatePensionApplication.ts`) bekommt die bereits entschlüsselten Werte vom `CreateBillingDialog`-Loader übergeben — keine neue Crypto-Logik im Generator selbst, Trennung Daten-Layer ↔ PDF-Layer bleibt sauber.
 
-In `CreateBillingDialog` beim Öffnen / vor PDF-Generierung:
-- Wenn `!ok` → Modal „Antrag kann noch nicht erstellt werden" mit Checkliste der fehlenden Felder, jeweils mit Button „Jetzt ergänzen" → Navigation zur passenden Seite
-- Wenn `ok` → bisheriger Flow
+## Schritt 5 – Auto-Population im `CreateBillingDialog`
 
-## Schritt 6 – PDF Auto-Population
+Loader-Logik (heute schon erweitert) zieht zusätzlich:
 
-`src/lib/generateSitterBillingPdf.ts` erweitern:
-- Antragsteller-Adresse: `{street} {house_number}, {postal_code} {city}` statt nur PLZ + Ort
-- Ersatzpflegeperson-Adresse: gleiche Struktur aus neuen Feldern (Fallback: bestehendes `address`)
-- Neuer Absatz „Qualifikation der Ersatzpflegeperson":
-  - Kategorie-Label (z.B. „Gelernte Pflegekraft")
-  - Freitext-Beschreibung
-- Neuer Absatz „Vereinbarung": fester Text „Stundensatz wurde über die Plattform inkludly vereinbart und elektronisch bestätigt (siehe Bestätigungscode)."
-- Kontaktblock Ersatzpflegeperson: Telefon + Email für Kassen-Rückfragen
+- Eltern: `full_name` + `last_name` getrennt, plus entschlüsselte Adresse
+- Sitter: dito + Telefon/Email aus den verschlüsselten Feldern
 
-`SitterBillingInput` & `CreateBillingDialog` Loader entsprechend erweitern.
-
-## Schritt 7 – Plausibilitäts-Warnung Stundensatz (optional, Soft-Warning)
-
-In `CreateBillingDialog` direkt vor PDF-Erstellung:
-- `family` + Satz > 20 € → Warnhinweis (nicht-blockierend)
-- `unskilled` + Satz > 25 € → Warnhinweis
-- `skilled` + Satz > 45 € → Warnhinweis
-
-User kann „Trotzdem fortfahren" wählen.
+Bestehende `validateBillingReadiness` (`src/lib/billingValidation.ts`) prüft die Pflichtfelder; fehlt etwas → Modal mit Deep-Link zum jeweiligen Profil-Abschnitt.
 
 ## Out of Scope (bewusst nicht jetzt)
 
-- Eltern-Telefon (TK fordert es nicht zwingend)
-- Datei-Upload für Qualifikations-Zertifikat (separates Feature)
-- Hard-Validation des Stundensatzes (nur Soft-Warning)
-- Versichertennummer-Format-Check (Kassen variieren)
+- Visualisierungs-Migration auf Hash-Salts pro Feld (das aktuelle PBKDF2 reicht für unsere Schutzklasse).
+- Verschlüsselung von `qualifications` / `bio` (öffentlich für Matching).
+- Komplettes Auflösen von `full_name` in „first_name" Spalte — wir lösen es UI-seitig aus dem bestehenden Feld ab und schreiben beim Speichern beide Felder konsistent.
+
+---
 
 ## Technische Reihenfolge
 
-1. Migration (Schritt 1) – Approval erforderlich
-2. `privateProfile.ts` Typen + Loader/Saver erweitern
-3. SitterProfile UI-Block + ElternProfile/KindDetail Hinweise
-4. `billingValidation.ts` + Pre-Flight-Modal in CreateBillingDialog
-5. PDF-Generator + neue Felder durchreichen
-6. Soft-Warning Stundensatz
+1. Migration `last_name` (Approval erforderlich)
+2. `privateProfile.ts`: encrypt/decrypt-Wrapper in `load*` / `save*`, Lazy-Migration-Helper
+3. ElternProfile + SitterProfile UI-Blöcke
+4. `CreateBillingDialog` Loader minimal anpassen (nutzt bereits `loadSitterPrivate` / `loadProfilePrivate`)
+5. Optional: Vollständigkeits-Score-Texte

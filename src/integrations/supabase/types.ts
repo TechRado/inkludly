@@ -833,6 +833,7 @@ export type Database = {
           is_pioneer: boolean
           is_smoker: boolean | null
           languages: string[]
+          last_name: string | null
           native_languages: string[]
           pioneer_card_dismissed_at: string | null
           pioneer_status: string
@@ -860,6 +861,7 @@ export type Database = {
           is_pioneer?: boolean
           is_smoker?: boolean | null
           languages?: string[]
+          last_name?: string | null
           native_languages?: string[]
           pioneer_card_dismissed_at?: string | null
           pioneer_status?: string
@@ -887,6 +889,7 @@ export type Database = {
           is_pioneer?: boolean
           is_smoker?: boolean | null
           languages?: string[]
+          last_name?: string | null
           native_languages?: string[]
           pioneer_card_dismissed_at?: string | null
           pioneer_status?: string

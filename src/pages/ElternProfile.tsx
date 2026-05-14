@@ -55,6 +55,11 @@ const ElternProfile = () => {
   const [editBio, setEditBio] = useState("");
   const [bioChanged, setBioChanged] = useState(false);
 
+  // Pflichtdaten für Pflegekassen-Antrag (§ 39 SGB XI)
+  const [editLastName, setEditLastName] = useState("");
+  const [editStreet, setEditStreet] = useState("");
+  const [editHouseNumber, setEditHouseNumber] = useState("");
+
   const [showAddChild, setShowAddChild] = useState(false);
   const [newChildName, setNewChildName] = useState("");
   const [newChildBirthYear, setNewChildBirthYear] = useState("");
@@ -87,7 +92,21 @@ const ElternProfile = () => {
       setBioChanged(false);
       setSelectedLanguages((p as any).languages ?? []);
       setSelectedNativeLanguages((p as any).native_languages ?? []);
-      loadProfilePrivate(user.id).then((pp) => setSignatureData(pp.signature_data));
+      // Nachname: separat in profiles.last_name; Fallback aus full_name (letzter Token)
+      const existingLast = (p as any).last_name as string | null;
+      if (existingLast && existingLast.trim()) {
+        setEditLastName(existingLast);
+      } else if (p.full_name) {
+        const tokens = p.full_name.trim().split(/\s+/);
+        setEditLastName(tokens.length > 1 ? tokens[tokens.length - 1] : "");
+      } else {
+        setEditLastName("");
+      }
+      loadProfilePrivate(user.id).then((pp) => {
+        setSignatureData(pp.signature_data);
+        setEditStreet(pp.street ?? "");
+        setEditHouseNumber(pp.house_number ?? "");
+      });
     }
     if (childrenRes.data) {
       setChildren(childrenRes.data);
@@ -102,27 +121,48 @@ const ElternProfile = () => {
   };
 
   // Profil-Vollständigkeit
+  const hasFullAddress = !!(editStreet && editHouseNumber && profile?.postal_code && profile?.city);
   const completenessScore = useMemo(() => {
     let score = 0;
-    if (profile?.postal_code) score += 20;
-    if (profile?.city) score += 10;
-    if (children.length > 0) score += 20;
-    if (children[0]?.care_level) score += 20;
-    if (profile?.full_name) score += 10;
+    if (profile?.postal_code) score += 15;
+    if (profile?.city) score += 5;
+    if (children.length > 0) score += 15;
+    if (children[0]?.care_level) score += 15;
+    if (profile?.full_name) score += 5;
+    if (editLastName) score += 10;
+    if (editStreet && editHouseNumber) score += 15;
     if ((profile as any)?.languages?.length > 0) score += 10;
     if (profile?.bio) score += 10;
-    return score;
-  }, [profile, children]);
+    return Math.min(100, score);
+  }, [profile, children, editLastName, editStreet, editHouseNumber]);
 
   const completenessHint = useMemo(() => {
     if (children.length === 0) return "👶 Füge dein Kind hinzu um Fachkräfte zu finden.";
     if (!children[0]?.care_level) return "📋 Trage den Pflegegrad ein — er ist für das Matching nötig.";
     if (!profile?.postal_code) return "📍 PLZ fehlt — ohne sie finden wir keine Fachkräfte in deiner Nähe.";
+    if (!editLastName) return "✍️ Nachname fehlt — wird für den Verhinderungspflege-Antrag benötigt.";
+    if (!editStreet || !editHouseNumber) return "🏠 Straße & Hausnummer fehlen — werden für den Antrag benötigt.";
     return "Vervollständige dein Profil für bessere Matches.";
-  }, [profile, children]);
+  }, [profile, children, editLastName, editStreet, editHouseNumber]);
 
   const handleSaveProfile = async () => {
     if (!user || !profile) return;
+    // Vor- und Nachname zusammensetzen, Vorname = full_name minus letzter Token (falls vorhanden)
+    const trimmedLast = editLastName.trim();
+    const currentTokens = (profile.full_name || "").trim().split(/\s+/).filter(Boolean);
+    const previousLast = ((profile as any).last_name as string | null)?.trim() || (currentTokens.length > 1 ? currentTokens[currentTokens.length - 1] : "");
+    const firstName = (() => {
+      if (currentTokens.length === 0) return "";
+      // Wenn full_name bisher first+last enthielt, Vorname = alles bis auf letzten Token
+      if (previousLast && currentTokens.length > 1 && currentTokens[currentTokens.length - 1] === previousLast) {
+        return currentTokens.slice(0, -1).join(" ");
+      }
+      return profile.full_name || "";
+    })();
+    const composedFullName = trimmedLast
+      ? `${firstName} ${trimmedLast}`.trim()
+      : (profile.full_name || "");
+
     const { error } = await supabase
       .from("profiles")
       .update({
@@ -131,9 +171,18 @@ const ElternProfile = () => {
         bio: editBio,
         languages: selectedLanguages,
         native_languages: selectedNativeLanguages,
+        last_name: trimmedLast || null,
+        full_name: composedFullName,
       } as any)
       .eq("user_id", user.id);
-    if (error) {
+
+    // Adresse in profiles_private (RLS: nur Owner)
+    const { error: privErr } = await saveProfilePrivate(user.id, profile.id, {
+      street: editStreet.trim(),
+      house_number: editHouseNumber.trim(),
+    });
+
+    if (error || privErr) {
       toast.error("Fehler beim Speichern");
     } else {
       toast.success("Profil gespeichert");
@@ -313,9 +362,43 @@ const ElternProfile = () => {
               </button>
             </div>
 
+            <div>
+              <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Nachname *</label>
+              <input
+                disabled={!isEditing}
+                value={editLastName}
+                onChange={(e) => setEditLastName(e.target.value)}
+                className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none disabled:opacity-60 text-sm"
+                placeholder="z.B. Müller"
+              />
+            </div>
+
+            <div className="grid grid-cols-[1fr_90px] gap-3">
+              <div>
+                <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Straße *</label>
+                <input
+                  disabled={!isEditing}
+                  value={editStreet}
+                  onChange={(e) => setEditStreet(e.target.value)}
+                  className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none disabled:opacity-60 text-sm"
+                  placeholder="z.B. Hauptstraße"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Nr. *</label>
+                <input
+                  disabled={!isEditing}
+                  value={editHouseNumber}
+                  onChange={(e) => setEditHouseNumber(e.target.value)}
+                  className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none disabled:opacity-60 text-sm"
+                  placeholder="12a"
+                />
+              </div>
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-[10px] font-black uppercase text-slate-400 ml-2">PLZ</label>
+                <label className="text-[10px] font-black uppercase text-slate-400 ml-2">PLZ *</label>
                 <input
                   disabled={!isEditing}
                   value={editPostalCode}
@@ -325,7 +408,7 @@ const ElternProfile = () => {
                 />
               </div>
               <div>
-                <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Stadt</label>
+                <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Stadt *</label>
                 <input
                   disabled={!isEditing}
                   value={editCity}
@@ -334,6 +417,10 @@ const ElternProfile = () => {
                   placeholder="z.B. Berlin"
                 />
               </div>
+            </div>
+
+            <div className="text-[11px] leading-relaxed text-sky-700 bg-sky-50 border border-sky-100 rounded-xl p-2.5">
+              ℹ️ Diese Daten werden für jeden Verhinderungspflege-Antrag (§ 39 SGB XI) automatisch eingefügt — du musst sie nur einmal pflegen.
             </div>
 
             <div className="flex gap-3">
