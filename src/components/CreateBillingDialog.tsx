@@ -1222,7 +1222,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                 (step === 1 && !selectedChildId) ||
                 (step === 2 && !selectedSitterId) ||
                 (step === 3 && selectedEntries.length === 0) ||
-                (step === 4 && (sitterIsRelated === null || (sitterIsRelated === "yes" && !sitterRelationLabel.trim())))
+                (step === 4 && (!billingReadiness.ok || sitterIsRelated === null || (sitterIsRelated === "yes" && !sitterRelationLabel.trim())))
               }
               className="bg-emerald-600 hover:bg-emerald-700 text-white"
             >
