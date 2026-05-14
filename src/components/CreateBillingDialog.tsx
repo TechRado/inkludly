@@ -524,7 +524,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
           birthDate: selectedSitter.birth_date,
           phone: selectedSitter.phone || undefined,
           email: selectedSitter.email || undefined,
-          qualificationLabel: selectedSitter.qualification_category || undefined,
+          qualificationLabel: selectedSitter.qualification_label || undefined,
           qualificationDescription: selectedSitter.qualification_description || undefined,
         },
         healthInsurance,
