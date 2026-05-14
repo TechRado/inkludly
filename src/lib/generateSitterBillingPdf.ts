@@ -109,12 +109,25 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
   // PAGE 1 — Formelles Anschreiben an die Pflegekasse
   // ============================================================
 
+  // Helper: kombiniert street+houseNumber, fällt auf legacy address zurück
+  const composeStreetLine = (
+    street: string | undefined,
+    houseNumber: string | undefined,
+    legacy: string | undefined,
+  ): string => {
+    const sn = [street, houseNumber].map((v) => (v ?? "").trim()).filter(Boolean).join(" ");
+    if (sn) return sn;
+    return (legacy ?? "").trim();
+  };
+  const parentStreet = composeStreetLine(data.parent.street, data.parent.houseNumber, data.parent.address);
+  const sitterStreet = composeStreetLine(data.sitter.street, data.sitter.houseNumber, data.sitter.address);
+
   // Absender oben rechts
   setFont("normal", 9);
   doc.setTextColor(80);
   const senderLines = [
     data.parent.name || "—",
-    data.parent.address || "",
+    parentStreet,
     [data.parent.plz, data.parent.city].filter(Boolean).join(" "),
   ].filter(Boolean);
   let senderY = y;
