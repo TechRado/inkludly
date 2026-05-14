@@ -27,6 +27,17 @@ import { encryptField, decryptField, isEncrypted } from "@/lib/encryption";
 import { logAccess } from "@/lib/auditLog";
 import HealthDataConsentDialog from "@/components/HealthDataConsentDialog";
 import { useHealthDataConsent } from "@/hooks/useHealthDataConsent";
+import { revokeChildHealthConsent } from "@/lib/dsgvo";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import LanguagePicker from "@/components/LanguagePicker";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
