@@ -13,7 +13,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { decryptField } from "@/lib/encryption";
 import { loadProfilePrivate } from "@/lib/privateProfile";
+import { findInsuranceContact } from "@/lib/insuranceContacts";
 import { generateSitterBillingPdf, type SitterBillingEntry } from "@/lib/generateSitterBillingPdf";
+import { Input } from "@/components/ui/input";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
 import { logAccess } from "@/lib/auditLog";
 import {
   VP_MAX_YEARLY,
@@ -41,6 +45,9 @@ interface SitterLite {
   address: string;
   plz: string;
   city: string;
+  tax_id: string;
+  birth_date: string | null;
+  phone: string;
   open_count: number;
 }
 
@@ -101,6 +108,11 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
   const [parentIban, setParentIban] = useState<string>("");
   const [parentSignature, setParentSignature] = useState<string | null>(null);
 
+  // Verwandtschaftsverhältnis Sitter ↔ Kind — Pflichtangabe für Pflegekasse
+  const [sitterIsRelated, setSitterIsRelated] = useState<"no" | "yes" | null>(null);
+  const [sitterRelationLabel, setSitterRelationLabel] = useState<string>("");
+  const [sitterSameHousehold, setSitterSameHousehold] = useState<"no" | "yes">("no");
+
   useEffect(() => {
     if (!user) return;
     loadProfilePrivate(user.id).then((p) => {
@@ -137,6 +149,9 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
       setConfirmTimes(false);
       setConfirmNoLegalAdvice(false);
       setConfirmFraudAware(false);
+      setSitterIsRelated(null);
+      setSitterRelationLabel("");
+      setSitterSameHousehold("no");
     }
   }, [open, initialChildId]);
 
@@ -201,20 +216,25 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
     (bookingsData ?? []).forEach((b) => sitterIds.add(b.sitter_profile_id));
     (trackingsData ?? []).forEach((t) => sitterIds.add(t.sitter_profile_id));
 
-    let sitterMap = new Map<string, { name: string; hourly_rate: number; signature_data: string | null; address: string; plz: string; city: string; user_id: string | null }>();
+    let sitterMap = new Map<string, { name: string; hourly_rate: number; signature_data: string | null; address: string; plz: string; city: string; user_id: string | null; tax_id: string; birth_date: string | null; phone: string }>();
     if (sitterIds.size > 0) {
       const { data: sitterRows } = await supabase
         .from("sitter_profiles")
         .select("id, hourly_rate, profile_id, profiles!inner(full_name, postal_code, city, user_id)")
         .in("id", [...sitterIds]);
 
-      // Adressen separat aus sitter_profiles_private (nur für eigene sichtbar — hier nutzen wir öffentliche Felder; Adresse bleibt leer)
-      const sitterPrivateMap = new Map<string, { address: string }>();
+      // Adressen + Steuer-/Stammdaten aus sitter_profiles_private (eigene RLS-Sicht)
+      const sitterPrivateMap = new Map<string, { address: string; tax_id: string; birth_date: string | null; phone: string }>();
       const { data: sitterPrivRows } = await supabase
         .from("sitter_profiles_private")
-        .select("sitter_profile_id, address")
+        .select("sitter_profile_id, address, tax_id, birth_date, phone")
         .in("sitter_profile_id", [...sitterIds]);
-      (sitterPrivRows ?? []).forEach((r: any) => sitterPrivateMap.set(r.sitter_profile_id, { address: r.address ?? "" }));
+      (sitterPrivRows ?? []).forEach((r: any) => sitterPrivateMap.set(r.sitter_profile_id, {
+        address: r.address ?? "",
+        tax_id: r.tax_id ?? "",
+        birth_date: r.birth_date ?? null,
+        phone: r.phone ?? "",
+      }));
 
       // Signaturen der Sitter aus profiles_private (RLS: nur eigene sichtbar – ggf. leer)
       const sitterUserIds = (sitterRows ?? [])
@@ -236,14 +256,18 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                 | { full_name: string; postal_code: string | null; city: string | null; user_id: string | null }[];
       }) => {
         const p = Array.isArray(s.profiles) ? s.profiles[0] : s.profiles;
+        const priv = sitterPrivateMap.get(s.id);
         sitterMap.set(s.id, {
           name: p?.full_name ?? "Sitter",
           hourly_rate: Number(s.hourly_rate ?? 0),
           signature_data: p?.user_id ? (sigMap.get(p.user_id) ?? null) : null,
-          address: sitterPrivateMap.get(s.id)?.address ?? "",
+          address: priv?.address ?? "",
           plz: p?.postal_code ?? "",
           city: p?.city ?? "",
           user_id: p?.user_id ?? null,
+          tax_id: priv?.tax_id ?? "",
+          birth_date: priv?.birth_date ?? null,
+          phone: priv?.phone ?? "",
         });
       });
     }
@@ -326,6 +350,9 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         address: info.address,
         plz: info.plz,
         city: info.city,
+        tax_id: info.tax_id,
+        birth_date: info.birth_date,
+        phone: info.phone,
         open_count: counts.get(id) ?? 0,
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
@@ -451,8 +478,18 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
           plz: selectedSitter.plz,
           city: selectedSitter.city,
           hourlyRate: selectedSitter.hourly_rate,
+          taxId: selectedSitter.tax_id || undefined,
+          birthDate: selectedSitter.birth_date,
+          phone: selectedSitter.phone || undefined,
         },
         healthInsurance,
+        healthInsuranceAddress: findInsuranceContact(healthInsurance)?.address,
+        healthInsuranceEmail: findInsuranceContact(healthInsurance)?.email,
+        sitterRelationship: {
+          isRelated: sitterIsRelated === "yes",
+          relationLabel: sitterRelationLabel || undefined,
+          livesInSameHousehold: sitterSameHousehold === "yes",
+        },
         periodStart,
         periodEnd,
         entries: pdfEntries,
@@ -526,8 +563,18 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
           plz: selectedSitter.plz,
           city: selectedSitter.city,
           hourlyRate: selectedSitter.hourly_rate,
+          taxId: selectedSitter.tax_id || undefined,
+          birthDate: selectedSitter.birth_date,
+          phone: selectedSitter.phone || undefined,
         },
         healthInsurance,
+        healthInsuranceAddress: findInsuranceContact(healthInsurance)?.address,
+        healthInsuranceEmail: findInsuranceContact(healthInsurance)?.email,
+        sitterRelationship: {
+          isRelated: sitterIsRelated === "yes",
+          relationLabel: sitterRelationLabel || undefined,
+          livesInSameHousehold: sitterSameHousehold === "yes",
+        },
         periodStart,
         periodEnd,
         entries: pdfEntries,
@@ -894,6 +941,66 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
             <p className="text-[11px] text-slate-400 text-center -mt-2">
               Zeigt den Antrag direkt hier an — noch ohne rechtsverbindliche Bestätigung.
             </p>
+
+            {/* Verwandtschaftsverhältnis — Pflichtangabe für die Pflegekasse */}
+            <div className="p-4 bg-white rounded-2xl border-2 border-slate-200 space-y-3">
+              <div>
+                <p className="text-sm font-black text-slate-800">Verhältnis zur pflegebedürftigen Person</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Pflichtangabe der Pflegekasse — entscheidet über die Erstattungshöhe (§ 39 SGB XI).
+                </p>
+              </div>
+              <RadioGroup
+                value={sitterIsRelated ?? ""}
+                onValueChange={(v) => setSitterIsRelated(v as "no" | "yes")}
+                className="space-y-2"
+              >
+                <div className="flex items-start gap-2 p-2 rounded-xl hover:bg-slate-50">
+                  <RadioGroupItem value="no" id="rel-no" className="mt-0.5" />
+                  <Label htmlFor="rel-no" className="text-sm cursor-pointer leading-snug">
+                    <span className="font-bold">Nicht verwandt</span> und nicht im selben Haushalt lebend
+                    <span className="block text-[11px] text-slate-500 font-normal">Standard für über inkludly vermittelte Sitter:innen.</span>
+                  </Label>
+                </div>
+                <div className="flex items-start gap-2 p-2 rounded-xl hover:bg-slate-50">
+                  <RadioGroupItem value="yes" id="rel-yes" className="mt-0.5" />
+                  <Label htmlFor="rel-yes" className="text-sm cursor-pointer leading-snug">
+                    <span className="font-bold">Verwandt</span> oder im selben Haushalt lebend
+                  </Label>
+                </div>
+              </RadioGroup>
+
+              {sitterIsRelated === "yes" && (
+                <div className="space-y-2 pl-2 border-l-2 border-amber-200 ml-1">
+                  <div>
+                    <Label className="text-xs font-bold text-slate-600">Beziehung (z. B. Tante, Großmutter)</Label>
+                    <Input
+                      value={sitterRelationLabel}
+                      onChange={(e) => setSitterRelationLabel(e.target.value)}
+                      placeholder="z. B. Tante"
+                      className="mt-1 rounded-xl"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-xs font-bold text-slate-600">Im selben Haushalt lebend?</Label>
+                    <RadioGroup
+                      value={sitterSameHousehold}
+                      onValueChange={(v) => setSitterSameHousehold(v as "no" | "yes")}
+                      className="flex gap-4 mt-1"
+                    >
+                      <div className="flex items-center gap-2">
+                        <RadioGroupItem value="no" id="hh-no" />
+                        <Label htmlFor="hh-no" className="text-sm cursor-pointer">Nein</Label>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <RadioGroupItem value="yes" id="hh-yes" />
+                        <Label htmlFor="hh-yes" className="text-sm cursor-pointer">Ja</Label>
+                      </div>
+                    </RadioGroup>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -973,7 +1080,8 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                 loading ||
                 (step === 1 && !selectedChildId) ||
                 (step === 2 && !selectedSitterId) ||
-                (step === 3 && selectedEntries.length === 0)
+                (step === 3 && selectedEntries.length === 0) ||
+                (step === 4 && (sitterIsRelated === null || (sitterIsRelated === "yes" && !sitterRelationLabel.trim())))
               }
               className="bg-emerald-600 hover:bg-emerald-700 text-white"
             >

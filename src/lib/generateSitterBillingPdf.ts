@@ -31,8 +31,29 @@ export interface SitterBillingInput {
     plz: string;
     city: string;
     hourlyRate: number;
+    /** Optional: Steuer-ID der Ersatzpflegeperson */
+    taxId?: string;
+    /** Optional: Geburtsdatum (ISO yyyy-mm-dd) */
+    birthDate?: string | null;
+    /** Optional: Telefonnummer für Rückfragen der Kasse */
+    phone?: string;
+    /** Optional: E-Mail-Adresse */
+    email?: string;
   };
   healthInsurance: string;
+  /** Optional: Mehrzeilige Postanschrift der Pflegekasse */
+  healthInsuranceAddress?: string;
+  /** Optional: E-Mail-Adresse der Pflegekasse */
+  healthInsuranceEmail?: string;
+  /** Verwandtschaftsverhältnis Ersatzpflegeperson zur pflegebedürftigen Person.
+   *  Pflichtangabe für die Pflegekasse — entscheidet über die Erstattungshöhe. */
+  sitterRelationship: {
+    isRelated: boolean;
+    /** Falls verwandt: konkrete Beziehung (z. B. "Tante", "Großmutter") */
+    relationLabel?: string;
+    /** Falls verwandt: lebt im selben Haushalt? */
+    livesInSameHousehold?: boolean;
+  };
   periodStart: string;  // ISO date
   periodEnd: string;    // ISO date
   entries: SitterBillingEntry[];
@@ -97,10 +118,29 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
   setFont("bold", 11);
   doc.setTextColor(0);
   doc.text(data.healthInsurance || "Alexander Radowski ", ml, y); y += 5;
+  if (data.healthInsuranceAddress) {
+    setFont("normal", 10);
+    doc.setTextColor(40);
+    const addrLines = data.healthInsuranceAddress
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean)
+      // Erste Zeile = Kassenname, oben schon gerendert → überspringen
+      .filter((l) => l.toLowerCase() !== (data.healthInsurance || "").toLowerCase());
+    addrLines.forEach((line) => {
+      doc.text(line, ml, y);
+      y += 4.5;
+    });
+    y += 1;
+  }
   setFont("normal", 10);
   doc.setTextColor(80);
   doc.text("— Sachbearbeitung Verhinderungspflege /", ml, y); y += 4.5;
-  doc.text("  Entlastungsbetrag —", ml, y); y += 12;
+  doc.text("  Entlastungsbetrag —", ml, y); y += 4.5;
+  if (data.healthInsuranceEmail) {
+    doc.text(`E-Mail: ${data.healthInsuranceEmail}`, ml, y); y += 4.5;
+  }
+  y += 8;
 
   // Datum (rechts)
   const today = new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "long", year: "numeric" });
@@ -187,8 +227,21 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
   doc.text("An die", ml, y); y += 5;
   setFont("bold", 11);
   doc.setTextColor(0);
-  doc.text(data.healthInsurance || "Alexander Radowski ", ml, y);
-  y += 12;
+  doc.text(data.healthInsurance || "Alexander Radowski ", ml, y); y += 5;
+  if (data.healthInsuranceAddress) {
+    setFont("normal", 9);
+    doc.setTextColor(80);
+    const addrLines = data.healthInsuranceAddress
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .filter((l) => l.toLowerCase() !== (data.healthInsurance || "").toLowerCase());
+    addrLines.forEach((line) => {
+      doc.text(line, ml, y);
+      y += 4;
+    });
+  }
+  y += 7;
 
   drawLine(y); y += 7;
   setFont("bold", 14);
@@ -231,11 +284,39 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
   doc.text("Ersatzpflegeperson", ml, y); y += 6;
   setFont("normal", 10);
   doc.text(`Name: ${data.sitter.name}`, ml, y); y += 5;
+  if (data.sitter.birthDate) {
+    doc.text(`Geburtsdatum: ${fmtDate(data.sitter.birthDate)}`, ml, y); y += 5;
+  }
   if (data.sitter.address || data.sitter.city) {
     doc.text(`Anschrift: ${[data.sitter.address, [data.sitter.plz, data.sitter.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")}`, ml, y);
     y += 5;
   }
-  doc.text(`Stundensatz: ${data.sitter.hourlyRate.toFixed(2).replace(".", ",")} €`, ml, y); y += 8;
+  if (data.sitter.phone) {
+    doc.text(`Telefon: ${data.sitter.phone}`, ml, y); y += 5;
+  }
+  if (data.sitter.email) {
+    doc.text(`E-Mail: ${data.sitter.email}`, ml, y); y += 5;
+  }
+  if (data.sitter.taxId) {
+    doc.text(`Steuer-ID: ${data.sitter.taxId}`, ml, y); y += 5;
+  }
+  doc.text(`Stundensatz: ${data.sitter.hourlyRate.toFixed(2).replace(".", ",")} €`, ml, y); y += 5;
+  // Verwandtschaftsverhältnis — Pflichtangabe für die Pflegekasse
+  const rel = data.sitterRelationship;
+  let relText: string;
+  if (!rel.isRelated) {
+    relText = "Verhältnis: nicht verwandt und nicht im selben Haushalt lebend (erwerbsmäßig erbracht)";
+  } else {
+    const parts: string[] = [];
+    parts.push(rel.relationLabel ? `verwandt (${rel.relationLabel})` : "verwandt");
+    parts.push(rel.livesInSameHousehold ? "im selben Haushalt lebend" : "nicht im selben Haushalt lebend");
+    relText = `Verhältnis: ${parts.join(", ")}`;
+  }
+  const relLines = doc.splitTextToSize(relText, cw);
+  doc.text(relLines, ml, y);
+  y += relLines.length * 5 + 3;
+
+
 
   // Zeitraum
   setFont("bold", 11);

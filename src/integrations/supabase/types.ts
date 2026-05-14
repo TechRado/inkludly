@@ -1279,7 +1279,9 @@ export type Database = {
       sitter_profiles_private: {
         Row: {
           address: string | null
+          birth_date: string | null
           created_at: string
+          phone: string | null
           sitter_profile_id: string
           tax_id: string | null
           updated_at: string
@@ -1287,7 +1289,9 @@ export type Database = {
         }
         Insert: {
           address?: string | null
+          birth_date?: string | null
           created_at?: string
+          phone?: string | null
           sitter_profile_id: string
           tax_id?: string | null
           updated_at?: string
@@ -1295,7 +1299,9 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          birth_date?: string | null
           created_at?: string
+          phone?: string | null
           sitter_profile_id?: string
           tax_id?: string | null
           updated_at?: string

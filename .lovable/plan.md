@@ -1,56 +1,70 @@
-## Ziel
-Realistische, klar gekennzeichnete KI-Demo-Sitter-Profile anlegen, damit Test-Eltern heute die Suche, Filter, Profil-Details und Favoriten ausprobieren können — ohne dass die Demo-Profile mit echten Sittern verwechselt werden.
+## Was fehlt aktuell im Leistungsnachweis-PDF?
 
-## Vorgehen
+Ich habe `src/lib/generateSitterBillingPdf.ts` und den Aufruf in `CreateBillingDialog.tsx` geprüft. Es fehlen zwei Bereiche, die Pflegekassen für die Erstattung nach **§ 39 SGB XI** regelmäßig verlangen:
 
-### 1. Klare Kennzeichnung
-- Jeder Demo-Sitter bekommt im `full_name` das Präfix **„[DEMO]"** (z. B. „[DEMO] Lena Hoffmann").
-- Bio beginnt mit einem Hinweissatz: *„Demo-Profil zu Testzwecken — keine echte Person. Buchungen werden nicht bearbeitet."*
-- `verification_status = 'pending'` und `is_verified = false`, damit kein Vertrauens-Boost suggeriert wird.
-- Optional: einheitliches Demo-Avatar (Initialen-Fallback) statt KI-Foto, um Verwechslung mit echten Personen auszuschließen.
+### 1. Pflegekasse — nur Name, keine Postanschrift
 
-### 2. Abdeckung (8 Demo-Sitter)
-Vielfalt über Diagnosen/Skills, Settings, PLZ und Erfahrung, damit Filter sinnvoll greifen:
+Aktuell wird im Anschreiben (Seite 1) und Header (Seite 2) nur `data.healthInsurance` (z. B. „Techniker Krankenkasse") gerendert. Die **vollständige Postanschrift fehlt** — obwohl wir sie in `src/lib/insuranceContacts.ts` (`INSURANCE_CONTACTS`) bereits hinterlegt haben (Straße/Postfach + PLZ + Ort, teils E-Mail).
 
-| # | Profil-Schwerpunkt | Care Needs (Beispiele) | Sprachen | Region |
-|---|---|---|---|---|
-| 1 | Heilpädagogin, Autismus-Spektrum | autism, sensory_processing, communication_support | DE, EN | Berlin |
-| 2 | Pflegefachkraft, körperliche Behinderung | mobility_support, feeding_support, medication | DE | Hamburg |
-| 3 | Quereinsteigerin, ADHS / Lernhilfe | adhd, learning_difficulties | DE, TR | Köln |
-| 4 | Erzieherin, Down-Syndrom | down_syndrome, communication_support | DE | München |
-| 5 | Krankenpflegerin, Epilepsie / med. Bedarf | epilepsy, medication, emergency_care | DE, EN | Frankfurt |
-| 6 | Logopädie-Studentin, Sprachförderung | speech_therapy, communication_support | DE, AR | Stuttgart |
-| 7 | Sozialpädagoge (m), Verhaltensauffälligkeiten | behavioral_support, adhd | DE | Leipzig |
-| 8 | Pflegehelferin, mehrfach komplex | multiple_disabilities, mobility_support, feeding_support | DE, RU | Hannover |
+→ Folge: Ohne Anschrift wirkt das PDF wie ein Entwurf, nicht wie ein einreichungsfähiger Antrag.
 
-(Genaue `care_need_type`-Werte werden vor dem Insert gegen die Enum-Werte aus `care_needs_catalog` verifiziert.)
+### 2. Ersatzpflegeperson — wesentliche Pflichtangaben fehlen
 
-### 3. Daten, die pro Sitter erzeugt werden
-- `profiles` (full_name mit [DEMO], bio, postal_code, city, languages, native_languages, avatar_url=null)
-- `sitter_profiles` (hourly_rate 18–32 €, experience_years, max_radius_km, setting_preference, languages)
-- `sitter_care_competencies` (3–5 Einträge je Sitter)
-- `sitter_special_skills` (1–3 Einträge wo sinnvoll)
-- `sitter_educations` (1–2 Einträge)
-- `availability_slots` (Mo–Fr 9–17 Uhr Grundverfügbarkeit, damit in Suche/Kalender etwas erscheint)
-- **Kein** `auth.users`-Eintrag, **kein** `profiles_private`, **keine** Buchungen/Reviews/Stripe-Daten.
+Aktuell im PDF: **Name, Anschrift, Stundensatz**.
+Pflegekassen verlangen für die Anerkennung der Verhinderungspflege § 39 SGB XI typischerweise zusätzlich:
 
-### 4. Wiederherstellbarkeit
-- Alle Demo-Profile bekommen `full_name LIKE '[DEMO] %'` → ein einziges Cleanup-Statement entfernt sie restlos:
-  ```sql
-  DELETE FROM profiles WHERE full_name LIKE '[DEMO] %';
-  ```
-  (Cascading-Cleanup zusätzlich für `sitter_profiles` und Subtabellen.)
-- Cleanup-Snippet liefere ich am Ende der Umsetzung mit, damit du nach der Test-Phase mit einem Klick aufräumen kannst.
 
-### 5. Was ich **nicht** mache
-- Keine Auth-User → Demo-Sitter können nicht einloggen (gewollt).
-- Keine echten Fotos / KI-generierten Gesichter (Persönlichkeitsrechte, Verwechslungsgefahr).
-- Keine Verifizierungs-Badges, keine Bewertungen, keine Buchungs-Historie.
-- Keine Veränderung an Such-/Filter-Logik.
+| Feld                                                                                                          | Warum nötig                                        | Aktuell?                                                         |
+| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------- |
+| **Geburtsdatum**                                                                                              | Identitätsprüfung Ersatzperson                     | ❌ fehlt                                                          |
+| **Verwandtschaftsverhältnis** zur pflegebedürftigen Person (oder „nicht verwandt / nicht im Haushalt lebend") | entscheidet, ob voller Erstattungssatz gilt        | ❌ fehlt                                                          |
+| **Erwerbsmäßig / nicht erwerbsmäßig** geleistet                                                               | Steuerliche Einordnung der Kasse                   | ❌ fehlt (impliziert durch Stundensatz, aber nicht ausgesprochen) |
+| **Steuer-ID** der Ersatzperson                                                                                | Manche Kassen fordern es bei erwerbsmäßiger Pflege | ❌ fehlt (in `sitter_profiles_private.tax_id` vorhanden)          |
+| **Telefon / E-Mail** für Rückfragen der Kasse                                                                 | Optional, aber häufig verlangt                     | ❌ fehlt                                                          |
 
-## Offene Punkte vor Umsetzung
-1. **Anzahl**: 8 Profile ok, oder lieber 5 / 12?
-2. **Region-Mix**: Sollen alle in **einer Stadt** liegen (damit Tester:innen in einer PLZ alles sehen) oder bundesweit verteilt wie oben?
-3. **Avatar**: Initialen-Fallback (sicher) oder neutrale, klar als Illustration erkennbare Avatare aus `src/assets`?
 
-Sag mir kurz die Antworten zu 1–3, dann setze ich die Migration + Inserts in einem Rutsch um und liefere das Cleanup-Snippet mit.
+Schon in der DB vorhanden: `sitter_profiles_private.address`, `tax_id`. Geburtsdatum, Verwandtschaft, Telefon sind noch **nicht** modelliert.
+
+---
+
+## Vorgeschlagene Umsetzung (in 3 Schritten)
+
+### Schritt 1 — Pflegekassen-Postanschrift ins PDF (schnell, kein DB-Change)
+
+- `SitterBillingInput` um optionales `healthInsuranceAddress?: string` und `healthInsuranceEmail?: string` erweitern.
+- In `CreateBillingDialog` per `findInsuranceContact(selectedChild.health_insurance)` Adresse + E-Mail aus `INSURANCE_CONTACTS` ziehen und übergeben.
+- Im PDF (Seite 1 Empfänger-Block + Seite 2 Header) die mehrzeilige Anschrift unter dem Kassennamen rendern. Falls keine Adresse zuordenbar: bisheriges Verhalten (nur Name) als Fallback.
+
+### Schritt 2 — Vorhandene Sitter-Daten ins PDF aufnehmen
+
+- `SitterBillingInput.sitter` um `taxId?: string` und `phone?: string`/`email?: string` erweitern.
+- In `CreateBillingDialog` aus `sitter_profiles_private` (`tax_id`) bzw. `profiles` (`full_name`) bzw. Auth-Email laden und mitgeben.
+- Im PDF unter „Ersatzpflegeperson" als zusätzliche Zeilen rendern (nur wenn Wert vorhanden).
+- Außerdem festen Satz ergänzen: **„Die Ersatzpflege wurde *erwerbsmäßig* erbracht (über die Plattform inkludly vermittelt)."** — das ist die korrekte Einordnung für unser Modell.
+
+### Schritt 3 — Neue Felder erfassen (DB + UI)
+
+Migration `sitter_profiles_private`:
+
+- `birth_date date`
+- `phone text`
+
+Im Sitter-Profil-Onboarding (`SitterProfile.tsx`) zwei neue Felder ergänzen, mit Hinweis „wird auf Leistungsnachweis für die Pflegekasse gedruckt".
+
+Verwandtschaftsverhältnis: pro **Kind × Sitter** unterschiedlich (z. B. Tante eines Kindes, fremd zu anderem). Saubere Lösung wäre ein Feld an der Buchung/Abrechnung. Pragmatisch zum Start: **Default „nicht verwandt, nicht im selben Haushalt lebend"** ins PDF drucken — das ist bei einem Marketplace fast immer korrekt. Optional später ein Eltern-Override im Abrechnungs-Dialog.
+
+---
+
+## Offene Fragen an dich
+
+1. **Schritt 3 mitmachen?** Sollen wir Geburtsdatum + Telefon der Ersatzperson jetzt als Pflichtfelder im Sitter-Profil ergänzen, oder erstmal nur Schritte 1 + 2 ausliefern (mit „—" für fehlende Werte)?
+2. **Verwandtschaft**: Reicht der Standardtext „nicht verwandt, nicht im Haushalt lebend" für den Start, oder willst du sofort das Eltern-Override im Dialog?
+3. **E-Mail der Kasse** im PDF anzeigen (zusätzlich zur Postadresse) — ja oder nur Postanschrift?
+
+Sag mir kurz Bescheid, dann setze ich um.
+
+&nbsp;
+
+schritt 3 mitmachen. email mit anzeigen. verwandschaft muss klar sein ob vorhanden oder nicht
+
+&nbsp;
