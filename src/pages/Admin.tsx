@@ -490,9 +490,14 @@ const Admin = () => {
               <h1 className="font-heading text-2xl font-bold">Hallo Papa-Gründer!</h1>
             </div>
             <p className="text-muted-foreground">Hier ist der Puls deiner Community.</p>
-            <Button variant="outline" size="sm" className="mt-2" onClick={() => navigate("/admin/audit-log")}>
-              <ShieldCheck className="w-4 h-4 mr-1" /> Audit-Log (DSGVO)
-            </Button>
+            <div className="flex flex-wrap gap-2 mt-2">
+              <Button variant="outline" size="sm" onClick={() => navigate("/admin/audit-log")}>
+                <ShieldCheck className="w-4 h-4 mr-1" /> Audit-Log (DSGVO)
+              </Button>
+              <Button variant="outline" size="sm" onClick={openDemoDialog} className="text-rose-700 border-rose-200 hover:bg-rose-50">
+                <FlaskConical className="w-4 h-4 mr-1" /> Demo-Daten löschen
+              </Button>
+            </div>
           </div>
           <div className="w-full md:w-72 space-y-2">
             <div className="flex justify-between text-sm font-medium">
