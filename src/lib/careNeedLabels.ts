@@ -1,0 +1,26 @@
+// Single source of truth for care_need_type labels (UI display).
+// Merged from src/components/SitterCard.tsx and src/pages/SitterDetail.tsx.
+export const CARE_NEED_LABELS: Record<string, string> = {
+  autismus_spektrum: "Autismus",
+  adhs_ads: "ADHS",
+  trisomie_21: "Down-Syndrom",
+  cerebralparese: "Cerebralparese",
+  rollstuhl_nutzer: "Rollstuhl",
+  epilepsie: "Epilepsie",
+  geistige_behinderung: "Geist. Behinderung",
+  hoerschaedigung_gehoerlosigkeit: "Hörschädigung",
+  sehbehinderung_blindheit: "Sehbehinderung",
+  unterstuetzte_kommunikation: "UK",
+  diabetes_typ1: "Diabetes Typ 1",
+  chronische_erkrankungen: "Chronisch",
+  schwere_allergien: "Allergien",
+  muskelerkrankungen: "Muskelerkrankung",
+  sozial_emotionale_stoerungen: "Sozial-emotional",
+  globale_entwicklungsverzoegerung: "Entwicklungsverzögerung",
+  spina_bifida: "Spina bifida",
+  lernbehinderungen: "Lernbehinderung",
+  fehlbildungen_dysmelien: "Dysmelien",
+  fasd: "FASD",
+  tourette: "Tourette",
+  bindungsstoerung: "Bindungsstörung",
+};

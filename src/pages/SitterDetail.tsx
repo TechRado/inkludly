@@ -15,27 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 
-const CARE_NEED_LABELS: Record<string, string> = {
-  autismus_spektrum: "Autismus",
-  adhs_ads: "ADHS",
-  trisomie_21: "Down-Syndrom",
-  cerebralparese: "Cerebralparese",
-  rollstuhl_nutzer: "Rollstuhl",
-  epilepsie: "Epilepsie",
-  geistige_behinderung: "Geist. Behinderung",
-  hoerschaedigung_gehoerlosigkeit: "Hörschädigung",
-  sehbehinderung_blindheit: "Sehbehinderung",
-  unterstuetzte_kommunikation: "UK",
-  diabetes_typ1: "Diabetes Typ 1",
-  chronische_erkrankungen: "Chronisch",
-  schwere_allergien: "Allergien",
-  muskelerkrankungen: "Muskelerkrankung",
-  sozial_emotionale_stoerungen: "Sozial-emotional",
-  globale_entwicklungsverzoegerung: "Entwicklungsverzögerung",
-  spina_bifida: "Spina bifida",
-  fehlbildungen_dysmelien: "Dysmelien",
-  lernbehinderungen: "Lernbehinderung",
-};
+import { CARE_NEED_LABELS } from "@/lib/careNeedLabels";
 
 const SitterDetail = () => {
   const { id } = useParams<{ id: string }>();
