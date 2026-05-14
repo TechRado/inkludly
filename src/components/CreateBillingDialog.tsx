@@ -143,6 +143,8 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
 
   // Dynamic budget warning (Modul 5)
   const [yearlySubmittedTotal, setYearlySubmittedTotal] = useState<number>(0);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [missingSitterCount, setMissingSitterCount] = useState<number>(0);
 
   const selectedChild = useMemo(
     () => children.find((c) => c.id === selectedChildId) ?? null,
@@ -238,28 +240,41 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
   const loadSitters = useCallback(async () => {
     if (!user) return;
     setLoading(true);
+    setLoadError(null);
+    setMissingSitterCount(0);
 
     // 1. Already-submitted source IDs
-    const { data: subs } = await supabase
+    const { data: subs, error: subsErr } = await supabase
       .from("billing_submissions" as never)
       .select("source_type, source_id");
+    if (subsErr) {
+      setLoadError("Bereits eingereichte Einsätze konnten nicht geladen werden. Bitte versuche es erneut.");
+      setLoading(false);
+      return;
+    }
     const submittedKeys = new Set(
       (subs ?? []).map((s: { source_type: string; source_id: string }) => `${s.source_type}:${s.source_id}`),
     );
 
     // 2. Completed bookings
-    const { data: bookingsData } = await supabase
+    const { data: bookingsData, error: bookingsErr } = await supabase
       .from("bookings")
       .select("id, sitter_profile_id, hourly_rate_at_booking, sitter_earnings, total_price, actual_start, actual_end, day_of_week, start_time, end_time, created_at, status")
       .eq("parent_id", user.id)
       .in("status", ["completed", "submitted"]);
 
     // 3. Confirmed manual trackings
-    const { data: trackingsData } = await supabase
+    const { data: trackingsData, error: trackingsErr } = await supabase
       .from("manual_trackings")
       .select("id, sitter_profile_id, date, start_time, end_time, status")
       .eq("parent_id", user.id)
       .eq("status", "confirmed");
+
+    if (bookingsErr || trackingsErr) {
+      setLoadError("Deine Einsätze konnten nicht geladen werden. Bitte lade die Seite neu.");
+      setLoading(false);
+      return;
+    }
 
     // 4. Sitter profiles for these
     const sitterIds = new Set<string>();
@@ -268,17 +283,37 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
 
     let sitterMap = new Map<string, { name: string; last_name: string; hourly_rate: number; signature_data: string | null; address: string; street: string; house_number: string; postal_code: string; city_priv: string; email: string; qualification_category: string; qualification_label: string; qualification_description: string; plz: string; city: string; user_id: string | null; tax_id: string; birth_date: string | null; phone: string }>();
     if (sitterIds.size > 0) {
-      const { data: sitterRows } = await supabase
+      const { data: sitterRows, error: sitterErr } = await supabase
         .from("sitter_profiles")
         .select("id, hourly_rate, profile_id, profiles!inner(full_name, last_name, postal_code, city, user_id)")
         .in("id", [...sitterIds]);
 
+      if (sitterErr) {
+        setLoadError("Die Sitter-Stammdaten konnten nicht geladen werden (Zugriff verweigert). Bitte versuche es später erneut oder kontaktiere den Support.");
+        setLoading(false);
+        return;
+      }
+
+      if (!sitterRows || sitterRows.length === 0) {
+        setLoadError(
+          `Für deine ${sitterIds.size} offene${sitterIds.size === 1 ? "n Einsatz" : "n Einsätze"} konnten keine Sitter-Daten geladen werden. ` +
+          `Das passiert meist, wenn der Sitter sein Profil noch nicht freigegeben hat. Bitte bitte den/die Sitter:in, das Profil zu vervollständigen.`,
+        );
+        setLoading(false);
+        return;
+      }
+
       // Adressen + Steuer-/Stammdaten + Qualifikation aus sitter_profiles_private
       const sitterPrivateMap = new Map<string, { address: string; tax_id: string; birth_date: string | null; phone: string; street: string; house_number: string; postal_code: string; city: string; email: string; qualification_category: string; qualification_description: string }>();
-      const { data: sitterPrivRows } = await supabase
+      const { data: sitterPrivRows, error: sitterPrivErr } = await supabase
         .from("sitter_profiles_private")
         .select("sitter_profile_id, address, tax_id, birth_date, phone, street, house_number, postal_code, city, email, qualification_category, qualification_description")
         .in("sitter_profile_id", [...sitterIds]);
+      if (sitterPrivErr) {
+        setLoadError("Die Abrechnungs-Stammdaten der Sitter:innen konnten nicht geladen werden. Bitte versuche es später erneut.");
+        setLoading(false);
+        return;
+      }
       (sitterPrivRows ?? []).forEach((r: any) => sitterPrivateMap.set(r.sitter_profile_id, {
         address: r.address ?? "",
         tax_id: r.tax_id ?? "",
@@ -305,6 +340,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
           .in("user_id", sitterUserIds);
         (sigRows ?? []).forEach((r: any) => sigMap.set(r.user_id, r.signature_data ?? null));
       }
+
 
       (sitterRows ?? []).forEach((s: any) => {
         const p = Array.isArray(s.profiles) ? s.profiles[0] : s.profiles;
@@ -339,12 +375,16 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
 
     // 5. Build entries (filtered against submitted)
     const built: OpenEntry[] = [];
+    const missingForSitterIds = new Set<string>();
 
     (bookingsData ?? []).forEach((b) => {
       const key = `booking:${b.id}`;
       if (submittedKeys.has(key)) return;
       const sitterInfo = sitterMap.get(b.sitter_profile_id);
-      if (!sitterInfo) return;
+      if (!sitterInfo) {
+        missingForSitterIds.add(b.sitter_profile_id);
+        return;
+      }
       // Determine date/start/end
       let dateISO: string;
       let startStr: string;
@@ -382,7 +422,10 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
       const key = `manual_tracking:${t.id}`;
       if (submittedKeys.has(key)) return;
       const sitterInfo = sitterMap.get(t.sitter_profile_id);
-      if (!sitterInfo) return;
+      if (!sitterInfo) {
+        missingForSitterIds.add(t.sitter_profile_id);
+        return;
+      }
       const startStr = toHHMM(t.start_time);
       const endStr = toHHMM(t.end_time);
       const hours = diffHours(startStr, endStr);
@@ -400,6 +443,8 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
     });
 
     setEntries(built);
+    setMissingSitterCount(missingForSitterIds.size);
+
 
     // 6. Build sitters list with counts
     const counts = new Map<string, number>();
@@ -845,6 +890,22 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
               <div className="flex items-center gap-2 text-sm text-slate-400 py-6 justify-center">
                 <Loader2 className="w-4 h-4 animate-spin" /> Lade Einsätze…
               </div>
+            ) : loadError ? (
+              <div className="p-5 bg-red-50 rounded-2xl border-2 border-red-200">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <p className="text-sm font-bold text-red-900">Sitter-Daten konnten nicht geladen werden</p>
+                    <p className="text-xs text-red-800 mt-1 leading-relaxed">{loadError}</p>
+                    <button
+                      onClick={loadSitters}
+                      className="mt-3 text-xs font-bold text-red-700 underline hover:text-red-900"
+                    >
+                      Erneut versuchen
+                    </button>
+                  </div>
+                </div>
+              </div>
             ) : sitters.length === 0 ? (
               <div className="p-5 bg-amber-50 rounded-2xl border-2 border-amber-100 text-center">
                 <p className="text-sm font-bold text-amber-900">Keine offenen Einsätze</p>
@@ -853,6 +914,18 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                 </p>
               </div>
             ) : (
+              <>
+                {missingSitterCount > 0 && (
+                  <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 flex items-start gap-2">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+                    <p className="text-xs text-amber-900 leading-relaxed">
+                      Für <strong>{missingSitterCount}</strong> {missingSitterCount === 1 ? "Sitter:in" : "Sitter:innen"} konnten keine Stammdaten geladen werden – die zugehörigen Einsätze werden hier nicht angezeigt. Bitte den/die Sitter:in, das Profil zu vervollständigen.
+                    </p>
+                  </div>
+                )}
+              </>
+            )}
+            {!loading && !loadError && sitters.length > 0 && (
               <div className="space-y-2">
                 {sitters.map((s) => (
                   <button
