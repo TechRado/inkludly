@@ -45,6 +45,7 @@ import BillingStepper, { type BillingStepKey } from "@/components/billing/Billin
 import ReferralCard from "@/components/ReferralCard";
 import { ClipboardEdit, FileSignature, FileBadge } from "lucide-react";
 import { calculateBudget } from "@/lib/careBudgets2026";
+import { composeStreetLine, composePlzCity, composeAddressOneLine } from "@/lib/addressFormat";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 
