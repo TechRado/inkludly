@@ -121,11 +121,20 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
   const [sitterRelationLabel, setSitterRelationLabel] = useState<string>("");
   const [sitterSameHousehold, setSitterSameHousehold] = useState<"no" | "yes">("no");
 
+  // Eltern-Adressdaten für PDF (aus profiles_private)
+  const [parentStreet, setParentStreet] = useState<string>("");
+  const [parentHouseNumber, setParentHouseNumber] = useState<string>("");
+
+  // Pre-Flight-Validation für TK-Anforderungen
+  const [readinessOpen, setReadinessOpen] = useState(false);
+
   useEffect(() => {
     if (!user) return;
     loadProfilePrivate(user.id).then((p) => {
       setParentIban(p.iban ?? "");
       setParentSignature(p.signature_data);
+      setParentStreet(p.street ?? "");
+      setParentHouseNumber(p.house_number ?? "");
     });
   }, [user]);
 
