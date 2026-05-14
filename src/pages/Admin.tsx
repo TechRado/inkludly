@@ -39,6 +39,7 @@ import {
   ShieldCheck,
   Clock,
   RotateCcw,
+  FlaskConical,
 } from "lucide-react";
 
 interface DocRow {
