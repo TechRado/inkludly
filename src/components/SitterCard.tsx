@@ -116,6 +116,7 @@ export default function SitterCard({
   const isAiPreVerified = verificationStatus === "ai_pre_verified";
   const isCareerChanger = sitter.is_career_changer === true;
   const expYears = sitter.experience_years || 0;
+  const isDemo = (sitter.profiles?.full_name as string | undefined)?.startsWith("[DEMO]") ?? false;
 
   // Card accent color based on match
   const accentBorder = isFullMatch ? "border-emerald-300" : matchScore >= 75 ? "border-sky-200" : "border-border";
