@@ -109,18 +109,44 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
   // PAGE 1 — Formelles Anschreiben an die Pflegekasse
   // ============================================================
 
-  // Helper: kombiniert street+houseNumber, fällt auf legacy address zurück
+  // Helper: normalisiert Whitespace (collapse multiple spaces, trim)
+  const norm = (v: string | undefined | null): string =>
+    (v ?? "").replace(/\s+/g, " ").trim();
+
+  // Helper: Straße + Hausnummer sauber kombinieren.
+  // - "Nr."/"Nr"-Präfix in der Hausnummer wird entfernt
+  // - fällt auf legacy address zurück, wenn street/houseNumber leer sind
   const composeStreetLine = (
     street: string | undefined,
     houseNumber: string | undefined,
     legacy: string | undefined,
   ): string => {
-    const sn = [street, houseNumber].map((v) => (v ?? "").trim()).filter(Boolean).join(" ");
-    if (sn) return sn;
-    return (legacy ?? "").trim();
+    const s = norm(street);
+    const h = norm(houseNumber).replace(/^(nr\.?|no\.?)\s*/i, "");
+    if (s && h) return `${s} ${h}`;
+    if (s) return s;
+    if (h) return h;
+    return norm(legacy);
   };
+
+  // Helper: PLZ + Ort sauber kombinieren.
+  // - PLZ wird auf Ziffern reduziert (entfernt z. B. Leerzeichen "10 115")
+  // - Ergebnis: "PLZ Ort" / nur PLZ / nur Ort / leer
+  const composePlzCity = (plz: string | undefined, city: string | undefined): string => {
+    const p = norm(plz).replace(/\s+/g, "");
+    const c = norm(city);
+    if (p && c) return `${p} ${c}`;
+    return p || c;
+  };
+
+  // Helper: vollständige einzeilige Anschrift "Straße Nr., PLZ Ort"
+  const composeAddressOneLine = (streetLine: string, plzCity: string): string =>
+    [streetLine, plzCity].filter(Boolean).join(", ");
+
   const parentStreet = composeStreetLine(data.parent.street, data.parent.houseNumber, data.parent.address);
   const sitterStreet = composeStreetLine(data.sitter.street, data.sitter.houseNumber, data.sitter.address);
+  const parentPlzCity = composePlzCity(data.parent.plz, data.parent.city);
+  const sitterPlzCity = composePlzCity(data.sitter.plz, data.sitter.city);
 
   // Absender oben rechts
   setFont("normal", 9);
