@@ -82,6 +82,8 @@ export function validateBillingReadiness(input: BillingReadinessInput): BillingR
   // ── Ersatzpflegeperson (Sitter) ─────────────────────────────────
   // Sitter pflegt seine Daten selbst — wir können nur darauf hinweisen.
   const sitterLink = "/sitter/profil";
+  if (!isFilled(input.sitter.lastName))
+    missing.push({ scope: "sitter", field: "last_name", label: `Nachname (${input.sitter.name})`, link: sitterLink });
   if (!isFilled(input.sitter.street))
     missing.push({ scope: "sitter", field: "street", label: `Straße (${input.sitter.name})`, link: sitterLink });
   if (!isFilled(input.sitter.houseNumber))
