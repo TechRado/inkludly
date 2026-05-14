@@ -105,12 +105,13 @@ export function generateVerhinderungspflegeAntrag(data: VerhinderungspflegeData)
   y += 11;
   drawLine(y); y += 1;
 
-  labelValue("Straße, Hausnummer", data.pflegebeduerftiger.strasse, ml, ml, y + 4);
+  labelValue("Straße, Hausnummer", normWhitespace(data.pflegebeduerftiger.strasse), ml, ml, y + 4);
   y += 11;
   drawLine(y); y += 1;
 
-  labelValue("PLZ", data.pflegebeduerftiger.plz, ml, ml, y + 4);
-  labelValue("Ort", data.pflegebeduerftiger.ort, col2, col2, y + 4);
+  // Einheitliche Anzeige PLZ + Ort: PLZ ohne Leerzeichen, Trim
+  labelValue("PLZ", normWhitespace(data.pflegebeduerftiger.plz).replace(/\s+/g, ""), ml, ml, y + 4);
+  labelValue("Ort", normWhitespace(data.pflegebeduerftiger.ort), col2, col2, y + 4);
   y += 11;
   drawLine(y); y += 1;
 
