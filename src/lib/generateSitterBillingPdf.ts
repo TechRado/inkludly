@@ -284,11 +284,39 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
   doc.text("Ersatzpflegeperson", ml, y); y += 6;
   setFont("normal", 10);
   doc.text(`Name: ${data.sitter.name}`, ml, y); y += 5;
+  if (data.sitter.birthDate) {
+    doc.text(`Geburtsdatum: ${fmtDate(data.sitter.birthDate)}`, ml, y); y += 5;
+  }
   if (data.sitter.address || data.sitter.city) {
     doc.text(`Anschrift: ${[data.sitter.address, [data.sitter.plz, data.sitter.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")}`, ml, y);
     y += 5;
   }
-  doc.text(`Stundensatz: ${data.sitter.hourlyRate.toFixed(2).replace(".", ",")} €`, ml, y); y += 8;
+  if (data.sitter.phone) {
+    doc.text(`Telefon: ${data.sitter.phone}`, ml, y); y += 5;
+  }
+  if (data.sitter.email) {
+    doc.text(`E-Mail: ${data.sitter.email}`, ml, y); y += 5;
+  }
+  if (data.sitter.taxId) {
+    doc.text(`Steuer-ID: ${data.sitter.taxId}`, ml, y); y += 5;
+  }
+  doc.text(`Stundensatz: ${data.sitter.hourlyRate.toFixed(2).replace(".", ",")} €`, ml, y); y += 5;
+  // Verwandtschaftsverhältnis — Pflichtangabe für die Pflegekasse
+  const rel = data.sitterRelationship;
+  let relText: string;
+  if (!rel.isRelated) {
+    relText = "Verhältnis: nicht verwandt und nicht im selben Haushalt lebend (erwerbsmäßig erbracht)";
+  } else {
+    const parts: string[] = [];
+    parts.push(rel.relationLabel ? `verwandt (${rel.relationLabel})` : "verwandt");
+    parts.push(rel.livesInSameHousehold ? "im selben Haushalt lebend" : "nicht im selben Haushalt lebend");
+    relText = `Verhältnis: ${parts.join(", ")}`;
+  }
+  const relLines = doc.splitTextToSize(relText, cw);
+  doc.text(relLines, ml, y);
+  y += relLines.length * 5 + 3;
+
+
 
   // Zeitraum
   setFont("bold", 11);
