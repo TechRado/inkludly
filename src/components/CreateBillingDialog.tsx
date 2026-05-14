@@ -527,8 +527,6 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
           qualificationLabel: selectedSitter.qualification_category || undefined,
           qualificationDescription: selectedSitter.qualification_description || undefined,
         },
-          phone: selectedSitter.phone || undefined,
-        },
         healthInsurance,
         healthInsuranceAddress: findInsuranceContact(healthInsurance)?.address,
         healthInsuranceEmail: findInsuranceContact(healthInsurance)?.email,
