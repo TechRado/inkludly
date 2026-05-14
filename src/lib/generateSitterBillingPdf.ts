@@ -321,12 +321,8 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
   doc.text("Pflegeperson (Antragsteller:in)", ml, y); y += 6;
   setFont("normal", 10);
   doc.text(`Name: ${data.parent.name}`, ml, y); y += 5;
-  if (parentStreet || data.parent.city) {
-    doc.text(
-      `Anschrift: ${[parentStreet, [data.parent.plz, data.parent.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")}`,
-      ml,
-      y,
-    );
+  if (parentStreet || parentPlzCity) {
+    doc.text(`Anschrift: ${composeAddressOneLine(parentStreet, parentPlzCity)}`, ml, y);
     y += 5;
   }
   if (data.parent.iban) {
@@ -342,12 +338,8 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
   if (data.sitter.birthDate) {
     doc.text(`Geburtsdatum: ${fmtDate(data.sitter.birthDate)}`, ml, y); y += 5;
   }
-  if (sitterStreet || data.sitter.city) {
-    doc.text(
-      `Anschrift: ${[sitterStreet, [data.sitter.plz, data.sitter.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")}`,
-      ml,
-      y,
-    );
+  if (sitterStreet || sitterPlzCity) {
+    doc.text(`Anschrift: ${composeAddressOneLine(sitterStreet, sitterPlzCity)}`, ml, y);
     y += 5;
   }
   if (data.sitter.phone) {
