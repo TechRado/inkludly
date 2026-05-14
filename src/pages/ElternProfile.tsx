@@ -55,6 +55,11 @@ const ElternProfile = () => {
   const [editBio, setEditBio] = useState("");
   const [bioChanged, setBioChanged] = useState(false);
 
+  // Pflichtdaten für Pflegekassen-Antrag (§ 39 SGB XI)
+  const [editLastName, setEditLastName] = useState("");
+  const [editStreet, setEditStreet] = useState("");
+  const [editHouseNumber, setEditHouseNumber] = useState("");
+
   const [showAddChild, setShowAddChild] = useState(false);
   const [newChildName, setNewChildName] = useState("");
   const [newChildBirthYear, setNewChildBirthYear] = useState("");
