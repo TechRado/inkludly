@@ -227,8 +227,21 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
   doc.text("An die", ml, y); y += 5;
   setFont("bold", 11);
   doc.setTextColor(0);
-  doc.text(data.healthInsurance || "Alexander Radowski ", ml, y);
-  y += 12;
+  doc.text(data.healthInsurance || "Alexander Radowski ", ml, y); y += 5;
+  if (data.healthInsuranceAddress) {
+    setFont("normal", 9);
+    doc.setTextColor(80);
+    const addrLines = data.healthInsuranceAddress
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .filter((l) => l.toLowerCase() !== (data.healthInsurance || "").toLowerCase());
+    addrLines.forEach((line) => {
+      doc.text(line, ml, y);
+      y += 4;
+    });
+  }
+  y += 7;
 
   drawLine(y); y += 7;
   setFont("bold", 14);
