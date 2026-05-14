@@ -142,6 +142,22 @@ const ElternProfile = () => {
 
   const handleSaveProfile = async () => {
     if (!user || !profile) return;
+    // Vor- und Nachname zusammensetzen, Vorname = full_name minus letzter Token (falls vorhanden)
+    const trimmedLast = editLastName.trim();
+    const currentTokens = (profile.full_name || "").trim().split(/\s+/).filter(Boolean);
+    const previousLast = ((profile as any).last_name as string | null)?.trim() || (currentTokens.length > 1 ? currentTokens[currentTokens.length - 1] : "");
+    const firstName = (() => {
+      if (currentTokens.length === 0) return "";
+      // Wenn full_name bisher first+last enthielt, Vorname = alles bis auf letzten Token
+      if (previousLast && currentTokens.length > 1 && currentTokens[currentTokens.length - 1] === previousLast) {
+        return currentTokens.slice(0, -1).join(" ");
+      }
+      return profile.full_name || "";
+    })();
+    const composedFullName = trimmedLast
+      ? `${firstName} ${trimmedLast}`.trim()
+      : (profile.full_name || "");
+
     const { error } = await supabase
       .from("profiles")
       .update({
@@ -150,9 +166,18 @@ const ElternProfile = () => {
         bio: editBio,
         languages: selectedLanguages,
         native_languages: selectedNativeLanguages,
+        last_name: trimmedLast || null,
+        full_name: composedFullName,
       } as any)
       .eq("user_id", user.id);
-    if (error) {
+
+    // Adresse in profiles_private (RLS: nur Owner)
+    const { error: privErr } = await saveProfilePrivate(user.id, profile.id, {
+      street: editStreet.trim(),
+      house_number: editHouseNumber.trim(),
+    });
+
+    if (error || privErr) {
       toast.error("Fehler beim Speichern");
     } else {
       toast.success("Profil gespeichert");
