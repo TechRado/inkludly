@@ -165,7 +165,7 @@ async function buildLetterPage(pdf: PDFDocument, data: PensionApplicationData) {
     },
   );
   y -= 12;
-  page.drawText(`${data.parentPostalCode} ${data.parentCity}`, { x: M, y, size: 9, font });
+  page.drawText(composePlzCity(data.parentPostalCode, data.parentCity), { x: M, y, size: 9, font });
   y -= 50;
 
   // Empfänger
