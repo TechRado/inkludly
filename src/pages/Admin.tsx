@@ -134,6 +134,14 @@ const Admin = () => {
   // Test-Reset confirm (Eltern-Daten löschen)
   const [resetUser, setResetUser] = useState<UserRow | null>(null);
 
+  // Demo-Daten löschen
+  const [demoOpen, setDemoOpen] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
+  const [demoPreview, setDemoPreview] = useState<{
+    sitters: { id: string; full_name: string }[];
+    counts: Record<string, number>;
+  } | null>(null);
+
   // Name mapping
   const [sitterNameMap, setSitterNameMap] = useState<Record<string, string>>({});
 
