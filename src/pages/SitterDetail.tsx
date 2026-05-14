@@ -180,6 +180,14 @@ const SitterDetail = () => {
   return (
     <AppShell backTo="/suche">
       <div className="px-4 pt-4 pb-6 space-y-5">
+        {sitter.profiles?.full_name?.startsWith("[DEMO]") && (
+          <div className="rounded-[1.25rem] border border-amber-200 bg-amber-50 px-4 py-3 flex items-start gap-2 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+            <span className="text-lg leading-none">🧪</span>
+            <div className="text-sm text-amber-900">
+              <strong>Demo-Profil</strong> – Dies ist ein Testprofil zur Veranschaulichung der Suche. Keine echte Person, keine Buchung möglich.
+            </div>
+          </div>
+        )}
         {/* Profile header */}
         <div className="flex items-center gap-4">
           <div className="relative w-20 h-20 flex-shrink-0">
