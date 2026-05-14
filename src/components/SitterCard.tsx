@@ -116,6 +116,7 @@ export default function SitterCard({
   const isAiPreVerified = verificationStatus === "ai_pre_verified";
   const isCareerChanger = sitter.is_career_changer === true;
   const expYears = sitter.experience_years || 0;
+  const isDemo = (sitter.profiles?.full_name as string | undefined)?.startsWith("[DEMO]") ?? false;
 
   // Card accent color based on match
   const accentBorder = isFullMatch ? "border-emerald-300" : matchScore >= 75 ? "border-sky-200" : "border-border";
@@ -145,6 +146,15 @@ export default function SitterCard({
             className="absolute top-0 left-0 right-0 h-1 
           bg-gradient-to-r from-emerald-400 to-sky-400"
           />
+        )}
+
+        {/* Demo-Ribbon */}
+        {isDemo && (
+          <div className="absolute top-2 left-2 z-10">
+            <Badge className="text-[9px] px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300 font-black uppercase tracking-wide">
+              🧪 Demo
+            </Badge>
+          </div>
         )}
 
         {/* Favorite */}
