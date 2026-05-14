@@ -10,8 +10,11 @@
  */
 
 import { supabase } from "@/integrations/supabase/client";
+import { logAccess } from "@/lib/auditLog";
 
 const CONSENT_TYPE = "health_data_processing" as const;
+const CONSENT_TYPE_CHILD = "health_data_processing_child" as const;
+export const CONSENT_DOCUMENT_VERSION = "2026-05-14";
 
 /**
  * Prüft, ob der User aktuell eine gültige Einwilligung zur Verarbeitung von
