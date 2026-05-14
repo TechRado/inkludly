@@ -109,26 +109,52 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
   // PAGE 1 — Formelles Anschreiben an die Pflegekasse
   // ============================================================
 
-  // Helper: kombiniert street+houseNumber, fällt auf legacy address zurück
+  // Helper: normalisiert Whitespace (collapse multiple spaces, trim)
+  const norm = (v: string | undefined | null): string =>
+    (v ?? "").replace(/\s+/g, " ").trim();
+
+  // Helper: Straße + Hausnummer sauber kombinieren.
+  // - "Nr."/"Nr"-Präfix in der Hausnummer wird entfernt
+  // - fällt auf legacy address zurück, wenn street/houseNumber leer sind
   const composeStreetLine = (
     street: string | undefined,
     houseNumber: string | undefined,
     legacy: string | undefined,
   ): string => {
-    const sn = [street, houseNumber].map((v) => (v ?? "").trim()).filter(Boolean).join(" ");
-    if (sn) return sn;
-    return (legacy ?? "").trim();
+    const s = norm(street);
+    const h = norm(houseNumber).replace(/^(nr\.?|no\.?)\s*/i, "");
+    if (s && h) return `${s} ${h}`;
+    if (s) return s;
+    if (h) return h;
+    return norm(legacy);
   };
+
+  // Helper: PLZ + Ort sauber kombinieren.
+  // - PLZ wird auf Ziffern reduziert (entfernt z. B. Leerzeichen "10 115")
+  // - Ergebnis: "PLZ Ort" / nur PLZ / nur Ort / leer
+  const composePlzCity = (plz: string | undefined, city: string | undefined): string => {
+    const p = norm(plz).replace(/\s+/g, "");
+    const c = norm(city);
+    if (p && c) return `${p} ${c}`;
+    return p || c;
+  };
+
+  // Helper: vollständige einzeilige Anschrift "Straße Nr., PLZ Ort"
+  const composeAddressOneLine = (streetLine: string, plzCity: string): string =>
+    [streetLine, plzCity].filter(Boolean).join(", ");
+
   const parentStreet = composeStreetLine(data.parent.street, data.parent.houseNumber, data.parent.address);
   const sitterStreet = composeStreetLine(data.sitter.street, data.sitter.houseNumber, data.sitter.address);
+  const parentPlzCity = composePlzCity(data.parent.plz, data.parent.city);
+  const sitterPlzCity = composePlzCity(data.sitter.plz, data.sitter.city);
 
   // Absender oben rechts
   setFont("normal", 9);
   doc.setTextColor(80);
   const senderLines = [
-    data.parent.name || "—",
+    norm(data.parent.name) || "—",
     parentStreet,
-    [data.parent.plz, data.parent.city].filter(Boolean).join(" "),
+    parentPlzCity,
   ].filter(Boolean);
   let senderY = y;
   senderLines.forEach((line) => {
@@ -295,12 +321,8 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
   doc.text("Pflegeperson (Antragsteller:in)", ml, y); y += 6;
   setFont("normal", 10);
   doc.text(`Name: ${data.parent.name}`, ml, y); y += 5;
-  if (parentStreet || data.parent.city) {
-    doc.text(
-      `Anschrift: ${[parentStreet, [data.parent.plz, data.parent.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")}`,
-      ml,
-      y,
-    );
+  if (parentStreet || parentPlzCity) {
+    doc.text(`Anschrift: ${composeAddressOneLine(parentStreet, parentPlzCity)}`, ml, y);
     y += 5;
   }
   if (data.parent.iban) {
@@ -316,12 +338,8 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
   if (data.sitter.birthDate) {
     doc.text(`Geburtsdatum: ${fmtDate(data.sitter.birthDate)}`, ml, y); y += 5;
   }
-  if (sitterStreet || data.sitter.city) {
-    doc.text(
-      `Anschrift: ${[sitterStreet, [data.sitter.plz, data.sitter.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")}`,
-      ml,
-      y,
-    );
+  if (sitterStreet || sitterPlzCity) {
+    doc.text(`Anschrift: ${composeAddressOneLine(sitterStreet, sitterPlzCity)}`, ml, y);
     y += 5;
   }
   if (data.sitter.phone) {
