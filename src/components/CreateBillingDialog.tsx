@@ -890,6 +890,22 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
               <div className="flex items-center gap-2 text-sm text-slate-400 py-6 justify-center">
                 <Loader2 className="w-4 h-4 animate-spin" /> Lade Einsätze…
               </div>
+            ) : loadError ? (
+              <div className="p-5 bg-red-50 rounded-2xl border-2 border-red-200">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <p className="text-sm font-bold text-red-900">Sitter-Daten konnten nicht geladen werden</p>
+                    <p className="text-xs text-red-800 mt-1 leading-relaxed">{loadError}</p>
+                    <button
+                      onClick={loadSitters}
+                      className="mt-3 text-xs font-bold text-red-700 underline hover:text-red-900"
+                    >
+                      Erneut versuchen
+                    </button>
+                  </div>
+                </div>
+              </div>
             ) : sitters.length === 0 ? (
               <div className="p-5 bg-amber-50 rounded-2xl border-2 border-amber-100 text-center">
                 <p className="text-sm font-bold text-amber-900">Keine offenen Einsätze</p>
@@ -898,6 +914,18 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                 </p>
               </div>
             ) : (
+              <>
+                {missingSitterCount > 0 && (
+                  <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 flex items-start gap-2">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+                    <p className="text-xs text-amber-900 leading-relaxed">
+                      Für <strong>{missingSitterCount}</strong> {missingSitterCount === 1 ? "Sitter:in" : "Sitter:innen"} konnten keine Stammdaten geladen werden – die zugehörigen Einsätze werden hier nicht angezeigt. Bitte den/die Sitter:in, das Profil zu vervollständigen.
+                    </p>
+                  </div>
+                )}
+              </>
+            )}
+            {!loading && !loadError && sitters.length > 0 && (
               <div className="space-y-2">
                 {sitters.map((s) => (
                   <button
