@@ -30,8 +30,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import FeedbackDialog from "@/components/FeedbackDialog";
+import { DAYS_SHORT as DAYS, toIsoWeekday } from "@/lib/dateUtils";
 
-const DAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 
 interface PendingBooking {
   id: string;

@@ -24,8 +24,8 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import LiveTimer from "@/components/LiveTimer";
 import BudgetBoosterCard from "@/components/BudgetBoosterCard";
+import { DAYS_SHORT, toIsoWeekday } from "@/lib/dateUtils";
 
-const DAYS: Record<number, string> = { 0: "So", 1: "Mo", 2: "Di", 3: "Mi", 4: "Do", 5: "Fr", 6: "Sa" };
 
 interface UpcomingBooking {
   id: string;
@@ -396,7 +396,7 @@ const Dashboard = () => {
             </div>
           ) : (
             upcomingBookings.map((b) => {
-              const todayDow = new Date().getDay();
+              const todayDow = toIsoWeekday(new Date().getDay());
               const isBookingToday = b.status === "confirmed" && b.day_of_week === todayDow;
               const parentStarted = !!b.parent_started_at;
               const sitterStarted = !!b.sitter_started_at;
@@ -416,7 +416,7 @@ const Dashboard = () => {
                         </span>
                       </div>
                       <p className="text-xs text-slate-400 font-bold mt-0.5">
-                        {DAYS[b.day_of_week]} · {b.start_time.slice(0, 5)}–{b.end_time.slice(0, 5)}
+                        {DAYS_SHORT[b.day_of_week]} · {b.start_time.slice(0, 5)}–{b.end_time.slice(0, 5)}
                       </p>
                     </div>
                   </div>
