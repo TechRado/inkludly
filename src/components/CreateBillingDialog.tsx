@@ -16,6 +16,7 @@ import { loadProfilePrivate, SITTER_QUALIFICATION_LABEL, type SitterQualificatio
 import { findInsuranceContact } from "@/lib/insuranceContacts";
 import { generateSitterBillingPdf, type SitterBillingEntry } from "@/lib/generateSitterBillingPdf";
 import { validateBillingReadiness, type BillingMissingField } from "@/lib/billingValidation";
+import { composeStreetLine, composePlzCity, composeAddressOneLine } from "@/lib/addressFormat";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
