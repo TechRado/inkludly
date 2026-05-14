@@ -27,6 +27,17 @@ import { encryptField, decryptField, isEncrypted } from "@/lib/encryption";
 import { logAccess } from "@/lib/auditLog";
 import HealthDataConsentDialog from "@/components/HealthDataConsentDialog";
 import { useHealthDataConsent } from "@/hooks/useHealthDataConsent";
+import { revokeChildHealthConsent } from "@/lib/dsgvo";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import LanguagePicker from "@/components/LanguagePicker";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -96,6 +107,8 @@ const KindDetail = () => {
   const [saving, setSaving] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [showConsentDialog, setShowConsentDialog] = useState(false);
+  const [showRevokeDialog, setShowRevokeDialog] = useState(false);
+  const [revoking, setRevoking] = useState(false);
   const { hasConsent, isLoading: consentLoading, refresh: refreshConsent } = useHealthDataConsent(id ?? null);
 
   const [editName, setEditName] = useState("");
@@ -713,6 +726,70 @@ const KindDetail = () => {
             </button>
           </div>
         )}
+
+        {hasConsent && (
+          <div className="pt-4 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => setShowRevokeDialog(true)}
+              className="w-full text-sm text-rose-600 hover:text-rose-700 font-semibold py-2"
+            >
+              Einwilligung &amp; Gesundheitsdaten widerrufen
+            </button>
+            <p className="text-xs text-muted-foreground text-center mt-1 leading-relaxed">
+              Löscht Krankenkasse, Versichertennummer, Diagnosen und Notizen
+              dieses Kindes (DSGVO Art. 17).
+            </p>
+          </div>
+        )}
+
+        <AlertDialog open={showRevokeDialog} onOpenChange={setShowRevokeDialog}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Einwilligung widerrufen?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Die Einwilligung zur Verarbeitung der Gesundheitsdaten von{" "}
+                <strong>{child.first_name}</strong> wird widerrufen und alle
+                gespeicherten Gesundheitsdaten (Krankenkasse,
+                Versichertennummer, Diagnosen, Notizen) werden unwiderruflich
+                gelöscht (DSGVO Art. 17).
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={revoking}>Abbrechen</AlertDialogCancel>
+              <AlertDialogAction
+                disabled={revoking}
+                onClick={async (e) => {
+                  e.preventDefault();
+                  if (!user || !id) return;
+                  setRevoking(true);
+                  const { error, healthDataDeleted } =
+                    await revokeChildHealthConsent(user.id, id);
+                  setRevoking(false);
+                  if (error) {
+                    toast.error(
+                      "Widerruf fehlgeschlagen: " + (error.message ?? "Unbekannter Fehler"),
+                    );
+                    return;
+                  }
+                  if (healthDataDeleted) {
+                    toast.success(
+                      "Einwilligung widerrufen. Gesundheitsdaten wurden gelöscht.",
+                    );
+                  } else {
+                    toast.success("Einwilligung widerrufen.");
+                  }
+                  setShowRevokeDialog(false);
+                  refreshConsent();
+                  navigate("/eltern/profil");
+                }}
+                className="bg-rose-600 hover:bg-rose-700"
+              >
+                {revoking ? "Wird widerrufen…" : "Endgültig widerrufen"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
         <DsgvoNotice />
       </div>
