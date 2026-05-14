@@ -284,6 +284,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         const qualKey = (priv?.qualification_category ?? "") as SitterQualificationCategory;
         sitterMap.set(s.id, {
           name: fullName,
+          last_name: lastName,
           hourly_rate: Number(s.hourly_rate ?? 0),
           signature_data: p?.user_id ? (sigMap.get(p.user_id) ?? null) : null,
           address: priv?.address ?? "",
