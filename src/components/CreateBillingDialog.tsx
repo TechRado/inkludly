@@ -941,6 +941,66 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
             <p className="text-[11px] text-slate-400 text-center -mt-2">
               Zeigt den Antrag direkt hier an — noch ohne rechtsverbindliche Bestätigung.
             </p>
+
+            {/* Verwandtschaftsverhältnis — Pflichtangabe für die Pflegekasse */}
+            <div className="p-4 bg-white rounded-2xl border-2 border-slate-200 space-y-3">
+              <div>
+                <p className="text-sm font-black text-slate-800">Verhältnis zur pflegebedürftigen Person</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Pflichtangabe der Pflegekasse — entscheidet über die Erstattungshöhe (§ 39 SGB XI).
+                </p>
+              </div>
+              <RadioGroup
+                value={sitterIsRelated ?? ""}
+                onValueChange={(v) => setSitterIsRelated(v as "no" | "yes")}
+                className="space-y-2"
+              >
+                <div className="flex items-start gap-2 p-2 rounded-xl hover:bg-slate-50">
+                  <RadioGroupItem value="no" id="rel-no" className="mt-0.5" />
+                  <Label htmlFor="rel-no" className="text-sm cursor-pointer leading-snug">
+                    <span className="font-bold">Nicht verwandt</span> und nicht im selben Haushalt lebend
+                    <span className="block text-[11px] text-slate-500 font-normal">Standard für über inkludly vermittelte Sitter:innen.</span>
+                  </Label>
+                </div>
+                <div className="flex items-start gap-2 p-2 rounded-xl hover:bg-slate-50">
+                  <RadioGroupItem value="yes" id="rel-yes" className="mt-0.5" />
+                  <Label htmlFor="rel-yes" className="text-sm cursor-pointer leading-snug">
+                    <span className="font-bold">Verwandt</span> oder im selben Haushalt lebend
+                  </Label>
+                </div>
+              </RadioGroup>
+
+              {sitterIsRelated === "yes" && (
+                <div className="space-y-2 pl-2 border-l-2 border-amber-200 ml-1">
+                  <div>
+                    <Label className="text-xs font-bold text-slate-600">Beziehung (z. B. Tante, Großmutter)</Label>
+                    <Input
+                      value={sitterRelationLabel}
+                      onChange={(e) => setSitterRelationLabel(e.target.value)}
+                      placeholder="z. B. Tante"
+                      className="mt-1 rounded-xl"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-xs font-bold text-slate-600">Im selben Haushalt lebend?</Label>
+                    <RadioGroup
+                      value={sitterSameHousehold}
+                      onValueChange={(v) => setSitterSameHousehold(v as "no" | "yes")}
+                      className="flex gap-4 mt-1"
+                    >
+                      <div className="flex items-center gap-2">
+                        <RadioGroupItem value="no" id="hh-no" />
+                        <Label htmlFor="hh-no" className="text-sm cursor-pointer">Nein</Label>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <RadioGroupItem value="yes" id="hh-yes" />
+                        <Label htmlFor="hh-yes" className="text-sm cursor-pointer">Ja</Label>
+                      </div>
+                    </RadioGroup>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
