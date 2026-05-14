@@ -629,11 +629,7 @@ const ElternProfile = () => {
           <button
             onClick={async () => {
               if (!user) return;
-              await supabase
-                .from("health_data_consents")
-                .update({ revoked_at: new Date().toISOString() })
-                .eq("user_id", user.id)
-                .eq("consent_type", "health_data_processing");
+              await revokeHealthConsent(user.id);
               setHasHealthConsent(false);
               toast.success("Einwilligung widerrufen. Gesundheitsdaten werden nicht mehr verarbeitet.");
             }}
