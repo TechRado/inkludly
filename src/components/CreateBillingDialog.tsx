@@ -235,7 +235,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
     (bookingsData ?? []).forEach((b) => sitterIds.add(b.sitter_profile_id));
     (trackingsData ?? []).forEach((t) => sitterIds.add(t.sitter_profile_id));
 
-    let sitterMap = new Map<string, { name: string; hourly_rate: number; signature_data: string | null; address: string; street: string; house_number: string; postal_code: string; city_priv: string; email: string; qualification_category: string; qualification_label: string; qualification_description: string; plz: string; city: string; user_id: string | null; tax_id: string; birth_date: string | null; phone: string }>();
+    let sitterMap = new Map<string, { name: string; last_name: string; hourly_rate: number; signature_data: string | null; address: string; street: string; house_number: string; postal_code: string; city_priv: string; email: string; qualification_category: string; qualification_label: string; qualification_description: string; plz: string; city: string; user_id: string | null; tax_id: string; birth_date: string | null; phone: string }>();
     if (sitterIds.size > 0) {
       const { data: sitterRows } = await supabase
         .from("sitter_profiles")
