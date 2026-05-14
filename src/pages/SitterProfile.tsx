@@ -176,6 +176,7 @@ const SitterProfile = () => {
   const [trackingKey, setTrackingKey] = useState(0);
 
   const [fullName, setFullName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [bio, setBio] = useState("");
   const [city, setCity] = useState("");
   const [postalCode, setPostalCode] = useState("");
@@ -184,9 +185,33 @@ const SitterProfile = () => {
   const [maxRadius, setMaxRadius] = useState(10);
   const [signatureData, setSignatureData] = useState<string | null>(null);
 
+  // Daten für Pflegekassen-Abrechnung (sitter_profiles_private)
+  const [billingStreet, setBillingStreet] = useState("");
+  const [billingHouseNumber, setBillingHouseNumber] = useState("");
+  const [billingPostalCode, setBillingPostalCode] = useState("");
+  const [billingCity, setBillingCity] = useState("");
+  const [billingPhone, setBillingPhone] = useState("");
+  const [billingEmail, setBillingEmail] = useState("");
+  const [billingBirthDate, setBillingBirthDate] = useState<string>("");
+  const [billingTaxId, setBillingTaxId] = useState("");
+  const [billingQualCategory, setBillingQualCategory] = useState<SitterQualificationCategory>("");
+  const [billingQualDescription, setBillingQualDescription] = useState("");
+
   useEffect(() => {
     if (!user) return;
     loadProfilePrivate(user.id).then((p) => setSignatureData(p.signature_data));
+    loadSitterPrivate(user.id).then((sp) => {
+      setBillingStreet(sp.street ?? "");
+      setBillingHouseNumber(sp.house_number ?? "");
+      setBillingPostalCode(sp.postal_code ?? "");
+      setBillingCity(sp.city ?? "");
+      setBillingPhone(sp.phone ?? "");
+      setBillingEmail(sp.email ?? "");
+      setBillingBirthDate(sp.birth_date ?? "");
+      setBillingTaxId(sp.tax_id ?? "");
+      setBillingQualCategory(sp.qualification_category ?? "");
+      setBillingQualDescription(sp.qualification_description ?? "");
+    });
   }, [user]);
 
   useEffect(() => {
