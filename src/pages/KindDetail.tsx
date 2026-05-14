@@ -727,6 +727,70 @@ const KindDetail = () => {
           </div>
         )}
 
+        {hasConsent && (
+          <div className="pt-4 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => setShowRevokeDialog(true)}
+              className="w-full text-sm text-rose-600 hover:text-rose-700 font-semibold py-2"
+            >
+              Einwilligung &amp; Gesundheitsdaten widerrufen
+            </button>
+            <p className="text-xs text-muted-foreground text-center mt-1 leading-relaxed">
+              Löscht Krankenkasse, Versichertennummer, Diagnosen und Notizen
+              dieses Kindes (DSGVO Art. 17).
+            </p>
+          </div>
+        )}
+
+        <AlertDialog open={showRevokeDialog} onOpenChange={setShowRevokeDialog}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Einwilligung widerrufen?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Die Einwilligung zur Verarbeitung der Gesundheitsdaten von{" "}
+                <strong>{child.first_name}</strong> wird widerrufen und alle
+                gespeicherten Gesundheitsdaten (Krankenkasse,
+                Versichertennummer, Diagnosen, Notizen) werden unwiderruflich
+                gelöscht (DSGVO Art. 17).
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={revoking}>Abbrechen</AlertDialogCancel>
+              <AlertDialogAction
+                disabled={revoking}
+                onClick={async (e) => {
+                  e.preventDefault();
+                  if (!user || !id) return;
+                  setRevoking(true);
+                  const { error, healthDataDeleted } =
+                    await revokeChildHealthConsent(user.id, id);
+                  setRevoking(false);
+                  if (error) {
+                    toast.error(
+                      "Widerruf fehlgeschlagen: " + (error.message ?? "Unbekannter Fehler"),
+                    );
+                    return;
+                  }
+                  if (healthDataDeleted) {
+                    toast.success(
+                      "Einwilligung widerrufen. Gesundheitsdaten wurden gelöscht.",
+                    );
+                  } else {
+                    toast.success("Einwilligung widerrufen.");
+                  }
+                  setShowRevokeDialog(false);
+                  refreshConsent();
+                  navigate("/eltern/profil");
+                }}
+                className="bg-rose-600 hover:bg-rose-700"
+              >
+                {revoking ? "Wird widerrufen…" : "Endgültig widerrufen"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
         <DsgvoNotice />
       </div>
     </AppShell>
