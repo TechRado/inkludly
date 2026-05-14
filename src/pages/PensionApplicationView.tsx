@@ -131,16 +131,17 @@ const PensionApplicationView = () => {
         child.health_insurance ? decryptField(child.health_insurance, user.id) : Promise.resolve(""),
       ]);
 
-      const composedStreet = [street.trim(), houseNumber.trim()]
-        .filter(Boolean)
-        .join(" ")
-        .trim();
+      const composedStreet = composeStreetLine(street, houseNumber);
+      const composedPlzCity = composePlzCity(postalCode, city);
 
       const blob = await generatePensionApplicationPDF({
         parentName: profile.full_name || "—",
         parentAddress: composedStreet,
         parentCity: city.trim(),
         parentPostalCode: postalCode.trim(),
+        // Hilfsfeld für Anschrift-Einzeiler im PDF: "Straße Nr., PLZ Ort"
+        parentAddressOneLine: composeAddressOneLine(composedStreet, composedPlzCity),
+        rvNumber: rvNumber.trim(),
         rvNumber: rvNumber.trim(),
         childName: child.first_name,
         childInsuranceNumber: decInsNr || "",
