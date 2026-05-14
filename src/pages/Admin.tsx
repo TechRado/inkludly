@@ -235,16 +235,18 @@ const Admin = () => {
   const handleDeleteUser = async () => {
     if (!deleteUser) return;
     setSubmitting(true);
-    // Delete sitter_profile first if exists (cascade), then profile
-    if (deleteUser.sitter_profile_id) {
-      await supabase.from("sitter_profiles").delete().eq("id", deleteUser.sitter_profile_id);
-    }
-    await supabase.from("user_roles").delete().eq("user_id", deleteUser.user_id);
-    const { error } = await supabase.from("profiles").delete().eq("id", deleteUser.profile_id);
+    const { data, error } = await supabase.functions.invoke("delete-user", {
+      body: { userId: deleteUser.user_id },
+    });
     if (error) {
       toast.error("Fehler beim Löschen: " + error.message);
+    } else if (data?.error) {
+      toast.error("Fehler beim Löschen: " + data.error);
     } else {
-      toast.success("Nutzer gelöscht");
+      toast.success("Nutzer vollständig gelöscht");
+      if (data?.partialErrors?.length) {
+        console.warn("delete-user partial errors:", data.partialErrors);
+      }
       fetchData();
     }
     setDeleteUser(null);
@@ -894,7 +896,7 @@ const Admin = () => {
           <DialogHeader>
             <DialogTitle>Nutzer wirklich löschen?</DialogTitle>
             <DialogDescription>
-              <strong>{deleteUser?.full_name}</strong> wird unwiderruflich gelöscht inkl. aller zugehörigen Daten.
+              <strong>{deleteUser?.full_name}</strong>: Dieser Nutzer wird vollständig und unwiderruflich gelöscht (DSGVO Art. 17). Fortfahren?
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
