@@ -91,6 +91,11 @@ interface SitterEarningBooking {
 interface SitterProfileData {
   id: string;
   address: string;
+  street: string;
+  house_number: string;
+  postal_code: string;
+  city: string;
+  formattedAddress: string;
   tax_id: string;
   hourly_rate: number | null;
   profile_id: string;
