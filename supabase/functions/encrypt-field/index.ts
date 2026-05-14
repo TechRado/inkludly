@@ -1,9 +1,11 @@
 // supabase/functions/encrypt-field/index.ts
 //
-// Phase 1 of encryption migration: server-side AES-GCM + PBKDF2.
-// Reads the pepper from the ENCRYPTION_KEY secret.
-// Algorithm is byte-identical to src/lib/encryption.ts so existing `enc:`
-// blobs encrypted client-side decrypt correctly here, and vice versa.
+// Phase 2: SINGLE source of truth for field-level encryption.
+// AES-GCM + PBKDF2 with the pepper from the ENCRYPTION_KEY secret.
+// The client-side legacy fallback has been removed — all encrypt/decrypt
+// goes through this function. Algorithm is unchanged, so existing `enc:`
+// blobs (originally created via the legacy client path with the same pepper)
+// continue to decrypt correctly.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
