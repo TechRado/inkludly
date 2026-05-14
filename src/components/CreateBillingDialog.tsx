@@ -108,6 +108,11 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
   const [parentIban, setParentIban] = useState<string>("");
   const [parentSignature, setParentSignature] = useState<string | null>(null);
 
+  // Verwandtschaftsverhältnis Sitter ↔ Kind — Pflichtangabe für Pflegekasse
+  const [sitterIsRelated, setSitterIsRelated] = useState<"no" | "yes" | null>(null);
+  const [sitterRelationLabel, setSitterRelationLabel] = useState<string>("");
+  const [sitterSameHousehold, setSitterSameHousehold] = useState<"no" | "yes">("no");
+
   useEffect(() => {
     if (!user) return;
     loadProfilePrivate(user.id).then((p) => {
