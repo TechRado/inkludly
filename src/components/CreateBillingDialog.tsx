@@ -379,6 +379,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         sitter_profile_id: id,
         user_id: info.user_id,
         name: info.name,
+        last_name: info.last_name,
         hourly_rate: info.hourly_rate,
         signature_data: info.signature_data,
         address: info.address,
