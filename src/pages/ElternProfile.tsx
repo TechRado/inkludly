@@ -362,9 +362,43 @@ const ElternProfile = () => {
               </button>
             </div>
 
+            <div>
+              <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Nachname *</label>
+              <input
+                disabled={!isEditing}
+                value={editLastName}
+                onChange={(e) => setEditLastName(e.target.value)}
+                className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none disabled:opacity-60 text-sm"
+                placeholder="z.B. Müller"
+              />
+            </div>
+
+            <div className="grid grid-cols-[1fr_90px] gap-3">
+              <div>
+                <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Straße *</label>
+                <input
+                  disabled={!isEditing}
+                  value={editStreet}
+                  onChange={(e) => setEditStreet(e.target.value)}
+                  className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none disabled:opacity-60 text-sm"
+                  placeholder="z.B. Hauptstraße"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Nr. *</label>
+                <input
+                  disabled={!isEditing}
+                  value={editHouseNumber}
+                  onChange={(e) => setEditHouseNumber(e.target.value)}
+                  className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none disabled:opacity-60 text-sm"
+                  placeholder="12a"
+                />
+              </div>
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-[10px] font-black uppercase text-slate-400 ml-2">PLZ</label>
+                <label className="text-[10px] font-black uppercase text-slate-400 ml-2">PLZ *</label>
                 <input
                   disabled={!isEditing}
                   value={editPostalCode}
@@ -374,7 +408,7 @@ const ElternProfile = () => {
                 />
               </div>
               <div>
-                <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Stadt</label>
+                <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Stadt *</label>
                 <input
                   disabled={!isEditing}
                   value={editCity}
@@ -383,6 +417,10 @@ const ElternProfile = () => {
                   placeholder="z.B. Berlin"
                 />
               </div>
+            </div>
+
+            <div className="text-[11px] leading-relaxed text-sky-700 bg-sky-50 border border-sky-100 rounded-xl p-2.5">
+              ℹ️ Diese Daten werden für jeden Verhinderungspflege-Antrag (§ 39 SGB XI) automatisch eingefügt — du musst sie nur einmal pflegen.
             </div>
 
             <div className="flex gap-3">
