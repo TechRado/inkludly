@@ -225,9 +225,23 @@ function SitterView() {
 
       if (sp) {
         const priv = await loadSitterPrivate(user.id);
+        const street = priv.street || "";
+        const house_number = priv.house_number || "";
+        const postal_code = priv.postal_code || "";
+        const city = priv.city || "";
+        const address = priv.address || "";
+        const formattedAddress = composeAddressOneLine(
+          composeStreetLine(street, house_number, address),
+          composePlzCity(postal_code, city),
+        );
         setSitterProfile({
           id: sp.id,
-          address: priv.address || "",
+          address,
+          street,
+          house_number,
+          postal_code,
+          city,
+          formattedAddress,
           tax_id: priv.tax_id || "",
           hourly_rate: sp.hourly_rate,
           profile_id: sp.profile_id,
