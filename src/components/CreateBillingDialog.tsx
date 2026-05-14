@@ -12,7 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { decryptField } from "@/lib/encryption";
-import { loadProfilePrivate } from "@/lib/privateProfile";
+import { loadProfilePrivate, SITTER_QUALIFICATION_LABEL, type SitterQualificationCategory } from "@/lib/privateProfile";
 import { findInsuranceContact } from "@/lib/insuranceContacts";
 import { generateSitterBillingPdf, type SitterBillingEntry } from "@/lib/generateSitterBillingPdf";
 import { Input } from "@/components/ui/input";
