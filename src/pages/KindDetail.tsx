@@ -25,8 +25,8 @@ import type { Database } from "@/integrations/supabase/types";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 import { encryptField, decryptField, isEncrypted } from "@/lib/encryption";
 import { logAccess } from "@/lib/auditLog";
-import { checkHealthConsent } from "@/lib/dsgvo";
 import HealthDataConsentDialog from "@/components/HealthDataConsentDialog";
+import { useHealthDataConsent } from "@/hooks/useHealthDataConsent";
 import { Skeleton } from "@/components/ui/skeleton";
 import LanguagePicker from "@/components/LanguagePicker";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -95,8 +95,8 @@ const KindDetail = () => {
   const [expandedSection, setExpandedSection] = useState<string | null>("stammdaten");
   const [saving, setSaving] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [consentChecked, setConsentChecked] = useState(false);
   const [showConsentDialog, setShowConsentDialog] = useState(false);
+  const { hasConsent, isLoading: consentLoading, refresh: refreshConsent } = useHealthDataConsent(id ?? null);
 
   const [editName, setEditName] = useState("");
   const [editBirthYear, setEditBirthYear] = useState("");
@@ -141,19 +141,18 @@ const KindDetail = () => {
       return;
     }
     if (!id) return;
-    // DSGVO Art. 9: Consent muss bei JEDEM Health-Data-View geprüft werden,
-    // nicht nur einmalig. Widerrufener Consent → Dialog erneut anzeigen.
-    (async () => {
-      const ok = await checkHealthConsent(user.id);
-      setConsentChecked(true);
-      if (!ok) {
-        setShowConsentDialog(true);
-        setLoading(false);
-        return;
-      }
-      fetchChild();
-    })();
-  }, [user, authLoading, id]);
+    // DSGVO Art. 9: Per-Kind-Consent (Zweckbindung) muss bei JEDEM
+    // Health-Data-View geprüft werden. Widerruf → Dialog erneut anzeigen.
+    if (consentLoading || hasConsent === null) return;
+    if (!hasConsent) {
+      setShowConsentDialog(true);
+      setLoading(false);
+      return;
+    }
+    setShowConsentDialog(false);
+    fetchChild();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, authLoading, id, hasConsent, consentLoading]);
 
   const fetchChild = async () => {
     if (!id || !user) return;
@@ -263,7 +262,7 @@ const KindDetail = () => {
   }
 
   // Consent fehlt → nur Dialog zeigen, keine Health-Daten rendern.
-  if (consentChecked && showConsentDialog && !child) {
+  if (showConsentDialog && !child) {
     return (
       <AppShell backTo="/eltern/profil" title="Einwilligung erforderlich">
         <div className="px-4 pt-8 text-center space-y-3">
@@ -279,9 +278,10 @@ const KindDetail = () => {
         <HealthDataConsentDialog
           open={showConsentDialog}
           userId={user?.id || ""}
+          childId={id ?? null}
           onConsent={() => {
             setShowConsentDialog(false);
-            fetchChild();
+            refreshConsent();
           }}
           onCancel={() => {
             setShowConsentDialog(false);
