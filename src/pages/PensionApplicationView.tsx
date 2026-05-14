@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { composeStreetLine } from "@/lib/addressFormat";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import AppShell from "@/components/AppShell";
@@ -131,10 +132,7 @@ const PensionApplicationView = () => {
         child.health_insurance ? decryptField(child.health_insurance, user.id) : Promise.resolve(""),
       ]);
 
-      const composedStreet = [street.trim(), houseNumber.trim()]
-        .filter(Boolean)
-        .join(" ")
-        .trim();
+      const composedStreet = composeStreetLine(street, houseNumber);
 
       const blob = await generatePensionApplicationPDF({
         parentName: profile.full_name || "—",

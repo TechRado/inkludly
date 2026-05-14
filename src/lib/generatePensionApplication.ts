@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, PDFFont, PDFPage } from "pdf-lib";
+import { composePlzCity } from "./addressFormat";
 import { drawConfirmationFooterPdfLib } from "./pdfFooter";
 
 export interface PensionApplicationData {
@@ -84,7 +85,7 @@ async function buildFormPage(pdf: PDFDocument, data: PensionApplicationData) {
 
   drawBox(page, M + colW + 10, y - 30, colW, 36);
   drawLabel(page, font, "PLZ, Ort", M + colW + 16, y - 6);
-  drawValue(page, bold, `${data.parentPostalCode} ${data.parentCity}`.trim(), M + colW + 16, y - 22);
+  drawValue(page, bold, composePlzCity(data.parentPostalCode, data.parentCity), M + colW + 16, y - 22);
   y -= 44;
 
   // RV-Nummer
@@ -164,7 +165,7 @@ async function buildLetterPage(pdf: PDFDocument, data: PensionApplicationData) {
     },
   );
   y -= 12;
-  page.drawText(`${data.parentPostalCode} ${data.parentCity}`, { x: M, y, size: 9, font });
+  page.drawText(composePlzCity(data.parentPostalCode, data.parentCity), { x: M, y, size: 9, font });
   y -= 50;
 
   // Empfänger
