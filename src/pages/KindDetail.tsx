@@ -262,6 +262,36 @@ const KindDetail = () => {
     );
   }
 
+  // Consent fehlt → nur Dialog zeigen, keine Health-Daten rendern.
+  if (consentChecked && showConsentDialog && !child) {
+    return (
+      <AppShell backTo="/eltern/profil" title="Einwilligung erforderlich">
+        <div className="px-4 pt-8 text-center space-y-3">
+          <Shield className="w-10 h-10 text-emerald-600 mx-auto" />
+          <p className="font-bold text-slate-700">
+            Zur Anzeige der Gesundheitsdaten dieses Kindes benötigen wir deine Einwilligung
+            gemäß Art. 9 Abs. 2 lit. a DSGVO.
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Die Einwilligung kannst du jederzeit in deinem Profil widerrufen.
+          </p>
+        </div>
+        <HealthDataConsentDialog
+          open={showConsentDialog}
+          userId={user?.id || ""}
+          onConsent={() => {
+            setShowConsentDialog(false);
+            fetchChild();
+          }}
+          onCancel={() => {
+            setShowConsentDialog(false);
+            navigate("/eltern/profil");
+          }}
+        />
+      </AppShell>
+    );
+  }
+
   if (!child) {
     return (
       <AppShell backTo="/eltern/profil">
