@@ -152,9 +152,9 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
   setFont("normal", 9);
   doc.setTextColor(80);
   const senderLines = [
-    data.parent.name || "—",
+    norm(data.parent.name) || "—",
     parentStreet,
-    [data.parent.plz, data.parent.city].filter(Boolean).join(" "),
+    parentPlzCity,
   ].filter(Boolean);
   let senderY = y;
   senderLines.forEach((line) => {
