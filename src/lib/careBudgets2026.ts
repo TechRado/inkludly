@@ -35,10 +35,7 @@ export const ENTLASTUNGSBETRAG_MONTHLY = 125;
 // Topf zusammengeführt. Kein Transfer mehr nötig.
 export const GEMEINSAMER_JAHRESBETRAG = 3539;
 
-// Legacy-Konstanten – werden nicht mehr in Berechnungen genutzt
-// aber bleiben für Kompatibilität erhalten
-export const VERHINDERUNGSPFLEGE_YEARLY = 1854;
-export const KURZZEITPFLEGE_TRANSFER = 1032;
+// Alias auf den gemeinsamen Jahresbetrag (§ 42a SGB XI, ab 01.07.2025)
 export const VP_MAX_YEARLY = GEMEINSAMER_JAHRESBETRAG;
 
 export interface WizardAnswers {

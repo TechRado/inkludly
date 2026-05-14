@@ -326,8 +326,8 @@ const AntragVerhinderungspflege = () => {
 
               <div className="p-3 bg-accent/30 rounded-lg border border-border">
                 <p className="text-xs text-muted-foreground">
-                  <strong>Hinweis:</strong> Der Höchstbetrag für Verhinderungspflege beträgt 1.612 € pro Kalenderjahr (§ 39 SGB XI). 
-                  Nicht verbrauchte Mittel der Kurzzeitpflege (max. 806 €) können zusätzlich genutzt werden – insgesamt bis zu 2.418 €.
+                  <strong>Hinweis:</strong> Seit 01.07.2025 gilt der gemeinsame Jahresbetrag für Verhinderungs- und Kurzzeitpflege (§ 42a SGB XI): 
+                  bis zu <strong>3.539 € pro Kalenderjahr</strong> ab Pflegegrad 2 — flexibel einsetzbar, kein Transfer mehr nötig.
                 </p>
               </div>
             </section>
