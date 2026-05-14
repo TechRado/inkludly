@@ -36,8 +36,16 @@ const Index = () => {
 
   return (
     <AppShell>
+      {/* Top banner – transparently upfront */}
+      <div className="px-5 pt-4 pb-2">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-semibold shadow-sm">
+          <Sparkles className="w-3.5 h-3.5" />
+          Plattform im Aufbau · von einem Vater gebaut
+        </span>
+      </div>
+
       {/* Hero – warm, emotional */}
-      <section className="relative px-5 pt-8 pb-12 overflow-hidden">
+      <section className="relative px-5 pt-4 pb-12 overflow-hidden">
         {/* soft warm glow */}
         <div className="absolute inset-0 -z-10">
           <div className="absolute top-0 -left-20 w-72 h-72 rounded-full bg-rose-200/40 blur-3xl" />
@@ -45,13 +53,6 @@ const Index = () => {
         </div>
 
         <motion.div initial="hidden" animate="visible" className="space-y-6">
-          <motion.div custom={0} variants={fadeUp}>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 backdrop-blur border border-rose-200 text-rose-600 text-xs font-semibold shadow-sm">
-              <Sparkles className="w-3.5 h-3.5" />
-              Plattform im Aufbau · von einem Vater gebaut
-            </span>
-          </motion.div>
-
           <motion.h1
             custom={1}
             variants={fadeUp}
