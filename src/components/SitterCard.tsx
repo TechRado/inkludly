@@ -148,6 +148,15 @@ export default function SitterCard({
           />
         )}
 
+        {/* Demo-Ribbon */}
+        {isDemo && (
+          <div className="absolute top-2 left-2 z-10">
+            <Badge className="text-[9px] px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300 font-black uppercase tracking-wide">
+              🧪 Demo
+            </Badge>
+          </div>
+        )}
+
         {/* Favorite */}
         {showFavorite && onToggleFavorite && (
           <button
