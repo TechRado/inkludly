@@ -375,12 +375,16 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
 
     // 5. Build entries (filtered against submitted)
     const built: OpenEntry[] = [];
+    const missingForSitterIds = new Set<string>();
 
     (bookingsData ?? []).forEach((b) => {
       const key = `booking:${b.id}`;
       if (submittedKeys.has(key)) return;
       const sitterInfo = sitterMap.get(b.sitter_profile_id);
-      if (!sitterInfo) return;
+      if (!sitterInfo) {
+        missingForSitterIds.add(b.sitter_profile_id);
+        return;
+      }
       // Determine date/start/end
       let dateISO: string;
       let startStr: string;
@@ -418,7 +422,10 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
       const key = `manual_tracking:${t.id}`;
       if (submittedKeys.has(key)) return;
       const sitterInfo = sitterMap.get(t.sitter_profile_id);
-      if (!sitterInfo) return;
+      if (!sitterInfo) {
+        missingForSitterIds.add(t.sitter_profile_id);
+        return;
+      }
       const startStr = toHHMM(t.start_time);
       const endStr = toHHMM(t.end_time);
       const hours = diffHours(startStr, endStr);
@@ -436,6 +443,8 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
     });
 
     setEntries(built);
+    setMissingSitterCount(missingForSitterIds.size);
+
 
     // 6. Build sitters list with counts
     const counts = new Map<string, number>();
