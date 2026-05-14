@@ -92,7 +92,21 @@ const ElternProfile = () => {
       setBioChanged(false);
       setSelectedLanguages((p as any).languages ?? []);
       setSelectedNativeLanguages((p as any).native_languages ?? []);
-      loadProfilePrivate(user.id).then((pp) => setSignatureData(pp.signature_data));
+      // Nachname: separat in profiles.last_name; Fallback aus full_name (letzter Token)
+      const existingLast = (p as any).last_name as string | null;
+      if (existingLast && existingLast.trim()) {
+        setEditLastName(existingLast);
+      } else if (p.full_name) {
+        const tokens = p.full_name.trim().split(/\s+/);
+        setEditLastName(tokens.length > 1 ? tokens[tokens.length - 1] : "");
+      } else {
+        setEditLastName("");
+      }
+      loadProfilePrivate(user.id).then((pp) => {
+        setSignatureData(pp.signature_data);
+        setEditStreet(pp.street ?? "");
+        setEditHouseNumber(pp.house_number ?? "");
+      });
     }
     if (childrenRes.data) {
       setChildren(childrenRes.data);
