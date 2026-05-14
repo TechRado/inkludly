@@ -45,6 +45,9 @@ interface SitterLite {
   address: string;
   plz: string;
   city: string;
+  tax_id: string;
+  birth_date: string | null;
+  phone: string;
   open_count: number;
 }
 
