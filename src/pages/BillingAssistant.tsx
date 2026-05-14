@@ -45,6 +45,7 @@ import BillingStepper, { type BillingStepKey } from "@/components/billing/Billin
 import ReferralCard from "@/components/ReferralCard";
 import { ClipboardEdit, FileSignature, FileBadge } from "lucide-react";
 import { calculateBudget } from "@/lib/careBudgets2026";
+import { composeStreetLine, composePlzCity, composeAddressOneLine } from "@/lib/addressFormat";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 
@@ -91,6 +92,11 @@ interface SitterEarningBooking {
 interface SitterProfileData {
   id: string;
   address: string;
+  street: string;
+  house_number: string;
+  postal_code: string;
+  city: string;
+  formattedAddress: string;
   tax_id: string;
   hourly_rate: number | null;
   profile_id: string;
@@ -220,9 +226,23 @@ function SitterView() {
 
       if (sp) {
         const priv = await loadSitterPrivate(user.id);
+        const street = priv.street || "";
+        const house_number = priv.house_number || "";
+        const postal_code = priv.postal_code || "";
+        const city = priv.city || "";
+        const address = priv.address || "";
+        const formattedAddress = composeAddressOneLine(
+          composeStreetLine(street, house_number, address),
+          composePlzCity(postal_code, city),
+        );
         setSitterProfile({
           id: sp.id,
-          address: priv.address || "",
+          address,
+          street,
+          house_number,
+          postal_code,
+          city,
+          formattedAddress,
           tax_id: priv.tax_id || "",
           hourly_rate: sp.hourly_rate,
           profile_id: sp.profile_id,
@@ -309,7 +329,7 @@ function SitterView() {
 
   const missingFields = useMemo(() => {
     const issues: string[] = [];
-    if (!sitterProfile?.address) issues.push("Adresse");
+    if (!sitterProfile?.formattedAddress) issues.push("Adresse");
     if (!sitterProfile?.tax_id) issues.push("Steuer-ID");
     return issues;
   }, [sitterProfile]);
@@ -333,7 +353,7 @@ function SitterView() {
     let y = 38;
     const stammdaten = [
       ["Name:", profile.full_name ?? "–"],
-      ["Adresse:", sitterProfile.address || "–"],
+      ["Adresse:", sitterProfile.formattedAddress || "–"],
       ["Steuer-ID:", sitterProfile.tax_id || "–"],
       [
         "Zeitraum:",
