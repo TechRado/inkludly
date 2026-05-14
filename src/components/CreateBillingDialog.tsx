@@ -516,6 +516,10 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
 
   const handlePreview = async () => {
     if (!selectedChild || !selectedSitter || selectedEntries.length === 0) return;
+    if (!billingReadiness.ok) {
+      toast.error("Bitte ergänze zuerst die fehlenden Pflichtangaben für die Pflegekasse.");
+      return;
+    }
     setPreviewLoading(true);
     try {
       const sortedDates = [...selectedEntries].map((e) => e.date).sort();
