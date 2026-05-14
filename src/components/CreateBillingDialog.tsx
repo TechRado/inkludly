@@ -938,6 +938,61 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         {/* STEP 4: Confirm */}
         {step === 4 && selectedChild && selectedSitter && (
           <div className="space-y-4">
+            {/* Pre-Flight: blockierende Warnung bei fehlenden Stammdaten */}
+            {!billingReadiness.ok && (
+              <div className="p-4 bg-rose-50 rounded-2xl border-2 border-rose-200 space-y-3">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <p className="text-sm font-black text-rose-900">
+                      Antrag noch nicht vollständig
+                    </p>
+                    <p className="text-xs text-rose-800 mt-1 leading-relaxed">
+                      Diese Pflichtangaben werden von der Pflegekasse für § 39 SGB XI verlangt.
+                      Ohne sie wird der Antrag mit hoher Wahrscheinlichkeit abgelehnt.
+                    </p>
+                  </div>
+                </div>
+                {(["parent", "child", "sitter"] as const).map((scope) => {
+                  const items = billingReadiness.missing.filter((m) => m.scope === scope);
+                  if (items.length === 0) return null;
+                  const scopeLabel =
+                    scope === "parent" ? "Antragsteller:in (du)"
+                    : scope === "child" ? "Pflegebedürftiges Kind"
+                    : `Ersatzpflegeperson (${selectedSitter.name})`;
+                  const link = items[0].link;
+                  return (
+                    <div key={scope} className="bg-white/70 rounded-xl p-3 space-y-2">
+                      <p className="text-[11px] font-black text-rose-700 uppercase tracking-widest">
+                        {scopeLabel}
+                      </p>
+                      <ul className="space-y-1">
+                        {items.map((m) => (
+                          <li key={m.field} className="text-xs text-rose-900 flex items-center gap-2">
+                            <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                            {m.label}
+                          </li>
+                        ))}
+                      </ul>
+                      {scope === "sitter" ? (
+                        <p className="text-[11px] text-rose-700 italic pt-1">
+                          {selectedSitter.name} muss diese Daten im eigenen Profil ergänzen.
+                          Bitte kurz Bescheid geben.
+                        </p>
+                      ) : (
+                        <button
+                          onClick={() => navigate(link)}
+                          className="text-[11px] font-black text-rose-700 underline hover:text-rose-900"
+                        >
+                          Jetzt ergänzen →
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
             <div className="p-4 bg-emerald-50 rounded-2xl border-2 border-emerald-100">
               <p className="text-sm font-bold text-emerald-900 leading-relaxed">
                 <strong>Kein Drucker nötig!</strong> Wir setzen deine hinterlegte Unterschrift und die von <strong>{selectedSitter.name}</strong> automatisch ein. Dein fertiger Antrag ist bereit für den E-Mail-Versand an die Kasse.
