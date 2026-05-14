@@ -349,6 +349,7 @@ const Admin = () => {
     } finally {
       setSubmitting(false);
     }
+  };
 
   const handleDocAction = async () => {
     if (!docDialog) return;
