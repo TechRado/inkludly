@@ -233,11 +233,11 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
     (bookingsData ?? []).forEach((b) => sitterIds.add(b.sitter_profile_id));
     (trackingsData ?? []).forEach((t) => sitterIds.add(t.sitter_profile_id));
 
-    let sitterMap = new Map<string, { name: string; hourly_rate: number; signature_data: string | null; address: string; street: string; house_number: string; postal_code: string; city_priv: string; email: string; qualification_category: string; qualification_description: string; plz: string; city: string; user_id: string | null; tax_id: string; birth_date: string | null; phone: string }>();
+    let sitterMap = new Map<string, { name: string; hourly_rate: number; signature_data: string | null; address: string; street: string; house_number: string; postal_code: string; city_priv: string; email: string; qualification_category: string; qualification_label: string; qualification_description: string; plz: string; city: string; user_id: string | null; tax_id: string; birth_date: string | null; phone: string }>();
     if (sitterIds.size > 0) {
       const { data: sitterRows } = await supabase
         .from("sitter_profiles")
-        .select("id, hourly_rate, profile_id, profiles!inner(full_name, postal_code, city, user_id)")
+        .select("id, hourly_rate, profile_id, profiles!inner(full_name, last_name, postal_code, city, user_id)")
         .in("id", [...sitterIds]);
 
       // Adressen + Steuer-/Stammdaten + Qualifikation aus sitter_profiles_private
@@ -273,16 +273,15 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         (sigRows ?? []).forEach((r: any) => sigMap.set(r.user_id, r.signature_data ?? null));
       }
 
-      (sitterRows ?? []).forEach((s: {
-        id: string;
-        hourly_rate: number | null;
-        profiles: { full_name: string; postal_code: string | null; city: string | null; user_id: string | null }
-                | { full_name: string; postal_code: string | null; city: string | null; user_id: string | null }[];
-      }) => {
+      (sitterRows ?? []).forEach((s: any) => {
         const p = Array.isArray(s.profiles) ? s.profiles[0] : s.profiles;
         const priv = sitterPrivateMap.get(s.id);
+        const firstName = (p?.full_name ?? "").trim();
+        const lastName = (p?.last_name ?? "").trim();
+        const fullName = [firstName, lastName].filter(Boolean).join(" ") || "Sitter";
+        const qualKey = (priv?.qualification_category ?? "") as SitterQualificationCategory;
         sitterMap.set(s.id, {
-          name: p?.full_name ?? "Sitter",
+          name: fullName,
           hourly_rate: Number(s.hourly_rate ?? 0),
           signature_data: p?.user_id ? (sigMap.get(p.user_id) ?? null) : null,
           address: priv?.address ?? "",
@@ -291,7 +290,8 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
           postal_code: priv?.postal_code ?? "",
           city_priv: priv?.city ?? "",
           email: priv?.email ?? "",
-          qualification_category: priv?.qualification_category ?? "",
+          qualification_category: qualKey,
+          qualification_label: qualKey ? SITTER_QUALIFICATION_LABEL[qualKey as Exclude<SitterQualificationCategory, "">] : "",
           qualification_description: priv?.qualification_description ?? "",
           plz: p?.postal_code ?? "",
           city: p?.city ?? "",
