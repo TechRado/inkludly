@@ -176,6 +176,7 @@ const SitterProfile = () => {
   const [trackingKey, setTrackingKey] = useState(0);
 
   const [fullName, setFullName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [bio, setBio] = useState("");
   const [city, setCity] = useState("");
   const [postalCode, setPostalCode] = useState("");
@@ -184,9 +185,33 @@ const SitterProfile = () => {
   const [maxRadius, setMaxRadius] = useState(10);
   const [signatureData, setSignatureData] = useState<string | null>(null);
 
+  // Daten für Pflegekassen-Abrechnung (sitter_profiles_private)
+  const [billingStreet, setBillingStreet] = useState("");
+  const [billingHouseNumber, setBillingHouseNumber] = useState("");
+  const [billingPostalCode, setBillingPostalCode] = useState("");
+  const [billingCity, setBillingCity] = useState("");
+  const [billingPhone, setBillingPhone] = useState("");
+  const [billingEmail, setBillingEmail] = useState("");
+  const [billingBirthDate, setBillingBirthDate] = useState<string>("");
+  const [billingTaxId, setBillingTaxId] = useState("");
+  const [billingQualCategory, setBillingQualCategory] = useState<SitterQualificationCategory>("");
+  const [billingQualDescription, setBillingQualDescription] = useState("");
+
   useEffect(() => {
     if (!user) return;
     loadProfilePrivate(user.id).then((p) => setSignatureData(p.signature_data));
+    loadSitterPrivate(user.id).then((sp) => {
+      setBillingStreet(sp.street ?? "");
+      setBillingHouseNumber(sp.house_number ?? "");
+      setBillingPostalCode(sp.postal_code ?? "");
+      setBillingCity(sp.city ?? "");
+      setBillingPhone(sp.phone ?? "");
+      setBillingEmail(sp.email ?? "");
+      setBillingBirthDate(sp.birth_date ?? "");
+      setBillingTaxId(sp.tax_id ?? "");
+      setBillingQualCategory(sp.qualification_category ?? "");
+      setBillingQualDescription(sp.qualification_description ?? "");
+    });
   }, [user]);
 
   useEffect(() => {
@@ -250,6 +275,7 @@ const SitterProfile = () => {
     }
 
     setFullName(profile.full_name || "");
+    setLastName((profile as any).last_name || "");
     setBio(profile.bio || "");
     setCity(profile.city || "");
     setPostalCode(profile.postal_code || "");
@@ -422,8 +448,21 @@ const SitterProfile = () => {
     try {
       await supabase
         .from("profiles")
-        .update({ full_name: fullName, bio, city, postal_code: postalCode })
+        .update({ full_name: fullName, last_name: lastName || null, bio, city, postal_code: postalCode })
         .eq("user_id", user.id);
+
+      await saveSitterPrivate(user.id, sitterProfile.id, {
+        street: billingStreet || null,
+        house_number: billingHouseNumber || null,
+        postal_code: billingPostalCode || null,
+        city: billingCity || null,
+        phone: billingPhone || null,
+        email: billingEmail || null,
+        birth_date: billingBirthDate || null,
+        tax_id: billingTaxId || null,
+        qualification_category: billingQualCategory,
+        qualification_description: billingQualDescription || null,
+      });
 
       const updateData: any = {
         experience_years: experienceYears,
@@ -758,6 +797,91 @@ const SitterProfile = () => {
                       placeholder="Erzähl was über dich. Wieso liegt dir Inklusion am Herzen?"
                       className="rounded-xl bg-white/70 resize-none mt-2 leading-relaxed"
                     />
+                  </div>
+                </div>
+              </SectionCollapsible>
+
+              {/* Daten für Pflegekassen-Abrechnung */}
+              <SectionCollapsible
+                icon={<FileBadge className="w-5 h-5 text-white" />}
+                iconBg="bg-rose-500"
+                sectionBg="bg-rose-50/40"
+                title="Daten für Pflegekassen-Abrechnung"
+                subtitle="§ 39 SGB XI – Verhinderungspflege"
+              >
+                <div className="space-y-5">
+                  <div className="rounded-xl bg-white/70 p-3 text-xs text-slate-600 leading-relaxed">
+                    Diese Angaben werden auf jedem Leistungsnachweis aufgeführt, den Eltern bei
+                    ihrer Pflegekasse einreichen. Sie sind nur für dich, die jeweilige Familie
+                    während eines aktiven Auftrags und Admins sichtbar.
+                  </div>
+
+                  <div className="grid sm:grid-cols-2 gap-5">
+                    <div className="space-y-2">
+                      <Label>Nachname *</Label>
+                      <Input value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="z. B. Müller" className="rounded-xl bg-white/70" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Geburtsdatum *</Label>
+                      <Input type="date" value={billingBirthDate} onChange={(e) => setBillingBirthDate(e.target.value)} className="rounded-xl bg-white/70" />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="col-span-2 space-y-2">
+                      <Label>Straße *</Label>
+                      <Input value={billingStreet} onChange={(e) => setBillingStreet(e.target.value)} className="rounded-xl bg-white/70" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Nr. *</Label>
+                      <Input value={billingHouseNumber} onChange={(e) => setBillingHouseNumber(e.target.value)} className="rounded-xl bg-white/70" />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="space-y-2">
+                      <Label>PLZ *</Label>
+                      <Input value={billingPostalCode} onChange={(e) => setBillingPostalCode(e.target.value)} className="rounded-xl bg-white/70" />
+                    </div>
+                    <div className="col-span-2 space-y-2">
+                      <Label>Ort *</Label>
+                      <Input value={billingCity} onChange={(e) => setBillingCity(e.target.value)} className="rounded-xl bg-white/70" />
+                    </div>
+                  </div>
+
+                  <div className="grid sm:grid-cols-2 gap-5">
+                    <div className="space-y-2">
+                      <Label>Telefon *</Label>
+                      <Input type="tel" value={billingPhone} onChange={(e) => setBillingPhone(e.target.value)} placeholder="+49 …" className="rounded-xl bg-white/70" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>E-Mail *</Label>
+                      <Input type="email" value={billingEmail} onChange={(e) => setBillingEmail(e.target.value)} className="rounded-xl bg-white/70" />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Steuer-ID (optional)</Label>
+                    <Input value={billingTaxId} onChange={(e) => setBillingTaxId(e.target.value)} placeholder="11-stellig" className="rounded-xl bg-white/70" />
+                    <p className="text-[11px] text-slate-400">Wird für die steuerliche Zuordnung deiner Honorare benötigt.</p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Qualifikations-Kategorie *</Label>
+                    <Select value={billingQualCategory || undefined} onValueChange={(v) => setBillingQualCategory(v as SitterQualificationCategory)}>
+                      <SelectTrigger className="rounded-xl bg-white/70"><SelectValue placeholder="Bitte auswählen" /></SelectTrigger>
+                      <SelectContent className="rounded-xl">
+                        {Object.entries(SITTER_QUALIFICATION_LABEL).map(([k, label]) => (
+                          <SelectItem key={k} value={k}>{label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-[11px] text-slate-400">Entscheidet, welcher Stundensatz von der Pflegekasse als plausibel akzeptiert wird.</p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Kurzbeschreibung deiner Qualifikation</Label>
+                    <Textarea value={billingQualDescription} onChange={(e) => setBillingQualDescription(e.target.value)} rows={3} placeholder="z. B. Examinierte Pflegefachkraft mit 5 Jahren Erfahrung in der Kinderpflege." className="rounded-xl bg-white/70 resize-none leading-relaxed" />
                   </div>
                 </div>
               </SectionCollapsible>
