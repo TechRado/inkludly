@@ -20,14 +20,22 @@ export interface SitterBillingInput {
   };
   parent: {
     name: string;
+    /** Legacy: ggf. zusammengesetzte Adresse — wird genutzt, wenn street/houseNumber leer sind. */
     address: string;
+    /** Strukturierte Adresse — bevorzugt für PDF-Ausgabe. */
+    street?: string;
+    houseNumber?: string;
     plz: string;
     city: string;
     iban: string;
   };
   sitter: {
     name: string;
+    /** Legacy single-line — Fallback. */
     address: string;
+    /** Strukturierte Adresse — bevorzugt. */
+    street?: string;
+    houseNumber?: string;
     plz: string;
     city: string;
     hourlyRate: number;
@@ -39,6 +47,10 @@ export interface SitterBillingInput {
     phone?: string;
     /** Optional: E-Mail-Adresse */
     email?: string;
+    /** Qualifikations-Kategorie der Ersatzpflegeperson — Pflicht für TK-Plausibilität. */
+    qualificationLabel?: string;
+    /** Freitext-Beschreibung der Qualifikation. */
+    qualificationDescription?: string;
   };
   healthInsurance: string;
   /** Optional: Mehrzeilige Postanschrift der Pflegekasse */
