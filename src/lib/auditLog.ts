@@ -54,10 +54,14 @@ export interface AuditMetadata {
   [key: string]: unknown;
 }
 
-let cachedRole: { userId: string; role: AuditUserRole } | null = null;
+const ROLE_CACHE_TTL_MS = 5 * 60 * 1000; // 5 Minuten — Rollenwechsel innerhalb der Session abdecken
+let cachedRole: { userId: string; role: AuditUserRole; expiresAt: number } | null = null;
 
 async function resolveRole(userId: string): Promise<AuditUserRole> {
-  if (cachedRole?.userId === userId) return cachedRole.role;
+  const now = Date.now();
+  if (cachedRole?.userId === userId && cachedRole.expiresAt > now) {
+    return cachedRole.role;
+  }
   try {
     const { data } = await supabase
       .from("user_roles")
@@ -68,7 +72,7 @@ async function resolveRole(userId: string): Promise<AuditUserRole> {
     if (roles.includes("admin")) role = "admin";
     else if (roles.includes("fachkraft")) role = "fachkraft";
     else if (roles.includes("eltern")) role = "eltern";
-    cachedRole = { userId, role };
+    cachedRole = { userId, role, expiresAt: now + ROLE_CACHE_TTL_MS };
     return role;
   } catch {
     return "unknown";
