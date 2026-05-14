@@ -159,6 +159,36 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
   const totalHours = selectedEntries.reduce((s, e) => s + e.hours, 0);
   const totalAmount = selectedEntries.reduce((s, e) => s + e.amount, 0);
 
+  // Pre-Flight: prüft, ob alle für die Pflegekasse erforderlichen Stammdaten vorhanden sind.
+  const billingReadiness = useMemo(() => {
+    if (!selectedChild || !selectedSitter) return { ok: true, missing: [] as BillingMissingField[] };
+    return validateBillingReadiness({
+      parent: {
+        street: parentStreet,
+        houseNumber: parentHouseNumber,
+        postalCode: profile?.postal_code,
+        city: profile?.city,
+      },
+      child: {
+        id: selectedChild.id,
+        healthInsurance: selectedChild.health_insurance,
+        insuranceNumber: selectedChild.insurance_number,
+        careLevel: selectedChild.care_level,
+      },
+      sitter: {
+        name: selectedSitter.name,
+        lastName: selectedSitter.last_name,
+        street: selectedSitter.street,
+        houseNumber: selectedSitter.house_number,
+        postalCode: selectedSitter.postal_code || selectedSitter.plz,
+        city: selectedSitter.city_priv || selectedSitter.city,
+        phone: selectedSitter.phone,
+        qualificationCategory: selectedSitter.qualification_category,
+        qualificationDescription: selectedSitter.qualification_description,
+      },
+    });
+  }, [selectedChild, selectedSitter, parentStreet, parentHouseNumber, profile?.postal_code, profile?.city]);
+
   /* ─── Reset when opened ─── */
   useEffect(() => {
     if (open) {
