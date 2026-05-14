@@ -342,6 +342,9 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         address: info.address,
         plz: info.plz,
         city: info.city,
+        tax_id: info.tax_id,
+        birth_date: info.birth_date,
+        phone: info.phone,
         open_count: counts.get(id) ?? 0,
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
