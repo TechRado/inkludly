@@ -141,25 +141,74 @@ export async function recordChildHealthConsent(
 }
 
 /**
- * Widerruft die Einwilligung für ein Kind und loggt `consent_revoked`.
+ * Widerruft die Einwilligung für ein Kind, löscht die zugehörigen
+ * Gesundheitsdaten am Kind-Datensatz (DSGVO Art. 17) und loggt `consent_revoked`.
+ *
+ * Schlägt das Löschen der Gesundheitsdaten fehl, wird der Consent-Widerruf
+ * zurückgerollt (revoked_at wieder auf NULL gesetzt) und der Fehler
+ * zurückgegeben. So bleibt der State konsistent — entweder beides oder nichts.
  */
 export async function revokeChildHealthConsent(
   userId: string,
   childId: string,
-): Promise<{ error: Error | null }> {
-  const { error } = await supabase
+): Promise<{ error: Error | null; healthDataDeleted: boolean }> {
+  const revokedAt = new Date().toISOString();
+
+  const { error: revokeError } = await supabase
     .from("health_data_consents")
-    .update({ revoked_at: new Date().toISOString() })
+    .update({ revoked_at: revokedAt })
     .eq("user_id", userId)
     .eq("child_id", childId)
     .eq("consent_type", CONSENT_TYPE_CHILD)
     .is("revoked_at", null);
 
-  if (!error) {
-    void logAccess("consent_revoked", "health_data_consent", childId, {
-      reason: "child_health_data_consent",
-    });
+  if (revokeError) {
+    return {
+      error: revokeError as unknown as Error,
+      healthDataDeleted: false,
+    };
   }
 
-  return { error: error as unknown as Error | null };
+  // Sensible Felder am Kind-Datensatz nullen (Art. 17 DSGVO).
+  const { error: wipeError } = await supabase
+    .from("children")
+    .update({
+      health_insurance: null,
+      insurance_number: null,
+      notes: null,
+      diagnoses: null,
+    })
+    .eq("id", childId)
+    .eq("parent_id", userId);
+
+  if (wipeError) {
+    // Rollback: Consent-Widerruf rückgängig machen, damit der State konsistent
+    // bleibt (Consent ist noch aktiv, da Daten nicht gelöscht werden konnten).
+    const { error: rollbackError } = await supabase
+      .from("health_data_consents")
+      .update({ revoked_at: null })
+      .eq("user_id", userId)
+      .eq("child_id", childId)
+      .eq("consent_type", CONSENT_TYPE_CHILD)
+      .eq("revoked_at", revokedAt);
+
+    if (rollbackError) {
+      console.error(
+        "[dsgvo] CRITICAL: Health-Data-Wipe fehlgeschlagen UND Rollback fehlgeschlagen.",
+        { wipeError, rollbackError, userId, childId },
+      );
+    }
+
+    return {
+      error: wipeError as unknown as Error,
+      healthDataDeleted: false,
+    };
+  }
+
+  void logAccess("consent_revoked", "health_data_consent", childId, {
+    reason: "child_health_data_consent",
+    healthDataDeleted: true,
+  });
+
+  return { error: null, healthDataDeleted: true };
 }
