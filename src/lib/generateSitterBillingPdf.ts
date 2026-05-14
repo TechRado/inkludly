@@ -20,14 +20,22 @@ export interface SitterBillingInput {
   };
   parent: {
     name: string;
+    /** Legacy: ggf. zusammengesetzte Adresse — wird genutzt, wenn street/houseNumber leer sind. */
     address: string;
+    /** Strukturierte Adresse — bevorzugt für PDF-Ausgabe. */
+    street?: string;
+    houseNumber?: string;
     plz: string;
     city: string;
     iban: string;
   };
   sitter: {
     name: string;
+    /** Legacy single-line — Fallback. */
     address: string;
+    /** Strukturierte Adresse — bevorzugt. */
+    street?: string;
+    houseNumber?: string;
     plz: string;
     city: string;
     hourlyRate: number;
@@ -39,6 +47,10 @@ export interface SitterBillingInput {
     phone?: string;
     /** Optional: E-Mail-Adresse */
     email?: string;
+    /** Qualifikations-Kategorie der Ersatzpflegeperson — Pflicht für TK-Plausibilität. */
+    qualificationLabel?: string;
+    /** Freitext-Beschreibung der Qualifikation. */
+    qualificationDescription?: string;
   };
   healthInsurance: string;
   /** Optional: Mehrzeilige Postanschrift der Pflegekasse */
@@ -97,12 +109,25 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
   // PAGE 1 — Formelles Anschreiben an die Pflegekasse
   // ============================================================
 
+  // Helper: kombiniert street+houseNumber, fällt auf legacy address zurück
+  const composeStreetLine = (
+    street: string | undefined,
+    houseNumber: string | undefined,
+    legacy: string | undefined,
+  ): string => {
+    const sn = [street, houseNumber].map((v) => (v ?? "").trim()).filter(Boolean).join(" ");
+    if (sn) return sn;
+    return (legacy ?? "").trim();
+  };
+  const parentStreet = composeStreetLine(data.parent.street, data.parent.houseNumber, data.parent.address);
+  const sitterStreet = composeStreetLine(data.sitter.street, data.sitter.houseNumber, data.sitter.address);
+
   // Absender oben rechts
   setFont("normal", 9);
   doc.setTextColor(80);
   const senderLines = [
     data.parent.name || "—",
-    data.parent.address || "",
+    parentStreet,
     [data.parent.plz, data.parent.city].filter(Boolean).join(" "),
   ].filter(Boolean);
   let senderY = y;
@@ -270,8 +295,12 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
   doc.text("Pflegeperson (Antragsteller:in)", ml, y); y += 6;
   setFont("normal", 10);
   doc.text(`Name: ${data.parent.name}`, ml, y); y += 5;
-  if (data.parent.address || data.parent.city) {
-    doc.text(`Anschrift: ${[data.parent.address, [data.parent.plz, data.parent.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")}`, ml, y);
+  if (parentStreet || data.parent.city) {
+    doc.text(
+      `Anschrift: ${[parentStreet, [data.parent.plz, data.parent.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")}`,
+      ml,
+      y,
+    );
     y += 5;
   }
   if (data.parent.iban) {
@@ -287,8 +316,12 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
   if (data.sitter.birthDate) {
     doc.text(`Geburtsdatum: ${fmtDate(data.sitter.birthDate)}`, ml, y); y += 5;
   }
-  if (data.sitter.address || data.sitter.city) {
-    doc.text(`Anschrift: ${[data.sitter.address, [data.sitter.plz, data.sitter.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")}`, ml, y);
+  if (sitterStreet || data.sitter.city) {
+    doc.text(
+      `Anschrift: ${[sitterStreet, [data.sitter.plz, data.sitter.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")}`,
+      ml,
+      y,
+    );
     y += 5;
   }
   if (data.sitter.phone) {
@@ -301,6 +334,18 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
     doc.text(`Steuer-ID: ${data.sitter.taxId}`, ml, y); y += 5;
   }
   doc.text(`Stundensatz: ${data.sitter.hourlyRate.toFixed(2).replace(".", ",")} €`, ml, y); y += 5;
+
+  // Qualifikation der Ersatzpflegeperson — Pflicht für TK-Plausibilität (§ 39 SGB XI)
+  if (data.sitter.qualificationLabel || data.sitter.qualificationDescription) {
+    const qualText = [
+      data.sitter.qualificationLabel ? `Qualifikation: ${data.sitter.qualificationLabel}` : null,
+      data.sitter.qualificationDescription ? `Beschreibung: ${data.sitter.qualificationDescription}` : null,
+    ].filter(Boolean).join(" — ");
+    const qualLines = doc.splitTextToSize(qualText, cw);
+    doc.text(qualLines, ml, y);
+    y += qualLines.length * 5;
+  }
+
   // Verwandtschaftsverhältnis — Pflichtangabe für die Pflegekasse
   const rel = data.sitterRelationship;
   let relText: string;
@@ -315,6 +360,18 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
   const relLines = doc.splitTextToSize(relText, cw);
   doc.text(relLines, ml, y);
   y += relLines.length * 5 + 3;
+
+  // Stundensatz-Vereinbarung — kurzer Hinweis für die Kasse
+  setFont("normal", 9);
+  doc.setTextColor(80);
+  const agreementLines = doc.splitTextToSize(
+    "Der Stundensatz wurde über die Plattform inkludly vereinbart und beidseitig elektronisch bestätigt (siehe Bestätigungscode in der Fußzeile).",
+    cw,
+  );
+  doc.text(agreementLines, ml, y);
+  y += agreementLines.length * 4.5 + 2;
+  setFont("normal", 10);
+  doc.setTextColor(0);
 
 
 

@@ -1280,9 +1280,16 @@ export type Database = {
         Row: {
           address: string | null
           birth_date: string | null
+          city: string | null
           created_at: string
+          email: string | null
+          house_number: string | null
           phone: string | null
+          postal_code: string | null
+          qualification_category: string | null
+          qualification_description: string | null
           sitter_profile_id: string
+          street: string | null
           tax_id: string | null
           updated_at: string
           user_id: string
@@ -1290,9 +1297,16 @@ export type Database = {
         Insert: {
           address?: string | null
           birth_date?: string | null
+          city?: string | null
           created_at?: string
+          email?: string | null
+          house_number?: string | null
           phone?: string | null
+          postal_code?: string | null
+          qualification_category?: string | null
+          qualification_description?: string | null
           sitter_profile_id: string
+          street?: string | null
           tax_id?: string | null
           updated_at?: string
           user_id: string
@@ -1300,9 +1314,16 @@ export type Database = {
         Update: {
           address?: string | null
           birth_date?: string | null
+          city?: string | null
           created_at?: string
+          email?: string | null
+          house_number?: string | null
           phone?: string | null
+          postal_code?: string | null
+          qualification_category?: string | null
+          qualification_description?: string | null
           sitter_profile_id?: string
+          street?: string | null
           tax_id?: string | null
           updated_at?: string
           user_id?: string
