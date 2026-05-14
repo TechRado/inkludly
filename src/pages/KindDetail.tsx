@@ -141,19 +141,18 @@ const KindDetail = () => {
       return;
     }
     if (!id) return;
-    // DSGVO Art. 9: Consent muss bei JEDEM Health-Data-View geprüft werden,
-    // nicht nur einmalig. Widerrufener Consent → Dialog erneut anzeigen.
-    (async () => {
-      const ok = await checkHealthConsent(user.id);
-      setConsentChecked(true);
-      if (!ok) {
-        setShowConsentDialog(true);
-        setLoading(false);
-        return;
-      }
-      fetchChild();
-    })();
-  }, [user, authLoading, id]);
+    // DSGVO Art. 9: Per-Kind-Consent (Zweckbindung) muss bei JEDEM
+    // Health-Data-View geprüft werden. Widerruf → Dialog erneut anzeigen.
+    if (consentLoading || hasConsent === null) return;
+    if (!hasConsent) {
+      setShowConsentDialog(true);
+      setLoading(false);
+      return;
+    }
+    setShowConsentDialog(false);
+    fetchChild();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, authLoading, id, hasConsent, consentLoading]);
 
   const fetchChild = async () => {
     if (!id || !user) return;
