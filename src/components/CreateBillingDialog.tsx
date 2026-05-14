@@ -50,6 +50,7 @@ interface SitterLite {
   city_priv: string;
   email: string;
   qualification_category: string;
+  qualification_label: string;
   qualification_description: string;
   plz: string;
   city: string;
