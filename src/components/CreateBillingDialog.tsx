@@ -386,6 +386,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         city_priv: info.city_priv,
         email: info.email,
         qualification_category: info.qualification_category,
+        qualification_label: info.qualification_label,
         qualification_description: info.qualification_description,
         plz: info.plz,
         city: info.city,
