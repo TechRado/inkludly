@@ -1,5 +1,5 @@
 import jsPDF from "jspdf";
-import { normWhitespace, composePlzCity } from "./addressFormat";
+import { normWhitespace } from "./addressFormat";
 import { drawConfirmationFooter, drawSubmissionStamp } from "./pdfFooter";
 import { GEMEINSAMER_JAHRESBETRAG } from "./careBudgets2026";
 
