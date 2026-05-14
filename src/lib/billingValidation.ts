@@ -35,6 +35,8 @@ export interface BillingReadinessInput {
   };
   sitter: {
     name: string;
+    /** Nachname aus profiles.last_name. */
+    lastName?: string | null;
     /** Strukturierte Adress-Felder (neu). */
     street?: string | null;
     houseNumber?: string | null;
