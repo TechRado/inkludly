@@ -1,4 +1,5 @@
 import jsPDF from "jspdf";
+import { composeStreetLine, composePlzCity, composeAddressOneLine, normWhitespace } from "./addressFormat";
 import autoTable from "jspdf-autotable";
 import { drawConfirmationFooter, drawSubmissionStamp } from "./pdfFooter";
 
@@ -109,39 +110,8 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
   // PAGE 1 — Formelles Anschreiben an die Pflegekasse
   // ============================================================
 
-  // Helper: normalisiert Whitespace (collapse multiple spaces, trim)
-  const norm = (v: string | undefined | null): string =>
-    (v ?? "").replace(/\s+/g, " ").trim();
-
-  // Helper: Straße + Hausnummer sauber kombinieren.
-  // - "Nr."/"Nr"-Präfix in der Hausnummer wird entfernt
-  // - fällt auf legacy address zurück, wenn street/houseNumber leer sind
-  const composeStreetLine = (
-    street: string | undefined,
-    houseNumber: string | undefined,
-    legacy: string | undefined,
-  ): string => {
-    const s = norm(street);
-    const h = norm(houseNumber).replace(/^(nr\.?|no\.?)\s*/i, "");
-    if (s && h) return `${s} ${h}`;
-    if (s) return s;
-    if (h) return h;
-    return norm(legacy);
-  };
-
-  // Helper: PLZ + Ort sauber kombinieren.
-  // - PLZ wird auf Ziffern reduziert (entfernt z. B. Leerzeichen "10 115")
-  // - Ergebnis: "PLZ Ort" / nur PLZ / nur Ort / leer
-  const composePlzCity = (plz: string | undefined, city: string | undefined): string => {
-    const p = norm(plz).replace(/\s+/g, "");
-    const c = norm(city);
-    if (p && c) return `${p} ${c}`;
-    return p || c;
-  };
-
-  // Helper: vollständige einzeilige Anschrift "Straße Nr., PLZ Ort"
-  const composeAddressOneLine = (streetLine: string, plzCity: string): string =>
-    [streetLine, plzCity].filter(Boolean).join(", ");
+  // Adress-Helpers (zentral in src/lib/addressFormat.ts → identisch zur UI-Vorschau)
+  const norm = normWhitespace;
 
   const parentStreet = composeStreetLine(data.parent.street, data.parent.houseNumber, data.parent.address);
   const sitterStreet = composeStreetLine(data.sitter.street, data.sitter.houseNumber, data.sitter.address);
