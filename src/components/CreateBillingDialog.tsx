@@ -143,6 +143,8 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
 
   // Dynamic budget warning (Modul 5)
   const [yearlySubmittedTotal, setYearlySubmittedTotal] = useState<number>(0);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [missingSitterCount, setMissingSitterCount] = useState<number>(0);
 
   const selectedChild = useMemo(
     () => children.find((c) => c.id === selectedChildId) ?? null,
