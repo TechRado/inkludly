@@ -10,8 +10,11 @@
  */
 
 import { supabase } from "@/integrations/supabase/client";
+import { logAccess } from "@/lib/auditLog";
 
 const CONSENT_TYPE = "health_data_processing" as const;
+const CONSENT_TYPE_CHILD = "health_data_processing_child" as const;
+export const CONSENT_DOCUMENT_VERSION = "2026-05-14";
 
 /**
  * Prüft, ob der User aktuell eine gültige Einwilligung zur Verarbeitung von
@@ -58,5 +61,105 @@ export async function revokeHealthConsent(userId: string): Promise<{ error: Erro
     .update({ revoked_at: new Date().toISOString() })
     .eq("user_id", userId)
     .eq("consent_type", CONSENT_TYPE);
+  return { error: error as unknown as Error | null };
+}
+
+// ---------------------------------------------------------------------------
+// Pro-Kind-Consent (Art. 9 DSGVO, Zweckbindung pro Kind)
+// ---------------------------------------------------------------------------
+
+/**
+ * Prüft, ob der User aktuell eine gültige Einwilligung zur Verarbeitung der
+ * Gesundheitsdaten **eines konkreten Kindes** erteilt hat.
+ */
+export async function checkChildHealthConsent(
+  userId: string,
+  childId: string,
+): Promise<boolean> {
+  if (!userId || !childId) return false;
+  const { data, error } = await supabase
+    .from("health_data_consents")
+    .select("revoked_at")
+    .eq("user_id", userId)
+    .eq("child_id", childId)
+    .eq("consent_type", CONSENT_TYPE_CHILD)
+    .is("revoked_at", null)
+    .maybeSingle();
+
+  if (error || !data) return false;
+  return true;
+}
+
+interface RecordChildConsentMeta {
+  userAgent?: string;
+  documentVersion?: string;
+  ipAddress?: string;
+}
+
+/**
+ * Schreibt eine neue Einwilligung pro Kind (oder reaktiviert eine widerrufene).
+ * Loggt zusätzlich `consent_granted` im Audit-Trail.
+ */
+export async function recordChildHealthConsent(
+  userId: string,
+  childId: string,
+  meta: RecordChildConsentMeta = {},
+): Promise<{ error: Error | null }> {
+  const userAgent =
+    meta.userAgent ?? (typeof navigator !== "undefined" ? navigator.userAgent : undefined);
+  const documentVersion = meta.documentVersion ?? CONSENT_DOCUMENT_VERSION;
+
+  // Erst eventuelle widerrufene Einträge säubern, dann neuen Eintrag setzen.
+  // (Partial-Unique-Index erlaubt nur EINEN aktiven Consent pro user_id+child_id.)
+  await supabase
+    .from("health_data_consents")
+    .delete()
+    .eq("user_id", userId)
+    .eq("child_id", childId)
+    .eq("consent_type", CONSENT_TYPE_CHILD)
+    .not("revoked_at", "is", null);
+
+  const { error } = await supabase.from("health_data_consents").insert({
+    user_id: userId,
+    child_id: childId,
+    consent_type: CONSENT_TYPE_CHILD,
+    consented_at: new Date().toISOString(),
+    revoked_at: null,
+    user_agent: userAgent ?? null,
+    document_version: documentVersion,
+    ip_address: meta.ipAddress ?? null,
+  });
+
+  if (!error) {
+    void logAccess("consent_granted", "health_data_consent", childId, {
+      reason: "child_health_data_consent",
+      documentVersion,
+    });
+  }
+
+  return { error: error as unknown as Error | null };
+}
+
+/**
+ * Widerruft die Einwilligung für ein Kind und loggt `consent_revoked`.
+ */
+export async function revokeChildHealthConsent(
+  userId: string,
+  childId: string,
+): Promise<{ error: Error | null }> {
+  const { error } = await supabase
+    .from("health_data_consents")
+    .update({ revoked_at: new Date().toISOString() })
+    .eq("user_id", userId)
+    .eq("child_id", childId)
+    .eq("consent_type", CONSENT_TYPE_CHILD)
+    .is("revoked_at", null);
+
+  if (!error) {
+    void logAccess("consent_revoked", "health_data_consent", childId, {
+      reason: "child_health_data_consent",
+    });
+  }
+
   return { error: error as unknown as Error | null };
 }

@@ -632,33 +632,50 @@ export type Database = {
       }
       health_data_consents: {
         Row: {
+          child_id: string | null
           consent_type: string
           consented_at: string
           created_at: string
+          document_version: string | null
           id: string
           ip_address: string | null
           revoked_at: string | null
+          user_agent: string | null
           user_id: string
         }
         Insert: {
+          child_id?: string | null
           consent_type?: string
           consented_at?: string
           created_at?: string
+          document_version?: string | null
           id?: string
           ip_address?: string | null
           revoked_at?: string | null
+          user_agent?: string | null
           user_id: string
         }
         Update: {
+          child_id?: string | null
           consent_type?: string
           consented_at?: string
           created_at?: string
+          document_version?: string | null
           id?: string
           ip_address?: string | null
           revoked_at?: string | null
+          user_agent?: string | null
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "health_data_consents_child_id_fkey"
+            columns: ["child_id"]
+            isOneToOne: false
+            referencedRelation: "children"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       manual_trackings: {
         Row: {

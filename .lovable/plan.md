@@ -1,58 +1,75 @@
 ## Ziel
-Auf dem Sitter-Dashboard soll eine Kennzahl angezeigt werden, wie oft das eigene Profil von Eltern angesehen wurde — inkl. „heute", „diese Woche" und „gesamt".
 
-## Konzept
+`health_data_consents` von **global pro User** auf **pro Kind** umstellen und einen `useHealthDataConsent(childId)`-Hook bereitstellen. Integration in KindDetail/SitterCard/ElternProfile folgt in einer späteren Runde.
 
-Ein einfaches Tracking pro Profil-Aufruf auf der Detailseite (`/sitter/:id`). Pro Aufruf wird ein Eintrag in einer neuen Tabelle `sitter_profile_views` geschrieben. Das Sitter-Dashboard liest aggregierte Zahlen daraus.
+## 1. DB-Migration
 
-### Anti-Spam / saubere Zählung
-- Eigener Sitter zählt **nicht** (wenn `auth.uid() = sitter.user_id`).
-- Pro Viewer (User-ID oder anonyme Session-ID im localStorage) max. **1 View pro Sitter pro 30 Min** (clientseitige Drosselung + DB-Check).
-- Anonyme Besucher: ja, mit zufälliger `viewer_session_id` (UUID im localStorage).
+Neue Spalten + Index + Constraint auf `health_data_consents`:
 
-## Datenbank (Migration)
+- `child_id uuid` (nullable für Übergang — bestehende globale Consents bleiben gültig, neue sind immer Kind-bezogen)
+- `user_agent text`
+- `document_version text` (z. B. `"2026-05-14"`)
+- Partial-Unique-Index: `(user_id, child_id) WHERE revoked_at IS NULL AND child_id IS NOT NULL` — verhindert Doppel-Consents pro Kind
+- Bestehender Datensatz-Stand: `consent_type` bleibt für Legacy-Einträge; neue Pro-Kind-Einträge nutzen `consent_type='health_data_processing_child'`
+- RLS bleibt unverändert (user_id-basiert reicht — Kind gehört dem User über `children.parent_id`)
 
-Neue Tabelle `sitter_profile_views`:
+## 2. `dsgvo.ts` erweitern
+
+Neue Funktionen **zusätzlich** zu den bestehenden globalen (Legacy bleibt für Rückwärtskompatibilität, wird später entfernt):
+
+```text
+checkChildHealthConsent(userId, childId): Promise<boolean>
+recordChildHealthConsent(userId, childId, { userAgent, documentVersion, ipAddress? }): Promise<{error}>
+revokeChildHealthConsent(userId, childId): Promise<{error}>
 ```
-id uuid pk
-sitter_profile_id uuid not null
-viewer_user_id uuid null      -- auth.uid() falls eingeloggt
-viewer_session_id text null   -- anonyme Session
-created_at timestamptz default now()
+
+Alle drei nutzen `consent_type='health_data_processing_child'` + `child_id`.
+`recordChildHealthConsent` ruft zusätzlich `logAccess('consent_granted', 'health_data_consent', childId, …)` auf, `revoke…` analog mit `'consent_revoked'`.
+
+## 3. Hook `useHealthDataConsent`
+
+Datei: `src/hooks/useHealthDataConsent.ts`
+
+```text
+useHealthDataConsent(childId: string | null | undefined)
+  → { hasConsent: boolean | null, isLoading: boolean, error: Error | null, refresh: () => void }
 ```
 
-Indizes auf `(sitter_profile_id, created_at)` und `(sitter_profile_id, viewer_user_id, created_at)`.
+Verhalten:
+- Nutzt `useAuth()` für `user.id`
+- `childId` falsy oder `user` null → `{ hasConsent: null, isLoading: false }`
+- Sonst: `checkChildHealthConsent(user.id, childId)` aufrufen
+- `refresh()` für manuelle Re-Fetch nach Consent-Granted/Revoke
+- Kein React-Query nötig (Konsistenz mit bestehendem Pattern in `useAuth`)
 
-**RLS**:
-- INSERT: `true` (jeder darf einfügen — aber NIE den eigenen Sitter; per Trigger erzwungen, das Frontend prüft zusätzlich).
-- SELECT: nur der besitzende Sitter (`sitter_profile_id = get_own_sitter_profile_id(auth.uid())`) und Admins.
+## 4. Was NICHT in dieser Runde
 
-**Aggregations-Funktion** `get_profile_view_stats(_sitter_profile_id uuid)` (security definer, nur eigener Sitter / Admin):
-liefert `{ total, last_7_days, today, last_view_at }`.
+- KindDetail / SitterCard / ElternProfile-Integration (separater Plan)
+- `HealthDataConsentDialog` Refactor auf Pro-Kind-API (kommt mit Integration)
+- Encryption-Migration (laut Code bereits abgeschlossen, übersprungen)
 
-## Frontend-Änderungen
+## Technische Details
 
-### `src/pages/SitterDetail.tsx`
-- In einem `useEffect` (nach Laden des `sitter`) einen Insert in `sitter_profile_views` triggern.
-- Nicht zählen, wenn `user?.id === sitter.user_id`.
-- localStorage-Key `sitter_view_<sitterId>` mit Timestamp → wenn jünger als 30 Min, nicht erneut tracken.
-- Anonyme `viewer_session_id` aus localStorage (`anon_viewer_id`) generieren falls nicht vorhanden.
+**Migration-SQL (Auszug):**
+```sql
+ALTER TABLE public.health_data_consents
+  ADD COLUMN child_id uuid REFERENCES public.children(id) ON DELETE CASCADE,
+  ADD COLUMN user_agent text,
+  ADD COLUMN document_version text;
 
-### `src/components/SitterDashboardView.tsx`
-- Neuer Stat-Block oben (neben/ober den bestehenden Sektionen): „Profil-Aufrufe".
-- Zeigt: **Heute**, **Letzte 7 Tage**, **Gesamt**, sowie kleines Label „Letzter Aufruf vor X".
-- Daten via `supabase.rpc('get_profile_view_stats', { _sitter_profile_id })`.
-- Lade-Skeleton + Fallback (0).
+CREATE UNIQUE INDEX health_data_consents_user_child_active_uidx
+  ON public.health_data_consents (user_id, child_id)
+  WHERE revoked_at IS NULL AND child_id IS NOT NULL;
+```
 
-### Optional (klein gehalten)
-- Mini-Trend-Hinweis: „+X seit gestern" (aus today vs. gestern; gestern via zweiter RPC-Param oder Client-Berechnung über simple Query).
+**Reihenfolge:**
+1. `supabase--migration` aufrufen → User approved
+2. `dsgvo.ts` um Pro-Kind-Funktionen erweitern
+3. Hook `useHealthDataConsent.ts` schreiben
 
-## Out of Scope (bewusst)
-- Keine genaue Identifikation einzelner Eltern („Profil X hat dich angesehen").
-- Kein Zeitreihen-Chart — nur Zahlen. Falls gewünscht, in späterem Schritt.
-- Kein Tracking auf Suchergebnis-Karten, nur echte Profilaufrufe.
+## Akzeptanzkriterien
 
-## Dateien (geplante Änderungen)
-- **Neu**: Migration für `sitter_profile_views` + RLS + RPC `get_profile_view_stats`
-- **Edit**: `src/pages/SitterDetail.tsx` (View-Insert mit Drosselung)
-- **Edit**: `src/components/SitterDashboardView.tsx` (Stats-Karte + RPC-Call)
+- Migration läuft ohne Fehler, alte Consents bleiben unangetastet
+- `useHealthDataConsent(childId)` liefert `true` nach `recordChildHealthConsent`, `false` nach `revoke…`
+- TypeScript strict, kein `any`
+- `audit_logs` enthält Einträge bei grant/revoke
