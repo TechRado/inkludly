@@ -40,6 +40,7 @@ interface SitterLite {
   sitter_profile_id: string;
   user_id: string | null;
   name: string;
+  last_name: string;
   hourly_rate: number;
   signature_data: string | null;
   /** Legacy single-line address — fallback */
