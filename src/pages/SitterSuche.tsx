@@ -380,6 +380,23 @@ const SitterSearch = () => {
               </div>
             )}
 
+            {/* Demo-Hinweis: nur wenn Demo-Sitter in den Ergebnissen */}
+            {childrenLoaded && !matchLoading && displaySitters.some(({ sitter }) =>
+              sitter.profiles?.full_name?.startsWith("[DEMO]")
+            ) && (
+              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-start gap-2.5 mb-3">
+                <span className="text-amber-500 text-base mt-0.5">🧪</span>
+                <div>
+                  <p className="text-xs font-black text-amber-800">
+                    Demo-Profile in den Ergebnissen
+                  </p>
+                  <p className="text-xs text-amber-700 mt-0.5 leading-relaxed">
+                    Karten mit dem Präfix <strong>[DEMO]</strong> sind reine Test-Profile zur Erkundung der Suche &amp; Filter. Sie sind keine echten Personen und nehmen keine Anfragen entgegen.
+                  </p>
+                </div>
+              </div>
+            )}
+
             {/* Sitter Cards */}
             {childrenLoaded && !matchLoading && (
               <AnimatePresence>
