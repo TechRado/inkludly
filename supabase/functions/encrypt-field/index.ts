@@ -25,12 +25,21 @@ function getPepper(): string {
   return v;
 }
 
-// Per-user CryptoKey cache — avoids repeating PBKDF2 (100k iterations)
-// for every value in a batch.
+// Per-(user, salt) CryptoKey cache — avoids repeating PBKDF2 (100k iterations)
+// for every value in a batch. Key is `${userId}:${base64(salt)}`.
 const keyCache = new Map<string, CryptoKey>();
 
-async function deriveKey(userId: string): Promise<CryptoKey> {
-  const cached = keyCache.get(userId);
+const LEGACY_SALT = new TextEncoder().encode("spezialsitter-salt-v1");
+const SALT_LEN = 16;
+const IV_LEN = 12;
+
+function bytesToBase64(bytes: Uint8Array): string {
+  return btoa(String.fromCharCode(...bytes));
+}
+
+async function deriveKey(userId: string, salt: Uint8Array): Promise<CryptoKey> {
+  const cacheKey = `${userId}:${bytesToBase64(salt)}`;
+  const cached = keyCache.get(cacheKey);
   if (cached) return cached;
   const enc = new TextEncoder();
   const keyMaterial = await crypto.subtle.importKey(
@@ -43,7 +52,7 @@ async function deriveKey(userId: string): Promise<CryptoKey> {
   const key = await crypto.subtle.deriveKey(
     {
       name: "PBKDF2",
-      salt: enc.encode("spezialsitter-salt-v1"),
+      salt,
       iterations: 100_000,
       hash: "SHA-256",
     },
@@ -52,7 +61,7 @@ async function deriveKey(userId: string): Promise<CryptoKey> {
     false,
     ["encrypt", "decrypt"],
   );
-  keyCache.set(userId, key);
+  keyCache.set(cacheKey, key);
   return key;
 }
 
@@ -60,30 +69,34 @@ async function encryptOne(text: string, userId: string): Promise<string> {
   if (!text) return text;
   // Already encrypted — pass through (idempotent)
   if (text.startsWith("enc:")) return text;
-  const key = await deriveKey(userId);
-  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const salt = crypto.getRandomValues(new Uint8Array(SALT_LEN));
+  const key = await deriveKey(userId, salt);
+  const iv = crypto.getRandomValues(new Uint8Array(IV_LEN));
   const enc = new TextEncoder();
   const ciphertext = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv },
     key,
     enc.encode(text),
   );
-  const combined = new Uint8Array(iv.length + new Uint8Array(ciphertext).length);
-  combined.set(iv);
-  combined.set(new Uint8Array(ciphertext), iv.length);
-  return `enc:${btoa(String.fromCharCode(...combined))}`;
+  const ctBytes = new Uint8Array(ciphertext);
+  // New format: salt(16) + iv(12) + ciphertext
+  const combined = new Uint8Array(SALT_LEN + IV_LEN + ctBytes.length);
+  combined.set(salt, 0);
+  combined.set(iv, SALT_LEN);
+  combined.set(ctBytes, SALT_LEN + IV_LEN);
+  return `enc:${bytesToBase64(combined)}`;
 }
 
-async function decryptOne(hash: string, userId: string): Promise<string | null> {
-  if (!hash) return hash;
-  if (!hash.startsWith("enc:")) return hash;
+async function tryDecrypt(
+  bytes: Uint8Array,
+  userId: string,
+  salt: Uint8Array,
+  ivOffset: number,
+): Promise<string | null> {
   try {
-    const key = await deriveKey(userId);
-    const raw = atob(hash.slice(4));
-    const bytes = new Uint8Array(raw.length);
-    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-    const iv = bytes.slice(0, 12);
-    const ciphertext = bytes.slice(12);
+    const key = await deriveKey(userId, salt);
+    const iv = bytes.slice(ivOffset, ivOffset + IV_LEN);
+    const ciphertext = bytes.slice(ivOffset + IV_LEN);
     const plain = await crypto.subtle.decrypt(
       { name: "AES-GCM", iv },
       key,
@@ -93,6 +106,24 @@ async function decryptOne(hash: string, userId: string): Promise<string | null> 
   } catch {
     return null;
   }
+}
+
+async function decryptOne(hash: string, userId: string): Promise<string | null> {
+  if (!hash) return hash;
+  if (!hash.startsWith("enc:")) return hash;
+  const raw = atob(hash.slice(4));
+  const bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+
+  // New format: salt(16) + iv(12) + ciphertext (min ciphertext+tag = 16 → total ≥ 44)
+  if (bytes.length >= SALT_LEN + IV_LEN + 16) {
+    const salt = bytes.slice(0, SALT_LEN);
+    const newResult = await tryDecrypt(bytes, userId, salt, SALT_LEN);
+    if (newResult !== null) return newResult;
+  }
+
+  // Backwards-compat: legacy format iv(12) + ciphertext with static salt
+  return tryDecrypt(bytes, userId, LEGACY_SALT, 0);
 }
 
 interface RequestBody {
