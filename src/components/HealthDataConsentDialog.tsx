@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Shield, FileText, ExternalLink } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { recordHealthConsent } from "@/lib/dsgvo";
 
 interface HealthDataConsentDialogProps {
   open: boolean;
@@ -17,13 +17,7 @@ const HealthDataConsentDialog = ({ open, userId, onConsent, onCancel }: HealthDa
 
   const handleConsent = async () => {
     setSaving(true);
-    const { error } = await supabase.from("health_data_consents").upsert({
-      user_id: userId,
-      consent_type: "health_data_processing",
-      consented_at: new Date().toISOString(),
-      revoked_at: null,
-    }, { onConflict: "user_id,consent_type" });
-
+    const { error } = await recordHealthConsent(userId);
     if (error) {
       toast.error("Fehler beim Speichern der Einwilligung");
       setSaving(false);
