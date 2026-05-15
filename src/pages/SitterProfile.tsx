@@ -1112,6 +1112,7 @@ const SitterProfile = () => {
                 sectionBg="bg-teal-50/40"
                 title="Ausbildung"
                 subtitle="Welche Qualifikationen hast du?"
+                defaultOpen
               >
                 <div className="space-y-3">
                   {EDUCATION_OPTIONS.map((edu) => {
@@ -1128,18 +1129,17 @@ const SitterProfile = () => {
                   })}
                 </div>
               </SectionCollapsible>
-            </div>
+              </TabsContent>
 
-            {/* ─── SEKTION: NACHWEISE ─── */}
-            <div className="space-y-4">
-              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-[0.2em] px-1">Nachweise</h3>
-
+              {/* Dokumente: Zertifikate + Digitale Unterschrift */}
+              <TabsContent value="dokumente" className="mt-4 space-y-4">
               {/* Zertifikate */}
               <SectionCollapsible
                 icon={<FileBadge className="w-5 h-5 text-white" />}
                 iconBg="bg-indigo-500"
                 sectionBg="bg-indigo-50/40"
                 title="Zertifikate"
+                defaultOpen
               >
                 <div className="space-y-3">
                   {documents.map((doc) => (
