@@ -635,7 +635,7 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
               viewerRole="parent"
               density="compact"
               highlight={b.status === "pending"}
-              onClick={() => navigate(`/fachkraft/${b.sitter_profile_id}`)}
+              onClick={() => navigate(`/buchungen/${b.id}`)}
               booking={{
                 id: b.id,
                 status: b.status,

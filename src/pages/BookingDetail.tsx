@@ -1,0 +1,294 @@
+import { useEffect, useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { Loader2, Calendar, Clock, User as UserIcon, MessageSquare, AlertCircle, ArrowLeft } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import AppShell from "@/components/AppShell";
+import { ScreenContainer, PageHeader, SectionCard, StatusBadge } from "@/components/layout";
+import { Button } from "@/components/ui/button";
+import BookingStatusTimeline from "@/components/booking/BookingStatusTimeline";
+import { formatBookingTimeRange, getStatusMeta, type BookingStatus } from "@/lib/bookingStatus";
+import { toast } from "sonner";
+
+const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+
+interface BookingDetail {
+  id: string;
+  parent_id: string;
+  sitter_profile_id: string;
+  status: BookingStatus;
+  day_of_week: number | null;
+  start_time: string | null;
+  end_time: string | null;
+  message: string | null;
+  response_note: string | null;
+  created_at: string;
+  updated_at: string;
+  actual_start: string | null;
+  actual_end: string | null;
+  parent_started_at: string | null;
+  sitter_started_at: string | null;
+  parent_ended_at: string | null;
+  sitter_ended_at: string | null;
+  parent_confirmed_at: string | null;
+  sitter_confirmed_at: string | null;
+  hourly_rate_at_booking: number | null;
+  total_price: number | null;
+  billing_type: string | null;
+}
+
+const fmt = (t?: string | null) => (t ? t.slice(0, 5) : "");
+
+const BookingDetailPage = () => {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
+
+  const [booking, setBooking] = useState<BookingDetail | null>(null);
+  const [counterpartName, setCounterpartName] = useState<string>("");
+  const [loading, setLoading] = useState(true);
+  const [forbidden, setForbidden] = useState(false);
+
+  useEffect(() => {
+    if (!id || !user) return;
+    let cancelled = false;
+
+    const load = async () => {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from("bookings")
+        .select("*")
+        .eq("id", id)
+        .maybeSingle();
+
+      if (cancelled) return;
+      if (error || !data) {
+        setBooking(null);
+        setLoading(false);
+        return;
+      }
+
+      const isParent = data.parent_id === user.id;
+
+      // counterpart
+      if (isParent) {
+        const { data: sp } = await supabase
+          .from("sitter_profiles")
+          .select("profiles!sitter_profiles_profile_id_fkey(full_name, user_id)")
+          .eq("id", data.sitter_profile_id)
+          .maybeSingle();
+        const profile = sp?.profiles as unknown as { full_name: string; user_id: string } | null;
+        setCounterpartName(profile?.full_name ?? "Fachkraft");
+      } else {
+        const { data: parent } = await supabase
+          .from("profiles")
+          .select("full_name, user_id")
+          .eq("user_id", data.parent_id)
+          .maybeSingle();
+        const sitterCheck = await supabase
+          .from("sitter_profiles")
+          .select("id, profile_id, profiles!sitter_profiles_profile_id_fkey(user_id)")
+          .eq("id", data.sitter_profile_id)
+          .maybeSingle();
+        const sitterUserId = (sitterCheck.data?.profiles as unknown as { user_id: string } | null)?.user_id;
+        if (sitterUserId !== user.id) {
+          setForbidden(true);
+          setLoading(false);
+          return;
+        }
+        setCounterpartName(parent?.full_name ?? "Familie");
+      }
+
+      setBooking(data as BookingDetail);
+      setLoading(false);
+    };
+
+    load();
+
+    // realtime
+    const channel = supabase
+      .channel(`booking-${id}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "bookings", filter: `id=eq.${id}` },
+        (payload) => {
+          const next = payload.new as BookingDetail;
+          setBooking((prev) => {
+            if (prev && prev.status !== next.status) {
+              toast.success(`Status aktualisiert: ${getStatusMeta(next.status).label}`);
+            }
+            return next;
+          });
+        },
+      )
+      .subscribe();
+
+    return () => {
+      cancelled = true;
+      supabase.removeChannel(channel);
+    };
+  }, [id, user]);
+
+  if (authLoading || loading) {
+    return (
+      <AppShell backTo="/buchungen" title="Buchung">
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+      </AppShell>
+    );
+  }
+
+  if (forbidden) {
+    return (
+      <AppShell backTo="/buchungen" title="Buchung">
+        <ScreenContainer>
+          <SectionCard>
+            <div className="flex flex-col items-center text-center py-8 gap-3">
+              <AlertCircle className="w-10 h-10 text-destructive" />
+              <h2 className="font-semibold text-lg">Zugriff verweigert</h2>
+              <p className="text-sm text-muted-foreground max-w-sm">
+                Du hast keine Berechtigung, diese Buchung zu sehen.
+              </p>
+              <Button onClick={() => navigate("/dashboard")}>Zum Dashboard</Button>
+            </div>
+          </SectionCard>
+        </ScreenContainer>
+      </AppShell>
+    );
+  }
+
+  if (!booking) {
+    return (
+      <AppShell backTo="/buchungen" title="Buchung">
+        <ScreenContainer>
+          <SectionCard>
+            <div className="flex flex-col items-center text-center py-8 gap-3">
+              <AlertCircle className="w-10 h-10 text-muted-foreground" />
+              <h2 className="font-semibold text-lg">Buchung nicht gefunden</h2>
+              <p className="text-sm text-muted-foreground">
+                Diese Buchung existiert nicht oder wurde gelöscht.
+              </p>
+              <Button onClick={() => navigate("/buchungen")}>Zurück zu Buchungen</Button>
+            </div>
+          </SectionCard>
+        </ScreenContainer>
+      </AppShell>
+    );
+  }
+
+  const isParent = booking.parent_id === user?.id;
+  const backTo = isParent ? "/buchungen" : "/dashboard";
+
+  const timeLine =
+    booking.actual_start
+      ? formatBookingTimeRange(booking.actual_start, booking.actual_end)
+      : booking.day_of_week != null && booking.start_time
+        ? `${DAYS[booking.day_of_week]}, ${fmt(booking.start_time)}${booking.end_time ? `–${fmt(booking.end_time)} Uhr` : " Uhr"}`
+        : "—";
+
+  return (
+    <AppShell backTo={backTo} title="Buchung">
+      <ScreenContainer>
+        <PageHeader
+          title={counterpartName}
+          description={isParent ? "Übersicht & Status deiner Buchung" : "Übersicht & Status der Anfrage"}
+          actions={<StatusBadge status={booking.status} />}
+        />
+
+        <div className="space-y-6">
+          {/* Eckdaten */}
+          <SectionCard>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <InfoRow icon={<Calendar className="w-4 h-4" />} label="Termin" value={timeLine} />
+              <InfoRow
+                icon={<UserIcon className="w-4 h-4" />}
+                label={isParent ? "Fachkraft" : "Familie"}
+                value={counterpartName}
+              />
+              {booking.total_price != null && (
+                <InfoRow
+                  icon={<Clock className="w-4 h-4" />}
+                  label="Gesamtpreis"
+                  value={`${booking.total_price.toFixed(2)} €`}
+                />
+              )}
+              {booking.billing_type && (
+                <InfoRow
+                  icon={<Clock className="w-4 h-4" />}
+                  label="Abrechnungsart"
+                  value={booking.billing_type === "verhinderungspflege" ? "Verhinderungspflege" : booking.billing_type}
+                />
+              )}
+            </div>
+
+            {(booking.message || booking.response_note) && (
+              <div className="mt-4 space-y-2 border-t border-border pt-4">
+                {booking.message && (
+                  <div className="rounded-md bg-muted/50 p-3">
+                    <p className="text-xs font-medium text-muted-foreground mb-1">Nachricht der Eltern</p>
+                    <p className="text-sm italic">"{booking.message}"</p>
+                  </div>
+                )}
+                {booking.response_note && (
+                  <div className="rounded-md bg-muted/50 p-3">
+                    <p className="text-xs font-medium text-muted-foreground mb-1">Antwort der Fachkraft</p>
+                    <p className="text-sm italic">"{booking.response_note}"</p>
+                  </div>
+                )}
+              </div>
+            )}
+          </SectionCard>
+
+          {/* Timeline */}
+          <SectionCard title="Status-Verlauf">
+            <BookingStatusTimeline
+              booking={{
+                status: booking.status,
+                created_at: booking.created_at,
+                accepted_at: booking.status !== "pending" && booking.status !== "rejected" && booking.status !== "cancelled"
+                  ? booking.updated_at
+                  : booking.status === "rejected" || booking.status === "cancelled"
+                    ? booking.updated_at
+                    : null,
+                actual_start: booking.actual_start,
+                actual_end: booking.actual_end,
+                parent_confirmed_at: booking.parent_confirmed_at,
+                sitter_confirmed_at: booking.sitter_confirmed_at,
+                counterpart_name: counterpartName,
+              }}
+            />
+          </SectionCard>
+
+          {/* Quick actions */}
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => navigate("/nachrichten")}>
+              <MessageSquare className="w-4 h-4 mr-2" />
+              Nachricht senden
+            </Button>
+            <Button variant="ghost" onClick={() => navigate(backTo)}>
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Zurück zur Übersicht
+            </Button>
+          </div>
+
+          <p className="text-xs text-muted-foreground text-center">
+            Aktionen wie Bestätigen, Stornieren oder Zeiten gegenzeichnen findest du in der Buchungs­liste.
+          </p>
+        </div>
+      </ScreenContainer>
+    </AppShell>
+  );
+};
+
+const InfoRow = ({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) => (
+  <div className="flex items-start gap-3">
+    <div className="mt-0.5 text-muted-foreground">{icon}</div>
+    <div className="min-w-0">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="text-sm font-medium text-foreground truncate">{value}</p>
+    </div>
+  </div>
+);
+
+export default BookingDetailPage;

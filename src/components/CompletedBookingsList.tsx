@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -49,6 +50,7 @@ const TIME_PERIOD_LABELS: Record<TimePeriod, string> = {
 };
 
 const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
+  const navigate = useNavigate();
   const [bookings, setBookings] = useState<CompletedBooking[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
@@ -341,6 +343,7 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
                   key={b.id}
                   viewerRole={isParent ? "parent" : "sitter"}
                   density="default"
+                  onClick={() => navigate(`/buchungen/${b.id}`)}
                   booking={{
                     id: b.id,
                     status: "completed",
