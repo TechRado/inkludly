@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { z } from "zod";
 import { motion } from "framer-motion";
-import { ArrowLeft, FileText, Info, CheckCircle2, Loader2, Heart } from "lucide-react";
+import { ArrowLeft, FileText, Info, CheckCircle2, Loader2, Heart, AlertTriangle, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -64,6 +64,8 @@ const PensionApplicationView = () => {
   const [generating, setGenerating] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [exportError, setExportError] = useState<{ stage: string; message: string } | null>(null);
+  const [lastConfirmation, setLastConfirmation] = useState<ConfirmationLog | null>(null);
 
   useEffect(() => {
     if (!loading && !user) navigate("/auth");
@@ -123,6 +125,8 @@ const PensionApplicationView = () => {
     const child = children.find((c) => c.id === childId);
     if (!child || !profile || !user) return;
 
+    setLastConfirmation(log);
+    setExportError(null);
     setGenerating(true);
     try {
       const { error: upErr } = await supabase
@@ -136,24 +140,26 @@ const PensionApplicationView = () => {
 
       if (upErr) {
         console.error("[PensionApplication] profiles update failed", upErr);
-        toast.error("Profil konnte nicht aktualisiert werden.", {
-          description: upErr.message ?? "Bitte später erneut versuchen.",
+        setExportError({
+          stage: "Profil aktualisieren",
+          message: upErr.message ?? "Bitte später erneut versuchen.",
         });
         return;
       }
 
-      const { error: privErr } = await saveProfilePrivate(user.id, profile.id, {
-        rv_number: rvNumber.trim(),
-        street: street.trim(),
-        house_number: houseNumber.trim(),
-        care_start_date: careStartDate,
-        pension_application_generated_at: new Date().toISOString(),
-      });
-
-      if (privErr) {
+      try {
+        await saveProfilePrivate(user.id, profile.id, {
+          rv_number: rvNumber.trim(),
+          street: street.trim(),
+          house_number: houseNumber.trim(),
+          care_start_date: careStartDate,
+          pension_application_generated_at: new Date().toISOString(),
+        });
+      } catch (privErr: any) {
         console.error("[PensionApplication] saveProfilePrivate failed", privErr);
-        toast.error("Private Profildaten konnten nicht gespeichert werden.", {
-          description: privErr.message ?? "RV-Nummer & Adresse wurden nicht gesichert.",
+        setExportError({
+          stage: "Private Profildaten speichern",
+          message: privErr?.message ?? "RV-Nummer & Adresse wurden nicht gesichert.",
         });
         return;
       }
@@ -201,6 +207,8 @@ const PensionApplicationView = () => {
       }
 
       downloadPDF(blob, `Rentenantrag-V0060-${child.first_name}.pdf`);
+      setExportError(null);
+      setLastConfirmation(null);
       toast.success("Dein Antrag ist fertig! 🚀", {
         description: "PDF heruntergeladen — im Archiv jederzeit erneut abrufbar.",
       });
@@ -208,12 +216,23 @@ const PensionApplicationView = () => {
       setTimeout(() => navigate("/dashboard"), 1500);
     } catch (e: any) {
       console.error("[PensionApplication] PDF-Erstellung fehlgeschlagen", e);
-      toast.error("Da ist was schiefgelaufen.", {
-        description: e?.message ?? "Bitte nochmal versuchen.",
+      setExportError({
+        stage: "PDF erstellen",
+        message: e?.message ?? "Unbekannter Fehler beim Erzeugen des PDFs.",
       });
     } finally {
       setGenerating(false);
     }
+  };
+
+  const handleRetryExport = () => {
+    if (!lastConfirmation) {
+      // Fall back to re-opening the confirmation modal
+      setExportError(null);
+      setConfirmOpen(true);
+      return;
+    }
+    handleConfirmed(lastConfirmation);
   };
 
   if (loading) {
@@ -462,7 +481,61 @@ const PensionApplicationView = () => {
             </div>
             {errors.worksUnder30h && <p className="text-xs text-red-600 -mt-3">{errors.worksUnder30h}</p>}
 
-            {/* CTA */}
+            {/* Inline-Fehler mit Retry */}
+            {exportError && (
+              <div
+                role="alert"
+                className="rounded-2xl border-2 border-red-200 bg-red-50 p-4 space-y-3"
+              >
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+                  <div className="space-y-1 min-w-0">
+                    <p className="text-sm font-black text-red-800">
+                      PDF-Export fehlgeschlagen
+                    </p>
+                    <p className="text-xs text-red-700">
+                      <span className="font-bold">Schritt:</span> {exportError.stage}
+                    </p>
+                    <p className="text-xs text-red-700 break-words">
+                      <span className="font-bold">Grund:</span> {exportError.message}
+                    </p>
+                    <p className="text-[11px] text-red-600/80 pt-1">
+                      Deine Eingaben sind nicht verloren — du kannst direkt erneut versuchen.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    onClick={handleRetryExport}
+                    disabled={generating}
+                    className="flex-1 h-11 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black"
+                  >
+                    {generating ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Versuche erneut…
+                      </>
+                    ) : (
+                      <>
+                        <RefreshCw className="w-4 h-4 mr-2" />
+                        Erneut versuchen
+                      </>
+                    )}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setExportError(null)}
+                    disabled={generating}
+                    className="h-11 rounded-xl"
+                  >
+                    Schließen
+                  </Button>
+                </div>
+              </div>
+            )}
+
             <Button
               onClick={handleClickGenerate}
               disabled={generating || children.length === 0}
