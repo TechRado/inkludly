@@ -297,6 +297,7 @@ const PensionApplicationView = () => {
       });
     } finally {
       setGenerating(false);
+      setProgressStage(null);
     }
   };
 
