@@ -365,7 +365,7 @@ const PensionApplicationView = () => {
             {/* Renten-Tabelle */}
             <div className="mt-4 space-y-2">
               <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1">
-                So rechnet der Staat
+                So viel mehr Rente — pro Jahr Pflege
               </p>
               {RENTEN_TABLE.map((row) => {
                 const isSelected = selectedPg === row.pg;
