@@ -379,17 +379,17 @@ const PensionApplicationView = () => {
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            className="p-6 rounded-[2rem] bg-gradient-to-br from-emerald-100 
+            className="p-6 rounded-pill bg-gradient-to-br from-emerald-100 
             via-sky-50 to-emerald-50 border-2 border-emerald-200 mb-5"
           >
             <div className="flex items-center gap-2 mb-2">
               <Heart className="w-5 h-5 text-rose-500" />
-              <p className="text-[10px] font-black uppercase text-emerald-700 tracking-widest">
+              <p className="text-xs font-bold uppercase text-emerald-700 tracking-widest">
                 Rentenantrag · § 44 SGB XI
               </p>
             </div>
 
-            <h1 className="text-2xl font-black text-slate-800 leading-tight">
+            <h1 className="text-2xl font-bold text-slate-800 leading-tight">
               Pflegen ist Arbeit. Der Staat zahlt dafür <span className="text-emerald-600">deine Rente</span> mit.
             </h1>
 
@@ -401,7 +401,7 @@ const PensionApplicationView = () => {
 
             {/* Renten-Tabelle */}
             <div className="mt-4 space-y-2">
-              <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1">
+              <p className="text-xs font-bold uppercase text-slate-500 tracking-widest mb-1">
                 So viel mehr Rente — pro Jahr Pflege
               </p>
               {RENTEN_TABLE.map((row) => {
@@ -416,20 +416,20 @@ const PensionApplicationView = () => {
                   >
                     <div className="flex items-center gap-2">
                       {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />}
-                      <span className={`text-xs font-black ${isSelected ? "text-emerald-700" : "text-slate-500"}`}>
+                      <span className={`text-xs font-bold ${isSelected ? "text-emerald-700" : "text-slate-500"}`}>
                         Pflegegrad {row.pg}
                       </span>
                     </div>
                     <div className="text-right">
-                      <p className="text-[10px] text-slate-400">Als-ob-Gehalt: {row.gehalt} / Monat</p>
-                      <p className={`text-xs font-black ${isSelected ? "text-emerald-700" : "text-slate-600"}`}>
+                      <p className="text-xs text-slate-500">Als-ob-Gehalt: {row.gehalt} / Monat</p>
+                      <p className={`text-xs font-bold ${isSelected ? "text-emerald-700" : "text-slate-600"}`}>
                         +{row.rente} Rente · pro Pflegejahr
                       </p>
                     </div>
                   </div>
                 );
               })}
-              <p className="text-[10px] text-slate-400 leading-snug pt-1">
+              <p className="text-xs text-slate-500 leading-snug pt-1">
                 Beispiel: PG 3 × 10 Jahre Pflege = lebenslang <strong className="text-slate-600">+140 €/Monat</strong> Rente.
                 Quelle: BMG 2026 · Finale Berechnung durch die DRV.
               </p>
@@ -438,7 +438,7 @@ const PensionApplicationView = () => {
             {/* Einreichungs-Hinweis (kompakt) */}
             <div className="mt-4 flex items-start gap-2">
               <span className="text-base shrink-0">📬</span>
-              <p className="text-[11px] text-slate-500 leading-snug">
+              <p className="text-xs text-slate-500 leading-snug">
                 inkludly füllt das amtliche <strong>DRV-Formular V0060</strong> mit deinen Daten vor — du musst nur
                 unterschreiben und einreichen. Online über das DRV-Portal oder per Post. (E-Mail geht leider nicht
                 — Behörde halt.) Schritt-für-Schritt-Leitfaden findest du unten ↓
@@ -448,7 +448,7 @@ const PensionApplicationView = () => {
             {alreadyGenerated && (
               <div
                 className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 
-              bg-white rounded-full text-xs font-black text-emerald-700"
+              bg-white rounded-full text-xs font-bold text-emerald-700"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 Bereits erstellt — du kannst neu generieren
@@ -461,7 +461,7 @@ const PensionApplicationView = () => {
             <motion.div
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
-              className="mb-5 p-5 rounded-[2rem] bg-sky-50 border-2 border-sky-200"
+              className="mb-5 p-5 rounded-pill bg-sky-50 border-2 border-sky-200"
               role="status"
               aria-live="polite"
             >
@@ -470,10 +470,10 @@ const PensionApplicationView = () => {
                   <Loader2 className="w-5 h-5 text-sky-600 animate-spin" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-black text-sky-900 leading-tight">
+                  <p className="text-sm font-bold text-sky-900 leading-tight">
                     ⚙️ Bürokratie-Überwindung läuft…
                   </p>
-                  <p className="text-[11px] text-sky-700 mt-0.5">
+                  <p className="text-xs text-sky-700 mt-0.5">
                     Das spart dir ~30 Min Tipperei.
                   </p>
                 </div>
@@ -502,10 +502,10 @@ const PensionApplicationView = () => {
                       <span
                         className={
                           isDone
-                            ? "text-slate-400 line-through"
+                            ? "text-slate-500 line-through"
                             : isCurrent
-                              ? "text-sky-800 font-black"
-                              : "text-slate-400"
+                              ? "text-sky-800 font-bold"
+                              : "text-slate-500"
                         }
                       >
                         {step.label}
@@ -515,7 +515,7 @@ const PensionApplicationView = () => {
                 })}
               </ul>
 
-              <p className="text-[11px] text-sky-700 mt-3 flex items-center gap-1.5">
+              <p className="text-xs text-sky-700 mt-3 flex items-center gap-1.5">
                 <Coffee className="w-3.5 h-3.5" /> Hol dir kurz einen Kaffee — gleich fertig.
               </p>
             </motion.div>
@@ -526,7 +526,7 @@ const PensionApplicationView = () => {
             <motion.div
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="mb-5 p-6 rounded-[2rem] bg-gradient-to-br from-emerald-100
+              className="mb-5 p-6 rounded-pill bg-gradient-to-br from-emerald-100
                 via-amber-50 to-emerald-50 border-2 border-emerald-300 shadow-lg shadow-emerald-100"
               role="status"
               aria-live="polite"
@@ -540,7 +540,7 @@ const PensionApplicationView = () => {
                 <PartyPopper className="w-7 h-7 text-emerald-600" />
               </motion.div>
 
-              <h2 className="text-xl font-black text-emerald-900 leading-tight">
+              <h2 className="text-xl font-bold text-emerald-900 leading-tight">
                 Geschafft! Deine Formulare sind bereit. 🎉
               </h2>
               <p className="text-sm text-emerald-800 mt-2 leading-snug">
@@ -551,7 +551,7 @@ const PensionApplicationView = () => {
               {successData.pg && successData.rentePerYear && (
                 <div className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 bg-white/80 rounded-full">
                   <span className="text-base">💰</span>
-                  <p className="text-xs font-black text-emerald-800">
+                  <p className="text-xs font-bold text-emerald-800">
                     PG {successData.pg} · 1 Pflegejahr = +{successData.rentePerYear}/Monat lebenslange Rente
                   </p>
                 </div>
@@ -560,15 +560,15 @@ const PensionApplicationView = () => {
               {/* Archiv-Übersicht */}
               <div className="mt-5 rounded-2xl bg-white border-2 border-emerald-100 p-4">
                 <div className="flex items-center justify-between mb-3">
-                  <p className="text-[10px] font-black uppercase text-emerald-700 tracking-widest">
+                  <p className="text-xs font-bold uppercase text-emerald-700 tracking-widest">
                     📁 Im Archiv gespeichert
                   </p>
                   {successData.archiveFolder ? (
-                    <span className="text-[10px] font-black text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
+                    <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
                       ✓ Synchronisiert
                     </span>
                   ) : (
-                    <span className="text-[10px] font-black text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
+                    <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
                       Nur lokaler Download
                     </span>
                   )}
@@ -604,10 +604,10 @@ const PensionApplicationView = () => {
                           <FileText className="w-4 h-4 text-emerald-600" />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-xs font-black text-slate-800 truncate">
+                          <p className="text-xs font-bold text-slate-800 truncate">
                             {item.label}
                           </p>
-                          <p className="text-[10px] text-slate-500 truncate">{item.filename}</p>
+                          <p className="text-xs text-slate-500 truncate">{item.filename}</p>
                         </div>
                         {archivePath ? (
                           <button
@@ -638,7 +638,7 @@ const PensionApplicationView = () => {
                   })}
                 </ul>
 
-                <p className="text-[10px] text-slate-500 leading-snug mt-3">
+                <p className="text-xs text-slate-500 leading-snug mt-3">
                   {successData.archiveFolder ? (
                     <>
                       Beide PDFs liegen sicher in deinem inkludly-Archiv. Du kannst sie hier oder
@@ -662,14 +662,14 @@ const PensionApplicationView = () => {
                       .getElementById("drv-portal-guide")
                       ?.scrollIntoView({ behavior: "smooth", block: "start" });
                   }}
-                  className="h-11 rounded-xl font-black text-xs bg-white"
+                  className="h-11 rounded-xl font-bold text-xs bg-white"
                 >
                   Online einreichen ↓
                 </Button>
                 <Button
                   type="button"
                   onClick={() => navigate("/dashboard")}
-                  className="h-11 rounded-xl font-black text-xs bg-emerald-600 hover:bg-emerald-700"
+                  className="h-11 rounded-xl font-bold text-xs bg-emerald-600 hover:bg-emerald-700"
                 >
                   Zum Dashboard
                   <ArrowRight className="w-4 h-4 ml-1" />
@@ -680,7 +680,7 @@ const PensionApplicationView = () => {
                 <SignatureLegalHint variant="full" />
               </div>
 
-              <p className="text-[11px] text-emerald-700/80 mt-4 leading-snug">
+              <p className="text-xs text-emerald-700/80 mt-4 leading-snug">
                 💡 Ja, der Papierkram ist nervig. Aber das hier ist <strong>echte zusätzliche Rente</strong> —
                 jeden Monat, lebenslang. Genau dafür war's das wert.
               </p>
@@ -688,10 +688,10 @@ const PensionApplicationView = () => {
           )}
 
           {/* ── FORMULAR ── */}
-          <div className="bg-white rounded-[2rem] border-2 border-slate-100 p-5 space-y-5">
+          <div className="bg-white rounded-pill border-2 border-slate-100 p-5 space-y-5">
             {/* Kind */}
             <div>
-              <Label htmlFor="child" className="text-sm font-black text-slate-700">
+              <Label htmlFor="child" className="text-sm font-bold text-slate-700">
                 Für welches Kind?
               </Label>
               {children.length === 0 ? (
@@ -700,7 +700,7 @@ const PensionApplicationView = () => {
                 border-amber-200 text-xs text-amber-800"
                 >
                   Du hast noch kein Kind angelegt.{" "}
-                  <button onClick={() => navigate("/eltern/profil")} className="font-black underline">
+                  <button onClick={() => navigate("/eltern/profil")} className="font-bold underline">
                     Jetzt anlegen
                   </button>
                 </div>
@@ -725,12 +725,12 @@ const PensionApplicationView = () => {
             {/* RV-Nummer */}
             <div>
               <div className="flex items-center gap-1.5">
-                <Label htmlFor="rv" className="text-sm font-black text-slate-700">
+                <Label htmlFor="rv" className="text-sm font-bold text-slate-700">
                   Deine Rentenversicherungsnummer
                 </Label>
                 <Tooltip>
                   <TooltipTrigger>
-                    <Info className="w-3.5 h-3.5 text-slate-400" />
+                    <Info className="w-3.5 h-3.5 text-slate-500" />
                   </TooltipTrigger>
                   <TooltipContent className="max-w-[240px] text-xs">
                     12-stellig, findest du auf deinem Sozialversicherungsausweis oder Renten-Bescheid (z.B. 12 345678 A
@@ -752,10 +752,10 @@ const PensionApplicationView = () => {
             {/* Adresse */}
             <div className="space-y-3">
               <div>
-                <Label className="text-sm font-black text-slate-700">
+                <Label className="text-sm font-bold text-slate-700">
                   Deine Postanschrift
                 </Label>
-                <p className="text-[11px] text-slate-500 mb-2">
+                <p className="text-xs text-slate-500 mb-2">
                   Wird im Anschreiben an die Pflegekasse als Absender genutzt.
                 </p>
               </div>
@@ -793,10 +793,10 @@ const PensionApplicationView = () => {
 
             {/* Startdatum */}
             <div>
-              <Label htmlFor="start" className="text-sm font-black text-slate-700">
+              <Label htmlFor="start" className="text-sm font-bold text-slate-700">
                 Seit wann pflegst du?
               </Label>
-              <p className="text-[11px] text-slate-500 mb-2">
+              <p className="text-xs text-slate-500 mb-2">
                 Meist das Datum der Pflegegrad-Zuerkennung — steht im Bescheid.
               </p>
               <Input
@@ -837,7 +837,7 @@ const PensionApplicationView = () => {
                 <div className="flex items-start gap-2">
                   <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
                   <div className="space-y-1 min-w-0">
-                    <p className="text-sm font-black text-red-800">
+                    <p className="text-sm font-bold text-red-800">
                       Hmm, das Formular hat sich gewehrt.
                     </p>
                     <p className="text-xs text-red-700">
@@ -846,7 +846,7 @@ const PensionApplicationView = () => {
                     <p className="text-xs text-red-700 break-words">
                       <span className="font-bold">Grund:</span> {exportError.message}
                     </p>
-                    <p className="text-[11px] text-red-600/80 pt-1">
+                    <p className="text-xs text-red-600/80 pt-1">
                       Bürokratie hat diese Runde gewonnen — aber nur diese. Deine Eingaben sind nicht verloren, probier's nochmal:
                     </p>
                   </div>
@@ -856,7 +856,7 @@ const PensionApplicationView = () => {
                     type="button"
                     onClick={handleRetryExport}
                     disabled={generating}
-                    className="flex-1 h-11 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black"
+                    className="flex-1 h-11 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold"
                   >
                     {generating ? (
                       <>
@@ -886,7 +886,7 @@ const PensionApplicationView = () => {
             <Button
               onClick={handleClickGenerate}
               disabled={generating || children.length === 0}
-              className="w-full h-14 rounded-2xl font-black text-base 
+              className="w-full h-14 rounded-2xl font-bold text-base 
               bg-emerald-600 hover:bg-emerald-700 shadow-lg shadow-emerald-200"
             >
               {generating ? (
@@ -902,7 +902,7 @@ const PensionApplicationView = () => {
               )}
             </Button>
 
-            <p className="text-[11px] text-center text-slate-400">
+            <p className="text-xs text-center text-slate-500">
               Du bekommst zwei PDFs: <strong>V0060</strong> für die DRV und ein <strong>Anschreiben</strong> für deine Pflegekasse.
               Beide bleiben editierbar — kurz prüfen, fertig.
             </p>

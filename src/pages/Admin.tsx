@@ -675,7 +675,7 @@ const Admin = () => {
                       <TableRow key={u.user_id} className={u.is_blocked ? "opacity-50" : ""}>
                         <TableCell className="font-medium">
                           {u.full_name}
-                          <div className="text-[10px] text-muted-foreground">{u.city}</div>
+                          <div className="text-xs text-muted-foreground">{u.city}</div>
                         </TableCell>
                         <TableCell>
                           {u.is_blocked ? (
@@ -703,7 +703,7 @@ const Admin = () => {
                         </TableCell>
                         <TableCell>
                           {u.roles.map((r) => (
-                            <Badge key={r} variant="secondary" className="mr-1 text-[10px] capitalize">{r}</Badge>
+                            <Badge key={r} variant="secondary" className="mr-1 text-xs capitalize">{r}</Badge>
                           ))}
                         </TableCell>
                         <TableCell className="text-right space-x-1">
@@ -842,7 +842,7 @@ const Admin = () => {
                       >
                         <div className="flex justify-between items-start mb-2">
                           <span className="font-bold text-sm">{f.user_name}</span>
-                          <span className="text-[10px] text-muted-foreground">
+                          <span className="text-xs text-muted-foreground">
                             {new Date(f.created_at).toLocaleString("de-DE")}
                           </span>
                         </div>

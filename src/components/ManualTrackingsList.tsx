@@ -257,7 +257,7 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-6">
-        <Loader2 className="w-5 h-5 animate-spin text-slate-300" />
+        <Loader2 className="w-5 h-5 animate-spin text-slate-600" />
       </div>
     );
   }
@@ -265,8 +265,8 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
   if (trackings.length === 0) {
     return (
       <div className="p-5 bg-slate-50 rounded-2xl border-[3px] border-slate-100 text-center">
-        <ClipboardList className="w-7 h-7 text-slate-300 mx-auto mb-2" />
-        <p className="text-xs font-bold text-slate-400">Noch keine manuellen Einsätze erfasst</p>
+        <ClipboardList className="w-7 h-7 text-slate-600 mx-auto mb-2" />
+        <p className="text-xs font-bold text-slate-500">Noch keine manuellen Einsätze erfasst</p>
       </div>
     );
   }
@@ -275,13 +275,13 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
     <div className="space-y-3">
       {/* Search */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Suche: Name, Datum, Notiz…"
-          className="w-full pl-10 pr-3 py-2.5 rounded-2xl bg-white border-[3px] border-slate-100 focus:border-emerald-300 focus:outline-none text-sm font-medium placeholder:text-slate-300"
+          className="w-full pl-10 pr-3 py-2.5 rounded-2xl bg-white border-[3px] border-slate-100 focus:border-emerald-300 focus:outline-none text-sm font-medium placeholder:text-slate-600"
         />
       </div>
 
@@ -295,7 +295,7 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
           <button
             key={chip.key}
             onClick={() => setStatusFilter(chip.key)}
-            className={`px-3 py-1.5 rounded-full text-[11px] font-black transition-all whitespace-nowrap flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 ${
               statusFilter === chip.key
                 ? "bg-slate-800 text-white shadow-sm"
                 : "bg-slate-100 text-slate-500 hover:bg-slate-200"
@@ -303,7 +303,7 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
           >
             {chip.label}
             <span
-              className={`px-1.5 rounded-full text-[10px] ${
+              className={`px-1.5 rounded-full text-xs ${
                 statusFilter === chip.key ? "bg-white/20 text-white" : "bg-white text-slate-500"
               }`}
             >
@@ -315,7 +315,7 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
 
       {/* List */}
       {filtered.length === 0 ? (
-        <p className="text-xs text-slate-400 font-medium text-center py-4">Keine Einträge gefunden.</p>
+        <p className="text-xs text-slate-500 font-medium text-center py-4">Keine Einträge gefunden.</p>
       ) : (
         <div className="space-y-2">
           <AnimatePresence>
@@ -335,16 +335,16 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-black text-slate-700 truncate">{t.partner_name}</p>
-                      <p className="text-xs text-slate-400 font-bold mt-0.5">
+                      <p className="text-sm font-bold text-slate-700 truncate">{t.partner_name}</p>
+                      <p className="text-xs text-slate-500 font-bold mt-0.5">
                         {format(new Date(t.date), "dd.MM.yyyy")} · {fmt(t.start_time)}–{fmt(t.end_time)}
                       </p>
                       {t.notes && (
-                        <p className="text-[11px] text-slate-400 italic mt-1 line-clamp-2">"{t.notes}"</p>
+                        <p className="text-xs text-slate-500 italic mt-1 line-clamp-2">"{t.notes}"</p>
                       )}
                       {wasCancelled && (
                         <span
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[10px] font-black whitespace-nowrap mt-2"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-xs font-bold whitespace-nowrap mt-2"
                           title="Die Eltern haben die zuvor eingereichte Abrechnung storniert. Diese Stunden sind wieder offen."
                         >
                           <Undo2 className="w-3 h-3" /> Wieder offen — Storno durch Eltern
@@ -354,22 +354,22 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
 
                     {/* Status badge */}
                     {isConfirmed && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-black whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold whitespace-nowrap">
                         <CheckCircle2 className="w-3 h-3" /> Bestätigt
                       </span>
                     )}
                     {isPending && !t.needs_my_confirmation && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-50 text-slate-500 text-[10px] font-black whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-50 text-slate-500 text-xs font-bold whitespace-nowrap">
                         <Clock className="w-3 h-3" /> Wartet auf Bestätigung
                       </span>
                     )}
                     {isPending && t.needs_my_confirmation && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-[10px] font-black whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-bold whitespace-nowrap">
                         <AlertCircle className="w-3 h-3" /> Du musst bestätigen
                       </span>
                     )}
                     {isRejected && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 text-[10px] font-black whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 text-xs font-bold whitespace-nowrap">
                         <XCircle className="w-3 h-3" /> Abgelehnt
                       </span>
                     )}

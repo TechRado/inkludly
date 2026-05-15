@@ -360,12 +360,12 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
           className="flex items-center justify-between"
         >
           <div>
-            <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">
+            <p className="text-xs font-bold uppercase text-slate-500 tracking-widest">
               {new Date().toLocaleDateString("de-DE", {
                 weekday: "long", day: "numeric", month: "long"
               })}
             </p>
-            <h1 className="text-2xl font-black text-slate-800 tracking-tight leading-tight">
+            <h1 className="text-2xl font-bold text-slate-800 tracking-tight leading-tight">
               {firstName}
             </h1>
           </div>
@@ -389,7 +389,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
                   <Eye className="w-4 h-4 text-primary" strokeWidth={2} />
                 </div>
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
                     Profil-Aufrufe
                   </p>
                   <p className="text-xs font-bold text-foreground">
@@ -398,7 +398,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
                 </div>
               </div>
               {viewStats.today > viewStats.yesterday && viewStats.today > 0 && (
-                <div className="flex items-center gap-1 text-success text-[10px] font-black bg-success-muted px-2 py-1 rounded-full">
+                <div className="flex items-center gap-1 text-success text-xs font-bold bg-success-muted px-2 py-1 rounded-full">
                   <TrendingUp className="w-3 h-3" />
                   +{viewStats.today - viewStats.yesterday} vs. gestern
                 </div>
@@ -406,25 +406,25 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
             </div>
             <div className="grid grid-cols-3 gap-2">
               <div className="text-center p-2.5 rounded-2xl bg-primary/5">
-                <p className="text-xl font-black text-primary">{viewStats.today}</p>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wide mt-0.5">Heute</p>
+                <p className="text-xl font-bold text-primary">{viewStats.today}</p>
+                <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide mt-0.5">Heute</p>
               </div>
               <div className="text-center p-2.5 rounded-2xl bg-secondary/30">
-                <p className="text-xl font-black text-foreground">{viewStats.last_7_days}</p>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wide mt-0.5">7 Tage</p>
+                <p className="text-xl font-bold text-foreground">{viewStats.last_7_days}</p>
+                <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide mt-0.5">7 Tage</p>
               </div>
               <div className="text-center p-2.5 rounded-2xl bg-muted">
-                <p className="text-xl font-black text-foreground">{viewStats.total}</p>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wide mt-0.5">Gesamt</p>
+                <p className="text-xl font-bold text-foreground">{viewStats.total}</p>
+                <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide mt-0.5">Gesamt</p>
               </div>
             </div>
             {viewStats.last_view_at && (
-              <p className="text-[10px] text-muted-foreground mt-2 text-center font-medium">
+              <p className="text-xs text-muted-foreground mt-2 text-center font-medium">
                 Letzter Aufruf: {new Date(viewStats.last_view_at).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} Uhr
               </p>
             )}
             {viewStats.total === 0 && (
-              <p className="text-[10px] text-muted-foreground mt-2 text-center italic">
+              <p className="text-xs text-muted-foreground mt-2 text-center italic">
                 Noch keine Aufrufe — vervollständige dein Profil, um sichtbarer zu werden.
               </p>
             )}
@@ -436,17 +436,17 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="rounded-[2.5rem] bg-gradient-to-br from-emerald-500 to-teal-600 p-6 text-white shadow-xl shadow-emerald-300/40 relative overflow-hidden"
+            className="rounded-pill bg-gradient-to-br from-emerald-500 to-teal-600 p-6 text-white shadow-xl shadow-emerald-300/40 relative overflow-hidden"
           >
             <div className="absolute -top-12 -right-12 w-40 h-40 bg-white/10 rounded-full blur-2xl" />
             <div className="relative z-10">
               <div className="flex items-center gap-2 mb-3">
                 <div className="w-2 h-2 rounded-full bg-white animate-pulse" />
-                <p className="text-[10px] font-black uppercase tracking-widest text-white/80">
+                <p className="text-xs font-bold uppercase tracking-widest text-white/80">
                   Einsatz läuft gerade
                 </p>
               </div>
-              <p className="text-xl font-black">{activeBooking.parent_name}</p>
+              <p className="text-xl font-bold">{activeBooking.parent_name}</p>
               <LiveTimer startTime={activeBooking.actual_start} className="text-white mt-1" />
               {showLongSessionWarning && !activeBooking.sitter_ended_at && (
                 <div className="mt-3 p-2.5 bg-white/20 rounded-2xl">
@@ -471,7 +471,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
                     size="sm"
                     onClick={() => handleEndSession(activeBooking.id)}
                     disabled={updating}
-                    className="rounded-2xl font-black bg-white/20 hover:bg-white/30 text-white border-0 ml-auto"
+                    className="rounded-2xl font-bold bg-white/20 hover:bg-white/30 text-white border-0 ml-auto"
                   >
                     <Square className="w-3.5 h-3.5 mr-1.5" />
                     Einsatz beenden
@@ -491,7 +491,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
           >
             <div className="flex items-center gap-2 px-1">
               <div className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-              <p className="text-[10px] font-black uppercase text-slate-500 tracking-widest">
+              <p className="text-xs font-bold uppercase text-slate-500 tracking-widest">
                 {pending.length} offene Anfrage{pending.length > 1 ? "n" : ""}
               </p>
             </div>
@@ -502,19 +502,19 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, x: -20, height: 0 }}
-                  className="bg-white border-2 border-rose-100 rounded-[2rem] p-4"
+                  className="bg-white border-2 border-rose-100 rounded-pill p-4"
                 >
                   <div className="flex items-center gap-3 mb-3">
                     <div className="w-10 h-10 rounded-2xl bg-rose-50 flex items-center justify-center shrink-0">
                       <UserIcon className="w-4 h-4 text-rose-500" strokeWidth={1.5} />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-black text-slate-800 text-sm">{b.parent_name}</p>
+                      <p className="font-bold text-slate-800 text-sm">{b.parent_name}</p>
                       <p className="text-xs font-bold text-slate-500">
                         {DAYS[b.day_of_week]}, {fmt(b.start_time)} – {fmt(b.end_time)} Uhr
                       </p>
                     </div>
-                    <span className="text-[10px] font-bold text-slate-400">
+                    <span className="text-xs font-bold text-slate-500">
                       {new Date(b.created_at).toLocaleDateString("de-DE", {
                         day: "numeric", month: "short"
                       })}
@@ -523,7 +523,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
 
                   {b.message && respondingId !== b.id && (
                     <div className="mb-3 px-3 py-2 bg-slate-50 rounded-xl text-xs text-slate-500 italic flex gap-2 items-start">
-                      <MessageSquare className="w-3 h-3 shrink-0 mt-0.5 text-slate-400" />
+                      <MessageSquare className="w-3 h-3 shrink-0 mt-0.5 text-slate-500" />
                       „{b.message}"
                     </div>
                   )}
@@ -535,7 +535,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
                           size="sm"
                           onClick={() => handleResponse(b.id, b.parent_id, "confirmed")}
                           disabled={updating}
-                          className="rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs h-9"
+                          className="rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs h-9"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
                           Zusagen
@@ -544,7 +544,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
                           size="sm"
                           variant="outline"
                           onClick={() => setRespondingId(b.id)}
-                          className="rounded-2xl font-black border-slate-200 text-xs h-9"
+                          className="rounded-2xl font-bold border-slate-200 text-xs h-9"
                         >
                           <XCircle className="w-3.5 h-3.5 mr-1" />
                           Ablehnen
@@ -571,7 +571,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
                             onClick={() => handleResponse(b.id, b.parent_id, "rejected")}
                             disabled={updating}
                             variant="destructive"
-                            className="rounded-2xl font-black text-xs h-9"
+                            className="rounded-2xl font-bold text-xs h-9"
                           >
                             {updating && (
                               <Loader2 className="w-3 h-3 animate-spin mr-1" />
@@ -585,7 +585,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
                               setRespondingId(null);
                               setResponseNote("");
                             }}
-                            className="rounded-2xl text-slate-400 text-xs h-9"
+                            className="rounded-2xl text-slate-500 text-xs h-9"
                           >
                             Abbrechen
                           </Button>
@@ -606,16 +606,16 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
             animate={{ opacity: 1, y: 0 }}
           >
             {nextConfirmed ? (
-              <div className="rounded-[2.5rem] bg-gradient-to-br from-slate-800 to-slate-900 p-6 text-white shadow-lg relative overflow-hidden">
+              <div className="rounded-pill bg-gradient-to-br from-slate-800 to-slate-900 p-6 text-white shadow-lg relative overflow-hidden">
                 <div className="absolute -top-10 -right-10 w-36 h-36 bg-white/5 rounded-full blur-2xl" />
                 <div className="relative z-10">
                   <div className="flex items-center gap-2 mb-3">
                     <CalendarCheck className="w-3.5 h-3.5 text-white/60" />
-                    <p className="text-[10px] font-black uppercase tracking-widest text-white/60">
+                    <p className="text-xs font-bold uppercase tracking-widest text-white/60">
                       {isToday ? "Heute" : "Nächster Einsatz"}
                     </p>
                   </div>
-                  <p className="text-xl font-black">{nextConfirmed.parent_name}</p>
+                  <p className="text-xl font-bold">{nextConfirmed.parent_name}</p>
                   <p className="text-white/70 text-sm font-bold mt-0.5">
                     {DAYS[nextConfirmed.day_of_week]}, {fmt(nextConfirmed.start_time)} – {fmt(nextConfirmed.end_time)} Uhr
                   </p>
@@ -625,7 +625,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
                         size="sm"
                         onClick={() => handleStartSession(nextConfirmed.id)}
                         disabled={updating}
-                        className="rounded-2xl font-black bg-emerald-500 hover:bg-emerald-400 text-white border-0"
+                        className="rounded-2xl font-bold bg-emerald-500 hover:bg-emerald-400 text-white border-0"
                       >
                         <Play className="w-3.5 h-3.5 mr-1.5" />
                         Einsatz starten
@@ -648,10 +648,10 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
                 </div>
               </div>
             ) : (
-              <div className="rounded-[2.5rem] bg-slate-50 border-2 border-slate-100 p-6 text-center">
-                <CalendarCheck className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                <p className="text-sm font-black text-slate-400">Kein Einsatz geplant</p>
-                <p className="text-xs text-slate-300 mt-1">
+              <div className="rounded-pill bg-slate-50 border-2 border-slate-100 p-6 text-center">
+                <CalendarCheck className="w-8 h-8 text-slate-600 mx-auto mb-2" />
+                <p className="text-sm font-bold text-slate-500">Kein Einsatz geplant</p>
+                <p className="text-xs text-slate-600 mt-1">
                   Neue Anfragen erscheinen hier automatisch.
                 </p>
               </div>
@@ -662,33 +662,33 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
         {/* ── STATS: Verdienst mit Status ── */}
         <div className="grid grid-cols-2 gap-3">
           <Link to="/abrechnung" className="block">
-            <div className="rounded-[2rem] bg-white border-2 border-slate-100 p-4 hover:border-emerald-200 hover:shadow-sm transition-all">
+            <div className="rounded-pill bg-white border-2 border-slate-100 p-4 hover:border-emerald-200 hover:shadow-sm transition-all">
               <div className="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center mb-2">
                 <Euro className="w-4 h-4 text-emerald-600" />
               </div>
-              <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">
+              <p className="text-xs font-bold uppercase text-slate-500 tracking-widest">
                 Verdient
               </p>
-              <p className="text-2xl font-black text-slate-800 mt-0.5">
+              <p className="text-2xl font-bold text-slate-800 mt-0.5">
                 {monthlyEarnings.toFixed(0)} €
               </p>
-              <p className="text-[10px] text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 Diesen Monat · Abrechnung →
               </p>
             </div>
           </Link>
           <Link to="/sitter/profil" className="block">
-            <div className="rounded-[2rem] bg-white border-2 border-slate-100 p-4 hover:border-sky-200 hover:shadow-sm transition-all">
+            <div className="rounded-pill bg-white border-2 border-slate-100 p-4 hover:border-sky-200 hover:shadow-sm transition-all">
               <div className="w-9 h-9 rounded-xl bg-sky-50 flex items-center justify-center mb-2">
                 <Calendar className="w-4 h-4 text-sky-600" />
               </div>
-              <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">
+              <p className="text-xs font-bold uppercase text-slate-500 tracking-widest">
                 Verfügbarkeit
               </p>
-              <p className="text-2xl font-black text-slate-800 mt-0.5">
+              <p className="text-2xl font-bold text-slate-800 mt-0.5">
                 {confirmed.length}
               </p>
-              <p className="text-[10px] text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 Termine · Anpassen →
               </p>
             </div>
@@ -698,25 +698,25 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
         {/* ── WEITERE TERMINE ── */}
         {confirmed.length > 1 && (
           <div className="space-y-2">
-            <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest px-1">
+            <p className="text-xs font-bold uppercase text-slate-500 tracking-widest px-1">
               Weitere Termine
             </p>
             {confirmed.slice(1).map((b) => (
               <div
                 key={b.id}
-                className="flex items-center gap-3 p-3.5 bg-white border-2 border-slate-100 rounded-[2rem] hover:border-slate-200 transition-colors"
+                className="flex items-center gap-3 p-3.5 bg-white border-2 border-slate-100 rounded-pill hover:border-slate-200 transition-colors"
               >
                 <div className="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">
                   <CheckCircle2 className="w-4 h-4 text-emerald-500" />
                 </div>
                 <div className="flex-1">
-                  <p className="text-sm font-black text-slate-700">{b.parent_name}</p>
-                  <p className="text-xs text-slate-400 font-medium">
+                  <p className="text-sm font-bold text-slate-700">{b.parent_name}</p>
+                  <p className="text-xs text-slate-500 font-medium">
                     {DAYS[b.day_of_week]}, {fmt(b.start_time)} – {fmt(b.end_time)}
                   </p>
                 </div>
                 {b.sitter_earnings != null && (
-                  <span className="text-xs font-black text-emerald-600 shrink-0">
+                  <span className="text-xs font-bold text-emerald-600 shrink-0">
                     {b.sitter_earnings.toFixed(0)} €
                   </span>
                 )}
@@ -740,7 +740,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
 
         {loading && (
           <div className="flex items-center justify-center py-8">
-            <Loader2 className="w-6 h-6 animate-spin text-slate-300" />
+            <Loader2 className="w-6 h-6 animate-spin text-slate-600" />
           </div>
         )}
 

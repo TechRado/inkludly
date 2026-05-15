@@ -472,7 +472,7 @@ const Datenschutz = () => {
       <div className="px-4 pt-4 pb-20 max-w-2xl mx-auto">
         {/* Header */}
         <div className="mb-6 pb-4 border-b border-slate-200">
-          <h1 className="text-2xl font-black text-foreground mb-1">Datenschutzerklärung</h1>
+          <h1 className="text-2xl font-bold text-foreground mb-1">Datenschutzerklärung</h1>
           <p className="text-sm text-muted-foreground">inkludly – Transparent über Ihre Daten</p>
           <p className="text-xs text-slate-500 mt-2">Stand: Mai 2026 | Gültig ab: [EINFÜGUNGSDATUM]</p>
         </div>
@@ -500,9 +500,9 @@ const Datenschutz = () => {
               >
                 <span className="font-semibold text-foreground text-sm">{section.title}</span>
                 {expanded === section.id ? (
-                  <ChevronUp className="w-4 h-4 text-slate-400" />
+                  <ChevronUp className="w-4 h-4 text-slate-500" />
                 ) : (
-                  <ChevronDown className="w-4 h-4 text-slate-400" />
+                  <ChevronDown className="w-4 h-4 text-slate-500" />
                 )}
               </button>
 

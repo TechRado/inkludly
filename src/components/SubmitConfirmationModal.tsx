@@ -118,17 +118,17 @@ export default function SubmitConfirmationModal({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !submitting && onOpenChange(o)}>
-      <DialogContent className="rounded-[2rem] border-2 border-emerald-100 max-w-lg max-h-[90vh] overflow-y-auto">
+      <DialogContent className="rounded-pill border-2 border-emerald-100 max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
               <ShieldCheck className="w-5 h-5 text-emerald-600" />
             </div>
             <div className="flex flex-col">
-              <span className="text-[10px] font-black uppercase tracking-widest text-emerald-700">
+              <span className="text-xs font-bold uppercase tracking-widest text-emerald-700">
                 Rechtsverbindlich
               </span>
-              <DialogTitle className="text-xl font-black text-slate-800">
+              <DialogTitle className="text-xl font-bold text-slate-800">
                 Antrag bestätigen
               </DialogTitle>
             </div>
@@ -140,19 +140,19 @@ export default function SubmitConfirmationModal({
 
         {previewItems && previewItems.length > 0 && (
           <div className="rounded-2xl border-2 border-slate-100 bg-white p-4">
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-3">
+            <p className="text-xs font-bold uppercase tracking-widest text-slate-500 mb-3">
               Vorschau · Antragsdaten
             </p>
             <div className="flex flex-col gap-2">
               {previewItems.map((item, i) => (
                 <div key={i} className="flex items-start justify-between gap-3">
-                  <span className="text-xs text-slate-400 font-bold shrink-0">
+                  <span className="text-xs text-slate-500 font-bold shrink-0">
                     {item.label}
                   </span>
                   <span
                     className={`text-sm text-right break-words min-w-0 ${
                       item.highlight
-                        ? "font-black text-emerald-600"
+                        ? "font-bold text-emerald-600"
                         : "font-bold text-slate-700"
                     }`}
                   >
@@ -168,7 +168,7 @@ export default function SubmitConfirmationModal({
           className="rounded-2xl bg-emerald-50/50 border border-emerald-100 p-4 text-sm leading-relaxed text-slate-700 select-text"
           aria-readonly
         >
-          Ich, <strong className="text-emerald-700 font-black">{fullName}</strong>, bestätige hiermit, dass alle Angaben in diesem Antrag
+          Ich, <strong className="text-emerald-700 font-bold">{fullName}</strong>, bestätige hiermit, dass alle Angaben in diesem Antrag
           wahrheitsgemäß, vollständig und korrekt sind. Ich autorisiere die Übermittlung dieses
           Antrags in meinem Namen. Mir ist bewusst, dass falsche Angaben gegenüber Behörden und
           Pflegekassen rechtliche Konsequenzen haben können.
@@ -206,7 +206,7 @@ export default function SubmitConfirmationModal({
             type="button"
             onClick={handleSubmit}
             disabled={!agreed || submitting}
-            className="h-12 rounded-2xl font-black bg-emerald-600 hover:bg-emerald-700 shadow-lg shadow-emerald-200 text-white"
+            className="h-12 rounded-2xl font-bold bg-emerald-600 hover:bg-emerald-700 shadow-lg shadow-emerald-200 text-white"
           >
             {submitting ? (
               <>
@@ -219,7 +219,7 @@ export default function SubmitConfirmationModal({
           </Button>
         </div>
 
-        <p className="text-[11px] text-slate-400 text-center">
+        <p className="text-xs text-slate-500 text-center">
           🔒 Diese Bestätigung wird mit Zeitstempel gespeichert.
         </p>
       </DialogContent>

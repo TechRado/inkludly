@@ -72,7 +72,7 @@ const TimeSlotGrid = ({ selected, onChange, compact = false, title, readOnly = f
                 <td className="text-xs text-muted-foreground p-1 whitespace-nowrap text-center align-middle">
                   <div className="flex flex-col items-center leading-tight">
                     <span className="font-medium">{slot.label}</span>
-                    <span className="text-[10px] text-muted-foreground/60">{slot.time}</span>
+                    <span className="text-xs text-muted-foreground/60">{slot.time}</span>
                   </div>
                 </td>
                 {DAYS.map((day) => (
@@ -87,7 +87,7 @@ const TimeSlotGrid = ({ selected, onChange, compact = false, title, readOnly = f
                         }
                       }}
                       disabled={readOnly && !(onSlotClick && isSelected(day.value, slot.value))}
-                      className={`w-9 h-9 rounded-md border text-[10px] font-medium transition-colors ${
+                      className={`w-9 h-9 rounded-md border text-xs font-medium transition-colors ${
                         isSelected(day.value, slot.value)
                           ? "border-emerald-500 bg-emerald-500 text-white"
                           : "border-border text-muted-foreground/40 bg-background"

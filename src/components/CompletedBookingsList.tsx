@@ -441,7 +441,7 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
                       )}
                     </div>
 
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Erstellt am {new Date(b.created_at).toLocaleDateString("de-DE")}
                     </p>
                   </div>

@@ -81,8 +81,8 @@ function BudgetRing({ spent, total, size = 64 }: { spent: number; total: number;
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-[11px] font-black text-slate-700">{Math.round(pct * 100)}%</span>
-        <span className="text-[8px] text-slate-400 font-bold">genutzt</span>
+        <span className="text-xs font-bold text-slate-700">{Math.round(pct * 100)}%</span>
+        <span className="text-[8px] text-slate-500 font-bold">genutzt</span>
       </div>
     </div>
   );
@@ -128,7 +128,7 @@ export default function BudgetBoosterCard({ profile }: Props) {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         onClick={() => navigate("/budget-wizard")}
-        className="w-full p-6 rounded-[2.5rem] bg-gradient-to-br 
+        className="w-full p-6 rounded-pill bg-gradient-to-br 
         from-emerald-500 to-sky-500 text-white text-left 
         hover:scale-[1.01] transition-transform shadow-lg 
         shadow-emerald-300/50 relative overflow-hidden"
@@ -153,12 +153,12 @@ export default function BudgetBoosterCard({ profile }: Props) {
             </div>
             <div>
               <p
-                className="text-[10px] font-black uppercase 
+                className="text-xs font-bold uppercase 
               tracking-widest opacity-80"
               >
                 inkludly
               </p>
-              <p className="text-base font-black leading-tight">Budget-Booster starten</p>
+              <p className="text-base font-bold leading-tight">Budget-Booster starten</p>
             </div>
           </div>
 
@@ -174,7 +174,7 @@ export default function BudgetBoosterCard({ profile }: Props) {
             ].map((label) => (
               <span
                 key={label}
-                className="text-[10px] font-bold bg-white/20 
+                className="text-xs font-bold bg-white/20 
                 px-2.5 py-1 rounded-full"
               >
                 {label}
@@ -185,7 +185,7 @@ export default function BudgetBoosterCard({ profile }: Props) {
           <div
             className="mt-4 inline-flex items-center gap-1.5 
           bg-white text-emerald-600 px-4 py-2 rounded-2xl 
-          text-xs font-black shadow-sm"
+          text-xs font-bold shadow-sm"
           >
             <TrendingUp className="w-3.5 h-3.5" />
             Budget-Check starten →
@@ -202,7 +202,7 @@ export default function BudgetBoosterCard({ profile }: Props) {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         onClick={() => setCardOpen(true)}
-        className="w-full p-4 rounded-[2rem] bg-gradient-to-br 
+        className="w-full p-4 rounded-pill bg-gradient-to-br 
         from-emerald-50 via-sky-50 to-emerald-50 border-2 
         border-emerald-100 flex items-center gap-3 
         hover:scale-[1.005] hover:border-emerald-200 
@@ -220,23 +220,23 @@ export default function BudgetBoosterCard({ profile }: Props) {
         {/* Text */}
         <div className="flex-1 min-w-0">
           <p
-            className="text-[10px] font-black uppercase 
+            className="text-xs font-bold uppercase 
           text-emerald-700 tracking-widest"
           >
             Budget-Booster
           </p>
           <div className="flex items-baseline gap-1.5">
             <p
-              className="text-xl font-black bg-gradient-to-r 
+              className="text-xl font-bold bg-gradient-to-r 
             from-emerald-600 to-sky-600 bg-clip-text 
             text-transparent leading-tight"
             >
               {formatEuro(breakdown.total)}
             </p>
-            <span className="text-[10px] font-bold text-slate-400">/ Jahr</span>
+            <span className="text-xs font-bold text-slate-500">/ Jahr</span>
           </div>
           {breakdown.vpSpent > 0 && (
-            <p className="text-[10px] text-amber-600 font-bold">Sitter noch: {formatEuro(breakdown.vpRemaining)}</p>
+            <p className="text-xs text-amber-600 font-bold">Sitter noch: {formatEuro(breakdown.vpRemaining)}</p>
           )}
         </div>
 
@@ -246,7 +246,7 @@ export default function BudgetBoosterCard({ profile }: Props) {
             <span
               className="hidden sm:inline-flex items-center 
             gap-1 px-2 py-1 rounded-full bg-emerald-100 
-            text-emerald-700 text-[10px] font-black"
+            text-emerald-700 text-xs font-bold"
             >
               <Check className="w-3 h-3" strokeWidth={3} />
               Optimiert
@@ -255,7 +255,7 @@ export default function BudgetBoosterCard({ profile }: Props) {
             <span
               className="hidden sm:inline-flex items-center 
             gap-1 px-2 py-1 rounded-full bg-amber-100 
-            text-amber-700 text-[10px] font-black"
+            text-amber-700 text-xs font-bold"
             >
               <Zap className="w-3 h-3" />
               Potenzial
@@ -273,7 +273,7 @@ export default function BudgetBoosterCard({ profile }: Props) {
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="rounded-[2.5rem] overflow-hidden border-2 
+        className="rounded-pill overflow-hidden border-2 
         border-emerald-100"
       >
         {/* Hero-Header mit Gradient */}
@@ -296,7 +296,7 @@ export default function BudgetBoosterCard({ profile }: Props) {
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-white/80" />
                 <p
-                  className="text-[10px] font-black uppercase 
+                  className="text-xs font-bold uppercase 
                 text-white/80 tracking-widest"
                 >
                   Budget-Booster
@@ -313,11 +313,11 @@ export default function BudgetBoosterCard({ profile }: Props) {
                     </button>
                   </DialogTrigger>
                   <DialogContent
-                    className="rounded-[2.5rem] 
+                    className="rounded-pill 
                   max-w-[90vw] sm:max-w-md"
                   >
                     <DialogHeader>
-                      <DialogTitle className="text-2xl font-black">Wie funktioniert das?</DialogTitle>
+                      <DialogTitle className="text-2xl font-bold">Wie funktioniert das?</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-4 mt-4">
                       <PillarInfo
@@ -353,13 +353,13 @@ export default function BudgetBoosterCard({ profile }: Props) {
               <div>
                 <p className="text-xs text-white/70 font-bold mb-1">Jahres-Potenzial</p>
                 <p
-                  className="text-5xl font-black text-white 
+                  className="text-5xl font-bold text-white 
                 leading-none"
                 >
                   {formatEuro(displayTotal)}
                 </p>
                 <p
-                  className="text-[10px] text-white/60 mt-1.5 
+                  className="text-xs text-white/60 mt-1.5 
                 leading-snug"
                 >
                   Unverbindliche Simulation · keine Rechtsberatung
@@ -375,7 +375,7 @@ export default function BudgetBoosterCard({ profile }: Props) {
                   >
                     <Check className="w-5 h-5 text-white" strokeWidth={3} />
                     <span
-                      className="text-[10px] font-black 
+                      className="text-xs font-bold 
                     text-white"
                     >
                       Optimiert
@@ -388,7 +388,7 @@ export default function BudgetBoosterCard({ profile }: Props) {
                   >
                     <Zap className="w-5 h-5 text-amber-200" />
                     <span
-                      className="text-[10px] font-black 
+                      className="text-xs font-bold 
                     text-white"
                     >
                       Potenzial
@@ -411,8 +411,8 @@ export default function BudgetBoosterCard({ profile }: Props) {
           border border-emerald-100 space-y-3"
           >
             <p
-              className="text-[10px] font-black uppercase 
-            text-slate-400 tracking-widest"
+              className="text-xs font-bold uppercase 
+            text-slate-500 tracking-widest"
             >
               Aufschlüsselung
             </p>
@@ -434,19 +434,19 @@ export default function BudgetBoosterCard({ profile }: Props) {
                   <Tooltip>
                     <TooltipTrigger>
                       <Info
-                        className="w-3 h-3 text-slate-300 
+                        className="w-3 h-3 text-slate-600 
                       group-hover:text-emerald-500 transition-colors"
                       />
                     </TooltipTrigger>
                     <TooltipContent
                       className="bg-slate-800 text-white 
-                    border-none rounded-xl p-2 text-[10px] max-w-[200px]"
+                    border-none rounded-xl p-2 text-xs max-w-[200px]"
                     >
                       Gemeinsamer Jahresbetrag für Verhinderungs- und Kurzzeitpflege — flexibel nutzbar.
                     </TooltipContent>
                   </Tooltip>
                 </div>
-                <span className="font-black text-slate-800">{formatEuro(breakdown.vp)}</span>
+                <span className="font-bold text-slate-800">{formatEuro(breakdown.vp)}</span>
               </div>
 
               {/* VP Progress Bar */}
@@ -466,8 +466,8 @@ export default function BudgetBoosterCard({ profile }: Props) {
                     />
                   </div>
                   <div
-                    className="flex justify-between text-[10px] 
-                  text-slate-400"
+                    className="flex justify-between text-xs 
+                  text-slate-500"
                   >
                     <span>{formatEuro(breakdown.vpSpent)} genutzt</span>
                     <span
@@ -491,8 +491,8 @@ export default function BudgetBoosterCard({ profile }: Props) {
               className="pt-2 border-t border-slate-100 
             flex justify-between items-center"
             >
-              <span className="text-xs font-black text-slate-600">Gesamt</span>
-              <span className="text-base font-black text-emerald-700">{formatEuro(breakdown.total)}</span>
+              <span className="text-xs font-bold text-slate-600">Gesamt</span>
+              <span className="text-base font-bold text-emerald-700">{formatEuro(breakdown.total)}</span>
             </div>
           </div>
 
@@ -504,16 +504,16 @@ export default function BudgetBoosterCard({ profile }: Props) {
             >
               <BudgetRing spent={breakdown.vpSpent} total={breakdown.vp} size={64} />
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-black text-slate-700">Dein Sitter-Budget</p>
+                <p className="text-xs font-bold text-slate-700">Dein Sitter-Budget</p>
                 <p
-                  className="text-2xl font-black text-emerald-700 
+                  className="text-2xl font-bold text-emerald-700 
                 leading-tight"
                 >
                   {formatEuro(breakdown.vpRemaining)}
                 </p>
-                <p className="text-[10px] text-slate-500 mt-0.5">von {formatEuro(breakdown.vp)} verfügbar</p>
+                <p className="text-xs text-slate-500 mt-0.5">von {formatEuro(breakdown.vp)} verfügbar</p>
                 {breakdown.vpRemaining === 0 && (
-                  <p className="text-[10px] text-rose-600 font-black mt-1">⚠️ Budget aufgebraucht</p>
+                  <p className="text-xs text-rose-600 font-bold mt-1">⚠️ Budget aufgebraucht</p>
                 )}
               </div>
             </div>
@@ -534,8 +534,8 @@ export default function BudgetBoosterCard({ profile }: Props) {
                 <Sparkles className="w-5 h-5 text-violet-600" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-black text-violet-700">✓ Rentenversicherungsanspruch</p>
-                <p className="text-[10px] text-violet-600 leading-snug">
+                <p className="text-xs font-bold text-violet-700">✓ Rentenversicherungsanspruch</p>
+                <p className="text-xs text-violet-600 leading-snug">
                   Pflegekasse zahlt Rentenbeiträge für dich. Antrag stellen →
                 </p>
               </div>
@@ -550,7 +550,7 @@ export default function BudgetBoosterCard({ profile }: Props) {
               onClick={() => setExpanded((e) => !e)}
               className="w-full flex items-center justify-center 
               gap-2 py-2.5 rounded-2xl bg-white/70 hover:bg-white 
-              text-emerald-700 text-xs font-black transition-colors 
+              text-emerald-700 text-xs font-bold transition-colors 
               border border-emerald-100"
             >
               {expanded ? (
@@ -625,14 +625,14 @@ const RowWithInfo = ({ label, value, info }: { label: string; value: number; inf
       <span className="text-slate-600 font-medium">{label}</span>
       <Tooltip>
         <TooltipTrigger>
-          <Info className="w-3 h-3 text-slate-300 group-hover:text-emerald-500 transition-colors" />
+          <Info className="w-3 h-3 text-slate-600 group-hover:text-emerald-500 transition-colors" />
         </TooltipTrigger>
-        <TooltipContent className="bg-slate-800 text-white border-none rounded-xl p-2 text-[10px] max-w-[200px]">
+        <TooltipContent className="bg-slate-800 text-white border-none rounded-xl p-2 text-xs max-w-[200px]">
           {info}
         </TooltipContent>
       </Tooltip>
     </div>
-    <span className="font-black text-slate-800">{formatEuro(value)}</span>
+    <span className="font-bold text-slate-800">{formatEuro(value)}</span>
   </div>
 );
 
@@ -640,7 +640,7 @@ const PillarInfo = ({ title, desc, color }: { title: string; desc: string; color
   <div className={`p-4 rounded-2xl ${color} flex gap-3 items-start`}>
     <div className="w-2 h-2 rounded-full bg-current opacity-40 mt-1.5 shrink-0" />
     <div>
-      <p className="font-black text-sm mb-1">{title}</p>
+      <p className="font-bold text-sm mb-1">{title}</p>
       <p className="text-xs opacity-80 leading-relaxed">{desc}</p>
     </div>
   </div>

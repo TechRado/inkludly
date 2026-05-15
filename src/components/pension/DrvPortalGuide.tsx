@@ -43,7 +43,7 @@ const STEPS: { title: string; body: React.ReactNode }[] = [
         rel="noopener noreferrer"
         aria-label="DRV-Online-Portal öffnen (öffnet in neuem Tab)"
         className="inline-flex items-center gap-1.5 px-3 py-1.5 mt-1.5
-          rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black
+          rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold
           transition-colors"
       >
         DRV-Online-Portal öffnen
@@ -54,14 +54,14 @@ const STEPS: { title: string; body: React.ReactNode }[] = [
   {
     title: "Login wählen",
     body: (
-      <p className="text-[11px] text-slate-500 leading-snug mt-1">
+      <p className="text-xs text-slate-500 leading-snug mt-1">
         eID (Personalausweis), ELSTER-Zertifikat oder DRV-Zugangsdaten.{" "}
         <a
           href={DRV_ZUGANG_URL}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="DRV-Zugangsdaten beantragen (öffnet in neuem Tab)"
-          className="font-black text-emerald-700 underline"
+          className="font-bold text-emerald-700 underline"
         >
           Noch keine Zugangsdaten? →
         </a>
@@ -71,7 +71,7 @@ const STEPS: { title: string; body: React.ReactNode }[] = [
   {
     title: "Formular V0060 auswählen",
     body: (
-      <p className="text-[11px] text-slate-500 leading-snug mt-1">
+      <p className="text-xs text-slate-500 leading-snug mt-1">
         „Antrag auf Beiträge zur Rentenversicherung für Pflegepersonen"
       </p>
     ),
@@ -79,7 +79,7 @@ const STEPS: { title: string; body: React.ReactNode }[] = [
   {
     title: "Daten aus dem PDF übertragen",
     body: (
-      <p className="text-[11px] text-slate-500 leading-snug mt-1">
+      <p className="text-xs text-slate-500 leading-snug mt-1">
         Felder identisch zum vorausgefüllten PDF übernehmen — vor allem{" "}
         <strong>RV-Nummer</strong>, <strong>Pflegegrad</strong> und{" "}
         <strong>Pflegebeginn</strong>.
@@ -89,7 +89,7 @@ const STEPS: { title: string; body: React.ReactNode }[] = [
   {
     title: "Absenden & Eingangsbestätigung speichern",
     body: (
-      <p className="text-[11px] text-slate-500 leading-snug mt-1">
+      <p className="text-xs text-slate-500 leading-snug mt-1">
         PDF-Quittung herunterladen und sicher ablegen. Bearbeitungszeit der DRV: 4–8 Wochen.
       </p>
     ),
@@ -114,7 +114,7 @@ export default function DrvPortalGuide({ defaultOpen = false, highlight = false 
   return (
     <div
       className={cn(
-        "rounded-[2rem] border-2 bg-white transition-all",
+        "rounded-pill border-2 bg-white transition-all",
         highlight ? "border-emerald-300 shadow-md shadow-emerald-100" : "border-slate-100",
       )}
     >
@@ -130,16 +130,16 @@ export default function DrvPortalGuide({ defaultOpen = false, highlight = false 
             <Landmark className="w-5 h-5 text-emerald-600" strokeWidth={2.5} />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-black text-slate-800 leading-tight">
+            <p className="text-sm font-bold text-slate-800 leading-tight">
               So reichst du das V0060 online ein
             </p>
-            <p className="text-[11px] text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 mt-0.5">
               3 Minuten, komplett digital · 5 Schritte
             </p>
           </div>
           <ChevronDown
             className={cn(
-              "w-5 h-5 text-slate-400 shrink-0 transition-transform",
+              "w-5 h-5 text-slate-500 shrink-0 transition-transform",
               open && "rotate-180",
             )}
             strokeWidth={2.5}
@@ -151,12 +151,12 @@ export default function DrvPortalGuide({ defaultOpen = false, highlight = false 
             {/* Vorbereitungs-Checkliste */}
             <div className="rounded-2xl bg-slate-50 border border-slate-100 p-4">
               <div className="flex items-center justify-between mb-3">
-                <p className="text-[10px] font-black uppercase text-slate-500 tracking-widest">
+                <p className="text-xs font-bold uppercase text-slate-500 tracking-widest">
                   Vorbereitung
                 </p>
                 <span
                   className={cn(
-                    "text-[10px] font-black px-2 py-0.5 rounded-full",
+                    "text-xs font-bold px-2 py-0.5 rounded-full",
                     allChecked
                       ? "bg-emerald-100 text-emerald-700"
                       : "bg-white text-slate-500",
@@ -181,7 +181,7 @@ export default function DrvPortalGuide({ defaultOpen = false, highlight = false 
                         htmlFor={id}
                         className={cn(
                           "text-[12px] leading-snug cursor-pointer flex-1",
-                          isChecked ? "text-slate-400 line-through" : "text-slate-700",
+                          isChecked ? "text-slate-500 line-through" : "text-slate-700",
                         )}
                       >
                         {item.label}
@@ -194,7 +194,7 @@ export default function DrvPortalGuide({ defaultOpen = false, highlight = false 
 
             {/* Schritt-für-Schritt */}
             <div>
-              <p className="text-[10px] font-black uppercase text-slate-500 tracking-widest mb-3">
+              <p className="text-xs font-bold uppercase text-slate-500 tracking-widest mb-3">
                 Schritt für Schritt
               </p>
               <ol className="space-y-3">
@@ -203,7 +203,7 @@ export default function DrvPortalGuide({ defaultOpen = false, highlight = false 
                     <div className="flex flex-col items-center shrink-0">
                       <div
                         className="w-7 h-7 rounded-xl bg-emerald-100 text-emerald-700
-                          flex items-center justify-center text-xs font-black"
+                          flex items-center justify-center text-xs font-bold"
                       >
                         {idx + 1}
                       </div>
@@ -212,7 +212,7 @@ export default function DrvPortalGuide({ defaultOpen = false, highlight = false 
                       )}
                     </div>
                     <div className="flex-1 min-w-0 pb-2">
-                      <p className="text-sm font-black text-slate-800 leading-tight">
+                      <p className="text-sm font-bold text-slate-800 leading-tight">
                         {step.title}
                       </p>
                       {step.body}
@@ -226,10 +226,10 @@ export default function DrvPortalGuide({ defaultOpen = false, highlight = false 
             <div className="rounded-2xl bg-amber-50 border border-amber-100 p-4 flex items-start gap-3">
               <Mail className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" strokeWidth={2.5} />
               <div className="min-w-0">
-                <p className="text-xs font-black text-amber-900 leading-tight">
+                <p className="text-xs font-bold text-amber-900 leading-tight">
                   Lieber per Post?
                 </p>
-                <p className="text-[11px] text-amber-800 leading-snug mt-1">
+                <p className="text-xs text-amber-800 leading-snug mt-1">
                   V0060 ausdrucken, unterschreiben und an die zuständige
                   DRV-Regionalstelle schicken.{" "}
                   <a
@@ -237,7 +237,7 @@ export default function DrvPortalGuide({ defaultOpen = false, highlight = false 
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="DRV-Postanschriften finden (öffnet in neuem Tab)"
-                    className="font-black underline inline-flex items-center gap-0.5"
+                    className="font-bold underline inline-flex items-center gap-0.5"
                   >
                     Postanschrift finden
                     <ArrowRight className="w-3 h-3" strokeWidth={2.5} />
@@ -248,8 +248,8 @@ export default function DrvPortalGuide({ defaultOpen = false, highlight = false 
 
             {/* Trust-Hinweis */}
             <div className="flex items-start gap-2 px-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" strokeWidth={2.5} />
-              <p className="text-[10px] text-slate-400 leading-snug">
+              <ShieldCheck className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" strokeWidth={2.5} />
+              <p className="text-xs text-slate-500 leading-snug">
                 inkludly speichert deinen Online-Login nicht — du authentifizierst
                 dich direkt bei der DRV.
               </p>
@@ -262,8 +262,8 @@ export default function DrvPortalGuide({ defaultOpen = false, highlight = false 
       {!open && (
         <button
           onClick={() => setOpen(true)}
-          className="w-full px-5 pb-4 -mt-2 flex items-center gap-1.5 text-[11px]
-            font-black text-emerald-700 hover:text-emerald-800 transition-colors"
+          className="w-full px-5 pb-4 -mt-2 flex items-center gap-1.5 text-xs
+            font-bold text-emerald-700 hover:text-emerald-800 transition-colors"
         >
           <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={2.5} />
           Leitfaden anzeigen

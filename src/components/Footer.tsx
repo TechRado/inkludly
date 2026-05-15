@@ -39,13 +39,13 @@ const Footer = () => (
         </div>
       </div>
       <div className="mt-8 pt-6 border-t border-border">
-        <p className="text-[11px] text-muted-foreground/50 text-center mb-3">
+        <p className="text-xs text-muted-foreground/50 text-center mb-3">
           Von einem Papa für unsere Community. Gemeinsam für unsere besonderen Kinder. 💛
         </p>
-        <p className="text-[11px] text-muted-foreground/60 text-center max-w-2xl mx-auto mb-3">
+        <p className="text-xs text-muted-foreground/60 text-center max-w-2xl mx-auto mb-3">
           inkludly ist reiner Vermittler. Die Vergütung erfolgt im Rahmen einer Privatvereinbarung direkt zwischen Eltern und Fachkraft. Gesundheitsdaten werden nur mit Einwilligung verarbeitet.
         </p>
-        <p className="text-[11px] text-muted-foreground/70 text-center max-w-2xl mx-auto mb-4 font-medium">
+        <p className="text-xs text-muted-foreground/70 text-center max-w-2xl mx-auto mb-4 font-medium">
           inkludly ist eine Plattform zur Unterstützung der Organisation von Betreuung. Wir erbringen keine Pflegeleistungen und keine Rechtsberatung im Sinne des RDG.
         </p>
         <p className="text-xs text-muted-foreground text-center">

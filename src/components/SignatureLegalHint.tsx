@@ -15,7 +15,7 @@ export default function SignatureLegalHint({
   if (variant === "compact") {
     return (
       <div
-        className={`flex items-start gap-2 p-3 bg-sky-50 border border-sky-200 rounded-xl text-[11px] leading-relaxed ${className}`}
+        className={`flex items-start gap-2 p-3 bg-sky-50 border border-sky-200 rounded-xl text-xs leading-relaxed ${className}`}
       >
         <ShieldCheck className="w-4 h-4 text-sky-600 mt-0.5 shrink-0" />
         <p className="text-sky-900">

@@ -293,7 +293,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
     return (
       <div className="flex flex-col items-center justify-center py-12">
         <Loader2 className="w-8 h-8 animate-spin text-rose-400" />
-        <p className="text-sm text-slate-400 mt-2 font-medium">Anfragen werden geladen...</p>
+        <p className="text-sm text-slate-500 mt-2 font-medium">Anfragen werden geladen...</p>
       </div>
     );
   }
@@ -305,7 +305,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
           <Sparkles className="w-8 h-8 text-slate-200" />
         </div>
         <p className="text-slate-500 font-bold text-lg">Alles erledigt!</p>
-        <p className="text-slate-400 text-sm mt-1">Aktuell hast du keine offenen Anfragen. Zeit zum Durchatmen! ☕</p>
+        <p className="text-slate-500 text-sm mt-1">Aktuell hast du keine offenen Anfragen. Zeit zum Durchatmen! ☕</p>
       </div>
     );
   }
@@ -316,7 +316,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
         <div className="space-y-4">
           <div className="flex items-center gap-2 px-1">
             <div className="w-2 h-2 rounded-full bg-orange-500 animate-pulse" />
-            <h3 className="text-[13px] font-black text-slate-400 uppercase tracking-widest">Ganz neu bei dir</h3>
+            <h3 className="text-[13px] font-bold text-slate-500 uppercase tracking-widest">Ganz neu bei dir</h3>
           </div>
 
           <div className="space-y-4">
@@ -371,7 +371,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
                       className="mt-6 space-y-4 pt-4 border-t border-orange-100"
                     >
                       <div className="space-y-2">
-                        <label className="text-xs font-black text-orange-600 uppercase tracking-wider">
+                        <label className="text-xs font-bold text-orange-600 uppercase tracking-wider">
                           Deine Nachricht an die Familie
                         </label>
                         <Textarea
@@ -394,7 +394,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
                           variant="ghost"
                           onClick={() => handleResponse(b.id, "rejected")}
                           disabled={updating}
-                          className="text-slate-400 hover:text-rose-500 font-bold"
+                          className="text-slate-500 hover:text-rose-500 font-bold"
                         >
                           Ablehnen
                         </Button>
@@ -404,7 +404,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
                             setRespondingId(null);
                             setResponseNote("");
                           }}
-                          className="text-slate-400 ml-auto"
+                          className="text-slate-500 ml-auto"
                         >
                           Abbrechen
                         </Button>
@@ -422,7 +422,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
       {confirmed.length > 0 && (
         <div className="space-y-4 pt-4">
           <div className="flex items-center gap-2 px-1">
-            <h3 className="text-[13px] font-black text-slate-400 uppercase tracking-widest">Nächste Termine</h3>
+            <h3 className="text-[13px] font-bold text-slate-500 uppercase tracking-widest">Nächste Termine</h3>
           </div>
 
           <div className="space-y-3">
@@ -441,7 +441,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
                     </div>
                     <div className="flex-1">
                       <p className="font-bold text-slate-700">{b.parent_name}</p>
-                      <p className="text-xs font-medium text-slate-400">
+                      <p className="text-xs font-medium text-slate-500">
                         {DAYS[b.day_of_week]}, {fmt(b.start_time)} – {fmt(b.end_time)}
                       </p>
                     </div>
@@ -477,7 +477,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
                       onClick={() =>
                         toast({ title: "Stornierung", description: "Bitte kontaktiere die Familie direkt im Chat." })
                       }
-                      className="p-2 text-slate-300 hover:text-rose-400 transition-colors"
+                      className="p-2 text-slate-600 hover:text-rose-400 transition-colors"
                     >
                       <XCircle className="w-5 h-5" />
                     </button>
@@ -494,7 +494,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
         <div className="space-y-4 pt-4">
           <div className="flex items-center gap-2 px-1">
             <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
-            <h3 className="text-[13px] font-black text-slate-400 uppercase tracking-widest">Laufende Einsätze</h3>
+            <h3 className="text-[13px] font-bold text-slate-500 uppercase tracking-widest">Laufende Einsätze</h3>
           </div>
 
           <div className="space-y-3">
@@ -552,7 +552,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
         <div className="space-y-4 pt-4">
           <div className="flex items-center gap-2 px-1">
             <div className="w-2 h-2 rounded-full bg-amber-500" />
-            <h3 className="text-[13px] font-black text-slate-400 uppercase tracking-widest">Zeit bestätigen</h3>
+            <h3 className="text-[13px] font-bold text-slate-500 uppercase tracking-widest">Zeit bestätigen</h3>
           </div>
 
           <div className="space-y-3">
@@ -566,7 +566,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="font-bold text-slate-700">{b.parent_name}</p>
-                    <p className="text-xs text-slate-400 font-medium mt-0.5">
+                    <p className="text-xs text-slate-500 font-medium mt-0.5">
                       {DAYS[b.day_of_week]}, {fmt(b.start_time)} – {fmt(b.end_time)}
                     </p>
                     {b.actual_start && b.actual_end && (
@@ -596,7 +596,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
       <Dialog open={!!completeDialogBooking} onOpenChange={(open) => { if (!open) setCompleteDialogBooking(null); }}>
         <DialogContent className="rounded-2xl max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-xl font-black">Einsatz abschließen</DialogTitle>
+            <DialogTitle className="text-xl font-bold">Einsatz abschließen</DialogTitle>
             <DialogDescription>Bestätige mit deiner Unterschrift, dass der Einsatz stattgefunden hat.</DialogDescription>
           </DialogHeader>
 
@@ -610,7 +610,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
               </div>
 
               {loadingSignature ? (
-                <div className="flex justify-center py-4"><Loader2 className="w-6 h-6 animate-spin text-slate-400" /></div>
+                <div className="flex justify-center py-4"><Loader2 className="w-6 h-6 animate-spin text-slate-500" /></div>
               ) : sitterSignature ? (
                 <div className="space-y-2">
                   <p className="text-sm font-bold text-slate-600">Deine Unterschrift:</p>

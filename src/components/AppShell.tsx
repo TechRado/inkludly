@@ -76,9 +76,12 @@ const AppShell = ({ children, backTo, title, hideTabs = false, bgClassName = "bg
     <div className={cn("min-h-screen flex flex-col", bgClassName)}>
       {/* Top Bar */}
       <motion.header
-        initial={{ y: -64, opacity: 0 }}
+        initial={typeof window !== "undefined" && sessionStorage.getItem("headerAnimated") ? false : { y: -64, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+        onAnimationComplete={() => {
+          if (typeof window !== "undefined") sessionStorage.setItem("headerAnimated", "true");
+        }}
         className={cn(
           "fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-emerald-600 to-sky-500 px-5 py-3 h-16 flex items-center justify-between transition-all duration-300 safe-area-pt",
           scrolled
@@ -91,7 +94,7 @@ const AppShell = ({ children, backTo, title, hideTabs = false, bgClassName = "bg
           {backTo ? (
             <button
               onClick={() => navigate(backTo)}
-              className="flex items-center gap-1.5 text-white/90 hover:text-white transition-colors"
+              className="flex items-center gap-1.5 text-white/90 hover:text-white transition-colors min-h-11 min-w-11 p-2"
             >
               <ArrowLeft className="w-5 h-5" />
               {title && <span className="text-sm font-medium">Zurück</span>}
@@ -101,7 +104,7 @@ const AppShell = ({ children, backTo, title, hideTabs = false, bgClassName = "bg
               <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center flex-shrink-0">
                 <Sparkles className="w-5 h-5 text-white" strokeWidth={2} />
               </div>
-              <span className="text-white font-black text-xl tracking-tight leading-none">
+              <span className="text-white font-bold text-xl tracking-tight leading-none">
                 inkludly
               </span>
             </Link>
@@ -131,7 +134,7 @@ const AppShell = ({ children, backTo, title, hideTabs = false, bgClassName = "bg
           {user && (
             <button
               onClick={signOut}
-              className="w-9 h-9 rounded-xl bg-white/10 backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition-colors"
+              className="min-h-11 min-w-11 p-2 rounded-xl bg-white/10 backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition-colors"
               title="Abmelden"
               aria-label="Abmelden"
             >
@@ -187,15 +190,15 @@ const AppShell = ({ children, backTo, title, hideTabs = false, bgClassName = "bg
                     <tab.icon
                       className={cn(
                         "w-5 h-5",
-                        active ? "text-white" : "text-slate-400"
+                        active ? "text-white" : "text-slate-500"
                       )}
                     />
                     <span
                       className={cn(
-                        "text-[10px] uppercase tracking-widest",
+                        "text-xs uppercase tracking-widest",
                         active
                           ? "text-white font-bold"
-                          : "text-slate-400 font-medium"
+                          : "text-slate-500 font-medium"
                       )}
                     >
                       {tab.label}

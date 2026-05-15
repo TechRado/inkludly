@@ -42,7 +42,7 @@ const AiSkillSuggestions = ({ suggestions, onAccept, onAcceptAll }: AiSkillSugge
               <Sparkles className="w-4 h-4 text-violet-500" />
             </motion.span>
           </h3>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-xs text-slate-500">
             {suggestions.length} Kompetenz{suggestions.length !== 1 ? "en" : ""} in deinem Dokument erkannt
           </p>
         </div>

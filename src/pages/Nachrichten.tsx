@@ -429,7 +429,7 @@ const Nachrichten = () => {
               <p className="font-heading font-bold text-foreground text-sm truncate leading-tight">
                 {activeConversation.other_name}
               </p>
-              <p className="text-[11px] text-muted-foreground truncate">
+              <p className="text-xs text-muted-foreground truncate">
                 {otherIsTyping ? (
                   <span className="text-emerald-600 font-medium">schreibt …</span>
                 ) : (
@@ -457,7 +457,7 @@ const Nachrichten = () => {
               <div key={group.dayKey} className="space-y-1">
                 {/* Day separator */}
                 <div className="flex items-center justify-center py-3">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 bg-card/70 backdrop-blur-sm px-3 py-1 rounded-full border border-border/40">
+                  <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground/70 bg-card/70 backdrop-blur-sm px-3 py-1 rounded-full border border-border/40">
                     {group.dayLabel}
                   </span>
                 </div>
@@ -491,7 +491,7 @@ const Nachrichten = () => {
                             {activeConversation.other_avatar ? (
                               <img src={activeConversation.other_avatar} alt="" className="w-full h-full object-cover" />
                             ) : (
-                              <span className="text-[10px] font-bold text-rose-700">{initials(activeConversation.other_name)}</span>
+                              <span className="text-xs font-bold text-rose-700">{initials(activeConversation.other_name)}</span>
                             )}
                           </div>
                         </div>
@@ -540,11 +540,11 @@ const Nachrichten = () => {
                               <div className={cn("rounded-2xl border-2 overflow-hidden shadow-sm", cardBorder)}>
                                 <div className={cn("px-3.5 py-2 border-b flex items-center gap-2", headerStyle)}>
                                   <StatusIcon className="w-3.5 h-3.5" />
-                                  <span className="text-[11px] font-black uppercase tracking-wider">
+                                  <span className="text-xs font-bold uppercase tracking-wider">
                                     {headerLabel}
                                   </span>
                                   {isPending && (
-                                    <span className="ml-auto flex items-center gap-1 text-[10px] font-bold opacity-70">
+                                    <span className="ml-auto flex items-center gap-1 text-xs font-bold opacity-70">
                                       <Clock className="w-3 h-3" /> Ausstehend
                                     </span>
                                   )}
@@ -560,7 +560,7 @@ const Nachrichten = () => {
                                 {!isMine && isPending && (
                                   <button
                                     onClick={() => navigate("/dashboard")}
-                                    className="w-full px-3.5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black flex items-center justify-center gap-1.5 transition-colors active:scale-[0.99]"
+                                    className="w-full px-3.5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors active:scale-[0.99]"
                                   >
                                     Im Dashboard annehmen / ablehnen
                                     <ArrowRight className="w-3.5 h-3.5" />
@@ -613,7 +613,7 @@ const Nachrichten = () => {
                             "flex items-center gap-1 mt-0.5 px-1",
                             isMine ? "flex-row-reverse" : ""
                           )}>
-                            <span className="text-[10px] text-muted-foreground/70">
+                            <span className="text-xs text-muted-foreground/70">
                               {formatTime(msg.created_at)}
                             </span>
                             {isMine && (
@@ -645,7 +645,7 @@ const Nachrichten = () => {
                     {activeConversation.other_avatar ? (
                       <img src={activeConversation.other_avatar} alt="" className="w-full h-full object-cover" />
                     ) : (
-                      <span className="text-[10px] font-bold text-rose-700">{initials(activeConversation.other_name)}</span>
+                      <span className="text-xs font-bold text-rose-700">{initials(activeConversation.other_name)}</span>
                     )}
                   </div>
                   <div className="bg-card border border-border/50 rounded-2xl rounded-bl-md px-4 py-2.5 shadow-sm">
@@ -740,10 +740,10 @@ const Nachrichten = () => {
             <div className="w-16 h-16 rounded-full bg-violet-100 flex items-center justify-center">
               <MessageCircle className="w-8 h-8 text-violet-400" />
             </div>
-            <p className="font-black text-lg text-slate-700">
+            <p className="font-bold text-lg text-slate-700">
               Noch keine Nachrichten
             </p>
-            <p className="text-sm text-slate-400 max-w-xs leading-relaxed">
+            <p className="text-sm text-slate-500 max-w-xs leading-relaxed">
               Sobald du eine Fachkraft angefragt hast, erscheint hier euer Gespräch.
             </p>
             <Link
@@ -752,7 +752,7 @@ const Nachrichten = () => {
             >
               Anfrage senden
             </Link>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-500">
               Finde eine passende Fachkraft und kontaktiere sie direkt.
             </p>
           </div>
@@ -785,7 +785,7 @@ const Nachrichten = () => {
                     )}
                   </div>
                   {conv.unread_count > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center px-1 ring-2 ring-background shadow-sm">
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] rounded-full bg-rose-500 text-white text-xs font-bold flex items-center justify-center px-1 ring-2 ring-background shadow-sm">
                       {conv.unread_count > 9 ? "9+" : conv.unread_count}
                     </span>
                   )}
@@ -800,7 +800,7 @@ const Nachrichten = () => {
                       {conv.other_name}
                     </p>
                     <span className={cn(
-                      "text-[11px] shrink-0 tabular-nums",
+                      "text-xs shrink-0 tabular-nums",
                       conv.unread_count > 0 ? "text-rose-600 font-semibold" : "text-muted-foreground"
                     )}>
                       {conv.last_message_at ? formatListTime(conv.last_message_at) : ""}

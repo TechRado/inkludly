@@ -189,16 +189,16 @@ const GroupSection = ({ group, selected, onToggle, disabled }: GroupSectionProps
           <Icon className={`w-4 h-4 ${colorClasses.iconText}`} />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-black text-slate-800 leading-tight">{group.label}</p>
-          <p className="text-[10px] text-slate-400 mt-0.5">{group.items.length} Diagnosen</p>
+          <p className="text-sm font-bold text-slate-800 leading-tight">{group.label}</p>
+          <p className="text-xs text-slate-500 mt-0.5">{group.items.length} Diagnosen</p>
         </div>
         {selectedCount > 0 && (
-          <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${colorClasses.count}`}>
+          <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${colorClasses.count}`}>
             {selectedCount} gewählt
           </span>
         )}
         <motion.div animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.2 }} className="shrink-0">
-          <ChevronDown className="w-4 h-4 text-slate-400" />
+          <ChevronDown className="w-4 h-4 text-slate-500" />
         </motion.div>
       </button>
 
@@ -217,7 +217,7 @@ const GroupSection = ({ group, selected, onToggle, disabled }: GroupSectionProps
               {group.medicalWarning && (
                 <div className="flex items-start gap-2 p-3 rounded-xl bg-rose-100/60 border border-rose-200">
                   <AlertTriangle className="w-3.5 h-3.5 text-rose-500 shrink-0 mt-0.5" />
-                  <p className="text-[11px] text-rose-700 leading-snug">
+                  <p className="text-xs text-rose-700 leading-snug">
                     <strong>Hinweis:</strong> Bei diesen Diagnosen wird dein Sitter vor dem Einsatz informiert und muss
                     entsprechende Kenntnisse nachweisen.
                   </p>
@@ -276,7 +276,7 @@ const CareNeedsSelector = ({ childId, selected, onChange, disabled = false }: Ca
           className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200"
         >
           <Check className="w-4 h-4 text-emerald-500 shrink-0" />
-          <p className="text-xs font-black text-emerald-700">
+          <p className="text-xs font-bold text-emerald-700">
             {totalSelected} {totalSelected === 1 ? "Diagnose" : "Diagnosen"} ausgewählt
           </p>
         </motion.div>
@@ -295,7 +295,7 @@ const CareNeedsSelector = ({ childId, selected, onChange, disabled = false }: Ca
       ))}
 
       {/* DSGVO note */}
-      <p className="text-[10px] text-slate-400 text-center px-2 leading-snug">
+      <p className="text-xs text-slate-500 text-center px-2 leading-snug">
         Diagnosen sind Art. 9 DSGVO Gesundheitsdaten und werden verschlüsselt gespeichert. Nur du und dein Sitter sehen
         diese Informationen.
       </p>

@@ -129,7 +129,7 @@ const SlotBookingDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="rounded-[1.25rem] max-w-sm">
+      <DialogContent className="rounded-card max-w-sm">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CalendarCheck className="w-5 h-5 text-primary" />
@@ -181,7 +181,7 @@ const SlotBookingDialog = ({
               className="mt-1 rounded-lg text-sm"
               rows={3}
             />
-            <p className="text-[10px] text-muted-foreground text-right mt-1">{message.length}/500</p>
+            <p className="text-xs text-muted-foreground text-right mt-1">{message.length}/500</p>
           </div>
 
           <Button

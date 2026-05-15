@@ -115,7 +115,7 @@ const BookingCard = ({
             <p
               className={cn(
                 "flex items-center gap-1 text-muted-foreground",
-                isCompact ? "text-[11px] mt-0.5" : "text-xs mt-1",
+                isCompact ? "text-xs mt-0.5" : "text-xs mt-1",
               )}
             >
               <Clock className={isCompact ? "w-3 h-3" : "w-3.5 h-3.5"} />

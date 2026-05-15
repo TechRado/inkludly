@@ -39,7 +39,7 @@ const LanguagePicker = ({
 
   return (
     <div>
-      <label className="text-[10px] font-black uppercase text-slate-400 ml-2">{label}</label>
+      <label className="text-xs font-bold uppercase text-slate-500 ml-2">{label}</label>
       <div className="flex flex-wrap gap-2 mt-1">
         {selected.map((lang) => (
           <span
@@ -48,7 +48,7 @@ const LanguagePicker = ({
           >
             {lang}
             {!disabled && (
-              <button onClick={() => toggle(lang)}>
+              <button onClick={() => toggle(lang)} className="min-h-11 min-w-11 p-2 -m-2 inline-flex items-center justify-center" aria-label={`${lang} entfernen`}>
                 <X className="w-3 h-3" />
               </button>
             )}
@@ -63,7 +63,7 @@ const LanguagePicker = ({
             </PopoverTrigger>
             <PopoverContent className="w-64 p-2" align="start">
               <div className="flex items-center gap-2 px-2 py-1 border-b border-slate-100 mb-1">
-                <Search className="w-3 h-3 text-slate-400" />
+                <Search className="w-3 h-3 text-slate-500" />
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}

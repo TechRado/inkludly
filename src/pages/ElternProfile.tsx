@@ -294,7 +294,7 @@ const ElternProfile = () => {
                 <img src={profile.avatar_url} alt="Avatar" className="w-16 h-16 rounded-2xl object-cover shadow-lg" />
               ) : (
                 <div className="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center shadow-lg">
-                  <User className="w-7 h-7 text-slate-400" />
+                  <User className="w-7 h-7 text-slate-500" />
                 </div>
               )}
               <label className="absolute inset-0 flex items-center justify-center bg-black/30 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
@@ -303,8 +303,8 @@ const ElternProfile = () => {
               </label>
             </div>
             <div>
-              <h2 className="text-2xl font-black text-slate-800 tracking-tight">Familienprofil</h2>
-              <p className="text-sm text-slate-400 font-medium">{profile?.full_name || "Name nicht gesetzt"}</p>
+              <h2 className="text-2xl font-bold text-slate-800 tracking-tight">Familienprofil</h2>
+              <p className="text-sm text-slate-500 font-medium">{profile?.full_name || "Name nicht gesetzt"}</p>
               {(profile as any)?.is_pioneer && (
                 <span className="inline-flex items-center gap-1 mt-1 bg-violet-100 text-violet-700 border border-violet-200 rounded-full px-3 py-1 text-xs font-bold">
                   🛡️ Pionier der ersten Stunde
@@ -315,10 +315,10 @@ const ElternProfile = () => {
         </div>
 
         {/* ── PROFIL-VOLLSTÄNDIGKEIT ── */}
-        <div className="p-4 bg-white rounded-[2rem] border-2 border-slate-100">
+        <div className="p-4 bg-white rounded-pill border-2 border-slate-100">
           <div className="flex items-center justify-between mb-2">
-            <p className="text-xs font-black text-slate-600">Profil-Vollständigkeit</p>
-            <p className="text-xs font-black text-emerald-600">{completenessScore}%</p>
+            <p className="text-xs font-bold text-slate-600">Profil-Vollständigkeit</p>
+            <p className="text-xs font-bold text-emerald-600">{completenessScore}%</p>
           </div>
           <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
             <motion.div
@@ -328,9 +328,9 @@ const ElternProfile = () => {
               className="h-full bg-gradient-to-r from-emerald-400 to-sky-400 rounded-full"
             />
           </div>
-          {completenessScore < 70 && <p className="text-[10px] text-slate-400 mt-2">{completenessHint}</p>}
+          {completenessScore < 70 && <p className="text-xs text-slate-500 mt-2">{completenessHint}</p>}
           {completenessScore >= 100 && (
-            <p className="text-[10px] text-emerald-600 font-bold mt-2">✅ Perfekt! Dein Profil ist vollständig.</p>
+            <p className="text-xs text-emerald-600 font-bold mt-2">✅ Perfekt! Dein Profil ist vollständig.</p>
           )}
         </div>
 
@@ -345,10 +345,10 @@ const ElternProfile = () => {
         >
           <div className="p-6 space-y-4">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-black uppercase text-slate-400 tracking-widest">Allgemeine Infos</span>
+              <span className="text-xs font-bold uppercase text-slate-500 tracking-widest">Allgemeine Infos</span>
               <button
                 onClick={() => (isEditing ? handleSaveProfile() : setIsEditing(true))}
-                className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
                   isEditing ? "bg-emerald-500 text-white" : "bg-slate-100 text-slate-500"
                 }`}
               >
@@ -363,7 +363,7 @@ const ElternProfile = () => {
             </div>
 
             <div>
-              <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Nachname *</label>
+              <label className="text-xs font-bold uppercase text-slate-500 ml-2">Nachname *</label>
               <input
                 disabled={!isEditing}
                 value={editLastName}
@@ -375,7 +375,7 @@ const ElternProfile = () => {
 
             <div className="grid grid-cols-[1fr_90px] gap-3">
               <div>
-                <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Straße *</label>
+                <label className="text-xs font-bold uppercase text-slate-500 ml-2">Straße *</label>
                 <input
                   disabled={!isEditing}
                   value={editStreet}
@@ -385,7 +385,7 @@ const ElternProfile = () => {
                 />
               </div>
               <div>
-                <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Nr. *</label>
+                <label className="text-xs font-bold uppercase text-slate-500 ml-2">Nr. *</label>
                 <input
                   disabled={!isEditing}
                   value={editHouseNumber}
@@ -398,7 +398,7 @@ const ElternProfile = () => {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-[10px] font-black uppercase text-slate-400 ml-2">PLZ *</label>
+                <label className="text-xs font-bold uppercase text-slate-500 ml-2">PLZ *</label>
                 <input
                   disabled={!isEditing}
                   value={editPostalCode}
@@ -408,7 +408,7 @@ const ElternProfile = () => {
                 />
               </div>
               <div>
-                <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Stadt *</label>
+                <label className="text-xs font-bold uppercase text-slate-500 ml-2">Stadt *</label>
                 <input
                   disabled={!isEditing}
                   value={editCity}
@@ -419,7 +419,7 @@ const ElternProfile = () => {
               </div>
             </div>
 
-            <div className="text-[11px] leading-relaxed text-sky-700 bg-sky-50 border border-sky-100 rounded-xl p-2.5">
+            <div className="text-xs leading-relaxed text-sky-700 bg-sky-50 border border-sky-100 rounded-xl p-2.5">
               ℹ️ Diese Daten werden für jeden Verhinderungspflege-Antrag (§ 39 SGB XI) automatisch eingefügt — du musst sie nur einmal pflegen.
             </div>
 
@@ -439,7 +439,7 @@ const ElternProfile = () => {
             </div>
 
             <div className="space-y-3">
-              <label className="text-[10px] font-black uppercase text-slate-400 ml-2 flex items-center gap-1">
+              <label className="text-xs font-bold uppercase text-slate-500 ml-2 flex items-center gap-1">
                 <Languages className="w-3 h-3" /> Sprachen
               </label>
               <LanguagePicker
@@ -452,7 +452,7 @@ const ElternProfile = () => {
             </div>
 
             <div>
-              <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Über uns</label>
+              <label className="text-xs font-bold uppercase text-slate-500 ml-2">Über uns</label>
               <textarea
                 value={editBio}
                 onChange={(e) => {
@@ -466,7 +466,7 @@ const ElternProfile = () => {
               {bioChanged && (
                 <button
                   onClick={handleSaveBio}
-                  className="mt-1 px-4 py-2 rounded-xl text-xs font-black bg-emerald-500 text-white hover:bg-emerald-600 transition-all"
+                  className="mt-1 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-white hover:bg-emerald-600 transition-all"
                 >
                   <span className="flex items-center gap-1">
                     <Save className="w-3 h-3" /> Speichern
@@ -489,8 +489,8 @@ const ElternProfile = () => {
           <div className="p-6 space-y-4">
             {children.length === 0 && (
               <div className="text-center py-4">
-                <p className="text-sm text-slate-400 font-medium">Noch kein Kind hinterlegt.</p>
-                <p className="text-xs text-slate-300 mt-1">Füge dein Kind hinzu um passende Fachkräfte zu finden.</p>
+                <p className="text-sm text-slate-500 font-medium">Noch kein Kind hinterlegt.</p>
+                <p className="text-xs text-slate-600 mt-1">Füge dein Kind hinzu um passende Fachkräfte zu finden.</p>
               </div>
             )}
 
@@ -508,23 +508,23 @@ const ElternProfile = () => {
                   </button>
 
                   <button onClick={() => navigate(`/kind/${child.id}`)} className="flex-1 text-left">
-                    <p className="font-black text-slate-700">{child.first_name}</p>
+                    <p className="font-bold text-slate-700">{child.first_name}</p>
                     {/* Status-Badges */}
                     <div className="flex items-center gap-2 mt-1 flex-wrap">
                       {child.care_level ? (
-                        <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
+                        <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
                           PG {child.care_level}
                         </span>
                       ) : (
-                        <span className="text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">
+                        <span className="text-xs font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">
                           ⚠️ Pflegegrad fehlt
                         </span>
                       )}
-                      <span className="text-[10px] text-slate-400 font-medium">Diagnosen & Bedürfnisse →</span>
+                      <span className="text-xs text-slate-500 font-medium">Diagnosen & Bedürfnisse →</span>
                     </div>
                   </button>
 
-                  <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-500 shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-slate-500 shrink-0" />
                 </div>
 
                 <AnimatePresence>
@@ -576,18 +576,18 @@ const ElternProfile = () => {
                       setShowConsentDialog(true);
                     }
                   }}
-                  className="w-full flex items-center justify-center gap-2 p-4 border-2 border-dashed border-slate-200 rounded-2xl text-slate-400 font-bold text-sm hover:border-slate-400 hover:text-slate-600 transition-all"
+                  className="w-full flex items-center justify-center gap-2 p-4 border-2 border-dashed border-slate-200 rounded-2xl text-slate-500 font-bold text-sm hover:border-slate-400 hover:text-slate-600 transition-all"
                 >
                   <Plus className="w-4 h-4" /> Kind hinzufügen
                 </button>
               </DialogTrigger>
-              <DialogContent className="rounded-[1.5rem]">
+              <DialogContent className="rounded-card">
                 <DialogHeader>
-                  <DialogTitle className="font-black text-slate-800">Neues Kind hinzufügen</DialogTitle>
+                  <DialogTitle className="font-bold text-slate-800">Neues Kind hinzufügen</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-3 pt-2">
                   <div>
-                    <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Avatar</label>
+                    <label className="text-xs font-bold uppercase text-slate-500 ml-2">Avatar</label>
                     <div className="grid grid-cols-8 gap-2 mt-1">
                       {CHILD_AVATARS.map((emoji) => (
                         <button
@@ -648,7 +648,7 @@ const ElternProfile = () => {
                   <button
                     onClick={handleAddChild}
                     disabled={!newChildName.trim()}
-                    className="w-full bg-slate-900 text-white py-3 rounded-2xl font-black hover:scale-[1.02] transition-transform disabled:opacity-40"
+                    className="w-full bg-slate-900 text-white py-3 rounded-2xl font-bold hover:scale-[1.02] transition-transform disabled:opacity-40"
                   >
                     Kind speichern
                   </button>
@@ -668,13 +668,13 @@ const ElternProfile = () => {
           onToggle={() => toggleSection("signatur")}
         >
           <div className="p-6">
-            <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 mb-4">
+            <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 mb-4">
               ℹ️ Anträge werden über elektronische Bestätigung autorisiert — keine Unterschrift im PDF nötig.
             </p>
             <p className="text-sm text-slate-500 mb-4">Optional: Zeichne deine Unterschrift für eigene Zwecke.</p>
             {signatureData ? (
               <div className="space-y-3">
-                <p className="text-xs font-black uppercase text-slate-400 tracking-widest">Gespeicherte Unterschrift</p>
+                <p className="text-xs font-bold uppercase text-slate-500 tracking-widest">Gespeicherte Unterschrift</p>
                 <div className="bg-white border-2 border-slate-100 rounded-2xl p-4 inline-block">
                   <img src={signatureData} alt="Unterschrift" className="max-h-[80px]" />
                 </div>
@@ -753,7 +753,7 @@ function Section({
     <div>
       <button
         onClick={onToggle}
-        className={`w-full flex items-center justify-between p-5 rounded-[2.5rem] border-[3px] transition-all ${
+        className={`w-full flex items-center justify-between p-5 rounded-pill border-[3px] transition-all ${
           expanded ? "border-slate-800 bg-white shadow-xl" : "border-slate-50 bg-slate-50/50"
         }`}
       >
@@ -771,9 +771,9 @@ function Section({
           >
             {icon}
           </div>
-          <span className="font-black text-slate-700 text-lg">{label}</span>
+          <span className="font-bold text-slate-700 text-lg">{label}</span>
         </div>
-        {expanded ? <ChevronUp className="text-slate-400" /> : <ChevronDown className="text-slate-400" />}
+        {expanded ? <ChevronUp className="text-slate-500" /> : <ChevronDown className="text-slate-500" />}
       </button>
       <AnimatePresence>
         {expanded && (
@@ -806,7 +806,7 @@ function ToggleChip({
     <button
       onClick={onToggle}
       className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-2xl text-sm font-bold transition-all border-2 ${
-        active ? "bg-slate-900 border-slate-900 text-white" : "bg-white border-slate-100 text-slate-400"
+        active ? "bg-slate-900 border-slate-900 text-white" : "bg-white border-slate-100 text-slate-500"
       }`}
     >
       {icon}

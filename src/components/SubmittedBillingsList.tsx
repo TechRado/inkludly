@@ -300,7 +300,7 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
 
   if (loading) {
     return (
-      <div className="flex items-center gap-2 text-xs text-slate-400 py-3">
+      <div className="flex items-center gap-2 text-xs text-slate-500 py-3">
         <Loader2 className="w-3.5 h-3.5 animate-spin" /> Lade eingereichte Anträge…
       </div>
     );
@@ -309,7 +309,7 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
   if (rows.length === 0) {
     return (
       <div className="p-5 bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-center">
-        <FileText className="w-5 h-5 text-slate-300 mx-auto mb-1.5" />
+        <FileText className="w-5 h-5 text-slate-600 mx-auto mb-1.5" />
         <p className="text-xs text-slate-500 font-medium">
           Noch keine Anträge eingereicht.
         </p>
@@ -328,16 +328,16 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
             <FileText className="w-5 h-5 text-emerald-600" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-black text-slate-700 truncate">
+            <p className="text-sm font-bold text-slate-700 truncate">
               {r.sitter_name} · {fmtMonth(r.period_start)}
             </p>
-            <p className="text-[11px] text-slate-400 font-medium truncate">
+            <p className="text-xs text-slate-500 font-medium truncate">
               {r.booking_count} Einsätze · {r.total_amount.toFixed(2).replace(".", ",")} € · Generiert am {fmtDate(r.created_at)}
             </p>
             <button
               onClick={() => cycleStatus(r)}
               title="Klicken, um Status zu wechseln"
-              className={`mt-1.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black border transition-colors ${STATUS_META[r.submission_status].classes}`}
+              className={`mt-1.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border transition-colors ${STATUS_META[r.submission_status].classes}`}
             >
               <span>{STATUS_META[r.submission_status].emoji}</span>
               {STATUS_META[r.submission_status].label}

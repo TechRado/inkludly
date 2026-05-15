@@ -336,7 +336,7 @@ const KindDetail = () => {
             <span className="relative">
               {editAvatar}
               {isEditing && (
-                <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center text-[10px] text-white font-black shadow-sm">
+                <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center text-xs text-white font-bold shadow-sm">
                   ✎
                 </span>
               )}
@@ -349,7 +349,7 @@ const KindDetail = () => {
               onChange={(e) => setEditName(e.target.value)}
               disabled={!isEditing}
               readOnly={!isEditing}
-              className={`text-xl font-black text-slate-800 tracking-tight bg-transparent outline-none border-b-2 w-full transition-colors ${
+              className={`text-xl font-bold text-slate-800 tracking-tight bg-transparent outline-none border-b-2 w-full transition-colors ${
                 isEditing
                   ? "border-slate-300 focus:border-slate-800"
                   : "border-transparent cursor-default"
@@ -367,7 +367,7 @@ const KindDetail = () => {
               }
             }}
             className={`p-3 rounded-2xl transition-all ${
-              isEditing ? "bg-rose-500 text-white" : "bg-slate-50 text-slate-400 hover:bg-slate-100"
+              isEditing ? "bg-rose-500 text-white" : "bg-slate-50 text-slate-500 hover:bg-slate-100"
             }`}
           >
             {isEditing ? <X className="w-5 h-5" /> : <Pencil className="w-5 h-5" />}
@@ -385,12 +385,12 @@ const KindDetail = () => {
             >
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <p className="text-xs font-black">Bearbeitungsmodus</p>
+                <p className="text-xs font-bold">Bearbeitungsmodus</p>
               </div>
               <button
                 onClick={handleSave}
                 disabled={saving}
-                className="px-4 py-1.5 rounded-xl text-xs font-black bg-emerald-500 hover:bg-emerald-400 transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                className="px-4 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 transition-colors flex items-center gap-1.5 disabled:opacity-50"
               >
                 {saving
                   ? <Loader2 className="w-3 h-3 animate-spin" />
@@ -444,7 +444,7 @@ const KindDetail = () => {
           <div className="p-5 space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Geburtsjahr</label>
+                <label className="text-xs font-bold uppercase text-slate-500 ml-2">Geburtsjahr</label>
                 <input
                   type="number"
                   disabled={!isEditing}
@@ -455,7 +455,7 @@ const KindDetail = () => {
                 />
               </div>
               <div>
-                <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Pflegegrad</label>
+                <label className="text-xs font-bold uppercase text-slate-500 ml-2">Pflegegrad</label>
                 <select
                   disabled={!isEditing}
                   value={editCareLevel}
@@ -474,7 +474,7 @@ const KindDetail = () => {
 
             {/* Krankenkasse */}
             <div>
-              <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Krankenkasse</label>
+              <label className="text-xs font-bold uppercase text-slate-500 ml-2">Krankenkasse</label>
               {showManualInsurance ? (
                 <>
                   <input
@@ -491,7 +491,7 @@ const KindDetail = () => {
                         setShowManualInsurance(false);
                         setEditInsurance("");
                       }}
-                      className="mt-1.5 ml-2 text-[11px] font-bold text-sky-600 hover:text-sky-700"
+                      className="mt-1.5 ml-2 text-xs font-bold text-sky-600 hover:text-sky-700"
                     >
                       ← Aus Liste wählen
                     </button>
@@ -508,7 +508,7 @@ const KindDetail = () => {
                         aria-expanded={insuranceOpen}
                         className="w-full flex items-center justify-between gap-2 p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                       >
-                        <span className={cn("truncate text-left", !editInsurance && "text-slate-400 font-medium")}>
+                        <span className={cn("truncate text-left", !editInsurance && "text-slate-500 font-medium")}>
                           {editInsurance || "Krankenkasse wählen…"}
                         </span>
                         {isEditing && <ChevronsUpDown className="w-4 h-4 opacity-50 shrink-0" />}
@@ -551,7 +551,7 @@ const KindDetail = () => {
                     <button
                       type="button"
                       onClick={() => setShowManualInsurance(true)}
-                      className="mt-1.5 ml-2 text-[11px] font-bold text-sky-600 hover:text-sky-700"
+                      className="mt-1.5 ml-2 text-xs font-bold text-sky-600 hover:text-sky-700"
                     >
                       Andere Kasse eingeben →
                     </button>
@@ -563,7 +563,7 @@ const KindDetail = () => {
             {/* Versicherungsnummer */}
             <div>
               <div className="flex items-center gap-1.5 ml-2">
-                <label className="text-[10px] font-black uppercase text-slate-400">Versicherungsnummer</label>
+                <label className="text-xs font-bold uppercase text-slate-500">Versicherungsnummer</label>
                 <Shield className="w-3 h-3 text-emerald-500" />
               </div>
               {decrypting ? (
@@ -581,7 +581,7 @@ const KindDetail = () => {
 
             {/* Sprachen — jetzt in Stammdaten */}
             <div className="space-y-2 pt-1">
-              <label className="text-[10px] font-black uppercase text-slate-400 ml-2">Sprachen</label>
+              <label className="text-xs font-bold uppercase text-slate-500 ml-2">Sprachen</label>
               <LanguagePicker
                 label="Muttersprache(n)"
                 selected={editNativeLanguages}
@@ -612,7 +612,7 @@ const KindDetail = () => {
           <div className="p-5 space-y-4">
             {/* Kommunikation — jetzt in Diagnosen */}
             <div>
-              <p className="text-[10px] font-black uppercase text-slate-400 mb-2">Kommunikation</p>
+              <p className="text-xs font-bold uppercase text-slate-500 mb-2">Kommunikation</p>
               <div className="flex flex-wrap gap-2">
                 {COMM_OPTIONS.map((c) => {
                   const active = editComm.includes(c.value);
@@ -636,7 +636,7 @@ const KindDetail = () => {
 
             {/* Diagnosen */}
             <div>
-              <p className="text-[10px] font-black uppercase text-slate-400 mb-2">Diagnosen</p>
+              <p className="text-xs font-bold uppercase text-slate-500 mb-2">Diagnosen</p>
               {isEditing ? (
                 <CareNeedsSelector selected={editCareNeeds} onChange={setEditCareNeeds} />
               ) : (
@@ -663,7 +663,7 @@ const KindDetail = () => {
                         editCareNeeds.includes("diabetes_typ1" as CareNeedType)) && (
                         <div className="mt-3 p-3 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-2">
                           <span className="text-sm shrink-0">⚠️</span>
-                          <p className="text-[11px] text-amber-800 leading-snug">
+                          <p className="text-xs text-amber-800 leading-snug">
                             Für Kinder mit Epilepsie oder Diabetes Typ 1 muss ein schriftlicher Notfallplan vorliegen und der Sitter muss vor dem ersten Einsatz informiert werden.
                           </p>
                         </div>
@@ -687,7 +687,7 @@ const KindDetail = () => {
         >
           <div className="p-5">
             {!isEditing && !editNotes.trim() ? (
-              <div className="p-3 rounded-xl bg-slate-50 text-slate-400 text-sm italic">
+              <div className="p-3 rounded-xl bg-slate-50 text-slate-500 text-sm italic">
                 Keine Notizen hinterlegt.
               </div>
             ) : (
@@ -710,8 +710,8 @@ const KindDetail = () => {
         {/* Matching-CTA entfernt – redundant zur globalen Suche */}
 
         {!isEditing && editCareNeeds.length === 0 && (
-          <div className="p-4 bg-amber-50 border-2 border-amber-200 rounded-[2rem] text-center">
-            <p className="text-sm font-black text-amber-700">Diagnosen fehlen noch</p>
+          <div className="p-4 bg-amber-50 border-2 border-amber-200 rounded-pill text-center">
+            <p className="text-sm font-bold text-amber-700">Diagnosen fehlen noch</p>
             <p className="text-xs text-amber-600 mt-1 leading-relaxed">
               Trage die Bedürfnisse von {child.first_name} ein damit wir passende Fachkräfte finden können.
             </p>
@@ -720,7 +720,7 @@ const KindDetail = () => {
                 setIsEditing(true);
                 setExpandedSection("diagnosen");
               }}
-              className="mt-3 px-4 py-2 bg-amber-500 text-white rounded-xl text-xs font-black hover:bg-amber-600 transition-colors"
+              className="mt-3 px-4 py-2 bg-amber-500 text-white rounded-xl text-xs font-bold hover:bg-amber-600 transition-colors"
             >
               Jetzt eintragen →
             </button>
@@ -821,7 +821,7 @@ function SectionCard({
     <div>
       <button
         onClick={onToggle}
-        className={`w-full flex items-center justify-between p-5 rounded-[2.5rem] border-[3px] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+        className={`w-full flex items-center justify-between p-5 rounded-pill border-[3px] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
           expanded ? "border-emerald-300 bg-white shadow-lg" : "border-slate-100 bg-white/60"
         }`}
       >
@@ -830,13 +830,13 @@ function SectionCard({
             {icon}
           </div>
           <div className="flex items-center gap-2">
-            <span className="font-black text-slate-700 text-base whitespace-nowrap">{label}</span>
+            <span className="font-bold text-slate-700 text-base whitespace-nowrap">{label}</span>
             {complete !== undefined && (
               <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${complete ? "bg-emerald-400" : "bg-amber-300"}`} />
             )}
           </div>
         </div>
-        {expanded ? <ChevronUp className="text-slate-400" /> : <ChevronDown className="text-slate-400" />}
+        {expanded ? <ChevronUp className="text-slate-500" /> : <ChevronDown className="text-slate-500" />}
       </button>
       <AnimatePresence>
         {expanded && (

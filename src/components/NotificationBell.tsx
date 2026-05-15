@@ -91,12 +91,12 @@ const NotificationBell = () => {
           setOpen(!open);
           if (!open && unreadCount > 0) markAllRead();
         }}
-        className="relative w-10 h-10 rounded-full bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-100/50 flex items-center justify-center shadow-sm active:scale-95 transition-transform"
+        className="relative min-w-11 min-h-11 w-11 h-11 rounded-full bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-100/50 flex items-center justify-center shadow-sm active:scale-95 transition-transform"
         aria-label="Benachrichtigungen"
       >
         <Bell className="w-5 h-5 text-amber-500" strokeWidth={1.5} />
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 bg-rose-500 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1 border-2 border-white shadow-sm">
+          <span className="absolute -top-0.5 -right-0.5 bg-rose-500 text-white text-xs font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1 border-2 border-white shadow-sm">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
@@ -132,7 +132,7 @@ const NotificationBell = () => {
                     >
                       <p className="text-sm font-semibold text-slate-800 leading-snug">{n.title}</p>
                       <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{n.body}</p>
-                      <p className="text-[10px] text-muted-foreground/60 mt-1">{timeAgo(n.created_at)}</p>
+                      <p className="text-xs text-muted-foreground/60 mt-1">{timeAgo(n.created_at)}</p>
                     </div>
                   );
 
