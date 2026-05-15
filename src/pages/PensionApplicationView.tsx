@@ -642,9 +642,6 @@ const PensionApplicationView = () => {
                 <Button
                   type="button"
                   variant="outline"
-                <Button
-                  type="button"
-                  variant="outline"
                   onClick={() => {
                     document
                       .getElementById("drv-portal-guide")
