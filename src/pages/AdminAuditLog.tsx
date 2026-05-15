@@ -36,10 +36,12 @@ import { toast } from "sonner";
 
 type AuditAction =
   | "all"
+  | "pdf_only"
   | "view_child_diagnosis"
   | "view_child_insurance"
   | "view_sitter_certificate"
   | "generate_billing_pdf"
+  | "export"
   | "approve_sitter_document";
 
 interface AuditRow {
@@ -57,8 +59,24 @@ const ACTION_LABELS: Record<string, { label: string; color: string }> = {
   view_child_insurance: { label: "Versicherten-Nr angesehen", color: "bg-amber-100 text-amber-800" },
   view_sitter_certificate: { label: "Zertifikat geöffnet", color: "bg-blue-100 text-blue-800" },
   generate_billing_pdf: { label: "Abrechnungs-PDF generiert", color: "bg-emerald-100 text-emerald-800" },
+  export: { label: "PDF-Export", color: "bg-emerald-100 text-emerald-800" },
   approve_sitter_document: { label: "Dokument freigegeben", color: "bg-violet-100 text-violet-800" },
 };
+
+const SIGNATURE_MODE_LABELS: Record<string, { label: string; color: string; hint: string }> = {
+  digital_audit_trail: {
+    label: "Digital · Audit-Trail",
+    color: "bg-emerald-100 text-emerald-800",
+    hint: "Gültig für PKV §39 SGB XI (Timestamp + IP + SHA-256).",
+  },
+  requires_handwritten_or_drv_portal: {
+    label: "Handschrift / DRV-Portal nötig",
+    color: "bg-amber-100 text-amber-800",
+    hint: "DRV V0060 erfordert handschriftliche Unterschrift oder QES via DRV-Online-Portal.",
+  },
+};
+
+const shortHash = (h: string) => (h.length > 12 ? `${h.slice(0, 8)}…${h.slice(-4)}` : h);
 
 const escapeCsv = (val: unknown): string => {
   const s = val === null || val === undefined ? "" : String(val);
@@ -78,6 +96,13 @@ export default function AdminAuditLog() {
   const [toDate, setToDate] = useState("");
   const [userNames, setUserNames] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<AuditRow | null>(null);
+  const [bookingSig, setBookingSig] = useState<{
+    bookingId: string;
+    sitter_signature_confirmed_at: string | null;
+    sitter_confirmed_at: string | null;
+    parent_confirmed_at: string | null;
+    status: string | null;
+  } | null>(null);
 
   const isAdmin = roles.includes("admin");
 
@@ -101,7 +126,11 @@ export default function AdminAuditLog() {
         .order("timestamp", { ascending: false })
         .limit(500);
 
-      if (actionFilter !== "all") q = q.eq("action", actionFilter);
+      if (actionFilter === "pdf_only") {
+        q = q.in("action", ["export", "generate_billing_pdf"]);
+      } else if (actionFilter !== "all") {
+        q = q.eq("action", actionFilter);
+      }
       if (userIdFilter.trim()) q = q.eq("user_id", userIdFilter.trim());
       if (fromDate) q = q.gte("timestamp", new Date(fromDate).toISOString());
       if (toDate) {
@@ -140,6 +169,42 @@ export default function AdminAuditLog() {
     if (isAdmin) fetchLogs();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdmin]);
+
+  // Booking-Signatur-Status nachladen, wenn Audit-Eintrag eine Booking-ID referenziert
+  useEffect(() => {
+    if (!selected) {
+      setBookingSig(null);
+      return;
+    }
+    const md = (selected.metadata ?? {}) as Record<string, unknown>;
+    const bookingId =
+      (typeof md.bookingId === "string" && md.bookingId) ||
+      (selected.target_type === "booking" && selected.target_id) ||
+      "";
+    if (!bookingId) {
+      setBookingSig(null);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase
+        .from("bookings")
+        .select("id, sitter_signature_confirmed_at, sitter_confirmed_at, parent_confirmed_at, status")
+        .eq("id", bookingId)
+        .maybeSingle();
+      if (cancelled || !data) return;
+      setBookingSig({
+        bookingId: data.id,
+        sitter_signature_confirmed_at: data.sitter_signature_confirmed_at,
+        sitter_confirmed_at: data.sitter_confirmed_at,
+        parent_confirmed_at: data.parent_confirmed_at,
+        status: data.status,
+      });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [selected]);
 
   const handleExport = () => {
     if (!rows.length) {
@@ -235,6 +300,7 @@ export default function AdminAuditLog() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Alle Aktionen</SelectItem>
+                    <SelectItem value="pdf_only">Nur PDF / Signatur</SelectItem>
                     {Object.entries(ACTION_LABELS).map(([k, v]) => (
                       <SelectItem key={k} value={k}>
                         {v.label}
@@ -302,12 +368,17 @@ export default function AdminAuditLog() {
                     <TableHead>User</TableHead>
                     <TableHead>Aktion</TableHead>
                     <TableHead>Ziel</TableHead>
+                    <TableHead>Signatur / PDF</TableHead>
                     <TableHead>Metadata</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {rows.map((r) => {
                     const meta = ACTION_LABELS[r.action];
+                    const md = (r.metadata ?? {}) as Record<string, unknown>;
+                    const pdfHash = typeof md.pdfHash === "string" ? md.pdfHash : "";
+                    const sigMode = typeof md.signatureMode === "string" ? md.signatureMode : "";
+                    const sigInfo = SIGNATURE_MODE_LABELS[sigMode];
                     return (
                       <TableRow
                         key={r.id}
@@ -335,6 +406,19 @@ export default function AdminAuditLog() {
                           {r.target_id && (
                             <div className="font-mono text-muted-foreground">{r.target_id.slice(0, 8)}…</div>
                           )}
+                        </TableCell>
+                        <TableCell className="text-xs space-y-1">
+                          {sigInfo && (
+                            <span className={`inline-flex rounded px-2 py-0.5 text-[10px] ${sigInfo.color}`}>
+                              {sigInfo.label}
+                            </span>
+                          )}
+                          {pdfHash && (
+                            <div className="font-mono text-[10px] text-muted-foreground" title={pdfHash}>
+                              SHA-256 {shortHash(pdfHash)}
+                            </div>
+                          )}
+                          {!sigInfo && !pdfHash && <span className="text-muted-foreground">—</span>}
                         </TableCell>
                         <TableCell className="text-xs max-w-xs">
                           <code className="block truncate text-muted-foreground">
@@ -417,6 +501,105 @@ export default function AdminAuditLog() {
                     )}
                   </div>
                 </div>
+
+                {(() => {
+                  const md = (selected.metadata ?? {}) as Record<string, unknown>;
+                  const pdfHash = typeof md.pdfHash === "string" ? md.pdfHash : "";
+                  const sigMode = typeof md.signatureMode === "string" ? md.signatureMode : "";
+                  const sigInfo = SIGNATURE_MODE_LABELS[sigMode];
+                  const filename = typeof md.filename === "string" ? md.filename : "";
+                  const pdfBytes = typeof md.pdfBytes === "number" ? md.pdfBytes : null;
+                  const ipAddress = typeof md.ipAddress === "string" ? md.ipAddress : "";
+                  const appVersion = typeof md.appVersion === "string" ? md.appVersion : "";
+                  if (!pdfHash && !sigMode && !bookingSig) return null;
+                  return (
+                    <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
+                      <div className="text-xs font-semibold">Signatur & PDF-Integrität</div>
+                      {sigInfo && (
+                        <div className="space-y-1">
+                          <span className={`inline-flex rounded px-2 py-0.5 text-xs ${sigInfo.color}`}>
+                            {sigInfo.label}
+                          </span>
+                          <div className="text-xs text-muted-foreground">{sigInfo.hint}</div>
+                        </div>
+                      )}
+                      {pdfHash && (
+                        <div className="space-y-1">
+                          <div className="text-xs text-muted-foreground">SHA-256 (PDF-Hash)</div>
+                          <div className="flex items-center gap-2">
+                            <code className="font-mono text-[11px] break-all flex-1">{pdfHash}</code>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                navigator.clipboard.writeText(pdfHash);
+                                toast.success("Hash kopiert");
+                              }}
+                            >
+                              <Copy className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                      <div className="grid grid-cols-3 gap-2 text-xs pt-1">
+                        {filename && (
+                          <>
+                            <div className="text-muted-foreground">Dateiname</div>
+                            <div className="col-span-2 font-mono break-all">{filename}</div>
+                          </>
+                        )}
+                        {pdfBytes !== null && (
+                          <>
+                            <div className="text-muted-foreground">Größe</div>
+                            <div className="col-span-2">{(pdfBytes / 1024).toFixed(1)} KB</div>
+                          </>
+                        )}
+                        {ipAddress && (
+                          <>
+                            <div className="text-muted-foreground">IP-Adresse</div>
+                            <div className="col-span-2 font-mono">{ipAddress}</div>
+                          </>
+                        )}
+                        {appVersion && (
+                          <>
+                            <div className="text-muted-foreground">App-Version</div>
+                            <div className="col-span-2 font-mono">{appVersion}</div>
+                          </>
+                        )}
+                        {bookingSig && (
+                          <>
+                            <div className="text-muted-foreground">Booking-Status</div>
+                            <div className="col-span-2">
+                              <Badge variant="secondary">{bookingSig.status ?? "—"}</Badge>
+                            </div>
+                            <div className="text-muted-foreground">Sitter-Signatur</div>
+                            <div className="col-span-2">
+                              {bookingSig.sitter_signature_confirmed_at ? (
+                                <span className="text-emerald-700">
+                                  ✓ {new Date(bookingSig.sitter_signature_confirmed_at).toLocaleString("de-DE")}
+                                </span>
+                              ) : (
+                                <span className="text-amber-700">Noch nicht bestätigt</span>
+                              )}
+                            </div>
+                            <div className="text-muted-foreground">Sitter-Bestätigung</div>
+                            <div className="col-span-2">
+                              {bookingSig.sitter_confirmed_at
+                                ? new Date(bookingSig.sitter_confirmed_at).toLocaleString("de-DE")
+                                : "—"}
+                            </div>
+                            <div className="text-muted-foreground">Eltern-Bestätigung</div>
+                            <div className="col-span-2">
+                              {bookingSig.parent_confirmed_at
+                                ? new Date(bookingSig.parent_confirmed_at).toLocaleString("de-DE")
+                                : "—"}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 <div>
                   <div className="flex items-center justify-between mb-1">
