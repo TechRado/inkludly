@@ -26,6 +26,14 @@ const formatDateDE = (iso: string): string => {
   return `${d}.${m}.${y}`;
 };
 
+/** DRV-Datumsformat in 8-Zeichen-Feldern: DDMMYYYY ohne Trenner. */
+const formatDateDRVCompact = (iso: string): string => {
+  if (!iso) return "";
+  const [y, m, d] = iso.split("-");
+  if (!y || !m || !d) return "";
+  return `${d}${m}${y}`;
+};
+
 /** Splittet "Anna Maria Schmidt" → { vorname: "Anna Maria", nachname: "Schmidt" } */
 const splitName = (full: string): { vorname: string; nachname: string } => {
   const trimmed = (full ?? "").trim();
