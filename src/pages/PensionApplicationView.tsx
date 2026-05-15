@@ -275,14 +275,20 @@ const PensionApplicationView = () => {
         400,
       );
 
+      const pgRow = child.care_level
+        ? RENTEN_TABLE.find((r) => r.pg === child.care_level)
+        : undefined;
+
       setExportError(null);
       setLastConfirmation(null);
-      toast.success("Deine zwei Dokumente sind fertig! 🚀", {
-        description:
-          "V0060 für die DRV + Anschreiben für deine Pflegekasse — im Archiv jederzeit erneut abrufbar.",
+      setProgressStage(null);
+      setSuccessData({
+        childName: child.first_name,
+        pg: child.care_level ?? null,
+        rentePerYear: pgRow?.rente ?? null,
+        v0060Blob,
+        letterBlob,
       });
-
-      setTimeout(() => navigate("/dashboard"), 1800);
     } catch (e: any) {
       console.error("[PensionApplication] PDF-Erstellung fehlgeschlagen", e);
       setExportError({
