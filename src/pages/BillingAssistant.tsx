@@ -468,9 +468,9 @@ function SitterView() {
       <div className="space-y-4 max-w-2xl mx-auto p-4 pb-8">
         {/* Header */}
         <div className="flex items-center gap-4 pt-2">
-          <div className="w-14 h-14 rounded-2xl bg-sky-50 flex items-center justify-center shadow-sm shrink-0">
+          <IconContainer size="xl" color="sky" className="shadow-sm">
             <Euro className="w-7 h-7 text-sky-600" />
-          </div>
+          </IconContainer>
           <div>
             <h1 className="text-2xl font-black text-slate-800 tracking-tight">Einnahmen-Übersicht</h1>
             <p className="text-sm text-slate-400 font-bold">Deine Einsätze & Einnahmenbeleg</p>
