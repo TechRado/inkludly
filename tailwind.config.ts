@@ -103,7 +103,9 @@ export default {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
-        card: "2.5rem",
+        card: "1.25rem",
+        pill: "2rem",
+        chip: "0.75rem",
         item: "2rem",
       },
       keyframes: {
