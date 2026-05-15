@@ -96,6 +96,13 @@ export default function AdminAuditLog() {
   const [toDate, setToDate] = useState("");
   const [userNames, setUserNames] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<AuditRow | null>(null);
+  const [bookingSig, setBookingSig] = useState<{
+    bookingId: string;
+    sitter_signature_confirmed_at: string | null;
+    sitter_confirmed_at: string | null;
+    parent_confirmed_at: string | null;
+    status: string | null;
+  } | null>(null);
 
   const isAdmin = roles.includes("admin");
 
