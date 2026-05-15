@@ -226,7 +226,6 @@ const ANTRAG_META: Record<string, { label: string; route: string | null; Icon: a
 function SitterView() {
   const { user, profile } = useAuth();
   const navigate = useNavigate();
-  const { toast } = useToast();
 
   const [loading, setLoading] = useState(true);
   const [sitterProfile, setSitterProfile] = useState<SitterProfileData | null>(null);
