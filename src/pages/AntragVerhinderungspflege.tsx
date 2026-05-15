@@ -19,6 +19,7 @@ import { de } from "date-fns/locale";
 import { Link } from "react-router-dom";
 import { generateVerhinderungspflegeAntrag, downloadBlob, type VerhinderungspflegeData } from "@/lib/generateVerhinderungspflegeAntrag";
 import SubmitConfirmationModal, { type ConfirmationLog } from "@/components/SubmitConfirmationModal";
+import { logAccess, sha256Hex } from "@/lib/auditLog";
 import { supabase } from "@/integrations/supabase/client";
 
 const AntragVerhinderungspflege = () => {
