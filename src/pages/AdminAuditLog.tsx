@@ -502,6 +502,105 @@ export default function AdminAuditLog() {
                   </div>
                 </div>
 
+                {(() => {
+                  const md = (selected.metadata ?? {}) as Record<string, unknown>;
+                  const pdfHash = typeof md.pdfHash === "string" ? md.pdfHash : "";
+                  const sigMode = typeof md.signatureMode === "string" ? md.signatureMode : "";
+                  const sigInfo = SIGNATURE_MODE_LABELS[sigMode];
+                  const filename = typeof md.filename === "string" ? md.filename : "";
+                  const pdfBytes = typeof md.pdfBytes === "number" ? md.pdfBytes : null;
+                  const ipAddress = typeof md.ipAddress === "string" ? md.ipAddress : "";
+                  const appVersion = typeof md.appVersion === "string" ? md.appVersion : "";
+                  if (!pdfHash && !sigMode && !bookingSig) return null;
+                  return (
+                    <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
+                      <div className="text-xs font-semibold">Signatur & PDF-Integrität</div>
+                      {sigInfo && (
+                        <div className="space-y-1">
+                          <span className={`inline-flex rounded px-2 py-0.5 text-xs ${sigInfo.color}`}>
+                            {sigInfo.label}
+                          </span>
+                          <div className="text-xs text-muted-foreground">{sigInfo.hint}</div>
+                        </div>
+                      )}
+                      {pdfHash && (
+                        <div className="space-y-1">
+                          <div className="text-xs text-muted-foreground">SHA-256 (PDF-Hash)</div>
+                          <div className="flex items-center gap-2">
+                            <code className="font-mono text-[11px] break-all flex-1">{pdfHash}</code>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                navigator.clipboard.writeText(pdfHash);
+                                toast.success("Hash kopiert");
+                              }}
+                            >
+                              <Copy className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                      <div className="grid grid-cols-3 gap-2 text-xs pt-1">
+                        {filename && (
+                          <>
+                            <div className="text-muted-foreground">Dateiname</div>
+                            <div className="col-span-2 font-mono break-all">{filename}</div>
+                          </>
+                        )}
+                        {pdfBytes !== null && (
+                          <>
+                            <div className="text-muted-foreground">Größe</div>
+                            <div className="col-span-2">{(pdfBytes / 1024).toFixed(1)} KB</div>
+                          </>
+                        )}
+                        {ipAddress && (
+                          <>
+                            <div className="text-muted-foreground">IP-Adresse</div>
+                            <div className="col-span-2 font-mono">{ipAddress}</div>
+                          </>
+                        )}
+                        {appVersion && (
+                          <>
+                            <div className="text-muted-foreground">App-Version</div>
+                            <div className="col-span-2 font-mono">{appVersion}</div>
+                          </>
+                        )}
+                        {bookingSig && (
+                          <>
+                            <div className="text-muted-foreground">Booking-Status</div>
+                            <div className="col-span-2">
+                              <Badge variant="secondary">{bookingSig.status ?? "—"}</Badge>
+                            </div>
+                            <div className="text-muted-foreground">Sitter-Signatur</div>
+                            <div className="col-span-2">
+                              {bookingSig.sitter_signature_confirmed_at ? (
+                                <span className="text-emerald-700">
+                                  ✓ {new Date(bookingSig.sitter_signature_confirmed_at).toLocaleString("de-DE")}
+                                </span>
+                              ) : (
+                                <span className="text-amber-700">Noch nicht bestätigt</span>
+                              )}
+                            </div>
+                            <div className="text-muted-foreground">Sitter-Bestätigung</div>
+                            <div className="col-span-2">
+                              {bookingSig.sitter_confirmed_at
+                                ? new Date(bookingSig.sitter_confirmed_at).toLocaleString("de-DE")
+                                : "—"}
+                            </div>
+                            <div className="text-muted-foreground">Eltern-Bestätigung</div>
+                            <div className="col-span-2">
+                              {bookingSig.parent_confirmed_at
+                                ? new Date(bookingSig.parent_confirmed_at).toLocaleString("de-DE")
+                                : "—"}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
+
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <div className="text-muted-foreground text-xs">Metadata (JSON)</div>
