@@ -80,23 +80,25 @@ const Index = () => {
             mit Kindern mit Behinderung – damit Eltern wieder durchatmen können.
           </motion.p>
 
-          <motion.div custom={3} variants={fadeUp} className="flex flex-col gap-3 pt-2">
+          <motion.div custom={3} variants={fadeUp} className="flex flex-col gap-3 pt-3">
             <Button
               size="lg"
-              className="rounded-2xl h-14 font-bold shadow-lg"
+              className="w-full rounded-2xl min-h-14 h-14 px-6 text-base font-bold shadow-lg"
               asChild
             >
-              <Link to="/registrieren">
+              <Link to="/registrieren" aria-label="Betreuung finden – jetzt registrieren">
                 Betreuung finden <ArrowRight className="ml-2 w-4 h-4" />
               </Link>
             </Button>
             <Button
               size="lg"
               variant="outline"
-              className="rounded-2xl h-14 border-2 font-semibold"
+              className="w-full rounded-2xl min-h-14 h-14 px-6 border-2 text-base font-semibold"
               asChild
             >
-              <Link to="/registrieren">Ich möchte betreuen</Link>
+              <Link to="/registrieren" aria-label="Als Betreuer:in registrieren">
+                Ich möchte betreuen
+              </Link>
             </Button>
           </motion.div>
 
@@ -218,10 +220,10 @@ const Index = () => {
         </p>
         <Button
           size="lg"
-          className="rounded-2xl w-full h-14 font-bold shadow-lg"
+          className="w-full rounded-2xl min-h-14 h-14 px-6 text-base font-bold shadow-lg mt-2"
           asChild
         >
-          <Link to="/registrieren">
+          <Link to="/registrieren" aria-label="Jetzt starten – kostenlos registrieren">
             Jetzt starten <ArrowRight className="ml-2 w-4 h-4" />
           </Link>
         </Button>
