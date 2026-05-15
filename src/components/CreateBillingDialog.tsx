@@ -165,6 +165,17 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
   const totalHours = selectedEntries.reduce((s, e) => s + e.hours, 0);
   const totalAmount = selectedEntries.reduce((s, e) => s + e.amount, 0);
 
+  // Doppelte-Bestätigung-Gate: jeder Einsatz im PDF muss von beiden Parteien
+  // bestätigt sein (parent_confirmed_at + sitter_confirmed_at). Ohne diese
+  // beiden Zeitstempel fehlt die rechtliche Basis für die digitale Signatur.
+  const isEntryFullyConfirmed = (e: OpenEntry) =>
+    !!e.parent_confirmed_at && !!e.sitter_confirmed_at;
+  const unconfirmedSelectedEntries = useMemo(
+    () => selectedEntries.filter((e) => !isEntryFullyConfirmed(e)),
+    [selectedEntries],
+  );
+  const hasUnconfirmedSelected = unconfirmedSelectedEntries.length > 0;
+
   // Pre-Flight: prüft, ob alle für die Pflegekasse erforderlichen Stammdaten vorhanden sind.
   const billingReadiness = useMemo(() => {
     if (!selectedChild || !selectedSitter) return { ok: true, missing: [] as BillingMissingField[] };
