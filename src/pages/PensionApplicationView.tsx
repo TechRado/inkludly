@@ -608,12 +608,12 @@ const PensionApplicationView = () => {
               {generating ? (
                 <>
                   <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                  PDF wird erstellt…
+                  Dokumente werden vorbereitet…
                 </>
               ) : (
                 <>
                   <FileText className="w-5 h-5 mr-2" />
-                  Mein Rentenantrag — PDF erstellen
+                  V0060 + Anschreiben erstellen
                 </>
               )}
             </Button>
