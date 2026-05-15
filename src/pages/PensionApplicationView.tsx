@@ -481,7 +481,61 @@ const PensionApplicationView = () => {
             </div>
             {errors.worksUnder30h && <p className="text-xs text-red-600 -mt-3">{errors.worksUnder30h}</p>}
 
-            {/* CTA */}
+            {/* Inline-Fehler mit Retry */}
+            {exportError && (
+              <div
+                role="alert"
+                className="rounded-2xl border-2 border-red-200 bg-red-50 p-4 space-y-3"
+              >
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+                  <div className="space-y-1 min-w-0">
+                    <p className="text-sm font-black text-red-800">
+                      PDF-Export fehlgeschlagen
+                    </p>
+                    <p className="text-xs text-red-700">
+                      <span className="font-bold">Schritt:</span> {exportError.stage}
+                    </p>
+                    <p className="text-xs text-red-700 break-words">
+                      <span className="font-bold">Grund:</span> {exportError.message}
+                    </p>
+                    <p className="text-[11px] text-red-600/80 pt-1">
+                      Deine Eingaben sind nicht verloren — du kannst direkt erneut versuchen.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    onClick={handleRetryExport}
+                    disabled={generating}
+                    className="flex-1 h-11 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black"
+                  >
+                    {generating ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Versuche erneut…
+                      </>
+                    ) : (
+                      <>
+                        <RefreshCw className="w-4 h-4 mr-2" />
+                        Erneut versuchen
+                      </>
+                    )}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setExportError(null)}
+                    disabled={generating}
+                    className="h-11 rounded-xl"
+                  >
+                    Schließen
+                  </Button>
+                </div>
+              </div>
+            )}
+
             <Button
               onClick={handleClickGenerate}
               disabled={generating || children.length === 0}
