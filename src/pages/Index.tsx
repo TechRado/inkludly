@@ -220,10 +220,10 @@ const Index = () => {
         </p>
         <Button
           size="lg"
-          className="rounded-2xl w-full h-14 font-bold shadow-lg"
+          className="w-full rounded-2xl min-h-14 h-14 px-6 text-base font-bold shadow-lg mt-2"
           asChild
         >
-          <Link to="/registrieren">
+          <Link to="/registrieren" aria-label="Jetzt starten – kostenlos registrieren">
             Jetzt starten <ArrowRight className="ml-2 w-4 h-4" />
           </Link>
         </Button>
