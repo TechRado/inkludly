@@ -64,6 +64,8 @@ const PensionApplicationView = () => {
   const [generating, setGenerating] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [exportError, setExportError] = useState<{ stage: string; message: string } | null>(null);
+  const [lastConfirmation, setLastConfirmation] = useState<ConfirmationLog | null>(null);
 
   useEffect(() => {
     if (!loading && !user) navigate("/auth");
