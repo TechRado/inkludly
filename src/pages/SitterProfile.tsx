@@ -586,6 +586,8 @@ const SitterProfile = () => {
       }
 
       toast({ title: "Alles sicher gespeichert! ✨" });
+      setDirty(false);
+      setErrors({});
     } catch (e) {
       toast({ title: "Fehler beim Speichern", variant: "destructive" });
     } finally {
