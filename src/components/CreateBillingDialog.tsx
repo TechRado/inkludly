@@ -263,14 +263,14 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
     // 2. Completed bookings
     const { data: bookingsData, error: bookingsErr } = await supabase
       .from("bookings")
-      .select("id, sitter_profile_id, hourly_rate_at_booking, sitter_earnings, total_price, actual_start, actual_end, day_of_week, start_time, end_time, created_at, status")
+      .select("id, sitter_profile_id, hourly_rate_at_booking, sitter_earnings, total_price, actual_start, actual_end, day_of_week, start_time, end_time, created_at, status, parent_confirmed_at, sitter_confirmed_at")
       .eq("parent_id", user.id)
       .in("status", ["completed", "submitted"]);
 
     // 3. Confirmed manual trackings
     const { data: trackingsData, error: trackingsErr } = await supabase
       .from("manual_trackings")
-      .select("id, sitter_profile_id, date, start_time, end_time, status")
+      .select("id, sitter_profile_id, date, start_time, end_time, status, parent_confirmed_at, sitter_confirmed_at")
       .eq("parent_id", user.id)
       .eq("status", "confirmed");
 
