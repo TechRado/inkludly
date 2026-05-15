@@ -415,13 +415,13 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
   // @ts-expect-error jspdf-autotable adds lastAutoTable to doc
   y = (doc.lastAutoTable?.finalY ?? y) + 10;
 
-  // Page break safety for signatures (~70mm needed)
-  if (y > ph - 90) {
+  // Page break safety for signatures (~90mm needed: text + 2 sig images + labels)
+  if (y > ph - 110) {
     doc.addPage();
     y = 25;
   }
 
-  // Erklärung (replaces handwritten signatures)
+  // Erklärung
   setFont("bold", 11);
   doc.setTextColor(0);
   doc.text("Erklärung", ml, y); y += 6;
@@ -432,12 +432,46 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
     cw,
   );
   doc.text(erklaerungLines, ml, y);
-  y += erklaerungLines.length * 4.5 + 6;
+  y += erklaerungLines.length * 4.5 + 10;
 
+  // Zwei Unterschriften nebeneinander (links Pflegeperson, rechts Ersatzpflegeperson).
+  // Bilder werden automatisch eingebettet, falls hinterlegt.
+  const sigW = 55;
+  const sigH = 18;
+  const sigBaseY = y + sigH;
+  const colLeftX = ml;
+  const colRightX = ml + cw / 2 + 5;
+
+  if (data.parentSignaturePng) {
+    try {
+      doc.addImage(data.parentSignaturePng, "PNG", colLeftX, y, sigW, sigH);
+    } catch (err) {
+      console.warn("[Billing PDF] parent signature embed failed", err);
+    }
+  }
+  if (data.sitterSignaturePng) {
+    try {
+      doc.addImage(data.sitterSignaturePng, "PNG", colRightX, y, sigW, sigH);
+    } catch (err) {
+      console.warn("[Billing PDF] sitter signature embed failed", err);
+    }
+  }
+
+  // Unterschriftslinien
+  doc.setDrawColor(0);
+  doc.setLineWidth(0.3);
+  doc.line(colLeftX, sigBaseY + 1, colLeftX + sigW, sigBaseY + 1);
+  doc.line(colRightX, sigBaseY + 1, colRightX + sigW, sigBaseY + 1);
+
+  // Labels
+  setFont("normal", 8);
+  doc.setTextColor(100);
+  doc.text("Pflegeperson", colLeftX, sigBaseY + 5);
+  doc.text("Ersatzpflegeperson", colRightX, sigBaseY + 5);
   setFont("normal", 9);
   doc.setTextColor(0);
-  doc.text(`Pflegeperson: ${data.parent.name || "—"}`, ml, y); y += 5;
-  doc.text(`Ersatzpflegeperson: ${data.sitter.name || "—"}`, ml, y);
+  doc.text(data.parent.name || "—", colLeftX, sigBaseY + 9);
+  doc.text(data.sitter.name || "—", colRightX, sigBaseY + 9);
 
   // Confirmation footer (every page) — replaces previous brand footer + handwritten signatures
   drawConfirmationFooter(doc, {
