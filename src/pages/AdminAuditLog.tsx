@@ -36,10 +36,12 @@ import { toast } from "sonner";
 
 type AuditAction =
   | "all"
+  | "pdf_only"
   | "view_child_diagnosis"
   | "view_child_insurance"
   | "view_sitter_certificate"
   | "generate_billing_pdf"
+  | "export"
   | "approve_sitter_document";
 
 interface AuditRow {
@@ -57,8 +59,24 @@ const ACTION_LABELS: Record<string, { label: string; color: string }> = {
   view_child_insurance: { label: "Versicherten-Nr angesehen", color: "bg-amber-100 text-amber-800" },
   view_sitter_certificate: { label: "Zertifikat geöffnet", color: "bg-blue-100 text-blue-800" },
   generate_billing_pdf: { label: "Abrechnungs-PDF generiert", color: "bg-emerald-100 text-emerald-800" },
+  export: { label: "PDF-Export", color: "bg-emerald-100 text-emerald-800" },
   approve_sitter_document: { label: "Dokument freigegeben", color: "bg-violet-100 text-violet-800" },
 };
+
+const SIGNATURE_MODE_LABELS: Record<string, { label: string; color: string; hint: string }> = {
+  digital_audit_trail: {
+    label: "Digital · Audit-Trail",
+    color: "bg-emerald-100 text-emerald-800",
+    hint: "Gültig für PKV §39 SGB XI (Timestamp + IP + SHA-256).",
+  },
+  requires_handwritten_or_drv_portal: {
+    label: "Handschrift / DRV-Portal nötig",
+    color: "bg-amber-100 text-amber-800",
+    hint: "DRV V0060 erfordert handschriftliche Unterschrift oder QES via DRV-Online-Portal.",
+  },
+};
+
+const shortHash = (h: string) => (h.length > 12 ? `${h.slice(0, 8)}…${h.slice(-4)}` : h);
 
 const escapeCsv = (val: unknown): string => {
   const s = val === null || val === undefined ? "" : String(val);
