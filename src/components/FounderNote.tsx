@@ -102,13 +102,10 @@ export const FounderNote = ({ storageKey, footer, className }: FounderNoteProps)
 
             {/* Handschriftliche Signatur */}
             <div className="mt-6 flex flex-col items-start">
-              <p className="text-slate-400 text-[10px] uppercase tracking-widest font-semibold mb-0.5">
+              <p className="text-slate-400 text-[10px] uppercase tracking-widest font-semibold mb-1">
                 Danke für dein Vertrauen
               </p>
-              <p
-                className="text-3xl text-rose-500/90 leading-none"
-                style={{ fontFamily: "'Caveat', cursive" }}
-              >
+              <p className="font-handwritten text-[2.25rem] sm:text-[2.5rem] md:text-[2.75rem] leading-none text-rose-500/90 font-semibold -ml-0.5">
                 Alex
               </p>
             </div>
