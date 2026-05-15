@@ -32,6 +32,7 @@ export default function SignatureSection({ role = "eltern" }: Props) {
   const [signature, setSignature] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [open, setOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
