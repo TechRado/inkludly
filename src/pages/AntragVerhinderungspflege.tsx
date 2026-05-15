@@ -114,6 +114,9 @@ const AntragVerhinderungspflege = () => {
           confirmedAt: new Date(log.confirmedAt),
           logId: log.id,
         },
+        antragstellerSignaturePng: user
+          ? (await loadProfilePrivate(user.id)).signature_data ?? null
+          : null,
       };
 
       const blob = generateVerhinderungspflegeAntrag(data);
