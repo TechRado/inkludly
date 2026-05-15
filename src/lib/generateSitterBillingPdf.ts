@@ -76,6 +76,10 @@ export interface SitterBillingInput {
     confirmedAt: Date;
     logId: string;
   };
+  /** Optional: PNG data-URL of the parent's stored signature — automatically embedded if present. */
+  parentSignaturePng?: string | null;
+  /** Optional: PNG data-URL of the sitter's stored signature — automatically embedded if present. */
+  sitterSignaturePng?: string | null;
   /** Optional: render a large diagonal "VORSCHAU" watermark on every page. */
   watermark?: boolean;
 }
