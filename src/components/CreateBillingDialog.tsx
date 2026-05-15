@@ -445,6 +445,8 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         end_time: endStr,
         hours,
         amount,
+        parent_confirmed_at: (t as any).parent_confirmed_at ?? null,
+        sitter_confirmed_at: (t as any).sitter_confirmed_at ?? null,
       });
     });
 
