@@ -206,10 +206,11 @@ const PensionApplicationView = () => {
       });
 
       setTimeout(() => navigate("/dashboard"), 1500);
-    } catch (e) {
-      console.error(e);
-      toast.error("Da ist was schiefgelaufen. Bitte nochmal versuchen.");
-    } finally {
+    } catch (e: any) {
+      console.error("[PensionApplication] PDF-Erstellung fehlgeschlagen", e);
+      toast.error("Da ist was schiefgelaufen.", {
+        description: e?.message ?? "Bitte nochmal versuchen.",
+      });
       setGenerating(false);
     }
   };
