@@ -94,7 +94,7 @@ const AppShell = ({ children, backTo, title, hideTabs = false, bgClassName = "bg
           {backTo ? (
             <button
               onClick={() => navigate(backTo)}
-              className="flex items-center gap-1.5 text-white/90 hover:text-white transition-colors"
+              className="flex items-center gap-1.5 text-white/90 hover:text-white transition-colors min-h-11 min-w-11 p-2"
             >
               <ArrowLeft className="w-5 h-5" />
               {title && <span className="text-sm font-medium">Zurück</span>}
