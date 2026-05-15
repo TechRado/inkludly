@@ -326,14 +326,19 @@ const Dashboard = () => {
           </motion.div>
         )}
 
-        {/* Gründer-Story Card */}
+        {/* Founder-Note (Eltern) */}
         {!pioneerDismissed && (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="p-5 bg-gradient-to-br from-emerald-50/60 to-rose-50/40 rounded-[2.5rem] border-2 border-emerald-100 relative"
-          >
+          <div className="relative">
+            <FounderNote
+              footer={
+                <button
+                  onClick={() => setShowFeedback(true)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-rose-500 text-white text-xs font-bold hover:bg-rose-600 transition-colors"
+                >
+                  ✉️ Feedback direkt an mich
+                </button>
+              }
+            />
             <button
               onClick={async () => {
                 setPioneerDismissed(true);
@@ -346,34 +351,12 @@ const Dashboard = () => {
                     .eq("user_id", user.id);
                 }
               }}
-              className="absolute top-3 right-3 w-6 h-6 rounded-full bg-white/60 flex items-center justify-center hover:bg-white transition-colors"
+              aria-label="Hinweis schließen"
+              className="absolute top-5 right-4 w-7 h-7 rounded-full bg-white/80 hover:bg-rose-50 flex items-center justify-center transition-colors z-10"
             >
-              <X className="w-3.5 h-3.5 text-muted-foreground" />
+              <X className="w-3.5 h-3.5 text-slate-400" />
             </button>
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center shrink-0">
-                <Sparkles className="w-5 h-5 text-emerald-600" />
-              </div>
-              <div className="space-y-2">
-                <p className="text-sm font-black text-foreground">Schön, dass du da bist! 🎉</p>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Ich bin selbst pflegender Papa und weiß: Unser Mental Load ist oft am Limit. inkludly soll uns helfen,
-                  Anträge zu meistern und sicherzustellen, dass unsere Kinder in den besten Händen sind — damit wir auch
-                  mal wieder durchatmen können.
-                </p>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Hinter inkludly steht kein Konzern. Nur ein Papa, der helfen will. Als Pionier nutzt du alles
-                  kostenlos — dein Feedback ist mein wichtigster Kompass.
-                </p>
-                <button
-                  onClick={() => setShowFeedback(true)}
-                  className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition-colors"
-                >
-                  ✉️ Feedback direkt an mich
-                </button>
-              </div>
-            </div>
-          </motion.div>
+          </div>
         )}
 
         {/* Upcoming Bookings */}
