@@ -1239,6 +1239,35 @@ const SitterProfile = () => {
         onOpenChange={setShowTrackingDialog}
         onCreated={() => setTrackingKey((k) => k + 1)}
       />
+      <AlertDialog open={!!deleteDocId} onOpenChange={(o) => !o && setDeleteDocId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Zertifikat wirklich löschen?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Das Dokument wird dauerhaft entfernt. Eltern sehen es nicht mehr und die KI-Verifizierung geht verloren.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={async () => {
+                const id = deleteDocId;
+                if (!id) return;
+                const doc = documents.find((d) => d.id === id);
+                if (!doc) { setDeleteDocId(null); return; }
+                await supabase.storage.from("sitter-documents").remove([doc.file_path]);
+                await supabase.from("sitter_documents").delete().eq("id", id);
+                setDocuments(documents.filter((d) => d.id !== id));
+                setDeleteDocId(null);
+                toast({ title: "Zertifikat gelöscht" });
+              }}
+              className="bg-rose-600 hover:bg-rose-700"
+            >
+              Löschen
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AppShell>
   );
 };
