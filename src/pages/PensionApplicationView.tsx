@@ -624,19 +624,19 @@ const PensionApplicationView = () => {
               {generating ? (
                 <>
                   <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                  Dokumente werden vorbereitet…
+                  Bürokratie-Überwindung läuft…
                 </>
               ) : (
                 <>
                   <FileText className="w-5 h-5 mr-2" />
-                  V0060 + Anschreiben erstellen
+                  Formulare jetzt vorausfüllen
                 </>
               )}
             </Button>
 
             <p className="text-[11px] text-center text-slate-400">
-              Du erhältst zwei PDFs: <strong>V0060</strong> (für die DRV) und ein <strong>Anschreiben</strong> (für deine Pflegekasse).
-              Felder im V0060 bleiben editierbar — bitte vor dem Absenden auf Vollständigkeit prüfen.
+              Du bekommst zwei PDFs: <strong>V0060</strong> für die DRV und ein <strong>Anschreiben</strong> für deine Pflegekasse.
+              Beide bleiben editierbar — kurz prüfen, fertig.
             </p>
           </div>
 
