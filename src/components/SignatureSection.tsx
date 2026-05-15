@@ -164,6 +164,23 @@ export default function SignatureSection({ role = "eltern" }: Props) {
         </div>
       </div>
 
+      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Unterschrift wirklich löschen?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Deine digitale Unterschrift wird dauerhaft entfernt. Sie muss neu gezeichnet werden, bevor du weitere Pflegekassen-Abrechnungen erstellen kannst.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-rose-600 hover:bg-rose-700">
+              Löschen
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       <SignaturePadModal open={open} onOpenChange={setOpen} initialValue={signature} onSave={handleSave} />
     </div>
   );
