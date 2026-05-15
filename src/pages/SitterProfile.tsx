@@ -58,7 +58,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { Database } from "@/integrations/supabase/types";
 import BookingManager from "@/components/BookingManager";
-import SignatureSection from "@/components/SignatureSection";
+import SignatureSectionSitter from "@/components/SignatureSectionSitter";
 import CompletedBookingsList from "@/components/CompletedBookingsList";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -66,6 +66,26 @@ import AiSkillSuggestions from "@/components/AiSkillSuggestions";
 import LanguagePicker from "@/components/LanguagePicker";
 import ManualTrackingDialog from "@/components/ManualTrackingDialog";
 import PendingTrackingsList from "@/components/PendingTrackingsList";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Progress } from "@/components/ui/progress";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { resizeImage } from "@/lib/imageResize";
+import {
+  validateBasics,
+  validateAvailability,
+  validateBilling,
+  firstTabWithError,
+  FIELD_TO_TAB,
+} from "@/lib/sitterProfileValidation";
 
 
 // Typen & Konstanten
