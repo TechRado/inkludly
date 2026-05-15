@@ -932,14 +932,17 @@ const SitterProfile = () => {
                   </div>
                 </div>
               </SectionCollapsible>
+              </TabsContent>
 
               {/* Daten für Pflegekassen-Abrechnung */}
+              <TabsContent value="abrechnung" className="mt-4 space-y-4">
               <SectionCollapsible
                 icon={<FileBadge className="w-5 h-5 text-white" />}
                 iconBg="bg-rose-500"
                 sectionBg="bg-rose-50/40"
                 title="Daten für Pflegekassen-Abrechnung"
                 subtitle="§ 39 SGB XI – Verhinderungspflege"
+                defaultOpen
               >
                 <div className="space-y-5">
                   <div className="rounded-xl bg-white/70 p-3 text-xs text-slate-600 leading-relaxed">
