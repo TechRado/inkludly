@@ -813,13 +813,16 @@ const SitterProfile = () => {
                   </div>
                 </div>
               </SectionCollapsible>
+              </TabsContent>
 
               {/* Persönliche Daten */}
+              <TabsContent value="profil" className="mt-4">
               <SectionCollapsible
                 icon={<FileText className="w-5 h-5 text-white" />}
                 iconBg="bg-sky-500"
                 sectionBg="bg-sky-50/40"
                 title="Persönliche Daten"
+                defaultOpen
               >
                 <div className="space-y-6">
                   <div className="grid sm:grid-cols-2 gap-5">
