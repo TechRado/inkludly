@@ -616,6 +616,9 @@ const PensionApplicationView = () => {
               Felder im V0060 bleiben editierbar — bitte vor dem Absenden auf Vollständigkeit prüfen.
             </p>
           </div>
+
+          {/* DRV-Online-Portal Leitfaden */}
+          <DrvPortalGuide defaultOpen={alreadyGenerated} highlight={alreadyGenerated} />
         </div>
       </TooltipProvider>
 
