@@ -48,7 +48,7 @@ const LanguagePicker = ({
           >
             {lang}
             {!disabled && (
-              <button onClick={() => toggle(lang)}>
+              <button onClick={() => toggle(lang)} className="min-h-11 min-w-11 p-2 -m-2 inline-flex items-center justify-center" aria-label={`${lang} entfernen`}>
                 <X className="w-3 h-3" />
               </button>
             )}
