@@ -17,6 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { generatePensionApplicationPDF, downloadPDF } from "@/lib/generatePensionApplication";
 import { decryptField } from "@/lib/encryption";
 import SubmitConfirmationModal, { type ConfirmationLog } from "@/components/SubmitConfirmationModal";
+import { loadProfilePrivate, saveProfilePrivate } from "@/lib/privateProfile";
 
 const schema = z.object({
   rvNumber: z
@@ -70,15 +71,21 @@ const PensionApplicationView = () => {
 
   useEffect(() => {
     if (profile) {
-      setRvNumber((profile as any).rv_number ?? "");
-      setCareStartDate((profile as any).care_start_date ?? "");
       setWorksUnder30h(profile.works_under_30h ?? false);
-      setStreet((profile as any).street ?? "");
-      setHouseNumber((profile as any).house_number ?? "");
       setPostalCode(profile.postal_code ?? "");
       setCity(profile.city ?? "");
     }
   }, [profile]);
+
+  useEffect(() => {
+    if (!user) return;
+    loadProfilePrivate(user.id).then((priv) => {
+      setRvNumber(priv.rv_number ?? "");
+      setCareStartDate(priv.care_start_date ?? "");
+      setStreet(priv.street ?? "");
+      setHouseNumber(priv.house_number ?? "");
+    });
+  }, [user]);
 
   useEffect(() => {
     if (!user) return;
@@ -114,18 +121,23 @@ const PensionApplicationView = () => {
       const { error: upErr } = await supabase
         .from("profiles")
         .update({
-          rv_number: rvNumber.trim(),
-          care_start_date: careStartDate,
           works_under_30h: worksUnder30h,
-          street: street.trim(),
-          house_number: houseNumber.trim(),
           postal_code: postalCode.trim(),
           city: city.trim(),
-          pension_application_generated_at: new Date().toISOString(),
-        } as any)
+        })
         .eq("user_id", user.id);
 
       if (upErr) throw upErr;
+
+      const { error: privErr } = await saveProfilePrivate(user.id, profile.id, {
+        rv_number: rvNumber.trim(),
+        street: street.trim(),
+        house_number: houseNumber.trim(),
+        care_start_date: careStartDate,
+        pension_application_generated_at: new Date().toISOString(),
+      });
+
+      if (privErr) throw privErr;
 
       const [decInsNr, decHealthIns] = await Promise.all([
         child.insurance_number ? decryptField(child.insurance_number, user.id) : Promise.resolve(""),
