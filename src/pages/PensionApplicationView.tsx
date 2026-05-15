@@ -211,6 +211,7 @@ const PensionApplicationView = () => {
       toast.error("Da ist was schiefgelaufen.", {
         description: e?.message ?? "Bitte nochmal versuchen.",
       });
+    } finally {
       setGenerating(false);
     }
   };
