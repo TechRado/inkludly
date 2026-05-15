@@ -1020,6 +1020,17 @@ const SitterProfile = () => {
                   </div>
                 </div>
               </SectionCollapsible>
+
+              {/* Digitale Unterschrift (gehört thematisch zur Abrechnung) */}
+              <SectionCollapsible
+                icon={<Pen className="w-5 h-5 text-white" />}
+                iconBg="bg-violet-500"
+                sectionBg="bg-violet-50/40"
+                title="Digitale Unterschrift"
+                defaultOpen
+              >
+                <SignatureSectionSitter />
+              </SectionCollapsible>
               </TabsContent>
 
               {/* Erfahrungen + Ausbildung */}
@@ -1202,17 +1213,6 @@ const SitterProfile = () => {
                     <input type="file" className="hidden" onChange={handleFileUpload} disabled={!selectedUploadEducation} />
                   </label>
                 </div>
-              </SectionCollapsible>
-
-              {/* Digitale Unterschrift */}
-              <SectionCollapsible
-                icon={<Pen className="w-5 h-5 text-white" />}
-                iconBg="bg-violet-500"
-                sectionBg="bg-violet-50/40"
-                title="Digitale Unterschrift"
-                defaultOpen
-              >
-                <SignatureSectionSitter />
               </SectionCollapsible>
               </TabsContent>
               </Tabs>
