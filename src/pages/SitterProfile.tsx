@@ -1028,6 +1028,7 @@ const SitterProfile = () => {
                         ))}
                       </SelectContent>
                     </Select>
+                    <ErrText k="billingQualCategory" />
                     <p className="text-xs text-slate-500">Entscheidet, welcher Stundensatz von der Pflegekasse als plausibel akzeptiert wird.</p>
                   </div>
 
