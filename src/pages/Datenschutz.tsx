@@ -314,6 +314,92 @@ const Datenschutz = () => {
       ),
     },
     {
+      id: "9b-signaturen",
+      title: "9b. Digitale Signaturen & Abrechnungs-PDFs",
+      content: (
+        <div className="space-y-3 text-sm text-slate-700">
+          <p className="text-muted-foreground">
+            Für Verhinderungspflege- und Sitter-Abrechnungen erfassen wir digitale Signaturen
+            (Eltern und Sitter:in) und erzeugen daraus PDFs für die Pflegekasse.
+          </p>
+
+          <div>
+            <p className="font-semibold text-foreground mb-1">Was wird gespeichert</p>
+            <ul className="space-y-1 ml-3 text-muted-foreground text-xs list-disc">
+              <li>Signatur als PNG (in <code>profiles_private.signature_data</code> bzw. pro Buchung in <code>bookings.sitter_signature_confirmed_at</code>)</li>
+              <li>Audit-Eintrag mit User-ID, Zeitstempel, IP-Adresse, User-Agent, App-Version</li>
+              <li>SHA-256-Hash jedes erzeugten PDFs (Manipulations­schutz)</li>
+              <li>Bestätigungs-Log (<code>confirmation_logs</code>) mit Klartextname und Pfad zur archivierten PDF</li>
+            </ul>
+          </div>
+
+          <div>
+            <p className="font-semibold text-foreground mb-1">Rechtsgrundlage</p>
+            <ul className="space-y-1 ml-3 text-muted-foreground text-xs list-disc">
+              <li>Art. 6 Abs. 1 lit. b DSGVO — Vertragserfüllung (Abrechnung mit Pflegekasse)</li>
+              <li>Art. 6 Abs. 1 lit. c DSGVO — rechtliche Verpflichtung nach §39 SGB XI</li>
+              <li>Art. 9 Abs. 2 lit. h DSGVO — Gesundheitsdaten zur Sozial­leistungs­erbringung</li>
+              <li>§126b BGB — Textform mit eindeutiger Zuordnung zum Erklärenden</li>
+            </ul>
+          </div>
+
+          <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3">
+            <p className="font-semibold text-emerald-900 mb-1">✅ Pflegekassen-Abrechnung (§39 SGB XI)</p>
+            <p className="text-emerald-800 text-xs">
+              Die digitale Bestätigung mit Audit-Trail und PDF-Hash ist hier rechtsgültig.
+              Pflegekassen akzeptieren elektronische Unterschriften, sofern sie eindeutig
+              zuzuordnen, mit Zeitstempel versehen und im Original abrufbar sind — alle vier
+              Bedingungen erfüllen wir.
+            </p>
+          </div>
+
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+            <p className="font-semibold text-amber-900 mb-1">⚠ DRV-Rentenantrag V0060</p>
+            <p className="text-amber-900 text-xs">
+              Für die Anerkennung von Pflege­zeiten als Renten­beiträge verlangt die Deutsche
+              Renten­versicherung nach §126a BGB eine <strong>handschriftliche</strong> Unterschrift
+              auf dem ausgedruckten Formular — oder eine qualifizierte elektronische Signatur
+              (QES) über das DRV-Online-Portal mit ELSTER bzw. AusweisApp. Unsere App-interne
+              digitale Bestätigung allein reicht hier nicht.
+            </p>
+          </div>
+
+          <div>
+            <p className="font-semibold text-foreground mb-1">Sicherheit (Art. 32 DSGVO)</p>
+            <ul className="space-y-1 ml-3 text-muted-foreground text-xs list-disc">
+              <li>Verschlüsselung at-rest: AES-256 in Lovable Cloud (PostgreSQL)</li>
+              <li>Transport: HTTPS / TLS 1.3</li>
+              <li>Zugriffs­kontrolle: Row-Level-Security — nur du siehst deine Signatur</li>
+              <li>Audit-Logs sind <em>append-only</em> (RLS verbietet UPDATE/DELETE)</li>
+            </ul>
+          </div>
+
+          <div>
+            <p className="font-semibold text-foreground mb-1">Empfänger</p>
+            <p className="text-muted-foreground text-xs">
+              Signierte Abrechnungs-PDFs werden von dir als Versicherte:r an die zuständige
+              Pflegekasse übermittelt. inkludly leitet die Daten nicht eigenständig weiter.
+            </p>
+          </div>
+
+          <div>
+            <p className="font-semibold text-foreground mb-1">Speicherdauer</p>
+            <p className="text-muted-foreground text-xs">
+              10 Jahre ab Erstellung (steuer- und sozial­rechtliche Aufbewahrungs­frist).
+              Danach werden Signatur und Audit-Eintrag gelöscht oder pseudonymisiert.
+              Solange Abrechnungen noch laufen, besteht kein Recht auf vorzeitige Löschung
+              (Art. 17 Abs. 3 lit. b DSGVO).
+            </p>
+          </div>
+
+          <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-700">
+            Du kannst jederzeit Auskunft (Art. 15) oder — nach Ablauf der Aufbewahrungsfrist
+            — Löschung (Art. 17) verlangen: <a href="mailto:datenschutz@inkludly.de" className="text-emerald-600 underline">datenschutz@inkludly.de</a>
+          </div>
+        </div>
+      ),
+    },
+    {
       id: "10-beschwerde",
       title: "10. Beschwerde bei der Datenschutzbehörde",
       content: (
