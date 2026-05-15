@@ -83,7 +83,7 @@ const Index = () => {
           <motion.div custom={3} variants={fadeUp} className="flex flex-col gap-3 pt-2">
             <Button
               size="lg"
-              className="rounded-2xl h-14 bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 text-white font-bold shadow-lg shadow-rose-500/20"
+              className="rounded-2xl h-14 font-bold shadow-lg"
               asChild
             >
               <Link to="/registrieren">
@@ -218,7 +218,7 @@ const Index = () => {
         </p>
         <Button
           size="lg"
-          className="rounded-2xl w-full h-14 bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 text-white font-bold shadow-lg shadow-rose-500/20"
+          className="rounded-2xl w-full h-14 font-bold shadow-lg"
           asChild
         >
           <Link to="/registrieren">
