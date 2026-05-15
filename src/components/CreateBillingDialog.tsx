@@ -1019,14 +1019,25 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                 {sitterEntries.map((e) => {
                   const key = `${e.source_type}:${e.source_id}`;
                   const checked = selectedEntryKeys.has(key);
+                  const fullyConfirmed = isEntryFullyConfirmed(e);
+                  const missingParent = !e.parent_confirmed_at;
+                  const missingSitter = !e.sitter_confirmed_at;
                   return (
                     <label
                       key={key}
-                      className={`flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer transition-colors ${
-                        checked ? "border-emerald-300 bg-emerald-50/50" : "border-slate-100 hover:border-slate-200"
+                      className={`flex items-center gap-3 p-3 rounded-xl border-2 transition-colors ${
+                        !fullyConfirmed
+                          ? "border-rose-200 bg-rose-50/40 cursor-not-allowed opacity-80"
+                          : checked
+                          ? "border-emerald-300 bg-emerald-50/50 cursor-pointer"
+                          : "border-slate-100 hover:border-slate-200 cursor-pointer"
                       }`}
                     >
-                      <Checkbox checked={checked} onCheckedChange={() => toggleEntry(key)} />
+                      <Checkbox
+                        checked={checked}
+                        disabled={!fullyConfirmed}
+                        onCheckedChange={() => fullyConfirmed && toggleEntry(key)}
+                      />
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-bold text-slate-700">
                           {new Date(e.date).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" })}
@@ -1035,8 +1046,18 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                           {e.start_time} – {e.end_time} · {e.hours.toFixed(2).replace(".", ",")} h
                           {e.source_type === "manual_tracking" && " · Manuell"}
                         </p>
+                        {!fullyConfirmed && (
+                          <p className="mt-1 text-xs font-bold text-rose-700 flex items-center gap-1.5">
+                            <AlertTriangle className="w-3 h-3" />
+                            {missingParent && missingSitter
+                              ? "Noch keine Bestätigung — weder du noch der/die Sitter:in haben den Einsatz freigegeben."
+                              : missingSitter
+                              ? `${selectedSitter.name} muss den Einsatz noch bestätigen.`
+                              : "Du musst den Einsatz noch bestätigen (Termine → Offene Einsätze)."}
+                          </p>
+                        )}
                       </div>
-                      <p className="text-sm font-bold text-emerald-600 shrink-0">
+                      <p className={`text-sm font-bold shrink-0 ${fullyConfirmed ? "text-emerald-600" : "text-rose-400"}`}>
                         {e.amount.toFixed(2).replace(".", ",")} €
                       </p>
                     </label>
