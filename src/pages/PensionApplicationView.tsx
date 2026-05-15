@@ -237,6 +237,7 @@ const PensionApplicationView = () => {
       }
 
       // 3) Beide PDFs ins Archiv (best-effort)
+      setProgressStage("uploading");
       const folder = `${user.id}/confirmations/${log.id}`;
       const uploads = await Promise.all([
         supabase.storage
