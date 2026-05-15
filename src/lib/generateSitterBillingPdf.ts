@@ -223,7 +223,14 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
   doc.text("Für Rückfragen stehe ich Ihnen jederzeit gerne zur Verfügung.", ml, y); y += 10;
   doc.text("Mit freundlichen Grüßen", ml, y); y += 18;
 
-  // Unterschriftslinie auf Deckblatt
+  // Unterschrift Pflegeperson (Eltern) — automatisch aus Profil eingebettet, falls vorhanden.
+  if (data.parentSignaturePng) {
+    try {
+      doc.addImage(data.parentSignaturePng, "PNG", ml, y - 16, 50, 16);
+    } catch (err) {
+      console.warn("[Billing PDF] parent signature embed failed", err);
+    }
+  }
   doc.setDrawColor(0);
   doc.setLineWidth(0.3);
   doc.line(ml, y, ml + 70, y);
