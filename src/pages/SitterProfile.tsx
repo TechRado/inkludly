@@ -834,11 +834,13 @@ const SitterProfile = () => {
                   <div className="grid sm:grid-cols-2 gap-5">
                     <div className="space-y-2">
                       <Label>Name</Label>
-                      <Input value={fullName} onChange={(e) => setFullName(e.target.value)} className="rounded-xl bg-white/70" />
+                      <Input value={fullName} onChange={(e) => setFullName(e.target.value)} className={errCls("fullName")} />
+                      <ErrText k="fullName" />
                     </div>
                     <div className="space-y-2">
                       <Label>Stadt</Label>
-                      <Input value={city} onChange={(e) => setCity(e.target.value)} className="rounded-xl bg-white/70" />
+                      <Input value={city} onChange={(e) => setCity(e.target.value)} className={errCls("city")} />
+                      <ErrText k="city" />
                     </div>
                     <div className="space-y-2">
                       <Label className="flex items-center gap-2 font-bold text-slate-700">
