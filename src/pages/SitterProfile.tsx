@@ -935,8 +935,9 @@ const SitterProfile = () => {
                       onChange={(e) => setBio(e.target.value)}
                       rows={6}
                       placeholder="Erzähl was über dich. Wieso liegt dir Inklusion am Herzen?"
-                      className="rounded-xl bg-white/70 resize-none mt-2 leading-relaxed"
+                      className={`${errCls("bio")} resize-none mt-2 leading-relaxed`}
                     />
+                    <ErrText k="bio" />
                   </div>
                 </div>
               </SectionCollapsible>
