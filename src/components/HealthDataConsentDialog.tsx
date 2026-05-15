@@ -51,7 +51,7 @@ const HealthDataConsentDialog = ({ open, userId, childId, onConsent, onCancel }:
               <div className="w-14 h-14 rounded-2xl bg-emerald-50 flex items-center justify-center mb-4">
                 <Shield className="w-7 h-7 text-emerald-600" />
               </div>
-              <h2 className="text-xl font-black text-slate-800 mb-1">
+              <h2 className="text-xl font-bold text-slate-800 mb-1">
                 Einwilligung Gesundheitsdaten
               </h2>
               <p className="text-sm text-muted-foreground">
@@ -94,7 +94,7 @@ const HealthDataConsentDialog = ({ open, userId, childId, onConsent, onCancel }:
               <button
                 onClick={handleConsent}
                 disabled={saving}
-                className="w-full bg-slate-900 text-white py-4 rounded-2xl font-black text-base hover:bg-slate-800 transition-all disabled:opacity-50"
+                className="w-full bg-slate-900 text-white py-4 rounded-2xl font-bold text-base hover:bg-slate-800 transition-all disabled:opacity-50"
               >
                 {saving ? "Wird gespeichert…" : "Ich willige ein"}
               </button>

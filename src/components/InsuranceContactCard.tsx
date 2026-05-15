@@ -79,15 +79,15 @@ export default function InsuranceContactCard({ defaultInsuranceName, childName }
   };
 
   return (
-    <div className="p-5 bg-white rounded-[2rem] border-2 border-sky-100">
+    <div className="p-5 bg-white rounded-pill border-2 border-sky-100">
       {/* Header */}
       <div className="flex items-center gap-3 mb-4">
         <div className="w-10 h-10 rounded-2xl bg-sky-50 flex items-center justify-center shrink-0">
           <Inbox className="w-5 h-5 text-sky-600" />
         </div>
         <div>
-          <p className="text-sm font-black text-slate-700">Wohin mit dem Antrag?</p>
-          <p className="text-[11px] text-slate-400 font-bold">Adresse & E-Mail deiner Pflegekasse</p>
+          <p className="text-sm font-bold text-slate-700">Wohin mit dem Antrag?</p>
+          <p className="text-xs text-slate-400 font-bold">Adresse & E-Mail deiner Pflegekasse</p>
         </div>
       </div>
 
@@ -157,19 +157,19 @@ export default function InsuranceContactCard({ defaultInsuranceName, childName }
             onClick={sendEmail}
             disabled={!selected.email}
             title={selected.email ? `An ${selected.email} senden` : "Keine offizielle E-Mail hinterlegt"}
-            className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-sky-500 text-white text-sm font-black rounded-2xl hover:bg-sky-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-sky-500 text-white text-sm font-bold rounded-2xl hover:bg-sky-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Mail className="w-4 h-4" />
             Per E-Mail einreichen
           </button>
         </div>
       ) : (
-        <p className="mt-3 text-[11px] text-slate-400 font-bold px-1">Kasse wählen, um Anschrift einzublenden.</p>
+        <p className="mt-3 text-xs text-slate-400 font-bold px-1">Kasse wählen, um Anschrift einzublenden.</p>
       )}
 
       {/* Fallback warning */}
       {defaultInsuranceName && !matched && (
-        <p className="mt-3 text-[11px] text-amber-700 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2">
+        <p className="mt-3 text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2">
           Adresse für „{defaultInsuranceName}" nicht hinterlegt — bitte Anschreiben deiner Kasse prüfen.
         </p>
       )}

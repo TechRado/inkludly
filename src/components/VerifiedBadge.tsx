@@ -63,7 +63,7 @@ export default function VerifiedBadge({
           </TooltipTrigger>
           <TooltipContent side="bottom" className="max-w-[260px]">
             <p className="font-bold text-xs mb-1">✨ KI-vorgeprüft</p>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Dokumente wurden automatisch von unserer KI gelesen, aber noch nicht
               manuell freigegeben. Wir empfehlen eine zusätzliche Sichtung beim
               persönlichen Kennenlernen.
@@ -105,7 +105,7 @@ export default function VerifiedBadge({
           </p>
           <ul className="space-y-0.5">
             {criteria.map((c) => (
-              <li key={c.label} className="flex items-center gap-1.5 text-[11px]">
+              <li key={c.label} className="flex items-center gap-1.5 text-xs">
                 {c.met ? (
                   <CheckCircle2 className="w-3 h-3 text-emerald-500" />
                 ) : (

@@ -295,7 +295,7 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
           <button
             key={chip.key}
             onClick={() => setStatusFilter(chip.key)}
-            className={`px-3 py-1.5 rounded-full text-[11px] font-black transition-all whitespace-nowrap flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 ${
               statusFilter === chip.key
                 ? "bg-slate-800 text-white shadow-sm"
                 : "bg-slate-100 text-slate-500 hover:bg-slate-200"
@@ -303,7 +303,7 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
           >
             {chip.label}
             <span
-              className={`px-1.5 rounded-full text-[10px] ${
+              className={`px-1.5 rounded-full text-xs ${
                 statusFilter === chip.key ? "bg-white/20 text-white" : "bg-white text-slate-500"
               }`}
             >
@@ -335,16 +335,16 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-black text-slate-700 truncate">{t.partner_name}</p>
+                      <p className="text-sm font-bold text-slate-700 truncate">{t.partner_name}</p>
                       <p className="text-xs text-slate-400 font-bold mt-0.5">
                         {format(new Date(t.date), "dd.MM.yyyy")} · {fmt(t.start_time)}–{fmt(t.end_time)}
                       </p>
                       {t.notes && (
-                        <p className="text-[11px] text-slate-400 italic mt-1 line-clamp-2">"{t.notes}"</p>
+                        <p className="text-xs text-slate-400 italic mt-1 line-clamp-2">"{t.notes}"</p>
                       )}
                       {wasCancelled && (
                         <span
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[10px] font-black whitespace-nowrap mt-2"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-xs font-bold whitespace-nowrap mt-2"
                           title="Die Eltern haben die zuvor eingereichte Abrechnung storniert. Diese Stunden sind wieder offen."
                         >
                           <Undo2 className="w-3 h-3" /> Wieder offen — Storno durch Eltern
@@ -354,22 +354,22 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
 
                     {/* Status badge */}
                     {isConfirmed && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-black whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold whitespace-nowrap">
                         <CheckCircle2 className="w-3 h-3" /> Bestätigt
                       </span>
                     )}
                     {isPending && !t.needs_my_confirmation && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-50 text-slate-500 text-[10px] font-black whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-50 text-slate-500 text-xs font-bold whitespace-nowrap">
                         <Clock className="w-3 h-3" /> Wartet auf Bestätigung
                       </span>
                     )}
                     {isPending && t.needs_my_confirmation && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-[10px] font-black whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-bold whitespace-nowrap">
                         <AlertCircle className="w-3 h-3" /> Du musst bestätigen
                       </span>
                     )}
                     {isRejected && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 text-[10px] font-black whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 text-xs font-bold whitespace-nowrap">
                         <XCircle className="w-3 h-3" /> Abgelehnt
                       </span>
                     )}

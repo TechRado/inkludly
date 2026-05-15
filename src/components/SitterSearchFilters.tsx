@@ -111,7 +111,7 @@ function FilterGroup({
           {activeInGroup > 0 && (
             <span
               className="w-5 h-5 rounded-full bg-primary 
-            text-primary-foreground text-[10px] font-black 
+            text-primary-foreground text-xs font-bold 
             flex items-center justify-center"
             >
               {activeInGroup}
@@ -140,7 +140,7 @@ function FilterGroup({
                   <button
                     key={need.value}
                     onClick={() => onToggle(need.value)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] 
+                    className={`px-2.5 py-1 rounded-lg text-xs 
                     font-bold transition-all border ${
                       active
                         ? "bg-primary text-primary-foreground border-primary"

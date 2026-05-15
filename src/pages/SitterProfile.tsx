@@ -129,7 +129,7 @@ const SectionCollapsible = ({ icon, iconBg, sectionBg, title, subtitle, children
           <div className="text-left">
             <h2 className="font-bold text-slate-800 text-base lg:text-lg">{title}</h2>
             {subtitle && (
-              <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest">{subtitle}</p>
+              <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">{subtitle}</p>
             )}
           </div>
         </div>
@@ -577,7 +577,7 @@ const SitterProfile = () => {
                   </div>
                 )}
               </div>
-              <h2 className="text-2xl lg:text-3xl font-black text-slate-800 mt-4 lg:mt-6 tracking-tight">{fullName || "Dein Name"}</h2>
+              <h2 className="text-2xl lg:text-3xl font-bold text-slate-800 mt-4 lg:mt-6 tracking-tight">{fullName || "Dein Name"}</h2>
               {(profile as any)?.is_pioneer && (
                 <span className="inline-flex items-center gap-1 mt-2 bg-violet-100 text-violet-700 border border-violet-200 rounded-full px-3 py-1 text-xs font-bold">
                   🛡️ Pionier der ersten Stunde
@@ -587,7 +587,7 @@ const SitterProfile = () => {
 
             {/* ─── SEKTION: MANAGEMENT ─── */}
             <div className="space-y-3">
-              <h3 className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] px-1">Management</h3>
+              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-[0.2em] px-1">Management</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <SectionCollapsible
                   icon={<CalendarCheck className="w-5 h-5 text-amber-600" />}
@@ -628,7 +628,7 @@ const SitterProfile = () => {
 
             {/* ─── SEKTION: DEIN ÖFFENTLICHES PROFIL ─── */}
             <div className="space-y-4">
-              <h3 className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] px-1">Dein öffentliches Profil</h3>
+              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-[0.2em] px-1">Dein öffentliches Profil</h3>
 
               {/* Verfügbarkeit */}
               <SectionCollapsible
@@ -644,7 +644,7 @@ const SitterProfile = () => {
                       <div className="grid grid-cols-8 mb-4">
                         <div className="h-8"></div>
                         {DAYS.map((d) => (
-                          <div key={d} className="text-center text-[11px] font-black text-slate-400 uppercase">
+                          <div key={d} className="text-center text-xs font-bold text-slate-400 uppercase">
                             {d}
                           </div>
                         ))}
@@ -652,8 +652,8 @@ const SitterProfile = () => {
                       {HOURS.map((hour) => (
                         <div key={hour.value} className="grid grid-cols-8 h-16 border-t border-slate-100/50 first:border-0">
                           <div className="flex flex-col justify-center items-center text-center">
-                            <span className="text-[11px] font-bold text-slate-400">{hour.label}</span>
-                            <span className="text-[9px] text-slate-300 font-medium whitespace-nowrap">{hour.range}</span>
+                            <span className="text-xs font-bold text-slate-400">{hour.label}</span>
+                            <span className="text-xs text-slate-300 font-medium whitespace-nowrap">{hour.range}</span>
                           </div>
                           {[0, 1, 2, 3, 4, 5, 6].map((dayIndex) => {
                             const active = timeSlots.some((s) => s.day === dayIndex && s.slot === hour.value);
@@ -863,7 +863,7 @@ const SitterProfile = () => {
                   <div className="space-y-2">
                     <Label>Steuer-ID (optional)</Label>
                     <Input value={billingTaxId} onChange={(e) => setBillingTaxId(e.target.value)} placeholder="11-stellig" className="rounded-xl bg-white/70" />
-                    <p className="text-[11px] text-slate-400">Wird für die steuerliche Zuordnung deiner Honorare benötigt.</p>
+                    <p className="text-xs text-slate-400">Wird für die steuerliche Zuordnung deiner Honorare benötigt.</p>
                   </div>
 
                   <div className="space-y-2">
@@ -876,7 +876,7 @@ const SitterProfile = () => {
                         ))}
                       </SelectContent>
                     </Select>
-                    <p className="text-[11px] text-slate-400">Entscheidet, welcher Stundensatz von der Pflegekasse als plausibel akzeptiert wird.</p>
+                    <p className="text-xs text-slate-400">Entscheidet, welcher Stundensatz von der Pflegekasse als plausibel akzeptiert wird.</p>
                   </div>
 
                   <div className="space-y-2">
@@ -927,7 +927,7 @@ const SitterProfile = () => {
                             <ShieldCheck className="w-4 h-4 text-white" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm font-black text-amber-900">
+                            <p className="text-sm font-bold text-amber-900">
                               Zertifikatsnachweis erforderlich
                             </p>
                             <p className="text-xs text-amber-700 mt-1 leading-relaxed">
@@ -957,7 +957,7 @@ const SitterProfile = () => {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-bold text-slate-700">Quereinsteiger/in mit Herz</p>
-                      <p className="text-[11px] text-slate-400 mt-0.5">Praxiserfahrung zählt — wird im Matching positiv berücksichtigt</p>
+                      <p className="text-xs text-slate-400 mt-0.5">Praxiserfahrung zählt — wird im Matching positiv berücksichtigt</p>
                     </div>
                     <Switch
                       checked={isCareerChanger}
@@ -994,7 +994,7 @@ const SitterProfile = () => {
 
             {/* ─── SEKTION: NACHWEISE ─── */}
             <div className="space-y-4">
-              <h3 className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] px-1">Nachweise</h3>
+              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-[0.2em] px-1">Nachweise</h3>
 
               {/* Zertifikate */}
               <SectionCollapsible
@@ -1017,7 +1017,7 @@ const SitterProfile = () => {
                       </div>
                       <div className="flex items-center gap-2">
                         <span
-                          className={`text-[11px] font-bold px-3 py-1.5 rounded-full ${doc.validation_status === "validated" ? "bg-emerald-100 text-emerald-700" : doc.validation_status === "rejected" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"}`}
+                          className={`text-xs font-bold px-3 py-1.5 rounded-full ${doc.validation_status === "validated" ? "bg-emerald-100 text-emerald-700" : doc.validation_status === "rejected" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"}`}
                         >
                           {doc.validation_status === "validated" ? "Geprüft ✓" : doc.validation_status === "rejected" ? "Abgelehnt" : "In Prüfung"}
                         </span>
@@ -1044,13 +1044,13 @@ const SitterProfile = () => {
                     <SelectContent className="rounded-xl">
                       {educations.length > 0 && (
                         <>
-                          <SelectItem value="__header_edu" disabled className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Ausbildungsnachweise</SelectItem>
+                          <SelectItem value="__header_edu" disabled className="text-xs font-bold text-slate-400 uppercase tracking-widest">Ausbildungsnachweise</SelectItem>
                           {educations.map((edu) => (
                             <SelectItem key={edu.id} value={edu.id}>{edu.label}</SelectItem>
                           ))}
                         </>
                       )}
-                      <SelectItem value="__header_extra" disabled className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-2">Weitere Dokumente</SelectItem>
+                      <SelectItem value="__header_extra" disabled className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-2">Weitere Dokumente</SelectItem>
                       <SelectItem value="erste_hilfe_kind">Erste Hilfe am Kind</SelectItem>
                       <SelectItem value="spezial_zertifikat">Spezial-Zertifikat (PEG, UK, Autismus)</SelectItem>
                       <SelectItem value="fuehrungszeugnis">Erweitertes Führungszeugnis</SelectItem>
@@ -1111,7 +1111,7 @@ const SitterProfile = () => {
                   </DialogTrigger>
                   <DialogContent className="rounded-2xl max-w-md bg-white p-5 lg:p-8">
                     <DialogHeader className="mb-6">
-                      <DialogTitle className="text-2xl font-black text-slate-800">Checkliste für 100%</DialogTitle>
+                      <DialogTitle className="text-2xl font-bold text-slate-800">Checkliste für 100%</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-3">
                       {[
@@ -1133,7 +1133,7 @@ const SitterProfile = () => {
                             )}
                             <span className="text-sm font-bold text-slate-700">{item.label}</span>
                           </div>
-                          <span className="text-xs font-black text-slate-400">+{item.points}</span>
+                          <span className="text-xs font-bold text-slate-400">+{item.points}</span>
                         </div>
                       ))}
                     </div>

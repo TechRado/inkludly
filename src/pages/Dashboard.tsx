@@ -243,7 +243,7 @@ const Dashboard = () => {
       <div className="px-4 pt-6 pb-8 space-y-5 max-w-2xl mx-auto">
         {/* Greeting */}
         <div>
-          <h1 className="text-xl font-black text-slate-800 tracking-tight">
+          <h1 className="text-xl font-bold text-slate-800 tracking-tight">
             Hallo{profile?.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}! 🌈
           </h1>
           <p className="text-sm text-muted-foreground font-medium mt-0.5">Schön, dass du da bist.</p>
@@ -254,7 +254,7 @@ const Dashboard = () => {
           <HoverCardTrigger asChild>
             <button
               type="button"
-              className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 border border-sky-200 px-3 py-1.5 text-[11px] font-bold text-sky-700 hover:bg-sky-100 transition"
+              className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 border border-sky-200 px-3 py-1.5 text-xs font-bold text-sky-700 hover:bg-sky-100 transition"
             >
               <Info className="w-3 h-3" />
               Neu ab 01.07.2025: § 42a SGB XI
@@ -262,13 +262,13 @@ const Dashboard = () => {
           </HoverCardTrigger>
           <HoverCardContent align="start" className="w-80 rounded-2xl border-border shadow-xl">
             <div className="space-y-2">
-              <h4 className="text-sm font-black text-foreground">Verhinderungs- und Kurzzeitpflege zusammengeführt</h4>
+              <h4 className="text-sm font-bold text-foreground">Verhinderungs- und Kurzzeitpflege zusammengeführt</h4>
               <p className="text-xs text-muted-foreground leading-relaxed">
                 Seit 01.07.2025 gibt es einen gemeinsamen Jahresbetrag von{" "}
-                <span className="font-black text-sky-700">3.539 €</span> (§ 42a SGB XI). Du kannst frei wählen, wie du
+                <span className="font-bold text-sky-700">3.539 €</span> (§ 42a SGB XI). Du kannst frei wählen, wie du
                 diesen Topf für Sitter, Ersatzpflege oder Kurzzeitpflege einsetzt — kein Transfer mehr nötig.
               </p>
-              <p className="text-[10px] text-muted-foreground italic pt-1 border-t border-border">
+              <p className="text-xs text-muted-foreground italic pt-1 border-t border-border">
                 Unverbindliche Information. inkludly bietet keine Rechtsberatung.
               </p>
             </div>
@@ -283,14 +283,14 @@ const Dashboard = () => {
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="p-6 bg-gradient-to-br from-emerald-500 to-emerald-400 rounded-[2.5rem] text-white shadow-lg relative overflow-hidden"
+            className="p-6 bg-gradient-to-br from-emerald-500 to-emerald-400 rounded-pill text-white shadow-lg relative overflow-hidden"
           >
             <div className="absolute -top-16 -right-16 w-48 h-48 bg-white/10 rounded-full blur-2xl" />
             <div className="relative z-10">
-              <div className="flex items-center gap-2 mb-2 text-white/70 text-[10px] font-black uppercase tracking-widest">
+              <div className="flex items-center gap-2 mb-2 text-white/70 text-xs font-bold uppercase tracking-widest">
                 <Clock className="w-3.5 h-3.5 animate-pulse" /> Einsatz läuft
               </div>
-              <h2 className="text-lg font-black">{activeBooking.sitter_name}</h2>
+              <h2 className="text-lg font-bold">{activeBooking.sitter_name}</h2>
               <LiveTimer startTime={activeBooking.actual_start} className="text-white mt-2" />
 
               {showLongSessionWarning && !activeBooking.parent_ended_at && (
@@ -317,7 +317,7 @@ const Dashboard = () => {
                   size="sm"
                   onClick={() => handleParentEnd(activeBooking.id)}
                   disabled={endingSession}
-                  className="mt-4 rounded-2xl font-black bg-white/20 hover:bg-white/30 text-white border-0 backdrop-blur-sm"
+                  className="mt-4 rounded-2xl font-bold bg-white/20 hover:bg-white/30 text-white border-0 backdrop-blur-sm"
                 >
                   <Square className="w-3.5 h-3.5 mr-1" /> Einsatz beenden
                 </Button>
@@ -366,14 +366,14 @@ const Dashboard = () => {
           transition={{ duration: 0.4 }}
           className="space-y-3"
         >
-          <p className="text-[10px] font-black uppercase text-slate-400 tracking-wide">Nächste Termine</p>
+          <p className="text-xs font-bold uppercase text-slate-400 tracking-wide">Nächste Termine</p>
 
           {loading ? (
             <div className="flex items-center justify-center py-8">
               <Loader2 className="w-5 h-5 animate-spin text-slate-300" />
             </div>
           ) : upcomingBookings.length === 0 ? (
-            <div className="p-6 bg-slate-50 rounded-[2rem] border-[3px] border-slate-100 text-center">
+            <div className="p-6 bg-slate-50 rounded-pill border-[3px] border-slate-100 text-center">
               <CalendarCheck className="w-8 h-8 text-slate-300 mx-auto mb-2" />
               <p className="text-sm font-bold text-slate-400">Keine anstehenden Termine</p>
               <p className="text-xs text-slate-300 mt-1">Finde eine passende Fachkraft über die Suche.</p>
@@ -390,9 +390,9 @@ const Dashboard = () => {
                   <div className="flex items-center justify-between">
                     <div>
                       <div className="flex items-center gap-2">
-                        <p className="text-sm font-black text-slate-700">{b.sitter_name}</p>
+                        <p className="text-sm font-bold text-slate-700">{b.sitter_name}</p>
                         <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          className={`text-xs font-bold px-2 py-0.5 rounded-full ${
                             b.status === "confirmed" ? "text-emerald-600 bg-emerald-50" : "text-amber-600 bg-amber-50"
                           }`}
                         >
@@ -437,7 +437,7 @@ const Dashboard = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.15 }}
           onClick={() => navigate("/abrechnung")}
-          className="w-full flex items-center justify-between p-5 bg-emerald-600 text-white rounded-[2.5rem] font-black text-sm hover:bg-emerald-700 transition-all hover:scale-[1.01] active:scale-[0.99]"
+          className="w-full flex items-center justify-between p-5 bg-emerald-600 text-white rounded-pill font-bold text-sm hover:bg-emerald-700 transition-all hover:scale-[1.01] active:scale-[0.99]"
         >
           <div className="flex items-center gap-3">
             <Receipt className="w-5 h-5" />
@@ -452,7 +452,7 @@ const Dashboard = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.25 }}
           onClick={() => setShowFeedback(true)}
-          className="w-full flex items-center justify-between p-4 bg-white border-2 border-slate-100 rounded-[2.5rem] font-bold text-sm text-slate-600 hover:bg-slate-50 transition-all hover:scale-[1.01] active:scale-[0.99]"
+          className="w-full flex items-center justify-between p-4 bg-white border-2 border-slate-100 rounded-pill font-bold text-sm text-slate-600 hover:bg-slate-50 transition-all hover:scale-[1.01] active:scale-[0.99]"
         >
           <div className="flex items-center gap-3">
             <MessageCircle className="w-5 h-5 text-emerald-500" />

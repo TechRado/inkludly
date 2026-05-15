@@ -101,7 +101,7 @@ const AppShell = ({ children, backTo, title, hideTabs = false, bgClassName = "bg
               <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center flex-shrink-0">
                 <Sparkles className="w-5 h-5 text-white" strokeWidth={2} />
               </div>
-              <span className="text-white font-black text-xl tracking-tight leading-none">
+              <span className="text-white font-bold text-xl tracking-tight leading-none">
                 inkludly
               </span>
             </Link>
@@ -192,7 +192,7 @@ const AppShell = ({ children, backTo, title, hideTabs = false, bgClassName = "bg
                     />
                     <span
                       className={cn(
-                        "text-[10px] uppercase tracking-widest",
+                        "text-xs uppercase tracking-widest",
                         active
                           ? "text-white font-bold"
                           : "text-slate-400 font-medium"

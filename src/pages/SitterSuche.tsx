@@ -129,7 +129,7 @@ const SitterSearch = () => {
                   <Sparkles className="w-4 h-4 text-emerald-600" />
                 </div>
                 <div>
-                  <h1 className="text-base font-black text-slate-800 leading-tight">
+                  <h1 className="text-base font-bold text-slate-800 leading-tight">
                     Passende Fachkräfte für {selectedChild?.first_name || "dein Kind"}
                   </h1>
                   <p className="text-xs text-slate-500 mt-1 leading-relaxed">
@@ -161,7 +161,7 @@ const SitterSearch = () => {
               {/* 100% Match Erklärung */}
               <div className="mt-3 flex items-start gap-2 p-2.5 bg-white/60 rounded-xl border border-emerald-100">
                 <Info className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                <p className="text-[10px] text-slate-500 leading-snug">
+                <p className="text-xs text-slate-500 leading-snug">
                   <strong className="text-slate-700">100% Match</strong> = Fachkraft deckt alle Bedürfnisse deines
                   Kindes ab und ist in deiner Nähe. Teilmatches werden ebenfalls angezeigt.
                 </p>
@@ -177,7 +177,7 @@ const SitterSearch = () => {
               >
                 <span className="text-amber-500 text-base mt-0.5">⚠️</span>
                 <div>
-                  <p className="text-xs font-black text-amber-800">
+                  <p className="text-xs font-bold text-amber-800">
                     Keine Bedürfnisse für {selectedChild.first_name} hinterlegt
                   </p>
                   <p className="text-xs text-amber-700 mt-0.5 leading-relaxed">
@@ -199,20 +199,20 @@ const SitterSearch = () => {
         {!isParentWithChildren && (
           <div className="mb-4 space-y-3">
             <div>
-              <h1 className="text-xl font-black text-slate-800">Fachkraft finden</h1>
+              <h1 className="text-xl font-bold text-slate-800">Fachkraft finden</h1>
               <p className="text-xs text-slate-400 mt-0.5">Smart Matching für passende Betreuung</p>
             </div>
             <div className="p-4 bg-amber-50 border-2 border-amber-200 rounded-2xl flex items-start gap-3">
               <span className="text-xl shrink-0">👶</span>
               <div>
-                <p className="text-sm font-black text-amber-800">Kein Kind-Profil gefunden</p>
+                <p className="text-sm font-bold text-amber-800">Kein Kind-Profil gefunden</p>
                 <p className="text-xs text-amber-700 mt-1 leading-relaxed">
                   Lege erst ein Kind-Profil mit Diagnosen an — dann findet unsere KI automatisch die passendsten
                   Fachkräfte.
                 </p>
                 <a
                   href="/eltern/profil"
-                  className="mt-2 inline-flex items-center gap-1 text-xs font-black text-amber-800 underline"
+                  className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-amber-800 underline"
                 >
                   Kind-Profil anlegen →
                 </a>
@@ -240,7 +240,7 @@ const SitterSearch = () => {
                   <Button variant="outline" size="icon" className="rounded-xl h-10 w-10 relative border-slate-200">
                     <SlidersHorizontal className="w-4 h-4" />
                     {activeFilterCount > 0 && (
-                      <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 text-white text-[10px] flex items-center justify-center font-bold">
+                      <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 text-white text-xs flex items-center justify-center font-bold">
                         {activeFilterCount}
                       </span>
                     )}
@@ -333,7 +333,7 @@ const SitterSearch = () => {
                   <AlertTriangle className="w-4 h-4 text-rose-600" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-black text-rose-800">Kinddaten konnten nicht geladen werden</p>
+                  <p className="text-sm font-bold text-rose-800">Kinddaten konnten nicht geladen werden</p>
                   <p className="text-xs text-rose-700 mt-1 leading-relaxed">
                     Bitte prüfe deine Internetverbindung und versuche es erneut. Solange werden keine passenden
                     Fachkräfte angezeigt.
@@ -387,7 +387,7 @@ const SitterSearch = () => {
               <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-start gap-2.5 mb-3">
                 <span className="text-amber-500 text-base mt-0.5">🧪</span>
                 <div>
-                  <p className="text-xs font-black text-amber-800">
+                  <p className="text-xs font-bold text-amber-800">
                     Demo-Profile in den Ergebnissen
                   </p>
                   <p className="text-xs text-amber-700 mt-0.5 leading-relaxed">
@@ -432,7 +432,7 @@ const SitterSearch = () => {
                 <div className="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3">
                   <Filter className="w-6 h-6 text-slate-300" />
                 </div>
-                <h3 className="font-black text-slate-700">Keine Fachkräfte gefunden</h3>
+                <h3 className="font-bold text-slate-700">Keine Fachkräfte gefunden</h3>
                 <p className="text-sm text-slate-400 mt-1">Versuche es mit weniger Filtern.</p>
                 <Button variant="link" onClick={resetFilters} className="mt-2 text-emerald-600 text-sm font-bold">
                   Filter zurücksetzen

@@ -54,7 +54,7 @@ const TrustScore = ({ score, size = "md", showLabel = false }: TrustScoreProps) 
         </span>
       </div>
       {showLabel && (
-        <span className="text-[10px] leading-tight text-muted-foreground font-medium">
+        <span className="text-xs leading-tight text-muted-foreground font-medium">
           Trust<br />Score
         </span>
       )}

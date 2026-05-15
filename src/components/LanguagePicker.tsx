@@ -39,7 +39,7 @@ const LanguagePicker = ({
 
   return (
     <div>
-      <label className="text-[10px] font-black uppercase text-slate-400 ml-2">{label}</label>
+      <label className="text-xs font-bold uppercase text-slate-400 ml-2">{label}</label>
       <div className="flex flex-wrap gap-2 mt-1">
         {selected.map((lang) => (
           <span

@@ -328,16 +328,16 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
             <FileText className="w-5 h-5 text-emerald-600" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-black text-slate-700 truncate">
+            <p className="text-sm font-bold text-slate-700 truncate">
               {r.sitter_name} · {fmtMonth(r.period_start)}
             </p>
-            <p className="text-[11px] text-slate-400 font-medium truncate">
+            <p className="text-xs text-slate-400 font-medium truncate">
               {r.booking_count} Einsätze · {r.total_amount.toFixed(2).replace(".", ",")} € · Generiert am {fmtDate(r.created_at)}
             </p>
             <button
               onClick={() => cycleStatus(r)}
               title="Klicken, um Status zu wechseln"
-              className={`mt-1.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black border transition-colors ${STATUS_META[r.submission_status].classes}`}
+              className={`mt-1.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border transition-colors ${STATUS_META[r.submission_status].classes}`}
             >
               <span>{STATUS_META[r.submission_status].emoji}</span>
               {STATUS_META[r.submission_status].label}

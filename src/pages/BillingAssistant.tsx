@@ -174,7 +174,7 @@ function Section({
           <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-white shadow-sm ${SECTION_ICON_COLOR[color]}`}>
             {icon}
           </div>
-          <span className="font-black text-slate-700 text-lg">{label}</span>
+          <span className="font-bold text-slate-700 text-lg">{label}</span>
         </div>
         {expanded ? (
           <ChevronUp className="text-slate-400 shrink-0" />
@@ -472,7 +472,7 @@ function SitterView() {
             <Euro className="w-7 h-7 text-sky-600" />
           </IconContainer>
           <div>
-            <h1 className="text-2xl font-black text-slate-800 tracking-tight">Einnahmen-Übersicht</h1>
+            <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Einnahmen-Übersicht</h1>
             <p className="text-sm text-slate-400 font-bold">Deine Einsätze & Einnahmenbeleg</p>
           </div>
         </div>
@@ -486,13 +486,13 @@ function SitterView() {
           >
             <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm font-black text-amber-700">Profil unvollständig</p>
+              <p className="text-sm font-bold text-amber-700">Profil unvollständig</p>
               <p className="text-xs text-amber-600 mt-0.5">
                 Für den Export benötigst du: <strong>{missingFields.join(", ")}</strong>
               </p>
               <button
                 onClick={() => navigate("/sitter/profil")}
-                className="mt-2 text-xs font-black text-amber-700 underline"
+                className="mt-2 text-xs font-bold text-amber-700 underline"
               >
                 Zum Profil →
               </button>
@@ -511,14 +511,14 @@ function SitterView() {
           <div className="px-6 pb-6">
             <div className="grid grid-cols-2 gap-4">
               <div className="p-5 bg-emerald-50 rounded-item border-2 border-emerald-100">
-                <p className="text-[10px] font-black uppercase text-emerald-600 mb-1">Bestätigt</p>
-                <p className="text-2xl font-black text-emerald-700">{confirmedTotal.toFixed(2).replace(".", ",")} €</p>
-                <p className="text-[10px] font-bold text-emerald-500 mt-1">{activeBookings.length} Einsätze</p>
+                <p className="text-xs font-bold uppercase text-emerald-600 mb-1">Bestätigt</p>
+                <p className="text-2xl font-bold text-emerald-700">{confirmedTotal.toFixed(2).replace(".", ",")} €</p>
+                <p className="text-xs font-bold text-emerald-500 mt-1">{activeBookings.length} Einsätze</p>
               </div>
               <div className="p-5 bg-amber-50 rounded-item border-2 border-amber-100">
-                <p className="text-[10px] font-black uppercase text-amber-600 mb-1">Ausstehend</p>
-                <p className="text-2xl font-black text-amber-700">{pendingTotal.toFixed(2).replace(".", ",")} €</p>
-                <p className="text-[10px] font-bold text-amber-500 mt-1">{pendingBookings.length} Einsätze</p>
+                <p className="text-xs font-bold uppercase text-amber-600 mb-1">Ausstehend</p>
+                <p className="text-2xl font-bold text-amber-700">{pendingTotal.toFixed(2).replace(".", ",")} €</p>
+                <p className="text-xs font-bold text-amber-500 mt-1">{pendingBookings.length} Einsätze</p>
               </div>
             </div>
           </div>
@@ -549,8 +549,8 @@ function SitterView() {
                   <div className="flex items-center justify-between">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <p className="text-sm font-black text-slate-700">{b.parent_name}</p>
-                        <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
+                        <p className="text-sm font-bold text-slate-700">{b.parent_name}</p>
+                        <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
                           Bestätigt
                         </span>
                       </div>
@@ -565,7 +565,7 @@ function SitterView() {
                     </div>
                     <div className="ml-3 flex flex-col items-center gap-1">
                       <Switch checked={b.includeInExport} onCheckedChange={() => toggleInclude(b.id)} />
-                      <span className="text-[9px] font-bold text-slate-400">Im Beleg</span>
+                      <span className="text-xs font-bold text-slate-400">Im Beleg</span>
                     </div>
                   </div>
                 </motion.div>
@@ -580,13 +580,13 @@ function SitterView() {
               >
                 <div>
                   <p className="text-xs font-bold text-slate-400">{exportBookings.length} Einsätze im Beleg</p>
-                  <p className="text-lg font-black text-white">{exportTotal.toFixed(2)} €</p>
+                  <p className="text-lg font-bold text-white">{exportTotal.toFixed(2)} €</p>
                 </div>
                 <button
                   onClick={generateSitterPDF}
                   disabled={!canExport}
                   className="px-5 py-3 bg-sky-500 text-white rounded-2xl
-                  font-black text-sm hover:bg-sky-600 transition-all
+                  font-bold text-sm hover:bg-sky-600 transition-all
                   hover:scale-105 disabled:opacity-40
                   disabled:hover:scale-100 flex items-center gap-2"
                 >
@@ -619,7 +619,7 @@ function SitterView() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <p className="text-sm font-bold text-slate-500">{b.parent_name}</p>
-                        <span className="text-[10px] font-bold text-sky-500 bg-sky-50 px-2 py-0.5 rounded-full flex items-center gap-1">
+                        <span className="text-xs font-bold text-sky-500 bg-sky-50 px-2 py-0.5 rounded-full flex items-center gap-1">
                           <FileText className="w-3 h-3" /> Eingereicht
                         </span>
                       </div>
@@ -647,7 +647,7 @@ function SitterView() {
           onToggle={() => toggleSection("unterschrift")}
         >
           <div className="px-6 pb-6">
-            <div className="flex items-start gap-2 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 mb-4">
+            <div className="flex items-start gap-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 mb-4">
               <Info className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
               <p>Für Abrechnungen wird die elektronische Bestätigung verwendet — keine Unterschrift nötig.</p>
             </div>
@@ -663,7 +663,7 @@ function SitterView() {
                     setSignatureData(null);
                     sonnerToast.success("Unterschrift gelöscht");
                   }}
-                  className="block text-xs font-black text-rose-500 hover:text-rose-600 transition-colors"
+                  className="block text-xs font-bold text-rose-500 hover:text-rose-600 transition-colors"
                 >
                   Unterschrift löschen & neu zeichnen
                 </button>
@@ -699,7 +699,7 @@ function SitterView() {
 
         {/* Steuer-Hinweis */}
         <div className="p-5 bg-slate-50 rounded-card border-2 border-slate-100">
-          <p className="text-[10px] font-black uppercase text-slate-400 mb-2">Steuer-Hinweis</p>
+          <p className="text-xs font-bold uppercase text-slate-400 mb-2">Steuer-Hinweis</p>
           <p className="text-xs text-slate-500 leading-relaxed">
             Einnahmen aus Betreuungstätigkeit können unter die <strong>Übungsleiterpauschale (§ 3 Nr. 26 EStG)</strong>{" "}
             fallen — bis zu 3.000 € pro Jahr steuerfrei. Bitte wende dich an deinen Steuerberater.
@@ -951,7 +951,7 @@ function ParentView() {
               <Receipt className="w-7 h-7 text-emerald-600" />
             </IconContainer>
             <div>
-              <h1 className="text-2xl font-black text-slate-800 tracking-tight">Abrechnung</h1>
+              <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Abrechnung</h1>
               <p className="text-sm text-slate-400 font-bold">Budget · Einsätze · Einreichen</p>
             </div>
           </div>
@@ -964,10 +964,10 @@ function ParentView() {
           >
             <div className="flex items-center justify-between mb-3">
               <div>
-                <p className={`text-[10px] font-black uppercase tracking-widest ${budgetColor.text}`}>
+                <p className={`text-xs font-bold uppercase tracking-widest ${budgetColor.text}`}>
                   Sitter-Budget {currentYear}
                 </p>
-                <p className="text-[9px] text-slate-400 mt-0.5">§ 42a SGB XI</p>
+                <p className="text-xs text-slate-400 mt-0.5">§ 42a SGB XI</p>
               </div>
               <button
                 onClick={() => {
@@ -982,7 +982,7 @@ function ParentView() {
 
             <div className="flex items-end justify-between">
               <div>
-                <p className={`text-5xl font-black leading-none ${budgetColor.text}`}>
+                <p className={`text-5xl font-bold leading-none ${budgetColor.text}`}>
                   {budgetRemaining.toFixed(0).replace(".", ",")}
                   <span className="text-2xl ml-0.5">€</span>
                 </p>
@@ -1004,13 +1004,13 @@ function ParentView() {
             </div>
 
             {budgetPercent >= 100 && (
-              <p className="text-[11px] font-bold text-rose-600 mt-2 flex items-center gap-1">
+              <p className="text-xs font-bold text-rose-600 mt-2 flex items-center gap-1">
                 <XCircle className="w-3.5 h-3.5 shrink-0" />
                 Budget aufgebraucht
               </p>
             )}
             {budgetPercent >= 90 && budgetPercent < 100 && (
-              <p className="text-[11px] font-bold text-rose-600 mt-2 flex items-center gap-1">
+              <p className="text-xs font-bold text-rose-600 mt-2 flex items-center gap-1">
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                 Nur noch {budgetRemaining.toFixed(0)} € übrig
               </p>
@@ -1059,7 +1059,7 @@ function ParentView() {
                 className="space-y-3"
               >
                 <div className="px-1">
-                  <p className="text-sm font-black text-slate-700">Schritt 1 · Einsätze erfassen</p>
+                  <p className="text-sm font-bold text-slate-700">Schritt 1 · Einsätze erfassen</p>
                   <p className="text-xs text-slate-400 mt-0.5">
                     Bestätigte Einsätze deiner Fachkräfte oder eigene Stunden eintragen.
                   </p>
@@ -1073,8 +1073,8 @@ function ParentView() {
                     <ClipboardEdit className="w-5 h-5 text-emerald-600" />
                   </IconContainer>
                   <div className="flex-1">
-                    <p className="text-sm font-black text-slate-700">Einsatz nachträglich erfassen</p>
-                    <p className="text-[11px] text-slate-400">Stunden manuell eintragen</p>
+                    <p className="text-sm font-bold text-slate-700">Einsatz nachträglich erfassen</p>
+                    <p className="text-xs text-slate-400">Stunden manuell eintragen</p>
                   </div>
                   <ChevronDown className="w-4 h-4 text-slate-300 -rotate-90 shrink-0" />
                 </button>
@@ -1086,7 +1086,7 @@ function ParentView() {
 
                 <button
                   onClick={() => setActiveStep("submit")}
-                  className="w-full mt-2 flex items-center justify-center gap-2 p-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-item font-black text-sm transition-all"
+                  className="w-full mt-2 flex items-center justify-center gap-2 p-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-item font-bold text-sm transition-all"
                 >
                   Weiter zu Schritt 2
                   <ChevronDown className="w-4 h-4 -rotate-90" />
@@ -1105,7 +1105,7 @@ function ParentView() {
                 className="space-y-3"
               >
                 <div className="px-1">
-                  <p className="text-sm font-black text-slate-700">Schritt 2 · Abrechnung einreichen</p>
+                  <p className="text-sm font-bold text-slate-700">Schritt 2 · Abrechnung einreichen</p>
                   <p className="text-xs text-slate-400 mt-0.5">
                     PDF erzeugen und bei deiner Pflegekasse einreichen.
                   </p>
@@ -1145,7 +1145,7 @@ function ParentView() {
                         {budgetExhausted ? <AlertTriangle className="w-6 h-6" /> : <Sparkles className="w-6 h-6" />}
                       </div>
                       <div className="text-left flex-1">
-                        <p className="font-black text-base leading-tight">
+                        <p className="font-bold text-base leading-tight">
                           {budgetExhausted ? "Budget aufgebraucht" : "Abrechnung erstellen"}
                         </p>
                         <p className={`text-xs mt-0.5 ${budgetExhausted ? "text-slate-500" : "opacity-80"}`}>
@@ -1168,8 +1168,8 @@ function ParentView() {
                       <FileSignature className="w-4 h-4 text-emerald-600" />
                     </IconContainer>
                     <div className="min-w-0">
-                      <p className="text-xs font-black text-slate-700 leading-tight">Verhinderungs&shy;pflege</p>
-                      <p className="text-[10px] text-slate-400">Antrag stellen</p>
+                      <p className="text-xs font-bold text-slate-700 leading-tight">Verhinderungs&shy;pflege</p>
+                      <p className="text-xs text-slate-400">Antrag stellen</p>
                     </div>
                   </button>
                   <button
@@ -1180,8 +1180,8 @@ function ParentView() {
                       <FileBadge className="w-4 h-4 text-violet-600" />
                     </IconContainer>
                     <div className="min-w-0">
-                      <p className="text-xs font-black text-slate-700 leading-tight">Renten&shy;versicherung</p>
-                      <p className="text-[10px] text-slate-400">V0060 Antrag</p>
+                      <p className="text-xs font-bold text-slate-700 leading-tight">Renten&shy;versicherung</p>
+                      <p className="text-xs text-slate-400">V0060 Antrag</p>
                     </div>
                   </button>
                 </div>
@@ -1200,7 +1200,7 @@ function ParentView() {
                   </button>
                   <button
                     onClick={() => setActiveStep("history")}
-                    className="flex-1 p-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl font-black text-xs transition-all"
+                    className="flex-1 p-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl font-bold text-xs transition-all"
                   >
                     Weiter zu Verlauf →
                   </button>
@@ -1219,7 +1219,7 @@ function ParentView() {
                 className="space-y-3"
               >
                 <div className="px-1">
-                  <p className="text-sm font-black text-slate-700">Schritt 3 · Verlauf & Archiv</p>
+                  <p className="text-sm font-bold text-slate-700">Schritt 3 · Verlauf & Archiv</p>
                   <p className="text-xs text-slate-400 mt-0.5">
                     Eingereichte Abrechnungen und gespeicherte Anträge.
                   </p>
@@ -1229,7 +1229,7 @@ function ParentView() {
 
                 {antragArchive.length > 0 && (
                   <div className="space-y-2 pt-2">
-                    <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest px-1">
+                    <p className="text-xs font-bold uppercase text-slate-400 tracking-widest px-1">
                       Antrag-Archiv
                     </p>
                     {antragArchive.map((entry) => {
@@ -1260,8 +1260,8 @@ function ParentView() {
                             <Icon className="w-4 h-4 text-emerald-600" />
                           </IconContainer>
                           <div className="flex-1 min-w-0">
-                            <p className="text-xs font-black text-slate-700 truncate">{meta.label}</p>
-                            <p className="text-[10px] text-slate-400">{dateStr}</p>
+                            <p className="text-xs font-bold text-slate-700 truncate">{meta.label}</p>
+                            <p className="text-xs text-slate-400">{dateStr}</p>
                           </div>
                           {entry.pdf_file_path && (
                             <button
@@ -1318,13 +1318,13 @@ function ParentView() {
       <Dialog open={showBudgetSettings} onOpenChange={setShowBudgetSettings}>
         <DialogContent className="rounded-item border-[3px] border-slate-200 max-w-sm">
           <DialogHeader>
-            <DialogTitle className="text-sm font-black text-slate-800">Budget-Einstellungen</DialogTitle>
+            <DialogTitle className="text-sm font-bold text-slate-800">Budget-Einstellungen</DialogTitle>
             <DialogDescription className="text-xs text-slate-400">
               Extern abgerechnete Beträge werden vom Budget abgezogen.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 pt-2">
-            <label className="text-[10px] font-bold text-slate-500 block">Bisher extern abgerechnet (€)</label>
+            <label className="text-xs font-bold text-slate-500 block">Bisher extern abgerechnet (€)</label>
             <input
               type="number"
               min={0}

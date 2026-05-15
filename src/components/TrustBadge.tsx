@@ -134,9 +134,9 @@ const SIZE_STYLES: Record<TrustBadgeSize, {
     container: "gap-2 rounded-lg px-2.5 py-1.5",
     iconWrap: "p-1 rounded-md",
     icon: "w-3 h-3",
-    label: "text-[11px]",
-    description: "text-[10px] mt-0",
-    award: "text-[9px] px-1 py-0",
+    label: "text-xs",
+    description: "text-xs mt-0",
+    award: "text-xs px-1 py-0",
   },
   md: {
     container: "gap-3 rounded-xl px-4 py-3",
@@ -144,7 +144,7 @@ const SIZE_STYLES: Record<TrustBadgeSize, {
     icon: "w-4 h-4",
     label: "text-sm",
     description: "text-xs mt-0.5",
-    award: "text-[10px] px-1.5 py-0.5",
+    award: "text-xs px-1.5 py-0.5",
   },
   lg: {
     container: "gap-4 rounded-2xl px-5 py-4",

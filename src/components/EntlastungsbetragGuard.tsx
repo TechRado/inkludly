@@ -63,14 +63,14 @@ export default function EntlastungsbetragGuard() {
   const priorYear = currentYear - 1;
 
   return (
-    <div className="p-5 bg-gradient-to-r from-amber-50 to-yellow-50 rounded-[2rem] border-2 border-amber-200">
+    <div className="p-5 bg-gradient-to-r from-amber-50 to-yellow-50 rounded-pill border-2 border-amber-200">
       <div className="flex items-start gap-3">
         <div className="w-10 h-10 rounded-2xl bg-white flex items-center justify-center shadow-sm shrink-0">
           <AlertTriangle className="w-5 h-5 text-amber-600" />
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5 mb-1">
-            <p className="text-sm font-black text-slate-800">⏳ Restguthaben aus {priorYear}</p>
+            <p className="text-sm font-bold text-slate-800">⏳ Restguthaben aus {priorYear}</p>
             <TooltipProvider delayDuration={200}>
               <Tooltip>
                 <TooltipTrigger asChild>

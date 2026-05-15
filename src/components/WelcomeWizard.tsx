@@ -146,7 +146,7 @@ const WelcomeWizard = () => {
           {STEP_LABELS.map((s, i) => (
             <div
               key={s.id}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[10px] font-bold transition-all shrink-0 ${
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
                 i === step
                   ? "bg-emerald-500 text-white"
                   : i < step
@@ -174,7 +174,7 @@ const WelcomeWizard = () => {
         {/* Disclaimer */}
         <div className="mb-4 p-3 rounded-2xl bg-white/70 backdrop-blur border border-slate-200 flex items-start gap-2">
           <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-          <p className="text-[11px] text-slate-600 leading-snug">
+          <p className="text-xs text-slate-600 leading-snug">
             <strong className="font-bold text-slate-700">Unverbindliche Simulation</strong> — finale Prüfung durch deine
             Pflegekasse. Keine Rechtsberatung.
           </p>
@@ -197,24 +197,24 @@ const WelcomeWizard = () => {
                     <button
                       key={pg}
                       onClick={() => handleAnswer({ care_level: pg })}
-                      className={`p-5 rounded-[2.5rem] border-2 text-left transition-all hover:scale-[1.02] active:scale-[0.98] ${
+                      className={`p-5 rounded-pill border-2 text-left transition-all hover:scale-[1.02] active:scale-[0.98] ${
                         answers.care_level === pg
                           ? "border-emerald-500 bg-emerald-50"
                           : "border-white bg-white/70 hover:border-emerald-200"
                       }`}
                     >
-                      <p className="text-2xl font-black text-slate-800">PG {pg}</p>
-                      <p className="text-xs font-black text-emerald-600 mt-1">Bis zu {formatEuro(jahresMax)} / Jahr</p>
+                      <p className="text-2xl font-bold text-slate-800">PG {pg}</p>
+                      <p className="text-xs font-bold text-emerald-600 mt-1">Bis zu {formatEuro(jahresMax)} / Jahr</p>
                       <div className="mt-1.5 space-y-0.5">
-                        <p className="text-[10px] text-slate-400">Sitter: {formatEuro(GEMEINSAMER_JAHRESBETRAG)}</p>
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-xs text-slate-400">Sitter: {formatEuro(GEMEINSAMER_JAHRESBETRAG)}</p>
+                        <p className="text-xs text-slate-400">
                           Entlastung: {formatEuro(ENTLASTUNGSBETRAG_MONTHLY * 12)}
                         </p>
                       </div>
                     </button>
                   ))}
                 </div>
-                <p className="text-[10px] text-slate-400 text-center mt-3">
+                <p className="text-xs text-slate-400 text-center mt-3">
                   Das Jahresbudget gilt für alle Pflegegrade gleich.
                 </p>
               </StepCard>
@@ -223,14 +223,14 @@ const WelcomeWizard = () => {
             {/* STEP 2: Entlastungsbetrag */}
             {currentStepId === "entlastung" && (
               <div className="space-y-4">
-                <div className="bg-white/80 backdrop-blur rounded-[2rem] p-6 border-2 border-white">
+                <div className="bg-white/80 backdrop-blur rounded-pill p-6 border-2 border-white">
                   <div className="flex items-center gap-3 mb-4">
                     <div className="w-12 h-12 rounded-2xl bg-emerald-100 flex items-center justify-center shrink-0">
                       <Wallet className="w-6 h-6 text-emerald-600" />
                     </div>
                     <div>
-                      <p className="text-[10px] font-black uppercase text-emerald-700 tracking-widest">§ 45b SGB XI</p>
-                      <h2 className="text-xl font-black text-slate-800 leading-tight">Dein Entlastungsbetrag</h2>
+                      <p className="text-xs font-bold uppercase text-emerald-700 tracking-widest">§ 45b SGB XI</p>
+                      <h2 className="text-xl font-bold text-slate-800 leading-tight">Dein Entlastungsbetrag</h2>
                     </div>
                   </div>
                   <p className="text-sm text-slate-600 leading-relaxed">
@@ -240,7 +240,7 @@ const WelcomeWizard = () => {
                   </p>
 
                   <div className="mt-4 space-y-2">
-                    <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">
+                    <p className="text-xs font-bold uppercase text-slate-400 tracking-widest">
                       Wofür kannst du es nutzen?
                     </p>
                     <div className="grid grid-cols-2 gap-2">
@@ -271,8 +271,8 @@ const WelcomeWizard = () => {
                             {item.icon}
                           </div>
                           <div>
-                            <p className="text-[11px] font-black text-slate-700">{item.label}</p>
-                            <p className="text-[10px] text-slate-400">{item.hint}</p>
+                            <p className="text-xs font-bold text-slate-700">{item.label}</p>
+                            <p className="text-xs text-slate-400">{item.hint}</p>
                           </div>
                         </div>
                       ))}
@@ -281,15 +281,15 @@ const WelcomeWizard = () => {
 
                   <div className="mt-4 p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200 flex items-start gap-2">
                     <Sparkles className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                    <p className="text-[11px] text-emerald-800 leading-snug">
+                    <p className="text-xs text-emerald-800 leading-snug">
                       <strong>inkludly-Tipp:</strong> Du kannst den Entlastungsbetrag direkt für deinen Sitter über
                       inkludly abrechnen — zusätzlich zum Verhinderungspflege-Budget!
                     </p>
                   </div>
                 </div>
 
-                <div className="bg-white/80 backdrop-blur rounded-[2rem] p-6 border-2 border-white">
-                  <h3 className="text-base font-black text-slate-800 mb-1">Nutzt du die 125 € schon?</h3>
+                <div className="bg-white/80 backdrop-blur rounded-pill p-6 border-2 border-white">
+                  <h3 className="text-base font-bold text-slate-800 mb-1">Nutzt du die 125 € schon?</h3>
                   <p className="text-xs text-slate-500 mb-4">
                     Gib an was am ehesten passt — wir optimieren dann dein Budget.
                   </p>
@@ -340,8 +340,8 @@ const WelcomeWizard = () => {
                           }`}
                         >
                           <div className="flex-1 min-w-0">
-                            <p className="font-black text-slate-700 text-sm">{option.label}</p>
-                            <p className="text-[11px] text-slate-400 mt-0.5">{option.sub}</p>
+                            <p className="font-bold text-slate-700 text-sm">{option.label}</p>
+                            <p className="text-xs text-slate-400 mt-0.5">{option.sub}</p>
                           </div>
                           {isSelected && (
                             <div className="w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center shrink-0">
@@ -383,7 +383,7 @@ const WelcomeWizard = () => {
                 />
                 <div className="mt-4 p-3 rounded-2xl bg-sky-50 border border-sky-200 flex items-start gap-2">
                   <Info className="w-3.5 h-3.5 text-sky-500 shrink-0 mt-0.5" />
-                  <p className="text-[11px] text-sky-800 leading-snug">
+                  <p className="text-xs text-sky-800 leading-snug">
                     Seit Juli 2025 gibt es nur noch <strong>einen gemeinsamen Topf</strong> für Verhinderungspflege +
                     Kurzzeitpflege. Kein Transfer mehr nötig — einfach flexibel nutzen.
                   </p>
@@ -416,7 +416,7 @@ const WelcomeWizard = () => {
                 />
                 <div className="mt-4 p-3 rounded-2xl bg-violet-50 border border-violet-200 flex items-start gap-2">
                   <Info className="w-3.5 h-3.5 text-violet-500 shrink-0 mt-0.5" />
-                  <p className="text-[11px] text-violet-800 leading-snug">
+                  <p className="text-xs text-violet-800 leading-snug">
                     Je nach Pflegegrad zahlt die Kasse <strong>139–736 € Rentenbeiträge pro Monat</strong> für dich. Das
                     kann deine spätere Rente um mehrere Rentenpunkte erhöhen.
                   </p>
@@ -432,34 +432,34 @@ const WelcomeWizard = () => {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
-            className="mt-6 p-5 rounded-[2.5rem] bg-white/80 backdrop-blur border-2 border-emerald-100"
+            className="mt-6 p-5 rounded-pill bg-white/80 backdrop-blur border-2 border-emerald-100"
           >
-            <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
+            <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">
               Dein voraussichtliches Jahres-Potenzial
             </p>
 
-            <p className="text-4xl font-black text-emerald-600 mt-1">{formatEuro(breakdown.total)}</p>
+            <p className="text-4xl font-bold text-emerald-600 mt-1">{formatEuro(breakdown.total)}</p>
             <p className="text-xs text-slate-500 mt-1">jährlich · unverbindliche Simulation</p>
 
             <div className="mt-3 space-y-1.5">
               {breakdown.entlastung > 0 && (
-                <div className="flex justify-between text-[11px]">
+                <div className="flex justify-between text-xs">
                   <span className="text-slate-500">Entlastungsbetrag</span>
                   <span className="font-bold text-slate-700">{formatEuro(breakdown.entlastung)}</span>
                 </div>
               )}
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <span className="text-slate-500">Sitter-Budget § 42a</span>
                 <span className="font-bold text-emerald-700">{formatEuro(breakdown.vp)}</span>
               </div>
-              <div className="pt-1 border-t border-slate-100 flex justify-between text-xs font-black">
+              <div className="pt-1 border-t border-slate-100 flex justify-between text-xs font-bold">
                 <span className="text-slate-600">Gesamt</span>
                 <span className="text-emerald-600">{formatEuro(breakdown.total)}</span>
               </div>
             </div>
 
             {breakdown.rente === 1 && (
-              <div className="mt-3 p-2.5 rounded-xl bg-violet-50 border border-violet-200 text-[11px] text-violet-800 leading-snug flex items-center gap-2">
+              <div className="mt-3 p-2.5 rounded-xl bg-violet-50 border border-violet-200 text-xs text-violet-800 leading-snug flex items-center gap-2">
                 <Check className="w-3.5 h-3.5 text-violet-500 shrink-0" />
                 <span>
                   <strong>Rentenversicherungsanspruch vorhanden.</strong> Die Pflegekasse zahlt Rentenbeiträge für dich.
@@ -468,13 +468,13 @@ const WelcomeWizard = () => {
             )}
 
             {breakdown.total < jahresMax && (
-              <p className="text-[10px] text-slate-400 mt-2">Maximum möglich: {formatEuro(jahresMax)} / Jahr</p>
+              <p className="text-xs text-slate-400 mt-2">Maximum möglich: {formatEuro(jahresMax)} / Jahr</p>
             )}
 
             <Button
               onClick={handleFinish}
               disabled={saving}
-              className="w-full mt-4 bg-gradient-to-r from-emerald-500 to-sky-500 hover:from-emerald-600 hover:to-sky-600 text-white font-black rounded-[3rem] h-12"
+              className="w-full mt-4 bg-gradient-to-r from-emerald-500 to-sky-500 hover:from-emerald-600 hover:to-sky-600 text-white font-bold rounded-[3rem] h-12"
             >
               {saving ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -503,12 +503,12 @@ const WelcomeWizard = () => {
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.7, y: 30 }}
               transition={{ type: "spring", damping: 15 }}
-              className="bg-white rounded-[2.5rem] p-8 text-center max-w-sm shadow-2xl"
+              className="bg-white rounded-pill p-8 text-center max-w-sm shadow-2xl"
             >
               <div className="w-20 h-20 rounded-full bg-emerald-50 flex items-center justify-center mx-auto mb-4">
                 {celebration.icon}
               </div>
-              <h3 className="text-xl font-black text-slate-800">{celebration.title}</h3>
+              <h3 className="text-xl font-bold text-slate-800">{celebration.title}</h3>
               <p className="text-sm text-slate-500 mt-2 font-medium">{celebration.subtitle}</p>
               <div className="mt-4 flex items-center justify-center gap-1.5 text-emerald-600 text-xs font-bold">
                 <Sparkles className="w-3.5 h-3.5" /> Booster aktiviert
@@ -523,8 +523,8 @@ const WelcomeWizard = () => {
 
 /* ── StepCard ── */
 const StepCard = ({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) => (
-  <div className="bg-white/70 backdrop-blur rounded-[2rem] p-6 border-2 border-white">
-    <h2 className="text-xl font-black text-slate-800 leading-tight">{title}</h2>
+  <div className="bg-white/70 backdrop-blur rounded-pill p-6 border-2 border-white">
+    <h2 className="text-xl font-bold text-slate-800 leading-tight">{title}</h2>
     <p className="text-sm text-slate-500 mt-1 mb-5 font-medium">{subtitle}</p>
     {children}
   </div>
@@ -554,7 +554,7 @@ const YesNo = ({
       <button
         key={String(o.val)}
         onClick={() => onSelect(o.val)}
-        className={`p-5 rounded-[2.5rem] border-2 transition-all hover:scale-[1.02] active:scale-[0.98] ${
+        className={`p-5 rounded-pill border-2 transition-all hover:scale-[1.02] active:scale-[0.98] ${
           selected === o.val ? "border-emerald-500 bg-emerald-50" : "border-white bg-white/70 hover:border-emerald-200"
         }`}
       >
@@ -563,7 +563,7 @@ const YesNo = ({
             {o.icon}
           </div>
         )}
-        <p className="font-black text-slate-700 text-sm">{o.label}</p>
+        <p className="font-bold text-slate-700 text-sm">{o.label}</p>
       </button>
     ))}
   </div>

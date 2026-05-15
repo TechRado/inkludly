@@ -25,14 +25,14 @@ export default function ReferralCard() {
   };
 
   return (
-    <div className="p-5 bg-gradient-to-br from-rose-50 via-pink-50 to-amber-50 rounded-[2rem] border-2 border-rose-100">
+    <div className="p-5 bg-gradient-to-br from-rose-50 via-pink-50 to-amber-50 rounded-pill border-2 border-rose-100">
       <div className="flex items-start gap-3">
         <div className="w-10 h-10 rounded-2xl bg-white flex items-center justify-center shadow-sm shrink-0">
           <Heart className="w-5 h-5 text-rose-500 fill-rose-200" />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-black text-slate-800">💛 Teile inkludly</p>
-          <p className="text-[11px] text-slate-600 font-medium mt-0.5 leading-relaxed">
+          <p className="text-sm font-bold text-slate-800">💛 Teile inkludly</p>
+          <p className="text-xs text-slate-600 font-medium mt-0.5 leading-relaxed">
             Hilf anderen Pflegeeltern, ihr Budget & ihre Anträge im Griff zu haben.
           </p>
           <button

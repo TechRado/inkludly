@@ -58,7 +58,7 @@ const FeedbackDialog = ({ open, onOpenChange }: FeedbackDialogProps) => {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="rounded-3xl border-2 border-amber-100 bg-gradient-to-br from-white to-amber-50/30 max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-heading font-black text-lg text-foreground">
+          <DialogTitle className="font-heading font-bold text-lg text-foreground">
             Feedback direkt an mich 💌
           </DialogTitle>
         </DialogHeader>

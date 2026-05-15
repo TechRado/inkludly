@@ -161,7 +161,7 @@ const SitterDetail = () => {
     <AppShell backTo="/suche">
       <div className="px-4 pt-4 pb-6 space-y-5">
         {sitter.profiles?.full_name?.startsWith("[DEMO]") && (
-          <div className="rounded-[1.25rem] border border-amber-200 bg-amber-50 px-4 py-3 flex items-start gap-2 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+          <div className="rounded-card border border-amber-200 bg-amber-50 px-4 py-3 flex items-start gap-2 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
             <span className="text-lg leading-none">🧪</span>
             <div className="text-sm text-amber-900">
               <strong>Demo-Profil</strong> – Dies ist ein Testprofil zur Veranschaulichung der Suche. Keine echte Person, keine Buchung möglich.
@@ -171,7 +171,7 @@ const SitterDetail = () => {
         {/* Profile header */}
         <div className="flex items-center gap-4">
           <div className="relative w-20 h-20 flex-shrink-0">
-            <div className="w-full h-full rounded-[1.25rem] overflow-hidden border-2 border-border">
+            <div className="w-full h-full rounded-card overflow-hidden border-2 border-border">
               <img src={sitter.profiles?.avatar_url || "/placeholder.svg"} alt={sitter.profiles?.full_name} className="w-full h-full object-cover" />
             </div>
             <div className="absolute -bottom-1 -right-1">
@@ -190,7 +190,7 @@ const SitterDetail = () => {
               {user && id && (
                 <button
                   onClick={() => toggleFavorite(id)}
-                  className="ml-auto w-10 h-10 rounded-[1.25rem] bg-white shadow-sm flex items-center justify-center hover:scale-110 transition-transform"
+                  className="ml-auto w-10 h-10 rounded-card bg-white shadow-sm flex items-center justify-center hover:scale-110 transition-transform"
                 >
                   <Heart className={`w-5 h-5 transition-colors ${favActive ? "fill-rose-500 text-rose-500" : "text-slate-300"}`} />
                 </button>
@@ -218,7 +218,7 @@ const SitterDetail = () => {
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-gradient-to-br from-primary/10 via-primary/5 to-transparent rounded-[1.25rem] border border-primary/15 p-4 space-y-3 shadow-[0_2px_12px_rgba(0,0,0,0.04)]"
+            className="bg-gradient-to-br from-primary/10 via-primary/5 to-transparent rounded-card border border-primary/15 p-4 space-y-3 shadow-[0_2px_12px_rgba(0,0,0,0.04)]"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -246,7 +246,7 @@ const SitterDetail = () => {
                     <p className="text-xs font-semibold text-foreground">Passende Fachkompetenz</p>
                     <div className="flex flex-wrap gap-1 mt-1">
                       {currentMatch.matchedNeeds.map((need) => (
-                        <Badge key={need} variant="secondary" className="text-[10px] rounded-lg bg-emerald-50 text-emerald-700 border-emerald-200">
+                        <Badge key={need} variant="secondary" className="text-xs rounded-lg bg-emerald-50 text-emerald-700 border-emerald-200">
                           {CARE_NEED_LABELS[need] || need}
                         </Badge>
                       ))}
@@ -301,7 +301,7 @@ const SitterDetail = () => {
             if (timeSlots.length === 0) { toast.error("Keine Verfügbarkeiten eingetragen."); return; }
             setAvailabilityDialogOpen(true);
           }}
-          className="w-full py-6 rounded-[1.25rem] font-bold text-base"
+          className="w-full py-6 rounded-card font-bold text-base"
         >
           <Calendar className="w-5 h-5 mr-2" />
           Jetzt anfragen
@@ -309,7 +309,7 @@ const SitterDetail = () => {
 
         {/* Bio */}
         {sitter.profiles?.bio && (
-          <div className="bg-card rounded-[1.25rem] border border-border p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+          <div className="bg-card rounded-card border border-border p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
             <h2 className="font-bold text-foreground text-sm flex items-center gap-2 mb-2">
               <Clock className="w-4 h-4 text-primary" /> Über mich
             </h2>
@@ -319,7 +319,7 @@ const SitterDetail = () => {
 
         {/* Qualifikationen & Erfahrung */}
         {(educations.length > 0 || verifications.length > 0) && (
-          <div className="bg-gradient-to-br from-sky-50/60 to-card rounded-[1.25rem] border border-sky-100 p-4 space-y-3 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+          <div className="bg-gradient-to-br from-sky-50/60 to-card rounded-card border border-sky-100 p-4 space-y-3 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
             <h2 className="font-bold text-foreground text-sm flex items-center gap-2 mb-2">
               <Briefcase className="w-4 h-4 text-sky-500" /> Qualifikationen {"&"} Erfahrung
             </h2>
@@ -338,12 +338,12 @@ const SitterDetail = () => {
             )}
             {verifications.filter((v: any) => v.verification_source === "referenz" && v.status !== "rejected").length > 0 && (
               <div className="space-y-1.5 mt-2">
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Durch Referenz verifiziert</p>
+                <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Durch Referenz verifiziert</p>
                 <div className="flex flex-wrap gap-1.5">
                   {verifications
                     .filter((v: any) => v.verification_source === "referenz" && v.status !== "rejected")
                     .map((v: any, i: number) => (
-                      <Badge key={i} className="text-[10px] rounded-lg bg-rose-50 text-rose-600 border-rose-200">
+                      <Badge key={i} className="text-xs rounded-lg bg-rose-50 text-rose-600 border-rose-200">
                         ❤️ {v.skills_summary ? v.skills_summary.split(",")[0].trim() : v.qualification_type || "Praxiserfahrung"}
                       </Badge>
                     ))}
@@ -360,8 +360,8 @@ const SitterDetail = () => {
 
         {/* Fachkompetenzen */}
         {competencies.length > 0 && (
-          <div className="bg-gradient-to-br from-emerald-50/60 to-card rounded-[1.25rem] border border-emerald-100 p-4 space-y-2 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
-            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Fachkompetenzen</p>
+          <div className="bg-gradient-to-br from-emerald-50/60 to-card rounded-card border border-emerald-100 p-4 space-y-2 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Fachkompetenzen</p>
             <div className="flex flex-wrap gap-1.5">
               {competencies.map((c: any, i: number) => (
                 <Badge
@@ -379,16 +379,16 @@ const SitterDetail = () => {
                     <CheckCircle2 className="w-3 h-3 text-emerald-500" />
                   )}
                   {CARE_NEED_LABELS[c.care_need_type] || c.care_need_type}
-                  {c.is_ai_verified && <span className="text-[9px] opacity-70 ml-0.5">🛡️</span>}
+                  {c.is_ai_verified && <span className="text-xs opacity-70 ml-0.5">🛡️</span>}
                 </Badge>
               ))}
             </div>
           </div>
         )}
 
-        <div className="bg-gradient-to-br from-rose-50/40 to-card rounded-[1.25rem] border border-rose-100/50 p-4 space-y-3 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+        <div className="bg-gradient-to-br from-rose-50/40 to-card rounded-card border border-rose-100/50 p-4 space-y-3 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
           <div>
-            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Sprachen</p>
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Sprachen</p>
             {(sitter.native_languages || []).length > 0 && (
               <div className="flex flex-wrap gap-1.5 mb-1.5">
                 {(sitter.native_languages as string[]).map((lang: string) => (
@@ -404,7 +404,7 @@ const SitterDetail = () => {
             </div>
           </div>
           <div>
-            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Besonderes</p>
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Besonderes</p>
             <div className="flex flex-wrap gap-1.5">
               {sitter.has_pets && <Badge variant="secondary" className="text-xs rounded-lg"><PawPrint className="w-3 h-3 mr-1" /> Tierlieb</Badge>}
               {sitter.has_pets === false && <Badge variant="secondary" className="text-xs rounded-lg"><PawPrint className="w-3 h-3 mr-1 opacity-50" /> Keine Haustiere</Badge>}
@@ -414,7 +414,7 @@ const SitterDetail = () => {
           </div>
         </div>
 
-        <div className="bg-card rounded-[1.25rem] border border-border p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+        <div className="bg-card rounded-card border border-border p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
           <h2 className="font-bold text-foreground text-sm flex items-center gap-2 mb-3">
             <Calendar className="w-4 h-4 text-primary" /> Verfügbarkeit
           </h2>
@@ -430,7 +430,7 @@ const SitterDetail = () => {
         </div>
 
         {/* Reviews */}
-        <div className="bg-card rounded-[1.25rem] border border-border p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+        <div className="bg-card rounded-card border border-border p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
           <h2 className="font-bold text-foreground text-sm flex items-center gap-2 mb-3">
             <Star className="w-4 h-4 text-amber-400" /> Bewertungen
             {avgRating && <span className="text-amber-500 font-extrabold">{avgRating} ★</span>}
@@ -444,7 +444,7 @@ const SitterDetail = () => {
                     {Array.from({ length: 5 }).map((_, s) => (
                       <Star key={s} className={`w-3 h-3 ${s < rev.rating ? "text-amber-400 fill-amber-400" : "text-muted-foreground/20"}`} />
                     ))}
-                    <span className="text-[10px] text-muted-foreground ml-auto">
+                    <span className="text-xs text-muted-foreground ml-auto">
                       {new Date(rev.created_at).toLocaleDateString("de-DE")}
                     </span>
                   </div>
@@ -457,12 +457,12 @@ const SitterDetail = () => {
           )}
         </div>
 
-        <p className="text-[10px] text-muted-foreground text-center">Anfrage ist kostenlos {"&"} unverbindlich.</p>
+        <p className="text-xs text-muted-foreground text-center">Anfrage ist kostenlos {"&"} unverbindlich.</p>
       </div>
 
       {/* Verfügbarkeits-Popup */}
       <Dialog open={availabilityDialogOpen} onOpenChange={setAvailabilityDialogOpen}>
-        <DialogContent className="sm:max-w-md rounded-[1.25rem]">
+        <DialogContent className="sm:max-w-md rounded-card">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Calendar className="w-5 h-5 text-primary" />

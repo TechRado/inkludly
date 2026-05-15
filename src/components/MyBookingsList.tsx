@@ -485,7 +485,7 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
                     <p className="font-medium">Bestätigung fehlgeschlagen</p>
                     <p>{confirmError.get(b.id)?.message}</p>
                     {a && (
-                      <p className="text-[11px] opacity-80">
+                      <p className="text-xs opacity-80">
                         Letzter Klick: Versuch {a.attempt}/{a.maxAttempts} fehlgeschlagen
                         {a.attempt >= a.maxAttempts ? " — keine Auto-Retries übrig" : ""}.
                         {clicks > 1 && ` Klick-Versuche insgesamt: ${clicks}.`}

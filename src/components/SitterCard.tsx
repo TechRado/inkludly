@@ -63,10 +63,10 @@ function MatchRing({ score, isFullMatch }: { score: number; isFullMatch: boolean
           />
         </svg>
         <div className="absolute inset-0 flex items-center justify-center">
-          <span className="text-[11px] font-black text-slate-800">{isFullMatch ? "100%" : `${score}%`}</span>
+          <span className="text-xs font-bold text-slate-800">{isFullMatch ? "100%" : `${score}%`}</span>
         </div>
       </div>
-      <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wide">Match</span>
+      <span className="text-xs font-bold text-slate-400 uppercase tracking-wide">Match</span>
     </div>
   );
 }
@@ -114,7 +114,7 @@ export default function SitterCard({
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -8 }}
-        className={`bg-card rounded-[1.5rem] p-4 border-2 
+        className={`bg-card rounded-card p-4 border-2 
         ${accentBorder} shadow-sm hover:shadow-md 
         transition-all relative overflow-hidden`}
       >
@@ -129,7 +129,7 @@ export default function SitterCard({
         {/* Demo-Ribbon */}
         {isDemo && (
           <div className="absolute top-2 left-2 z-10">
-            <Badge className="text-[9px] px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300 font-black uppercase tracking-wide">
+            <Badge className="text-xs px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300 font-bold uppercase tracking-wide">
               🧪 Demo
             </Badge>
           </div>
@@ -193,7 +193,7 @@ export default function SitterCard({
                 </TooltipTrigger>
                 <TooltipContent side="bottom" className="max-w-[200px]">
                   <p className="text-xs font-semibold">KI-vorgeprüft</p>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">Bitte beim Kennenlernen nochmals prüfen.</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Bitte beim Kennenlernen nochmals prüfen.</p>
                 </TooltipContent>
               </Tooltip>
             )}
@@ -202,7 +202,7 @@ export default function SitterCard({
           {/* Name + Info */}
           <div className="flex-1 min-w-0">
             <h3
-              className="font-black text-foreground text-base 
+              className="font-bold text-foreground text-base 
             truncate leading-tight"
             >
               {sitter.profiles?.full_name || "Unbekannt"}
@@ -215,10 +215,10 @@ export default function SitterCard({
               {sitter.profiles?.city || "Ort unbekannt"}
             </p>
             <div className="flex items-center gap-2 mt-1">
-              <span className="text-base font-black text-foreground">
+              <span className="text-base font-bold text-foreground">
                 {sitter.hourly_rate ?? "–"}€
                 <span
-                  className="text-[10px] font-normal 
+                  className="text-xs font-normal 
                 text-muted-foreground"
                 >
                   /Std.
@@ -228,7 +228,7 @@ export default function SitterCard({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span
-                    className="text-[10px] font-bold 
+                    className="text-xs font-bold 
                   text-slate-400 cursor-help"
                   >
                     · Trust {trustScore}
@@ -249,7 +249,7 @@ export default function SitterCard({
         <div className="flex flex-wrap gap-1.5 mt-3">
           {/* Ausbildung */}
           {validEducations.map((edu, i) => (
-            <Badge key={i} variant="secondary" className="text-[10px] px-2 py-0.5 rounded-lg">
+            <Badge key={i} variant="secondary" className="text-xs px-2 py-0.5 rounded-lg">
               {edu.label}
             </Badge>
           ))}
@@ -257,7 +257,7 @@ export default function SitterCard({
           {/* Erfahrungs-Badges */}
           {isCareerChanger && expYears >= 3 && (
             <Badge
-              className="text-[10px] px-2 py-0.5 rounded-lg 
+              className="text-xs px-2 py-0.5 rounded-lg 
             bg-amber-50 text-amber-700 border-amber-200"
             >
               💪 Erfahrene/r Quereinsteiger/in
@@ -265,7 +265,7 @@ export default function SitterCard({
           )}
           {!isCareerChanger && expYears >= 3 && validEducations.length === 0 && (
             <Badge
-              className="text-[10px] px-2 py-0.5 rounded-lg 
+              className="text-xs px-2 py-0.5 rounded-lg 
             bg-sky-50 text-sky-700 border-sky-200"
             >
               {expYears} Jahre Praxis
@@ -273,7 +273,7 @@ export default function SitterCard({
           )}
           {expYears > 3 && matchedNeeds.length > 0 && (
             <Badge
-              className="text-[10px] px-2 py-0.5 rounded-lg 
+              className="text-xs px-2 py-0.5 rounded-lg 
             bg-violet-50 text-violet-700 border-violet-200"
             >
               ⭐ Hohe Praxiserfahrung
@@ -281,7 +281,7 @@ export default function SitterCard({
           )}
           {hasReferenceVerification && (
             <Badge
-              className="text-[10px] px-2 py-0.5 rounded-lg 
+              className="text-xs px-2 py-0.5 rounded-lg 
             bg-rose-50 text-rose-600 border-rose-200 
             flex items-center gap-1"
             >
@@ -302,7 +302,7 @@ export default function SitterCard({
                   <TooltipTrigger asChild>
                     <div>
                       <Badge
-                        className={`text-[10px] px-2 py-0.5 
+                        className={`text-xs px-2 py-0.5 
                       rounded-lg flex items-center gap-1 ${
                         isVerified
                           ? "bg-emerald-50 text-emerald-700 border-emerald-200"
@@ -326,7 +326,7 @@ export default function SitterCard({
         {/* ── PARTIAL MATCH HINT ── */}
         {!isFullMatch && matchScore > 0 && (
           <p
-            className="text-[10px] text-muted-foreground mt-2 
+            className="text-xs text-muted-foreground mt-2 
           leading-snug"
           >
             {skillsOk && !radiusOk
@@ -343,7 +343,7 @@ export default function SitterCard({
             <Tooltip>
               <TooltipTrigger asChild>
                 <Badge
-                  className="text-[10px] px-2 py-0.5 rounded-lg 
+                  className="text-xs px-2 py-0.5 rounded-lg 
                 flex items-center gap-1 bg-sky-50 text-sky-700 
                 border-sky-200 w-fit"
                 >

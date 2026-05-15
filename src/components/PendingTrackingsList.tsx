@@ -196,7 +196,7 @@ const PendingTrackingsList = ({ onUpdate }: PendingTrackingsListProps) => {
       {/* Items needing my confirmation */}
       {pendingForMe.length > 0 && (
         <div className="space-y-2">
-          <p className="text-[10px] font-black uppercase text-amber-600 tracking-wide flex items-center gap-1">
+          <p className="text-xs font-bold uppercase text-amber-600 tracking-wide flex items-center gap-1">
             <AlertCircle className="w-3.5 h-3.5" />
             Deine Bestätigung erforderlich ({pendingForMe.length})
           </p>
@@ -248,7 +248,7 @@ const PendingTrackingsList = ({ onUpdate }: PendingTrackingsListProps) => {
       {/* Waiting for other */}
       {waitingForOther.length > 0 && (
         <div className="space-y-2">
-          <p className="text-[10px] font-black uppercase text-muted-foreground tracking-wide flex items-center gap-1">
+          <p className="text-xs font-bold uppercase text-muted-foreground tracking-wide flex items-center gap-1">
             <Clock className="w-3.5 h-3.5" />
             Wartet auf Gegenpartei ({waitingForOther.length})
           </p>

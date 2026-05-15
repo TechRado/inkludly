@@ -832,9 +832,9 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="rounded-[1.5rem] max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="rounded-card max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-lg font-black">
+          <DialogTitle className="flex items-center gap-2 text-lg font-bold">
             <FileSignature className="w-5 h-5 text-emerald-600" />
             Neue Abrechnung erstellen
           </DialogTitle>
@@ -877,8 +877,8 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                         : "border-slate-100 hover:border-slate-200"
                     }`}
                   >
-                    <p className="text-sm font-black text-slate-700">{c.first_name}</p>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-sm font-bold text-slate-700">{c.first_name}</p>
+                    <p className="text-xs text-slate-400">
                       {c.health_insurance || "Krankenkasse fehlt"} · {c.insurance_number || "Vers.-Nr. fehlt"}
                     </p>
                   </button>
@@ -946,8 +946,8 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                     }`}
                   >
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-black text-slate-700 truncate">{s.name}</p>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-sm font-bold text-slate-700 truncate">{s.name}</p>
+                      <p className="text-xs text-slate-400">
                         {s.open_count} offene Einsätze · {s.hourly_rate.toFixed(2).replace(".", ",")} €/h
                       </p>
                     </div>
@@ -972,7 +972,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
               </p>
               <button
                 onClick={toggleAll}
-                className="text-[11px] font-bold text-emerald-600 hover:text-emerald-700"
+                className="text-xs font-bold text-emerald-600 hover:text-emerald-700"
               >
                 {sitterEntries.every((e) => selectedEntryKeys.has(`${e.source_type}:${e.source_id}`))
                   ? "Alle abwählen"
@@ -998,12 +998,12 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                         <p className="text-sm font-bold text-slate-700">
                           {new Date(e.date).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" })}
                         </p>
-                        <p className="text-[11px] text-slate-400">
+                        <p className="text-xs text-slate-400">
                           {e.start_time} – {e.end_time} · {e.hours.toFixed(2).replace(".", ",")} h
                           {e.source_type === "manual_tracking" && " · Manuell"}
                         </p>
                       </div>
-                      <p className="text-sm font-black text-emerald-600 shrink-0">
+                      <p className="text-sm font-bold text-emerald-600 shrink-0">
                         {e.amount.toFixed(2).replace(".", ",")} €
                       </p>
                     </label>
@@ -1016,7 +1016,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                 <span className="text-xs font-bold text-slate-600">
                   {selectedEntries.length} ausgewählt · {totalHours.toFixed(2).replace(".", ",")} h
                 </span>
-                <span className="text-sm font-black text-emerald-600">
+                <span className="text-sm font-bold text-emerald-600">
                   {totalAmount.toFixed(2).replace(".", ",")} €
                 </span>
               </div>
@@ -1033,7 +1033,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                 <div className="flex items-start gap-2">
                   <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
                   <div className="flex-1">
-                    <p className="text-sm font-black text-rose-900">
+                    <p className="text-sm font-bold text-rose-900">
                       Antrag noch nicht vollständig
                     </p>
                     <p className="text-xs text-rose-800 mt-1 leading-relaxed">
@@ -1052,7 +1052,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                   const link = items[0].link;
                   return (
                     <div key={scope} className="bg-white/70 rounded-xl p-3 space-y-2">
-                      <p className="text-[11px] font-black text-rose-700 uppercase tracking-widest">
+                      <p className="text-xs font-bold text-rose-700 uppercase tracking-widest">
                         {scopeLabel}
                       </p>
                       <ul className="space-y-1">
@@ -1064,14 +1064,14 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                         ))}
                       </ul>
                       {scope === "sitter" ? (
-                        <p className="text-[11px] text-rose-700 italic pt-1">
+                        <p className="text-xs text-rose-700 italic pt-1">
                           {selectedSitter.name} muss diese Daten im eigenen Profil ergänzen.
                           Bitte kurz Bescheid geben.
                         </p>
                       ) : (
                         <button
                           onClick={() => navigate(link)}
-                          className="text-[11px] font-black text-rose-700 underline hover:text-rose-900"
+                          className="text-xs font-bold text-rose-700 underline hover:text-rose-900"
                         >
                           Jetzt ergänzen →
                         </button>
@@ -1100,7 +1100,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                       <p className="text-xs font-bold text-amber-900">⚠ Es fehlt noch deine Unterschrift.</p>
                       <button
                         onClick={() => navigate("/eltern/profil")}
-                        className="text-[11px] font-black text-amber-700 underline hover:text-amber-900 mt-0.5"
+                        className="text-xs font-bold text-amber-700 underline hover:text-amber-900 mt-0.5"
                       >
                         Jetzt im Profil hinterlegen →
                       </button>
@@ -1130,17 +1130,17 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                 <div className="p-4 bg-amber-50 rounded-2xl border-2 border-amber-200 flex items-start gap-3">
                   <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                   <div className="flex-1 space-y-1">
-                    <p className="text-xs font-black text-amber-900">
+                    <p className="text-xs font-bold text-amber-900">
                       Achtung: Simuliertes Jahresbudget überschritten
                     </p>
-                    <p className="text-[11px] text-amber-800 leading-relaxed">
+                    <p className="text-xs text-amber-800 leading-relaxed">
                       Bereits eingereicht in {new Date().getFullYear()}: <strong>{yearlySubmittedTotal.toFixed(2).replace(".", ",")} €</strong>
                       <br />
                       Restbudget (§ 39 + § 45a kombiniert): <strong>{Math.max(0, remaining).toFixed(2).replace(".", ",")} €</strong>
                       <br />
                       Diese Abrechnung würde das Budget um <strong>{overshoot.toFixed(2).replace(".", ",")} €</strong> übersteigen.
                     </p>
-                    <p className="text-[11px] text-amber-700 italic">
+                    <p className="text-xs text-amber-700 italic">
                       Es besteht das Risiko, dass die Pflegekasse diesen Betrag teilweise oder ganz nicht erstattet. Dies ist nur eine Simulation — die finale Entscheidung trifft deine Kasse.
                     </p>
                   </div>
@@ -1171,11 +1171,11 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <p className="text-[11px] font-black uppercase tracking-widest text-slate-600 flex items-center gap-1.5">
+                    <p className="text-xs font-bold uppercase tracking-widest text-slate-600 flex items-center gap-1.5">
                       <Eye className="w-3.5 h-3.5" /> Adresse von {selectedSitter.name} im PDF
                     </p>
                     {!incomplete && hasAny && (
-                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                      <span className="text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
                         ✓ vollständig
                       </span>
                     )}
@@ -1190,11 +1190,11 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                     <p className="text-xs text-amber-800">Keine Adresse hinterlegt – kann nicht ins PDF übernommen werden.</p>
                   )}
                   {oneLine && (
-                    <p className="text-[11px] text-slate-500 mt-2">
+                    <p className="text-xs text-slate-500 mt-2">
                       Einzeilig im Anschrift-Feld: <span className="font-mono text-slate-700">„{oneLine}"</span>
                     </p>
                   )}
-                  <p className="text-[11px] text-slate-500 mt-2 italic">
+                  <p className="text-xs text-slate-500 mt-2 italic">
                     Bitte kurz prüfen – Tippfehler werden 1:1 ans Pflegekassen-PDF übernommen.
                   </p>
                 </div>
@@ -1223,15 +1223,15 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
               {previewLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Eye className="w-4 h-4 mr-2" />}
               PDF-Vorschau ansehen
             </Button>
-            <p className="text-[11px] text-slate-400 text-center -mt-2">
+            <p className="text-xs text-slate-400 text-center -mt-2">
               Zeigt den Antrag direkt hier an — noch ohne rechtsverbindliche Bestätigung.
             </p>
 
             {/* Verwandtschaftsverhältnis — Pflichtangabe für die Pflegekasse */}
             <div className="p-4 bg-white rounded-2xl border-2 border-slate-200 space-y-3">
               <div>
-                <p className="text-sm font-black text-slate-800">Verhältnis zur pflegebedürftigen Person</p>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-sm font-bold text-slate-800">Verhältnis zur pflegebedürftigen Person</p>
+                <p className="text-xs text-slate-500 mt-0.5">
                   Pflichtangabe der Pflegekasse — entscheidet über die Erstattungshöhe (§ 39 SGB XI).
                 </p>
               </div>
@@ -1244,7 +1244,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                   <RadioGroupItem value="no" id="rel-no" className="mt-0.5" />
                   <Label htmlFor="rel-no" className="text-sm cursor-pointer leading-snug">
                     <span className="font-bold">Nicht verwandt</span> und nicht im selben Haushalt lebend
-                    <span className="block text-[11px] text-slate-500 font-normal">Standard für über inkludly vermittelte Sitter:innen.</span>
+                    <span className="block text-xs text-slate-500 font-normal">Standard für über inkludly vermittelte Sitter:innen.</span>
                   </Label>
                 </div>
                 <div className="flex items-start gap-2 p-2 rounded-xl hover:bg-slate-50">
@@ -1293,7 +1293,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         {step === 5 && selectedChild && selectedSitter && (
           <div className="space-y-4">
             <div className="p-4 bg-amber-50 rounded-2xl border-2 border-amber-200">
-              <p className="text-sm font-black text-amber-900 mb-1 flex items-center gap-2">
+              <p className="text-sm font-bold text-amber-900 mb-1 flex items-center gap-2">
                 <Shield className="w-4 h-4" /> Rechtliche Bestätigung
               </p>
               <p className="text-xs text-amber-800 leading-relaxed">
@@ -1337,7 +1337,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
             </div>
 
             {!allConfirmed && (
-              <p className="text-[11px] text-slate-400 text-center">
+              <p className="text-xs text-slate-400 text-center">
                 Bitte alle drei Punkte bestätigen, um fortzufahren.
               </p>
             )}
@@ -1437,10 +1437,10 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         <DialogContent className="max-w-4xl w-[95vw] h-[90vh] p-0 gap-0 flex flex-col rounded-3xl overflow-hidden">
           <DialogHeader className="px-5 py-3 border-b-2 border-slate-100 flex-row items-center justify-between space-y-0">
             <div className="min-w-0">
-              <DialogTitle className="text-sm font-black text-slate-800 flex items-center gap-2">
+              <DialogTitle className="text-sm font-bold text-slate-800 flex items-center gap-2">
                 <Eye className="w-4 h-4 text-emerald-600" /> PDF-Vorschau
               </DialogTitle>
-              <DialogDescription className="text-[11px] text-slate-400 font-bold truncate">
+              <DialogDescription className="text-xs text-slate-400 font-bold truncate">
                 Mit Wasserzeichen — nicht zur Einreichung
               </DialogDescription>
             </div>
@@ -1448,7 +1448,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
               <a
                 href={previewBlobUrl ?? previewDataUrl ?? "#"}
                 download={previewFilename}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-black bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
               >
                 <Download className="w-3.5 h-3.5" /> Download
               </a>
@@ -1481,7 +1481,7 @@ function Row({ label, value, bold }: { label: string; value: string; bold?: bool
   return (
     <div className="flex items-start justify-between gap-3">
       <span className="text-xs text-slate-400 font-bold shrink-0">{label}</span>
-      <span className={`text-sm text-right break-words min-w-0 ${bold ? "font-black text-emerald-600" : "font-bold text-slate-700"}`}>
+      <span className={`text-sm text-right break-words min-w-0 ${bold ? "font-bold text-emerald-600" : "font-bold text-slate-700"}`}>
         {value}
       </span>
     </div>

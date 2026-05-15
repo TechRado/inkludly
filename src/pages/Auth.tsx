@@ -82,7 +82,7 @@ const Auth = () => {
               </div>
             </div>
 
-            <h1 className="text-4xl font-black text-slate-800 tracking-tight mt-6">
+            <h1 className="text-4xl font-bold text-slate-800 tracking-tight mt-6">
               inkludly <span className="text-rose-400">!</span>
             </h1>
             <p className="text-slate-400 font-bold text-lg mt-1 flex items-center justify-center gap-2">
@@ -94,13 +94,13 @@ const Auth = () => {
           <div className="flex bg-slate-50 p-1.5 rounded-[2.2rem] mb-10 border border-slate-100">
             <button
               onClick={() => setIsSignUp(false)}
-              className={`flex-1 py-3.5 rounded-[1.8rem] text-sm font-black transition-all ${!isSignUp ? "bg-white text-slate-800 shadow-md" : "text-slate-400 hover:text-slate-500"}`}
+              className={`flex-1 py-3.5 rounded-[1.8rem] text-sm font-bold transition-all ${!isSignUp ? "bg-white text-slate-800 shadow-md" : "text-slate-400 hover:text-slate-500"}`}
             >
               Login
             </button>
             <button
               onClick={() => setIsSignUp(true)}
-              className={`flex-1 py-3.5 rounded-[1.8rem] text-sm font-black transition-all ${isSignUp ? "bg-white text-slate-800 shadow-md" : "text-slate-400 hover:text-slate-500"}`}
+              className={`flex-1 py-3.5 rounded-[1.8rem] text-sm font-bold transition-all ${isSignUp ? "bg-white text-slate-800 shadow-md" : "text-slate-400 hover:text-slate-500"}`}
             >
               Neu hier?
             </button>
@@ -120,22 +120,22 @@ const Auth = () => {
                     <button
                       type="button"
                       onClick={() => setRole("parent")}
-                      className={`p-6 rounded-[2.5rem] border-[3px] flex flex-col items-center gap-3 transition-all transform active:scale-95 ${role === "parent" ? "border-amber-200 bg-amber-50/50 shadow-lg shadow-amber-100/50" : "border-slate-50 bg-slate-50/50 opacity-60"}`}
+                      className={`p-6 rounded-pill border-[3px] flex flex-col items-center gap-3 transition-all transform active:scale-95 ${role === "parent" ? "border-amber-200 bg-amber-50/50 shadow-lg shadow-amber-100/50" : "border-slate-50 bg-slate-50/50 opacity-60"}`}
                     >
                       <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center shadow-sm">
                         <Baby className={`w-6 h-6 ${role === "parent" ? "text-amber-500" : "text-slate-400"}`} />
                       </div>
-                      <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Familie</span>
+                      <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">Familie</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setRole("sitter")}
-                      className={`p-6 rounded-[2.5rem] border-[3px] flex flex-col items-center gap-3 transition-all transform active:scale-95 ${role === "sitter" ? "border-emerald-200 bg-emerald-50/50 shadow-lg shadow-emerald-100/50" : "border-slate-50 bg-slate-50/50 opacity-60"}`}
+                      className={`p-6 rounded-pill border-[3px] flex flex-col items-center gap-3 transition-all transform active:scale-95 ${role === "sitter" ? "border-emerald-200 bg-emerald-50/50 shadow-lg shadow-emerald-100/50" : "border-slate-50 bg-slate-50/50 opacity-60"}`}
                     >
                       <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center shadow-sm">
                         <Hand className={`w-6 h-6 ${role === "sitter" ? "text-emerald-500" : "text-slate-400"}`} />
                       </div>
-                      <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Sitter</span>
+                      <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">Sitter</span>
                     </button>
                   </div>
                 </motion.div>
@@ -153,7 +153,7 @@ const Auth = () => {
                   placeholder="Deine E-Mail"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="pl-16 py-7 rounded-[2rem] bg-slate-50 border-transparent focus:bg-white focus:border-sky-100 focus:ring-4 focus:ring-sky-50 text-slate-700 font-bold text-lg transition-all"
+                  className="pl-16 py-7 rounded-pill bg-slate-50 border-transparent focus:bg-white focus:border-sky-100 focus:ring-4 focus:ring-sky-50 text-slate-700 font-bold text-lg transition-all"
                 />
               </div>
               <div className="relative group">
@@ -165,7 +165,7 @@ const Auth = () => {
                   placeholder="Passwort"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="pl-16 py-7 rounded-[2rem] bg-slate-50 border-transparent focus:bg-white focus:border-violet-100 focus:ring-4 focus:ring-violet-50 text-slate-700 font-bold text-lg transition-all"
+                  className="pl-16 py-7 rounded-pill bg-slate-50 border-transparent focus:bg-white focus:border-violet-100 focus:ring-4 focus:ring-violet-50 text-slate-700 font-bold text-lg transition-all"
                 />
               </div>
             </div>
@@ -173,7 +173,7 @@ const Auth = () => {
             {/* --- DER NEUE BUNTE BUTTON --- */}
             <Button
               disabled={loading}
-              className="w-full py-9 rounded-[2.5rem] bg-gradient-to-r from-amber-400 via-rose-400 to-sky-400 hover:opacity-90 text-white font-black text-xl transition-all shadow-xl shadow-rose-100 relative overflow-hidden group active:scale-95 border-none"
+              className="w-full py-9 rounded-pill bg-gradient-to-r from-amber-400 via-rose-400 to-sky-400 hover:opacity-90 text-white font-bold text-xl transition-all shadow-xl shadow-rose-100 relative overflow-hidden group active:scale-95 border-none"
             >
               {loading ? (
                 <Loader2 className="w-8 h-8 animate-spin" />
@@ -192,7 +192,7 @@ const Auth = () => {
               <div className="w-1.5 h-1.5 rounded-full bg-sky-300" />
               <div className="w-1.5 h-1.5 rounded-full bg-emerald-300" />
             </div>
-            <p className="text-slate-400 text-[10px] font-black uppercase tracking-[0.3em]">Gemeinsam mehr erreichen</p>
+            <p className="text-slate-400 text-xs font-bold uppercase tracking-[0.3em]">Gemeinsam mehr erreichen</p>
           </div>
         </motion.div>
       </div>

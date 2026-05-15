@@ -26,7 +26,7 @@ export default function BillingStepper({ active, completed, onChange }: Props) {
   const activeIdx = STEPS.findIndex((s) => s.key === active);
 
   return (
-    <div className="rounded-[2rem] bg-white border-2 border-slate-100 p-3">
+    <div className="rounded-pill bg-white border-2 border-slate-100 p-3">
       <div className="flex items-center gap-1.5">
         {STEPS.map((step, idx) => {
           const isActive = step.key === active;
@@ -56,7 +56,7 @@ export default function BillingStepper({ active, completed, onChange }: Props) {
                   <Icon className="w-3.5 h-3.5" strokeWidth={2.5} />
                 </div>
                 <span
-                  className={`text-[11px] font-black truncate ${
+                  className={`text-xs font-bold truncate ${
                     isActive ? "text-emerald-700" : isDone ? "text-emerald-600" : "text-slate-400"
                   }`}
                 >

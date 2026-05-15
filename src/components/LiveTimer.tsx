@@ -30,7 +30,7 @@ const LiveTimer = ({ startTime, className = "" }: LiveTimerProps) => {
   return (
     <div className={`flex items-center gap-2 font-mono ${className}`}>
       <Clock className="w-4 h-4 animate-pulse" />
-      <span className="text-2xl font-black tracking-wider tabular-nums">{elapsed}</span>
+      <span className="text-2xl font-bold tracking-wider tabular-nums">{elapsed}</span>
     </div>
   );
 };

@@ -409,12 +409,12 @@ export default function AdminAuditLog() {
                         </TableCell>
                         <TableCell className="text-xs space-y-1">
                           {sigInfo && (
-                            <span className={`inline-flex rounded px-2 py-0.5 text-[10px] ${sigInfo.color}`}>
+                            <span className={`inline-flex rounded px-2 py-0.5 text-xs ${sigInfo.color}`}>
                               {sigInfo.label}
                             </span>
                           )}
                           {pdfHash && (
-                            <div className="font-mono text-[10px] text-muted-foreground" title={pdfHash}>
+                            <div className="font-mono text-xs text-muted-foreground" title={pdfHash}>
                               SHA-256 {shortHash(pdfHash)}
                             </div>
                           )}
@@ -527,7 +527,7 @@ export default function AdminAuditLog() {
                         <div className="space-y-1">
                           <div className="text-xs text-muted-foreground">SHA-256 (PDF-Hash)</div>
                           <div className="flex items-center gap-2">
-                            <code className="font-mono text-[11px] break-all flex-1">{pdfHash}</code>
+                            <code className="font-mono text-xs break-all flex-1">{pdfHash}</code>
                             <Button
                               variant="ghost"
                               size="sm"
