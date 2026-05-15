@@ -661,7 +661,7 @@ function SitterView() {
                     if (!user || !profile) return;
                     await saveProfilePrivate(user.id, profile.id, { signature_data: null });
                     setSignatureData(null);
-                    toast({ title: "Unterschrift gelöscht" });
+                    sonnerToast.success("Unterschrift gelöscht");
                   }}
                   className="block text-xs font-black text-rose-500 hover:text-rose-600 transition-colors"
                 >
