@@ -374,12 +374,21 @@ const PensionApplicationView = () => {
               </p>
             </div>
 
-            {/* Einreichungs-Hinweis – subtil */}
+            {/* Einreichungs-Hinweis */}
             <div className="mt-4 flex items-start gap-2">
               <span className="text-base shrink-0">📬</span>
               <p className="text-[11px] text-slate-500 leading-snug">
-                Wir bereiten alles vor — du lädst das fertige PDF herunter und schickst es einmalig per Post an die
-                Deutsche Rentenversicherung. Das war's.
+                Wir füllen das <strong>amtliche DRV-Formular V0060</strong> mit deinen Daten vor und packen ein
+                Anschreiben für deine Pflegekasse dazu. Beide Dokumente per Post oder über das DRV-Online-Portal
+                einreichen — per E-Mail wird der Antrag <strong>nicht</strong> bearbeitet.{" "}
+                <a
+                  href="https://www.eservice-drv.de/eantrag/hinweis-ohne-karte-direkt.seam?formular=v0060"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-black text-emerald-700 underline"
+                >
+                  DRV-Online-Portal öffnen
+                </a>
               </p>
             </div>
 
