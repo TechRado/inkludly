@@ -150,10 +150,6 @@ const PensionApplicationView = () => {
           city: city.trim(),
         })
         .eq("user_id", user.id);
-          postal_code: postalCode.trim(),
-          city: city.trim(),
-        })
-        .eq("user_id", user.id);
 
       if (upErr) {
         console.error("[PensionApplication] profiles update failed", upErr);
