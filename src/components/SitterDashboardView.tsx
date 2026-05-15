@@ -23,6 +23,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import LiveTimer from "@/components/LiveTimer";
+import { FounderNote } from "@/components/FounderNote";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import AppShell from "@/components/AppShell";
