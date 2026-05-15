@@ -121,18 +121,23 @@ const PensionApplicationView = () => {
       const { error: upErr } = await supabase
         .from("profiles")
         .update({
-          rv_number: rvNumber.trim(),
-          care_start_date: careStartDate,
           works_under_30h: worksUnder30h,
-          street: street.trim(),
-          house_number: houseNumber.trim(),
           postal_code: postalCode.trim(),
           city: city.trim(),
-          pension_application_generated_at: new Date().toISOString(),
-        } as any)
+        })
         .eq("user_id", user.id);
 
       if (upErr) throw upErr;
+
+      const { error: privErr } = await saveProfilePrivate(user.id, profile.id, {
+        rv_number: rvNumber.trim(),
+        street: street.trim(),
+        house_number: houseNumber.trim(),
+        care_start_date: careStartDate,
+        pension_application_generated_at: new Date().toISOString(),
+      });
+
+      if (privErr) throw privErr;
 
       const [decInsNr, decHealthIns] = await Promise.all([
         child.insurance_number ? decryptField(child.insurance_number, user.id) : Promise.resolve(""),
