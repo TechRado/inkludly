@@ -79,12 +79,19 @@ const PensionApplicationView = () => {
 
   useEffect(() => {
     if (!user) return;
-    loadProfilePrivate(user.id).then((priv) => {
-      setRvNumber(priv.rv_number ?? "");
-      setCareStartDate(priv.care_start_date ?? "");
-      setStreet(priv.street ?? "");
-      setHouseNumber(priv.house_number ?? "");
-    });
+    loadProfilePrivate(user.id)
+      .then((priv) => {
+        setRvNumber(priv.rv_number ?? "");
+        setCareStartDate(priv.care_start_date ?? "");
+        setStreet(priv.street ?? "");
+        setHouseNumber(priv.house_number ?? "");
+      })
+      .catch((err) => {
+        console.error("[PensionApplication] loadProfilePrivate failed", err);
+        toast.error("Deine gespeicherten Daten konnten nicht geladen werden.", {
+          description: err?.message ?? "Bitte Felder manuell ausfüllen oder Seite neu laden.",
+        });
+      });
   }, [user]);
 
   useEffect(() => {
@@ -127,7 +134,13 @@ const PensionApplicationView = () => {
         })
         .eq("user_id", user.id);
 
-      if (upErr) throw upErr;
+      if (upErr) {
+        console.error("[PensionApplication] profiles update failed", upErr);
+        toast.error("Profil konnte nicht aktualisiert werden.", {
+          description: upErr.message ?? "Bitte später erneut versuchen.",
+        });
+        return;
+      }
 
       const { error: privErr } = await saveProfilePrivate(user.id, profile.id, {
         rv_number: rvNumber.trim(),
@@ -137,7 +150,13 @@ const PensionApplicationView = () => {
         pension_application_generated_at: new Date().toISOString(),
       });
 
-      if (privErr) throw privErr;
+      if (privErr) {
+        console.error("[PensionApplication] saveProfilePrivate failed", privErr);
+        toast.error("Private Profildaten konnten nicht gespeichert werden.", {
+          description: privErr.message ?? "RV-Nummer & Adresse wurden nicht gesichert.",
+        });
+        return;
+      }
 
       const [decInsNr, decHealthIns] = await Promise.all([
         child.insurance_number ? decryptField(child.insurance_number, user.id) : Promise.resolve(""),
@@ -187,9 +206,11 @@ const PensionApplicationView = () => {
       });
 
       setTimeout(() => navigate("/dashboard"), 1500);
-    } catch (e) {
-      console.error(e);
-      toast.error("Da ist was schiefgelaufen. Bitte nochmal versuchen.");
+    } catch (e: any) {
+      console.error("[PensionApplication] PDF-Erstellung fehlgeschlagen", e);
+      toast.error("Da ist was schiefgelaufen.", {
+        description: e?.message ?? "Bitte nochmal versuchen.",
+      });
     } finally {
       setGenerating(false);
     }

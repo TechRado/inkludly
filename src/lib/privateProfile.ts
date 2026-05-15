@@ -31,11 +31,15 @@ export const EMPTY_PRIVATE: ProfilePrivate = {
  * Nur sichtbar für den Eigentümer (RLS).
  */
 export async function loadProfilePrivate(userId: string): Promise<ProfilePrivate> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("profiles_private")
     .select("*")
     .eq("user_id", userId)
     .maybeSingle();
+  if (error) {
+    console.error("[privateProfile] loadProfilePrivate failed", error);
+    throw error;
+  }
   if (!data) return { ...EMPTY_PRIVATE };
   return { ...EMPTY_PRIVATE, ...(data as Partial<ProfilePrivate>) };
 }
