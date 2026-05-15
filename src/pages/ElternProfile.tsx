@@ -20,6 +20,7 @@ import {
   Pen,
 } from "lucide-react";
 import SignaturePad from "@/components/SignaturePad";
+import SignatureLegalHint from "@/components/SignatureLegalHint";
 import AppShell from "@/components/AppShell";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
