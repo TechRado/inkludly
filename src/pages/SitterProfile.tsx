@@ -1167,7 +1167,7 @@ const SitterProfile = () => {
                 sectionBg="bg-violet-50/40"
                 title="Digitale Unterschrift"
               >
-                <SignatureSection role="fachkraft" />
+                <SignatureSectionSitter />
               </SectionCollapsible>
             </div>
 
