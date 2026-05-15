@@ -1210,10 +1210,15 @@ const SitterProfile = () => {
                 iconBg="bg-violet-500"
                 sectionBg="bg-violet-50/40"
                 title="Digitale Unterschrift"
+                defaultOpen
               >
                 <SignatureSectionSitter />
               </SectionCollapsible>
+              </TabsContent>
+              </Tabs>
             </div>
+              );
+            })()}
 
             <DsgvoNotice />
           </div>
