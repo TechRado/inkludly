@@ -477,21 +477,27 @@ const SitterProfile = () => {
     if (!e.target.files?.[0] || !user || !profile) return;
     const file = e.target.files[0];
     if (!file.type.startsWith("image/")) {
-      toast({ title: "Bitte wähle ein Bild aus", variant: "destructive" });
+      toast({ title: "Bitte wähle ein Bild aus (JPG, PNG, WebP)", variant: "destructive" });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: "Bild zu groß (max 5 MB)", variant: "destructive" });
       return;
     }
     setUploadingAvatar(true);
     try {
-      const ext = file.name.split(".").pop();
-      const filePath = `${user.id}/avatar.${ext}`;
+      // Client-side resize to 400x400 WebP keeps storage tiny.
+      const resized = await resizeImage(file, 400, 400, 0.85);
+      const filePath = `${user.id}/avatar.webp`;
       const { error: uploadError } = await supabase.storage
         .from("avatars")
-        .upload(filePath, file, { upsert: true });
+        .upload(filePath, resized, { upsert: true, contentType: "image/webp" });
       if (uploadError) throw uploadError;
       const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(filePath);
       const publicUrl = `${urlData.publicUrl}?t=${Date.now()}`;
       await supabase.from("profiles").update({ avatar_url: publicUrl }).eq("user_id", user.id);
       setAvatarUrl(publicUrl);
+      setErrors((p) => { const c = { ...p }; delete c.avatar; return c; });
       toast({ title: "Profilbild aktualisiert ✓" });
     } catch (err: any) {
       toast({ title: "Upload fehlgeschlagen", description: err.message, variant: "destructive" });
