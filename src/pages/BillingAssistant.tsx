@@ -446,8 +446,7 @@ function SitterView() {
 
     const filename = `Einnahmenbeleg_${(profile.full_name ?? "Sitter").replace(/\s/g, "_")}.pdf`;
     await sharePdf(doc.output("blob"), filename, "Einnahmenbeleg", `${exportTotal.toFixed(2)} €`);
-    toast({
-      title: "Einnahmenbeleg erstellt",
+    sonnerToast.success("Einnahmenbeleg erstellt", {
       description: `${exportTotal.toFixed(2)} € wurden exportiert.`,
     });
   };
