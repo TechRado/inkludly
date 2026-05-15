@@ -15,12 +15,13 @@ import { decryptField } from "@/lib/encryption";
 import { loadProfilePrivate, SITTER_QUALIFICATION_LABEL, type SitterQualificationCategory } from "@/lib/privateProfile";
 import { findInsuranceContact } from "@/lib/insuranceContacts";
 import { generateSitterBillingPdf, type SitterBillingEntry } from "@/lib/generateSitterBillingPdf";
+import SignatureLegalHint from "@/components/SignatureLegalHint";
 import { validateBillingReadiness, type BillingMissingField } from "@/lib/billingValidation";
 import { composeStreetLine, composePlzCity, composeAddressOneLine } from "@/lib/addressFormat";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
-import { logAccess } from "@/lib/auditLog";
+import { logAccess, sha256Hex } from "@/lib/auditLog";
 import {
   VP_MAX_YEARLY,
   ENTLASTUNGSBETRAG_MONTHLY,
@@ -757,12 +758,18 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         .eq("id", billingRow.id);
 
       // DSGVO Art. 5 Abs. 2 — PDF-Generierung mit Gesundheitsdaten protokollieren
+      const pdfHash = await sha256Hex(blob);
       logAccess("generate_billing_pdf", "billing", billingRow.id, {
         child_id: selectedChild.id,
         sitter_profile_id: selectedSitter.sitter_profile_id,
         entries_count: selectedEntries.length,
         period_start: periodStart,
         period_end: periodEnd,
+        documentType: "sitter_billing",
+        filename,
+        pdfBytes: blob.size,
+        pdfHash,
+        signatureMode: "digital_audit_trail",
       });
 
       // Insert billing_submissions
@@ -1080,6 +1087,8 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                 <strong>Kein Drucker nötig!</strong> Wir setzen deine hinterlegte Unterschrift und die von <strong>{selectedSitter.name}</strong> automatisch ein. Dein fertiger Antrag ist bereit für den E-Mail-Versand an die Kasse.
               </p>
             </div>
+
+            <SignatureLegalHint variant="compact" />
 
             {/* Signature warnings */}
             {(!parentSigOk || !sitterSigOk) && (

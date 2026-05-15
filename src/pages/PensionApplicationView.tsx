@@ -20,6 +20,8 @@ import DrvPortalGuide from "@/components/pension/DrvPortalGuide";
 import { decryptField } from "@/lib/encryption";
 import SubmitConfirmationModal, { type ConfirmationLog } from "@/components/SubmitConfirmationModal";
 import { loadProfilePrivate, saveProfilePrivate } from "@/lib/privateProfile";
+import { logAccess, sha256Hex } from "@/lib/auditLog";
+import SignatureLegalHint from "@/components/SignatureLegalHint";
 
 const schema = z.object({
   rvNumber: z
@@ -270,6 +272,19 @@ const PensionApplicationView = () => {
             );
         });
       }
+
+      // DSGVO Art. 5 Abs. 2 — kryptographischer Fingerabdruck beider PDFs
+      const [v0060Hash, letterHash] = await Promise.all([
+        sha256Hex(v0060Blob),
+        sha256Hex(letterBlob),
+      ]);
+      logAccess("export", "billing_pdf", log.id, {
+        documentType: "drv_v0060_pension_application",
+        v0060: { bytes: v0060Blob.size, pdfHash: v0060Hash },
+        letter: { bytes: letterBlob.size, pdfHash: letterHash },
+        archiveFolder: allUploaded ? folder : null,
+        signatureMode: "requires_handwritten_or_drv_portal",
+      });
 
       // 4) Lokaler Download — V0060 zuerst, kurz warten, dann Anschreiben
       downloadPDF(v0060Blob, `V0060-DRV-${child.first_name}.pdf`);
@@ -659,6 +674,10 @@ const PensionApplicationView = () => {
                   Zum Dashboard
                   <ArrowRight className="w-4 h-4 ml-1" />
                 </Button>
+              </div>
+
+              <div className="mt-3">
+                <SignatureLegalHint variant="full" />
               </div>
 
               <p className="text-[11px] text-emerald-700/80 mt-4 leading-snug">

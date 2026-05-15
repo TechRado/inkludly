@@ -1,6 +1,7 @@
 import { useRef, useEffect, useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Eraser, Check } from "lucide-react";
+import SignatureLegalHint from "@/components/SignatureLegalHint";
 
 interface SignaturePadProps {
   onSave: (base64: string) => void;
@@ -114,6 +115,7 @@ const SignaturePad = ({ onSave, initialValue, width = 300, height = 150 }: Signa
           <Check className="w-4 h-4 mr-1" /> Unterschrift speichern
         </Button>
       </div>
+      <SignatureLegalHint variant="full" />
     </div>
   );
 };
