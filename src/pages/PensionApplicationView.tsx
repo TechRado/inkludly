@@ -255,7 +255,8 @@ const PensionApplicationView = () => {
             upsert: true,
           }),
       ]);
-      if (uploads.every((u) => !u.error)) {
+      const allUploaded = uploads.every((u) => !u.error);
+      if (allUploaded) {
         await supabase
           .from("confirmation_logs")
           .update({ pdf_file_path: folder } as any)
@@ -290,6 +291,7 @@ const PensionApplicationView = () => {
         rentePerYear: pgRow?.rente ?? null,
         v0060Blob,
         letterBlob,
+        archiveFolder: allUploaded ? folder : null,
       });
     } catch (e: any) {
       console.error("[PensionApplication] PDF-Erstellung fehlgeschlagen", e);
