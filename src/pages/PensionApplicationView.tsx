@@ -16,6 +16,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { generatePflegekasseLetter, downloadPDF } from "@/lib/generatePensionApplication";
 import { fillV0060 } from "@/lib/fillV0060";
+import DrvPortalGuide from "@/components/pension/DrvPortalGuide";
 import { decryptField } from "@/lib/encryption";
 import SubmitConfirmationModal, { type ConfirmationLog } from "@/components/SubmitConfirmationModal";
 import { loadProfilePrivate, saveProfilePrivate } from "@/lib/privateProfile";
