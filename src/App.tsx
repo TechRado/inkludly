@@ -25,6 +25,7 @@ import PasswortZuruecksetzen from "./pages/PasswortZuruecksetzen.tsx";
 import Dashboard from "./pages/Dashboard.tsx";
 import KindDetail from "./pages/KindDetail.tsx";
 import Buchungen from "./pages/Buchungen.tsx";
+import BookingDetail from "./pages/BookingDetail.tsx";
 import Termine from "./pages/Termine.tsx";
 import Onboarding from "./pages/Onboarding.tsx";
 import WelcomeWizard from "./components/WelcomeWizard.tsx";
@@ -58,6 +59,7 @@ const AnimatedRoutes = () => {
         <Route path="/passwort-zuruecksetzen" element={<PasswortZuruecksetzen />} />
         <Route path="/kind/:id" element={<ProtectedRoute><KindDetail /></ProtectedRoute>} />
         <Route path="/buchungen" element={<ProtectedRoute><Buchungen /></ProtectedRoute>} />
+        <Route path="/buchungen/:id" element={<ProtectedRoute><BookingDetail /></ProtectedRoute>} />
         <Route path="/termine" element={<ProtectedRoute><Termine /></ProtectedRoute>} />
         <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
         <Route path="/budget-wizard" element={<ProtectedRoute><WelcomeWizard /></ProtectedRoute>} />
