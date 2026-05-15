@@ -947,9 +947,9 @@ function ParentView() {
         <div className="px-4 pt-2 pb-8 space-y-4 max-w-2xl mx-auto">
           {/* ── HEADER ── */}
           <div className="flex items-center gap-4 pt-2">
-            <div className="w-14 h-14 rounded-2xl bg-emerald-50 flex items-center justify-center shadow-sm shrink-0">
+            <IconContainer size="xl" color="emerald" className="shadow-sm">
               <Receipt className="w-7 h-7 text-emerald-600" />
-            </div>
+            </IconContainer>
             <div>
               <h1 className="text-2xl font-black text-slate-800 tracking-tight">Abrechnung</h1>
               <p className="text-sm text-slate-400 font-bold">Budget · Einsätze · Einreichen</p>
