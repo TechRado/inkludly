@@ -1,60 +1,66 @@
-
 ## Ziel
 
-Die Signatur-Sektion auf `/eltern/profil` rechtlich korrekt und unmissverständlich formulieren. Aktuell suggeriert „Optional … für eigene Zwecke", die Unterschrift sei verzichtbar — das ist für §39-SGB-XI-Abrechnungen irreführend.
+Signatur-UX rechtlich wasserdicht und glasklar machen:
+- **Pflegekasse §39 SGB XI**: digitale Bestätigung reicht (Pflicht, nicht optional)
+- **DRV V0060 §126a BGB**: Handschrift oder eID-Portal nötig
+- Eine gespeicherte Unterschrift wird automatisch in alle Pflegekassen-PDFs eingebettet (bereits implementiert).
 
-**Wichtige Klarstellung vorab:** Der bestehende Abrechnungs-Flow (Pflegekasse) ist technisch bereits korrekt — er nutzt `SubmitConfirmationModal` + `confirmation_logs` (Name + Timestamp + IP + SHA-256-Hash des PDFs). Das ist die rechtsgültige „elektronische Bestätigung" und ersetzt eine handschriftliche Unterschrift im PDF. Geändert wird daher **nur die Kommunikation** auf der Profilseite, nicht die Logik.
+## Was bereits da ist (nicht neu bauen)
 
-## Änderungen (nur `src/pages/ElternProfile.tsx`, Zeilen 661–711)
+- `SignaturePad.tsx` — Canvas-Zeichnung + speichern
+- `SignatureLegalHint.tsx` — Compact/Full Hinweis Pflegekasse vs. DRV
+- `profiles_private.signature_data` (verschlüsselt via edge function)
+- `auditLog.ts` mit `logAccess()`
+- PDF-Embedding in `generateSitterBillingPdf` + `generateVerhinderungspflegeAntrag`
+- `CreateBillingDialog` blockt bei fehlender Sitter-Signatur und unbestätigten Einträgen
 
-### 1. Section-Label umbenennen
-- Alt: `label="Unterschrift (optional)"`
-- Neu: `label="Deine Unterschrift"`
-- Icon-Farbe bleibt.
+## Was fehlt / neu
 
-### 2. Amber-Warnbox entfernen
-Der Satz „Anträge werden über elektronische Bestätigung autorisiert — keine Unterschrift im PDF nötig" wird ersatzlos gestrichen. Er widerspricht dem späteren §126-BGB-Hinweis und vermittelt fälschlich „Unterschrift = unnötig".
+### 1. `src/components/SignatureSection.tsx` (neu)
+Zentrale Profil-Sektion mit klarer Zwei-Wege-Darstellung:
+- **Header**: „Unterschrift erforderlich — zwei Wege"
+- **Karte „Digital bestätigen (empfohlen)"** — grün, mit Vorteilen, Button öffnet `SignaturePadModal`. Wenn vorhanden: Vorschau + Datum + „Neu zeichnen".
+- **Karte „Handschriftlich auf Papier (optional)"** — neutral, erklärt wann sinnvoll.
+- **Zwei Info-Boxen** unten: Pflegekasse (sky, ✅) und DRV (amber, ⚠️ mit Option A/B).
+- Lädt/speichert via existierendem `loadProfilePrivate` / `saveProfilePrivate` (`signature_data`). Kein Schema-Change nötig.
+- Loggt `create_signature` via `logAccess`.
 
-### 3. Erklär-Text ersetzen
-Statt „Optional: Zeichne deine Unterschrift für eigene Zwecke." kommt ein klarer Block, der die zwei Wege benennt:
+### 2. `src/components/SignaturePadModal.tsx` (neu)
+Dialog-Wrapper um existierenden `SignaturePad`:
+- Modal mit Hinweis-Box, Pad, Speichern/Abbrechen
+- Reuse `SignaturePad` (nicht duplizieren)
+- onSave → speichert in `profiles_private.signature_data`, schreibt Audit-Log, toast
 
-```
-Für Pflegekassen-Abrechnungen (§39 SGB XI) ist eine
-Unterschrift beider Parteien erforderlich. Du hast zwei
-gleichwertige Optionen:
+### 3. `src/components/SignatureStatus.tsx` (neu, optional)
+Kleine Status-Karte fürs Dashboard:
+- „Deine Unterschrift": ✓ gespeichert / ✗ fehlt → CTA
+- „DRV V0060": Hinweis + Link zur Antrag-Seite
+- Einbau in `Dashboard.tsx`
 
-✓ Digital bestätigen (empfohlen)
-  Beim Abschicken jeder Abrechnung bestätigst du mit Name +
-  Zeitstempel + IP + PDF-Hash. Das ist rechtsgültig — eine
-  zusätzliche gezeichnete Unterschrift ist nicht nötig.
+### 4. Integration
+- **`ElternProfile.tsx`**: vorhandene Signatur-UI durch `<SignatureSection />` ersetzen (entfernt den verwirrenden „optional"-Text).
+- **`SitterProfile.tsx`**: gleiche Section einbauen.
+- **`CreateBillingDialog.tsx`**: Step 4 Review zeigt zusätzlich „✓ Unterschrift vorhanden (gespeichert am …)" für Eltern + Sitter; bei fehlender Eltern-Signatur klare Fehlermeldung mit Link ins Profil. (Sitter-Block existiert schon.)
+- **`Dashboard.tsx`**: `<SignatureStatus />` einfügen.
 
-✍ Handschriftlich auf eigenen Belegen
-  Wenn du deine Unterschrift unten zeichnest, kannst du sie
-  auf ausgedruckte Belege oder den DRV-V0060-Antrag
-  übertragen (dort ist Handschrift Pflicht, §126a BGB).
-```
+### 5. Copy-Änderungen
+- Alle Vorkommen von „Optional: Zeichne deine Unterschrift" entfernen.
+- Texte aus dem Master-Prompt (Teil 4) übernehmen.
 
-Umsetzung: ein `<div>` mit `bg-sky-50 border border-sky-200 rounded-xl p-3 text-sm text-sky-900 space-y-2 mb-4` (semantisch konsistent mit `SignatureLegalHint`).
+## Nicht im Scope
 
-### 4. `SignatureLegalHint variant="full"` immer rendern
-Aktuell wird er nur im `SignaturePad` angezeigt (also bevor gezeichnet wurde). Im „Unterschrift bereits gespeichert"-Zweig fehlt er. Den Hint **außerhalb** des `signatureData ? … : …`-Branches einmal rendern, damit er in beiden Zuständen sichtbar ist.
+- Keine DB-Migration (Felder `signature_data`, `signature_saved_at`-Äquivalent via `updated_at` reichen). Falls separates `signature_saved_at` gewünscht: optional Migration.
+- Keine Änderung an PDF-Generatoren (funktioniert bereits).
+- Keine Änderung an DRV-Flow (handschriftlich bleibt Pflicht).
+- Kein eID-Portal-Integration (nur Hinweis-Text).
 
-### 5. „Löschen & neu zeichnen"-Button: Tap-Target + Stil
-Aktuell ein nackter `<button>`-Text. Ersetzen durch:
-```
-className="inline-flex items-center min-h-11 px-3 -mx-3 text-xs font-bold text-rose-600 hover:text-rose-700 rounded-lg"
-```
-(44 px Mindesthöhe, kein neues Verhalten).
+## Reihenfolge der Umsetzung
+1. `SignaturePadModal.tsx` + `SignatureSection.tsx` bauen
+2. In `ElternProfile.tsx` einsetzen, alte Signatur-Snippets ersetzen
+3. In `SitterProfile.tsx` einsetzen
+4. `SignatureStatus.tsx` + Dashboard-Einbau
+5. `CreateBillingDialog`: Eltern-Signatur-Gate + Status-Anzeige
+6. Smoke-Test: zeichnen → speichern → PDF erzeugen → Signatur sichtbar
 
-### 6. Optional kleiner Header über dem Canvas (bei nicht-vorhandener Unterschrift)
-Über `<SignaturePad>` ein `<p className="text-xs font-bold uppercase text-slate-500 tracking-widest mb-2">Unterschrift zeichnen (optional)</p>`, damit klar bleibt: dieser Canvas selbst ist optional — Pflicht ist die Bestätigung im Abrechnungs-Flow.
-
-## Bewusst NICHT geändert
-
-- **Keine** Logik-Änderungen: kein neues Pflichtfeld, keine zusätzliche Validierung, keine DB-Migration, keine Änderung an `SubmitConfirmationModal`, `BillingAssistant`, `AntragVerhinderungspflege` oder `confirmation_logs`.
-- `SignatureLegalHint.tsx`, `SignaturePad.tsx`, `DsgvoNotice.tsx` bleiben unverändert (sind bereits korrekt).
-- `BillingAssistant`-Wording bleibt — dort wird die digitale Bestätigung im richtigen Kontext (Pflegekasse) korrekt genutzt.
-- Keine Änderungen am DRV-V0060-Flow (`AntragVerhinderungspflege.tsx`) — der Hinweis auf Pflicht-Handschrift kommt automatisch über `SignatureLegalHint`, der dort bereits korrekt eingebunden wird.
-
-## Geänderte Dateien
-- `src/pages/ElternProfile.tsx` (nur Copy + Markup im Section-Block ~Zeilen 661–711)
+## Frage vor Start
+- **`signature_saved_at`/`signature_ip` als eigene Spalten** in `profiles_private` anlegen, oder reicht `updated_at` + Audit-Log für IP/UA? (Empfehlung: Audit-Log reicht — DSGVO-Minimierung.)
