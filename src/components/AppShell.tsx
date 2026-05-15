@@ -134,7 +134,7 @@ const AppShell = ({ children, backTo, title, hideTabs = false, bgClassName = "bg
           {user && (
             <button
               onClick={signOut}
-              className="w-9 h-9 rounded-xl bg-white/10 backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition-colors"
+              className="min-h-11 min-w-11 p-2 rounded-xl bg-white/10 backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition-colors"
               title="Abmelden"
               aria-label="Abmelden"
             >
