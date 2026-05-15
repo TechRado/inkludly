@@ -139,11 +139,17 @@ const PensionApplicationView = () => {
     setLastConfirmation(log);
     setExportError(null);
     setGenerating(true);
+    setProgressStage("loading-data");
+    setSuccessData(null);
     try {
       const { error: upErr } = await supabase
         .from("profiles")
         .update({
           works_under_30h: worksUnder30h,
+          postal_code: postalCode.trim(),
+          city: city.trim(),
+        })
+        .eq("user_id", user.id);
           postal_code: postalCode.trim(),
           city: city.trim(),
         })
