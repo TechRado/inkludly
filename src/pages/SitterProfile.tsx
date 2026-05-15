@@ -1020,13 +1020,16 @@ const SitterProfile = () => {
                   </div>
                 </div>
               </SectionCollapsible>
+              </TabsContent>
 
-              {/* Erfahrungen */}
+              {/* Erfahrungen + Ausbildung */}
+              <TabsContent value="erfahrungen" className="mt-4 space-y-4">
               <SectionCollapsible
                 icon={<Heart className="w-5 h-5 text-white" />}
                 iconBg="bg-amber-500"
                 sectionBg="bg-amber-50/40"
                 title="Erfahrungen"
+                defaultOpen
               >
                 <div className="space-y-4">
                   <AnimatePresence>
