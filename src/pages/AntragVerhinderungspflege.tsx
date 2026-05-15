@@ -117,6 +117,7 @@ const AntragVerhinderungspflege = () => {
 
       const blob = generateVerhinderungspflegeAntrag(data);
       const filename = `Antrag_Verhinderungspflege_${pbName.replace(/\s/g, "_") || "Pflegebeduerftiger"}.pdf`;
+      const pdfHash = await sha256Hex(blob);
 
       // Upload to storage + persist path on confirmation_logs (best-effort)
       if (user) {
@@ -133,6 +134,15 @@ const AntragVerhinderungspflege = () => {
           console.warn("[Verhinderungspflege] PDF-Upload fehlgeschlagen", upErr);
         }
       }
+
+      // DSGVO Art. 5 Abs. 2 — PDF-Export mit kryptographischem Fingerabdruck
+      logAccess("export", "billing_pdf", log.id, {
+        documentType: "verhinderungspflege_antrag",
+        filename,
+        pdfBytes: blob.size,
+        pdfHash,
+        signatureMode: "digital_audit_trail",
+      });
 
       downloadBlob(blob, filename);
       toast({ title: "PDF erstellt!", description: "Im Archiv jederzeit erneut herunterladbar." });
