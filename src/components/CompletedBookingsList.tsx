@@ -50,6 +50,7 @@ const TIME_PERIOD_LABELS: Record<TimePeriod, string> = {
 };
 
 const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
+  const navigate = useNavigate();
   const [bookings, setBookings] = useState<CompletedBooking[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
