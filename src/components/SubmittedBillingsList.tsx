@@ -300,7 +300,7 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
 
   if (loading) {
     return (
-      <div className="flex items-center gap-2 text-xs text-slate-400 py-3">
+      <div className="flex items-center gap-2 text-xs text-slate-500 py-3">
         <Loader2 className="w-3.5 h-3.5 animate-spin" /> Lade eingereichte Anträge…
       </div>
     );
@@ -309,7 +309,7 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
   if (rows.length === 0) {
     return (
       <div className="p-5 bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-center">
-        <FileText className="w-5 h-5 text-slate-300 mx-auto mb-1.5" />
+        <FileText className="w-5 h-5 text-slate-600 mx-auto mb-1.5" />
         <p className="text-xs text-slate-500 font-medium">
           Noch keine Anträge eingereicht.
         </p>
@@ -331,7 +331,7 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
             <p className="text-sm font-bold text-slate-700 truncate">
               {r.sitter_name} · {fmtMonth(r.period_start)}
             </p>
-            <p className="text-xs text-slate-400 font-medium truncate">
+            <p className="text-xs text-slate-500 font-medium truncate">
               {r.booking_count} Einsätze · {r.total_amount.toFixed(2).replace(".", ",")} € · Generiert am {fmtDate(r.created_at)}
             </p>
             <button

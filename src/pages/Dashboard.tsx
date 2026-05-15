@@ -354,7 +354,7 @@ const Dashboard = () => {
               aria-label="Hinweis schließen"
               className="absolute top-5 right-4 w-7 h-7 rounded-full bg-white/80 hover:bg-rose-50 flex items-center justify-center transition-colors z-10"
             >
-              <X className="w-3.5 h-3.5 text-slate-400" />
+              <X className="w-3.5 h-3.5 text-slate-500" />
             </button>
           </div>
         )}
@@ -366,17 +366,17 @@ const Dashboard = () => {
           transition={{ duration: 0.4 }}
           className="space-y-3"
         >
-          <p className="text-xs font-bold uppercase text-slate-400 tracking-wide">Nächste Termine</p>
+          <p className="text-xs font-bold uppercase text-slate-500 tracking-wide">Nächste Termine</p>
 
           {loading ? (
             <div className="flex items-center justify-center py-8">
-              <Loader2 className="w-5 h-5 animate-spin text-slate-300" />
+              <Loader2 className="w-5 h-5 animate-spin text-slate-600" />
             </div>
           ) : upcomingBookings.length === 0 ? (
             <div className="p-6 bg-slate-50 rounded-pill border-[3px] border-slate-100 text-center">
-              <CalendarCheck className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-              <p className="text-sm font-bold text-slate-400">Keine anstehenden Termine</p>
-              <p className="text-xs text-slate-300 mt-1">Finde eine passende Fachkraft über die Suche.</p>
+              <CalendarCheck className="w-8 h-8 text-slate-600 mx-auto mb-2" />
+              <p className="text-sm font-bold text-slate-500">Keine anstehenden Termine</p>
+              <p className="text-xs text-slate-600 mt-1">Finde eine passende Fachkraft über die Suche.</p>
             </div>
           ) : (
             upcomingBookings.map((b) => {
@@ -399,7 +399,7 @@ const Dashboard = () => {
                           {b.status === "confirmed" ? "Bestätigt" : "Anfrage"}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-400 font-bold mt-0.5">
+                      <p className="text-xs text-slate-500 font-bold mt-0.5">
                         {DAYS_SHORT[b.day_of_week]} · {b.start_time.slice(0, 5)}–{b.end_time.slice(0, 5)}
                       </p>
                     </div>
@@ -458,7 +458,7 @@ const Dashboard = () => {
             <MessageCircle className="w-5 h-5 text-emerald-500" />
             <span>✉️ Feedback direkt an mich</span>
           </div>
-          <ChevronRight className="w-5 h-5 text-slate-300" />
+          <ChevronRight className="w-5 h-5 text-slate-600" />
         </motion.button>
 
         <FeedbackDialog open={showFeedback} onOpenChange={setShowFeedback} />

@@ -100,7 +100,7 @@ const HealthDataConsentDialog = ({ open, userId, childId, onConsent, onCancel }:
               </button>
               <button
                 onClick={onCancel}
-                className="w-full text-slate-400 py-3 rounded-2xl font-bold text-sm hover:text-slate-600 transition-colors"
+                className="w-full text-slate-500 py-3 rounded-2xl font-bold text-sm hover:text-slate-600 transition-colors"
               >
                 Abbrechen
               </button>

@@ -139,7 +139,7 @@ export default function DrvPortalGuide({ defaultOpen = false, highlight = false 
           </div>
           <ChevronDown
             className={cn(
-              "w-5 h-5 text-slate-400 shrink-0 transition-transform",
+              "w-5 h-5 text-slate-500 shrink-0 transition-transform",
               open && "rotate-180",
             )}
             strokeWidth={2.5}
@@ -181,7 +181,7 @@ export default function DrvPortalGuide({ defaultOpen = false, highlight = false 
                         htmlFor={id}
                         className={cn(
                           "text-[12px] leading-snug cursor-pointer flex-1",
-                          isChecked ? "text-slate-400 line-through" : "text-slate-700",
+                          isChecked ? "text-slate-500 line-through" : "text-slate-700",
                         )}
                       >
                         {item.label}
@@ -248,8 +248,8 @@ export default function DrvPortalGuide({ defaultOpen = false, highlight = false 
 
             {/* Trust-Hinweis */}
             <div className="flex items-start gap-2 px-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" strokeWidth={2.5} />
-              <p className="text-xs text-slate-400 leading-snug">
+              <ShieldCheck className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" strokeWidth={2.5} />
+              <p className="text-xs text-slate-500 leading-snug">
                 inkludly speichert deinen Online-Login nicht — du authentifizierst
                 dich direkt bei der DRV.
               </p>

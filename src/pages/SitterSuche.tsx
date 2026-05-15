@@ -160,7 +160,7 @@ const SitterSearch = () => {
 
               {/* 100% Match Erklärung */}
               <div className="mt-3 flex items-start gap-2 p-2.5 bg-white/60 rounded-xl border border-emerald-100">
-                <Info className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                <Info className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
                 <p className="text-xs text-slate-500 leading-snug">
                   <strong className="text-slate-700">100% Match</strong> = Fachkraft deckt alle Bedürfnisse deines
                   Kindes ab und ist in deiner Nähe. Teilmatches werden ebenfalls angezeigt.
@@ -200,7 +200,7 @@ const SitterSearch = () => {
           <div className="mb-4 space-y-3">
             <div>
               <h1 className="text-xl font-bold text-slate-800">Fachkraft finden</h1>
-              <p className="text-xs text-slate-400 mt-0.5">Smart Matching für passende Betreuung</p>
+              <p className="text-xs text-slate-500 mt-0.5">Smart Matching für passende Betreuung</p>
             </div>
             <div className="p-4 bg-amber-50 border-2 border-amber-200 rounded-2xl flex items-start gap-3">
               <span className="text-xl shrink-0">👶</span>
@@ -224,7 +224,7 @@ const SitterSearch = () => {
         {/* Suche + Filter-Toggle */}
         <div className="flex gap-2 mb-4">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
             <Input
               placeholder="Stadt oder Name..."
               className="pl-9 rounded-xl text-sm h-10 border-slate-200"
@@ -291,13 +291,13 @@ const SitterSearch = () => {
             {/* Sort + Filter-Reset Zeile */}
             {childrenLoaded && (
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <p className="text-xs text-slate-400 font-medium">
+                <p className="text-xs text-slate-500 font-medium">
                   {matchLoading ? "Matching läuft..." : `${displaySitters.length} Fachkräfte gefunden`}
                 </p>
                 <div className="flex items-center gap-2">
                   <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
                     <SelectTrigger className="h-7 text-xs rounded-lg w-auto gap-1 border-slate-200 px-2">
-                      <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      <ArrowUpDown className="w-3 h-3 text-slate-500" />
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -312,7 +312,7 @@ const SitterSearch = () => {
                       variant="ghost"
                       size="sm"
                       onClick={resetFilters}
-                      className="text-xs h-7 px-2 text-slate-400 hover:text-slate-600"
+                      className="text-xs h-7 px-2 text-slate-500 hover:text-slate-600"
                     >
                       <X className="w-3 h-3 mr-1" /> Filter löschen
                     </Button>
@@ -430,10 +430,10 @@ const SitterSearch = () => {
             {childrenLoaded && !matchLoading && displaySitters.length === 0 && (
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="text-center py-16">
                 <div className="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3">
-                  <Filter className="w-6 h-6 text-slate-300" />
+                  <Filter className="w-6 h-6 text-slate-600" />
                 </div>
                 <h3 className="font-bold text-slate-700">Keine Fachkräfte gefunden</h3>
-                <p className="text-sm text-slate-400 mt-1">Versuche es mit weniger Filtern.</p>
+                <p className="text-sm text-slate-500 mt-1">Versuche es mit weniger Filtern.</p>
                 <Button variant="link" onClick={resetFilters} className="mt-2 text-emerald-600 text-sm font-bold">
                   Filter zurücksetzen
                 </Button>

@@ -151,7 +151,7 @@ const WelcomeWizard = () => {
                   ? "bg-emerald-500 text-white"
                   : i < step
                     ? "bg-emerald-100 text-emerald-700"
-                    : "bg-white/60 text-slate-400"
+                    : "bg-white/60 text-slate-500"
               }`}
             >
               {s.icon}
@@ -173,7 +173,7 @@ const WelcomeWizard = () => {
 
         {/* Disclaimer */}
         <div className="mb-4 p-3 rounded-2xl bg-white/70 backdrop-blur border border-slate-200 flex items-start gap-2">
-          <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+          <Lock className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
           <p className="text-xs text-slate-600 leading-snug">
             <strong className="font-bold text-slate-700">Unverbindliche Simulation</strong> — finale Prüfung durch deine
             Pflegekasse. Keine Rechtsberatung.
@@ -206,15 +206,15 @@ const WelcomeWizard = () => {
                       <p className="text-2xl font-bold text-slate-800">PG {pg}</p>
                       <p className="text-xs font-bold text-emerald-600 mt-1">Bis zu {formatEuro(jahresMax)} / Jahr</p>
                       <div className="mt-1.5 space-y-0.5">
-                        <p className="text-xs text-slate-400">Sitter: {formatEuro(GEMEINSAMER_JAHRESBETRAG)}</p>
-                        <p className="text-xs text-slate-400">
+                        <p className="text-xs text-slate-500">Sitter: {formatEuro(GEMEINSAMER_JAHRESBETRAG)}</p>
+                        <p className="text-xs text-slate-500">
                           Entlastung: {formatEuro(ENTLASTUNGSBETRAG_MONTHLY * 12)}
                         </p>
                       </div>
                     </button>
                   ))}
                 </div>
-                <p className="text-xs text-slate-400 text-center mt-3">
+                <p className="text-xs text-slate-500 text-center mt-3">
                   Das Jahresbudget gilt für alle Pflegegrade gleich.
                 </p>
               </StepCard>
@@ -240,7 +240,7 @@ const WelcomeWizard = () => {
                   </p>
 
                   <div className="mt-4 space-y-2">
-                    <p className="text-xs font-bold uppercase text-slate-400 tracking-widest">
+                    <p className="text-xs font-bold uppercase text-slate-500 tracking-widest">
                       Wofür kannst du es nutzen?
                     </p>
                     <div className="grid grid-cols-2 gap-2">
@@ -272,7 +272,7 @@ const WelcomeWizard = () => {
                           </div>
                           <div>
                             <p className="text-xs font-bold text-slate-700">{item.label}</p>
-                            <p className="text-xs text-slate-400">{item.hint}</p>
+                            <p className="text-xs text-slate-500">{item.hint}</p>
                           </div>
                         </div>
                       ))}
@@ -341,7 +341,7 @@ const WelcomeWizard = () => {
                         >
                           <div className="flex-1 min-w-0">
                             <p className="font-bold text-slate-700 text-sm">{option.label}</p>
-                            <p className="text-xs text-slate-400 mt-0.5">{option.sub}</p>
+                            <p className="text-xs text-slate-500 mt-0.5">{option.sub}</p>
                           </div>
                           {isSelected && (
                             <div className="w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center shrink-0">
@@ -367,7 +367,7 @@ const WelcomeWizard = () => {
                   yesLabel="Ja, schon genutzt"
                   noLabel="Noch nicht"
                   yesIcon={<CheckCircle className="w-7 h-7 text-emerald-500" />}
-                  noIcon={<Circle className="w-7 h-7 text-slate-300" />}
+                  noIcon={<Circle className="w-7 h-7 text-slate-600" />}
                   onSelect={(b) =>
                     handleAnswer(
                       { plans_verhinderungspflege: b },
@@ -400,7 +400,7 @@ const WelcomeWizard = () => {
                 <YesNo
                   selected={answers.works_under_30h}
                   yesIcon={<CheckCircle className="w-7 h-7 text-emerald-500" />}
-                  noIcon={<Circle className="w-7 h-7 text-slate-300" />}
+                  noIcon={<Circle className="w-7 h-7 text-slate-600" />}
                   onSelect={(b) =>
                     handleAnswer(
                       { works_under_30h: b },
@@ -468,7 +468,7 @@ const WelcomeWizard = () => {
             )}
 
             {breakdown.total < jahresMax && (
-              <p className="text-xs text-slate-400 mt-2">Maximum möglich: {formatEuro(jahresMax)} / Jahr</p>
+              <p className="text-xs text-slate-500 mt-2">Maximum möglich: {formatEuro(jahresMax)} / Jahr</p>
             )}
 
             <Button

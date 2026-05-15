@@ -50,14 +50,14 @@ export default function BillingStepper({ active, completed, onChange }: Props) {
                       ? "bg-emerald-600 text-white"
                       : isDone
                         ? "bg-emerald-100 text-emerald-600"
-                        : "bg-slate-100 text-slate-400"
+                        : "bg-slate-100 text-slate-500"
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" strokeWidth={2.5} />
                 </div>
                 <span
                   className={`text-xs font-bold truncate ${
-                    isActive ? "text-emerald-700" : isDone ? "text-emerald-600" : "text-slate-400"
+                    isActive ? "text-emerald-700" : isDone ? "text-emerald-600" : "text-slate-500"
                   }`}
                 >
                   {step.short}

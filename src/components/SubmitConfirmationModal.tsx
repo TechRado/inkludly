@@ -140,13 +140,13 @@ export default function SubmitConfirmationModal({
 
         {previewItems && previewItems.length > 0 && (
           <div className="rounded-2xl border-2 border-slate-100 bg-white p-4">
-            <p className="text-xs font-bold uppercase tracking-widest text-slate-400 mb-3">
+            <p className="text-xs font-bold uppercase tracking-widest text-slate-500 mb-3">
               Vorschau · Antragsdaten
             </p>
             <div className="flex flex-col gap-2">
               {previewItems.map((item, i) => (
                 <div key={i} className="flex items-start justify-between gap-3">
-                  <span className="text-xs text-slate-400 font-bold shrink-0">
+                  <span className="text-xs text-slate-500 font-bold shrink-0">
                     {item.label}
                   </span>
                   <span
@@ -219,7 +219,7 @@ export default function SubmitConfirmationModal({
           </Button>
         </div>
 
-        <p className="text-xs text-slate-400 text-center">
+        <p className="text-xs text-slate-500 text-center">
           🔒 Diese Bestätigung wird mit Zeitstempel gespeichert.
         </p>
       </DialogContent>

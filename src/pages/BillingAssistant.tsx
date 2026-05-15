@@ -177,9 +177,9 @@ function Section({
           <span className="font-bold text-slate-700 text-lg">{label}</span>
         </div>
         {expanded ? (
-          <ChevronUp className="text-slate-400 shrink-0" />
+          <ChevronUp className="text-slate-500 shrink-0" />
         ) : (
-          <ChevronDown className="text-slate-400 shrink-0" />
+          <ChevronDown className="text-slate-500 shrink-0" />
         )}
       </button>
 
@@ -473,7 +473,7 @@ function SitterView() {
           </IconContainer>
           <div>
             <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Einnahmen-Übersicht</h1>
-            <p className="text-sm text-slate-400 font-bold">Deine Einsätze & Einnahmenbeleg</p>
+            <p className="text-sm text-slate-500 font-bold">Deine Einsätze & Einnahmenbeleg</p>
           </div>
         </div>
 
@@ -536,7 +536,7 @@ function SitterView() {
             {activeBookings.length === 0 ? (
               <div className="text-center py-8">
                 <CalendarCheck className="w-8 h-8 text-slate-200 mx-auto mb-2" />
-                <p className="text-sm text-slate-400 font-medium">Keine aktiven Einsätze vorhanden.</p>
+                <p className="text-sm text-slate-500 font-medium">Keine aktiven Einsätze vorhanden.</p>
               </div>
             ) : (
               activeBookings.map((b) => (
@@ -554,7 +554,7 @@ function SitterView() {
                           Bestätigt
                         </span>
                       </div>
-                      <p className="text-xs text-slate-400 font-bold mt-0.5">
+                      <p className="text-xs text-slate-500 font-bold mt-0.5">
                         {formatDate(b.created_at)} · {DAYS[b.day_of_week]} · {formatTime(b.start_time)}–
                         {formatTime(b.end_time)}
                       </p>
@@ -565,7 +565,7 @@ function SitterView() {
                     </div>
                     <div className="ml-3 flex flex-col items-center gap-1">
                       <Switch checked={b.includeInExport} onCheckedChange={() => toggleInclude(b.id)} />
-                      <span className="text-xs font-bold text-slate-400">Im Beleg</span>
+                      <span className="text-xs font-bold text-slate-500">Im Beleg</span>
                     </div>
                   </div>
                 </motion.div>
@@ -579,7 +579,7 @@ function SitterView() {
                 className="p-4 bg-slate-800 rounded-2xl flex items-center justify-between"
               >
                 <div>
-                  <p className="text-xs font-bold text-slate-400">{exportBookings.length} Einsätze im Beleg</p>
+                  <p className="text-xs font-bold text-slate-500">{exportBookings.length} Einsätze im Beleg</p>
                   <p className="text-lg font-bold text-white">{exportTotal.toFixed(2)} €</p>
                 </div>
                 <button
@@ -610,7 +610,7 @@ function SitterView() {
             {submittedBookings.length === 0 ? (
               <div className="text-center py-8">
                 <History className="w-8 h-8 text-slate-200 mx-auto mb-2" />
-                <p className="text-sm text-slate-400 font-medium">Noch keine eingereichten Einsätze.</p>
+                <p className="text-sm text-slate-500 font-medium">Noch keine eingereichten Einsätze.</p>
               </div>
             ) : (
               submittedBookings.map((b) => (
@@ -623,11 +623,11 @@ function SitterView() {
                           <FileText className="w-3 h-3" /> Eingereicht
                         </span>
                       </div>
-                      <p className="text-xs text-slate-400 font-bold mt-0.5">
+                      <p className="text-xs text-slate-500 font-bold mt-0.5">
                         {formatDate(b.created_at)} · {DAYS[b.day_of_week]} · {formatTime(b.start_time)}–
                         {formatTime(b.end_time)}
                       </p>
-                      <p className="text-xs font-bold text-slate-400 mt-0.5">
+                      <p className="text-xs font-bold text-slate-500 mt-0.5">
                         {calcHours(b.start_time, b.end_time).toFixed(1)} Std. = {getEarnings(b).toFixed(2)} €
                       </p>
                     </div>
@@ -699,7 +699,7 @@ function SitterView() {
 
         {/* Steuer-Hinweis */}
         <div className="p-5 bg-slate-50 rounded-card border-2 border-slate-100">
-          <p className="text-xs font-bold uppercase text-slate-400 mb-2">Steuer-Hinweis</p>
+          <p className="text-xs font-bold uppercase text-slate-500 mb-2">Steuer-Hinweis</p>
           <p className="text-xs text-slate-500 leading-relaxed">
             Einnahmen aus Betreuungstätigkeit können unter die <strong>Übungsleiterpauschale (§ 3 Nr. 26 EStG)</strong>{" "}
             fallen — bis zu 3.000 € pro Jahr steuerfrei. Bitte wende dich an deinen Steuerberater.
@@ -952,7 +952,7 @@ function ParentView() {
             </IconContainer>
             <div>
               <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Abrechnung</h1>
-              <p className="text-sm text-slate-400 font-bold">Budget · Einsätze · Einreichen</p>
+              <p className="text-sm text-slate-500 font-bold">Budget · Einsätze · Einreichen</p>
             </div>
           </div>
 
@@ -967,7 +967,7 @@ function ParentView() {
                 <p className={`text-xs font-bold uppercase tracking-widest ${budgetColor.text}`}>
                   Sitter-Budget {currentYear}
                 </p>
-                <p className="text-xs text-slate-400 mt-0.5">§ 42a SGB XI</p>
+                <p className="text-xs text-slate-500 mt-0.5">§ 42a SGB XI</p>
               </div>
               <button
                 onClick={() => {
@@ -986,11 +986,11 @@ function ParentView() {
                   {budgetRemaining.toFixed(0).replace(".", ",")}
                   <span className="text-2xl ml-0.5">€</span>
                 </p>
-                <p className="text-xs text-slate-400 mt-1">verfügbar</p>
+                <p className="text-xs text-slate-500 mt-1">verfügbar</p>
               </div>
               <div className="text-right text-xs text-slate-500">
                 <p className="font-bold">{budgetUsed.toFixed(0)} € verbraucht</p>
-                <p className="text-slate-400">von {budgetMax.toFixed(0)} € gesamt</p>
+                <p className="text-slate-500">von {budgetMax.toFixed(0)} € gesamt</p>
               </div>
             </div>
 
@@ -1060,7 +1060,7 @@ function ParentView() {
               >
                 <div className="px-1">
                   <p className="text-sm font-bold text-slate-700">Schritt 1 · Einsätze erfassen</p>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     Bestätigte Einsätze deiner Fachkräfte oder eigene Stunden eintragen.
                   </p>
                 </div>
@@ -1074,9 +1074,9 @@ function ParentView() {
                   </IconContainer>
                   <div className="flex-1">
                     <p className="text-sm font-bold text-slate-700">Einsatz nachträglich erfassen</p>
-                    <p className="text-xs text-slate-400">Stunden manuell eintragen</p>
+                    <p className="text-xs text-slate-500">Stunden manuell eintragen</p>
                   </div>
-                  <ChevronDown className="w-4 h-4 text-slate-300 -rotate-90 shrink-0" />
+                  <ChevronDown className="w-4 h-4 text-slate-600 -rotate-90 shrink-0" />
                 </button>
 
                 <ManualTrackingsList
@@ -1106,7 +1106,7 @@ function ParentView() {
               >
                 <div className="px-1">
                   <p className="text-sm font-bold text-slate-700">Schritt 2 · Abrechnung einreichen</p>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     PDF erzeugen und bei deiner Pflegekasse einreichen.
                   </p>
                 </div>
@@ -1169,7 +1169,7 @@ function ParentView() {
                     </IconContainer>
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-slate-700 leading-tight">Verhinderungs&shy;pflege</p>
-                      <p className="text-xs text-slate-400">Antrag stellen</p>
+                      <p className="text-xs text-slate-500">Antrag stellen</p>
                     </div>
                   </button>
                   <button
@@ -1181,7 +1181,7 @@ function ParentView() {
                     </IconContainer>
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-slate-700 leading-tight">Renten&shy;versicherung</p>
-                      <p className="text-xs text-slate-400">V0060 Antrag</p>
+                      <p className="text-xs text-slate-500">V0060 Antrag</p>
                     </div>
                   </button>
                 </div>
@@ -1220,7 +1220,7 @@ function ParentView() {
               >
                 <div className="px-1">
                   <p className="text-sm font-bold text-slate-700">Schritt 3 · Verlauf & Archiv</p>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     Eingereichte Abrechnungen und gespeicherte Anträge.
                   </p>
                 </div>
@@ -1229,7 +1229,7 @@ function ParentView() {
 
                 {antragArchive.length > 0 && (
                   <div className="space-y-2 pt-2">
-                    <p className="text-xs font-bold uppercase text-slate-400 tracking-widest px-1">
+                    <p className="text-xs font-bold uppercase text-slate-500 tracking-widest px-1">
                       Antrag-Archiv
                     </p>
                     {antragArchive.map((entry) => {
@@ -1261,7 +1261,7 @@ function ParentView() {
                           </IconContainer>
                           <div className="flex-1 min-w-0">
                             <p className="text-xs font-bold text-slate-700 truncate">{meta.label}</p>
-                            <p className="text-xs text-slate-400">{dateStr}</p>
+                            <p className="text-xs text-slate-500">{dateStr}</p>
                           </div>
                           {entry.pdf_file_path && (
                             <button
@@ -1319,7 +1319,7 @@ function ParentView() {
         <DialogContent className="rounded-item border-[3px] border-slate-200 max-w-sm">
           <DialogHeader>
             <DialogTitle className="text-sm font-bold text-slate-800">Budget-Einstellungen</DialogTitle>
-            <DialogDescription className="text-xs text-slate-400">
+            <DialogDescription className="text-xs text-slate-500">
               Extern abgerechnete Beträge werden vom Budget abgezogen.
             </DialogDescription>
           </DialogHeader>

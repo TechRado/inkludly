@@ -66,7 +66,7 @@ function MatchRing({ score, isFullMatch }: { score: number; isFullMatch: boolean
           <span className="text-xs font-bold text-slate-800">{isFullMatch ? "100%" : `${score}%`}</span>
         </div>
       </div>
-      <span className="text-xs font-bold text-slate-400 uppercase tracking-wide">Match</span>
+      <span className="text-xs font-bold text-slate-500 uppercase tracking-wide">Match</span>
     </div>
   );
 }
@@ -147,7 +147,7 @@ export default function SitterCard({
             justify-center hover:scale-110 transition-transform z-10"
           >
             <Heart
-              className={`w-4 h-4 transition-colors ${isFavorite ? "fill-rose-500 text-rose-500" : "text-slate-300"}`}
+              className={`w-4 h-4 transition-colors ${isFavorite ? "fill-rose-500 text-rose-500" : "text-slate-600"}`}
             />
           </button>
         )}
@@ -229,7 +229,7 @@ export default function SitterCard({
                 <TooltipTrigger asChild>
                   <span
                     className="text-xs font-bold 
-                  text-slate-400 cursor-help"
+                  text-slate-500 cursor-help"
                   >
                     · Trust {trustScore}
                   </span>

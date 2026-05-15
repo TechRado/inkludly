@@ -187,7 +187,7 @@ const AppShell = ({ children, backTo, title, hideTabs = false, bgClassName = "bg
                     <tab.icon
                       className={cn(
                         "w-5 h-5",
-                        active ? "text-white" : "text-slate-400"
+                        active ? "text-white" : "text-slate-500"
                       )}
                     />
                     <span
@@ -195,7 +195,7 @@ const AppShell = ({ children, backTo, title, hideTabs = false, bgClassName = "bg
                         "text-xs uppercase tracking-widest",
                         active
                           ? "text-white font-bold"
-                          : "text-slate-400 font-medium"
+                          : "text-slate-500 font-medium"
                       )}
                     >
                       {tab.label}

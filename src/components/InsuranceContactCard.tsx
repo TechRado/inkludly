@@ -87,7 +87,7 @@ export default function InsuranceContactCard({ defaultInsuranceName, childName }
         </div>
         <div>
           <p className="text-sm font-bold text-slate-700">Wohin mit dem Antrag?</p>
-          <p className="text-xs text-slate-400 font-bold">Adresse & E-Mail deiner Pflegekasse</p>
+          <p className="text-xs text-slate-500 font-bold">Adresse & E-Mail deiner Pflegekasse</p>
         </div>
       </div>
 
@@ -100,10 +100,10 @@ export default function InsuranceContactCard({ defaultInsuranceName, childName }
             aria-expanded={open}
             className="w-full flex items-center justify-between gap-2 bg-slate-50 rounded-2xl border-2 border-slate-100 h-11 px-3 text-sm font-bold text-slate-700 hover:border-sky-200 transition-colors"
           >
-            <span className={cn("truncate", !selected && "text-slate-400")}>
+            <span className={cn("truncate", !selected && "text-slate-500")}>
               {selected ? selected.label : "Krankenkasse wählen"}
             </span>
-            <ChevronsUpDown className="w-4 h-4 text-slate-400 shrink-0" />
+            <ChevronsUpDown className="w-4 h-4 text-slate-500 shrink-0" />
           </button>
         </PopoverTrigger>
         <PopoverContent className="p-0 rounded-2xl w-[--radix-popover-trigger-width] min-w-[260px]" align="start">
@@ -164,7 +164,7 @@ export default function InsuranceContactCard({ defaultInsuranceName, childName }
           </button>
         </div>
       ) : (
-        <p className="mt-3 text-xs text-slate-400 font-bold px-1">Kasse wählen, um Anschrift einzublenden.</p>
+        <p className="mt-3 text-xs text-slate-500 font-bold px-1">Kasse wählen, um Anschrift einzublenden.</p>
       )}
 
       {/* Fallback warning */}

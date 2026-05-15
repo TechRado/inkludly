@@ -129,11 +129,11 @@ const SectionCollapsible = ({ icon, iconBg, sectionBg, title, subtitle, children
           <div className="text-left">
             <h2 className="font-bold text-slate-800 text-base lg:text-lg">{title}</h2>
             {subtitle && (
-              <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">{subtitle}</p>
+              <p className="text-xs text-slate-500 font-bold uppercase tracking-widest">{subtitle}</p>
             )}
           </div>
         </div>
-        <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
+        <ChevronDown className="w-5 h-5 text-slate-500 group-data-[state=open]:rotate-180 transition-transform" />
       </CollapsibleTrigger>
     </motion.div>
     <CollapsibleContent className="px-4 lg:px-5 pb-4 lg:pb-5">
@@ -587,7 +587,7 @@ const SitterProfile = () => {
 
             {/* ─── SEKTION: MANAGEMENT ─── */}
             <div className="space-y-3">
-              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-[0.2em] px-1">Management</h3>
+              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-[0.2em] px-1">Management</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <SectionCollapsible
                   icon={<CalendarCheck className="w-5 h-5 text-amber-600" />}
@@ -628,7 +628,7 @@ const SitterProfile = () => {
 
             {/* ─── SEKTION: DEIN ÖFFENTLICHES PROFIL ─── */}
             <div className="space-y-4">
-              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-[0.2em] px-1">Dein öffentliches Profil</h3>
+              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-[0.2em] px-1">Dein öffentliches Profil</h3>
 
               {/* Verfügbarkeit */}
               <SectionCollapsible
@@ -644,7 +644,7 @@ const SitterProfile = () => {
                       <div className="grid grid-cols-8 mb-4">
                         <div className="h-8"></div>
                         {DAYS.map((d) => (
-                          <div key={d} className="text-center text-xs font-bold text-slate-400 uppercase">
+                          <div key={d} className="text-center text-xs font-bold text-slate-500 uppercase">
                             {d}
                           </div>
                         ))}
@@ -652,8 +652,8 @@ const SitterProfile = () => {
                       {HOURS.map((hour) => (
                         <div key={hour.value} className="grid grid-cols-8 h-16 border-t border-slate-100/50 first:border-0">
                           <div className="flex flex-col justify-center items-center text-center">
-                            <span className="text-xs font-bold text-slate-400">{hour.label}</span>
-                            <span className="text-xs text-slate-300 font-medium whitespace-nowrap">{hour.range}</span>
+                            <span className="text-xs font-bold text-slate-500">{hour.label}</span>
+                            <span className="text-xs text-slate-600 font-medium whitespace-nowrap">{hour.range}</span>
                           </div>
                           {[0, 1, 2, 3, 4, 5, 6].map((dayIndex) => {
                             const active = timeSlots.some((s) => s.day === dayIndex && s.slot === hour.value);
@@ -737,7 +737,7 @@ const SitterProfile = () => {
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label className="flex items-center gap-2 font-bold text-slate-700">
-                        <Cigarette className="w-4 h-4 text-slate-400" /> Raucher?
+                        <Cigarette className="w-4 h-4 text-slate-500" /> Raucher?
                       </Label>
                       <Select value={isSmoker} onValueChange={setIsSmoker}>
                         <SelectTrigger className="rounded-xl bg-white/70"><SelectValue /></SelectTrigger>
@@ -772,7 +772,7 @@ const SitterProfile = () => {
                           className={`flex items-center justify-between p-3 rounded-xl border-2 cursor-pointer transition-all ${settingPreference.includes(opt.value) ? "border-rose-200 bg-rose-50/30" : "border-transparent bg-white/60 opacity-70"}`}
                         >
                           <div className="flex items-center gap-3">
-                            <div className={`p-2 rounded-lg ${settingPreference.includes(opt.value) ? "bg-rose-500 text-white" : "bg-white text-slate-400"}`}>
+                            <div className={`p-2 rounded-lg ${settingPreference.includes(opt.value) ? "bg-rose-500 text-white" : "bg-white text-slate-500"}`}>
                               {opt.icon}
                             </div>
                             <span className="font-bold text-slate-700 text-sm">{opt.label}</span>
@@ -863,7 +863,7 @@ const SitterProfile = () => {
                   <div className="space-y-2">
                     <Label>Steuer-ID (optional)</Label>
                     <Input value={billingTaxId} onChange={(e) => setBillingTaxId(e.target.value)} placeholder="11-stellig" className="rounded-xl bg-white/70" />
-                    <p className="text-xs text-slate-400">Wird für die steuerliche Zuordnung deiner Honorare benötigt.</p>
+                    <p className="text-xs text-slate-500">Wird für die steuerliche Zuordnung deiner Honorare benötigt.</p>
                   </div>
 
                   <div className="space-y-2">
@@ -876,7 +876,7 @@ const SitterProfile = () => {
                         ))}
                       </SelectContent>
                     </Select>
-                    <p className="text-xs text-slate-400">Entscheidet, welcher Stundensatz von der Pflegekasse als plausibel akzeptiert wird.</p>
+                    <p className="text-xs text-slate-500">Entscheidet, welcher Stundensatz von der Pflegekasse als plausibel akzeptiert wird.</p>
                   </div>
 
                   <div className="space-y-2">
@@ -953,11 +953,11 @@ const SitterProfile = () => {
                     transition={{ duration: 0.2 }}
                   >
                     <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${isCareerChanger ? "bg-amber-500 shadow-md shadow-amber-200/50" : "bg-slate-100"}`}>
-                      <Heart className={`w-5 h-5 ${isCareerChanger ? "text-white" : "text-slate-400"}`} />
+                      <Heart className={`w-5 h-5 ${isCareerChanger ? "text-white" : "text-slate-500"}`} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-bold text-slate-700">Quereinsteiger/in mit Herz</p>
-                      <p className="text-xs text-slate-400 mt-0.5">Praxiserfahrung zählt — wird im Matching positiv berücksichtigt</p>
+                      <p className="text-xs text-slate-500 mt-0.5">Praxiserfahrung zählt — wird im Matching positiv berücksichtigt</p>
                     </div>
                     <Switch
                       checked={isCareerChanger}
@@ -994,7 +994,7 @@ const SitterProfile = () => {
 
             {/* ─── SEKTION: NACHWEISE ─── */}
             <div className="space-y-4">
-              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-[0.2em] px-1">Nachweise</h3>
+              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-[0.2em] px-1">Nachweise</h3>
 
               {/* Zertifikate */}
               <SectionCollapsible
@@ -1010,7 +1010,7 @@ const SitterProfile = () => {
                       className="flex items-center justify-between p-4 bg-white/70 rounded-2xl mb-1"
                     >
                       <div className="flex items-center gap-3">
-                        <FileText className="w-4 h-4 text-slate-400" />
+                        <FileText className="w-4 h-4 text-slate-500" />
                         <span className="text-[14px] font-semibold text-slate-700">
                           {(doc as any).education_label || doc.file_path.split("/").pop()}
                         </span>
@@ -1028,7 +1028,7 @@ const SitterProfile = () => {
                             setDocuments(documents.filter((d) => d.id !== doc.id));
                             toast({ title: "Zertifikat gelöscht" });
                           }}
-                          className="p-1.5 rounded-lg hover:bg-red-50 text-slate-300 hover:text-red-500 transition-colors"
+                          className="p-1.5 rounded-lg hover:bg-red-50 text-slate-600 hover:text-red-500 transition-colors"
                           title="Zertifikat löschen"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -1044,13 +1044,13 @@ const SitterProfile = () => {
                     <SelectContent className="rounded-xl">
                       {educations.length > 0 && (
                         <>
-                          <SelectItem value="__header_edu" disabled className="text-xs font-bold text-slate-400 uppercase tracking-widest">Ausbildungsnachweise</SelectItem>
+                          <SelectItem value="__header_edu" disabled className="text-xs font-bold text-slate-500 uppercase tracking-widest">Ausbildungsnachweise</SelectItem>
                           {educations.map((edu) => (
                             <SelectItem key={edu.id} value={edu.id}>{edu.label}</SelectItem>
                           ))}
                         </>
                       )}
-                      <SelectItem value="__header_extra" disabled className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-2">Weitere Dokumente</SelectItem>
+                      <SelectItem value="__header_extra" disabled className="text-xs font-bold text-slate-500 uppercase tracking-widest mt-2">Weitere Dokumente</SelectItem>
                       <SelectItem value="erste_hilfe_kind">Erste Hilfe am Kind</SelectItem>
                       <SelectItem value="spezial_zertifikat">Spezial-Zertifikat (PEG, UK, Autismus)</SelectItem>
                       <SelectItem value="fuehrungszeugnis">Erweitertes Führungszeugnis</SelectItem>
@@ -1129,11 +1129,11 @@ const SitterProfile = () => {
                             {item.done ? (
                               <Check className="w-5 h-5 text-emerald-500" strokeWidth={3} />
                             ) : (
-                              <Circle className="w-5 h-5 text-slate-300" />
+                              <Circle className="w-5 h-5 text-slate-600" />
                             )}
                             <span className="text-sm font-bold text-slate-700">{item.label}</span>
                           </div>
-                          <span className="text-xs font-bold text-slate-400">+{item.points}</span>
+                          <span className="text-xs font-bold text-slate-500">+{item.points}</span>
                         </div>
                       ))}
                     </div>

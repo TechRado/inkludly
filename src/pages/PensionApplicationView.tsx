@@ -401,7 +401,7 @@ const PensionApplicationView = () => {
 
             {/* Renten-Tabelle */}
             <div className="mt-4 space-y-2">
-              <p className="text-xs font-bold uppercase text-slate-400 tracking-widest mb-1">
+              <p className="text-xs font-bold uppercase text-slate-500 tracking-widest mb-1">
                 So viel mehr Rente — pro Jahr Pflege
               </p>
               {RENTEN_TABLE.map((row) => {
@@ -421,7 +421,7 @@ const PensionApplicationView = () => {
                       </span>
                     </div>
                     <div className="text-right">
-                      <p className="text-xs text-slate-400">Als-ob-Gehalt: {row.gehalt} / Monat</p>
+                      <p className="text-xs text-slate-500">Als-ob-Gehalt: {row.gehalt} / Monat</p>
                       <p className={`text-xs font-bold ${isSelected ? "text-emerald-700" : "text-slate-600"}`}>
                         +{row.rente} Rente · pro Pflegejahr
                       </p>
@@ -429,7 +429,7 @@ const PensionApplicationView = () => {
                   </div>
                 );
               })}
-              <p className="text-xs text-slate-400 leading-snug pt-1">
+              <p className="text-xs text-slate-500 leading-snug pt-1">
                 Beispiel: PG 3 × 10 Jahre Pflege = lebenslang <strong className="text-slate-600">+140 €/Monat</strong> Rente.
                 Quelle: BMG 2026 · Finale Berechnung durch die DRV.
               </p>
@@ -502,10 +502,10 @@ const PensionApplicationView = () => {
                       <span
                         className={
                           isDone
-                            ? "text-slate-400 line-through"
+                            ? "text-slate-500 line-through"
                             : isCurrent
                               ? "text-sky-800 font-bold"
-                              : "text-slate-400"
+                              : "text-slate-500"
                         }
                       >
                         {step.label}
@@ -730,7 +730,7 @@ const PensionApplicationView = () => {
                 </Label>
                 <Tooltip>
                   <TooltipTrigger>
-                    <Info className="w-3.5 h-3.5 text-slate-400" />
+                    <Info className="w-3.5 h-3.5 text-slate-500" />
                   </TooltipTrigger>
                   <TooltipContent className="max-w-[240px] text-xs">
                     12-stellig, findest du auf deinem Sozialversicherungsausweis oder Renten-Bescheid (z.B. 12 345678 A
@@ -902,7 +902,7 @@ const PensionApplicationView = () => {
               )}
             </Button>
 
-            <p className="text-xs text-center text-slate-400">
+            <p className="text-xs text-center text-slate-500">
               Du bekommst zwei PDFs: <strong>V0060</strong> für die DRV und ein <strong>Anschreiben</strong> für deine Pflegekasse.
               Beide bleiben editierbar — kurz prüfen, fertig.
             </p>

@@ -367,7 +367,7 @@ const KindDetail = () => {
               }
             }}
             className={`p-3 rounded-2xl transition-all ${
-              isEditing ? "bg-rose-500 text-white" : "bg-slate-50 text-slate-400 hover:bg-slate-100"
+              isEditing ? "bg-rose-500 text-white" : "bg-slate-50 text-slate-500 hover:bg-slate-100"
             }`}
           >
             {isEditing ? <X className="w-5 h-5" /> : <Pencil className="w-5 h-5" />}
@@ -444,7 +444,7 @@ const KindDetail = () => {
           <div className="p-5 space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-bold uppercase text-slate-400 ml-2">Geburtsjahr</label>
+                <label className="text-xs font-bold uppercase text-slate-500 ml-2">Geburtsjahr</label>
                 <input
                   type="number"
                   disabled={!isEditing}
@@ -455,7 +455,7 @@ const KindDetail = () => {
                 />
               </div>
               <div>
-                <label className="text-xs font-bold uppercase text-slate-400 ml-2">Pflegegrad</label>
+                <label className="text-xs font-bold uppercase text-slate-500 ml-2">Pflegegrad</label>
                 <select
                   disabled={!isEditing}
                   value={editCareLevel}
@@ -474,7 +474,7 @@ const KindDetail = () => {
 
             {/* Krankenkasse */}
             <div>
-              <label className="text-xs font-bold uppercase text-slate-400 ml-2">Krankenkasse</label>
+              <label className="text-xs font-bold uppercase text-slate-500 ml-2">Krankenkasse</label>
               {showManualInsurance ? (
                 <>
                   <input
@@ -508,7 +508,7 @@ const KindDetail = () => {
                         aria-expanded={insuranceOpen}
                         className="w-full flex items-center justify-between gap-2 p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                       >
-                        <span className={cn("truncate text-left", !editInsurance && "text-slate-400 font-medium")}>
+                        <span className={cn("truncate text-left", !editInsurance && "text-slate-500 font-medium")}>
                           {editInsurance || "Krankenkasse wählen…"}
                         </span>
                         {isEditing && <ChevronsUpDown className="w-4 h-4 opacity-50 shrink-0" />}
@@ -563,7 +563,7 @@ const KindDetail = () => {
             {/* Versicherungsnummer */}
             <div>
               <div className="flex items-center gap-1.5 ml-2">
-                <label className="text-xs font-bold uppercase text-slate-400">Versicherungsnummer</label>
+                <label className="text-xs font-bold uppercase text-slate-500">Versicherungsnummer</label>
                 <Shield className="w-3 h-3 text-emerald-500" />
               </div>
               {decrypting ? (
@@ -581,7 +581,7 @@ const KindDetail = () => {
 
             {/* Sprachen — jetzt in Stammdaten */}
             <div className="space-y-2 pt-1">
-              <label className="text-xs font-bold uppercase text-slate-400 ml-2">Sprachen</label>
+              <label className="text-xs font-bold uppercase text-slate-500 ml-2">Sprachen</label>
               <LanguagePicker
                 label="Muttersprache(n)"
                 selected={editNativeLanguages}
@@ -612,7 +612,7 @@ const KindDetail = () => {
           <div className="p-5 space-y-4">
             {/* Kommunikation — jetzt in Diagnosen */}
             <div>
-              <p className="text-xs font-bold uppercase text-slate-400 mb-2">Kommunikation</p>
+              <p className="text-xs font-bold uppercase text-slate-500 mb-2">Kommunikation</p>
               <div className="flex flex-wrap gap-2">
                 {COMM_OPTIONS.map((c) => {
                   const active = editComm.includes(c.value);
@@ -636,7 +636,7 @@ const KindDetail = () => {
 
             {/* Diagnosen */}
             <div>
-              <p className="text-xs font-bold uppercase text-slate-400 mb-2">Diagnosen</p>
+              <p className="text-xs font-bold uppercase text-slate-500 mb-2">Diagnosen</p>
               {isEditing ? (
                 <CareNeedsSelector selected={editCareNeeds} onChange={setEditCareNeeds} />
               ) : (
@@ -687,7 +687,7 @@ const KindDetail = () => {
         >
           <div className="p-5">
             {!isEditing && !editNotes.trim() ? (
-              <div className="p-3 rounded-xl bg-slate-50 text-slate-400 text-sm italic">
+              <div className="p-3 rounded-xl bg-slate-50 text-slate-500 text-sm italic">
                 Keine Notizen hinterlegt.
               </div>
             ) : (
@@ -836,7 +836,7 @@ function SectionCard({
             )}
           </div>
         </div>
-        {expanded ? <ChevronUp className="text-slate-400" /> : <ChevronDown className="text-slate-400" />}
+        {expanded ? <ChevronUp className="text-slate-500" /> : <ChevronDown className="text-slate-500" />}
       </button>
       <AnimatePresence>
         {expanded && (

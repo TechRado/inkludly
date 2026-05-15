@@ -51,7 +51,7 @@ export const FounderNote = ({ storageKey, footer, className }: FounderNoteProps)
               aria-label="Hinweis schließen"
               className="absolute top-5 right-4 w-7 h-7 rounded-full bg-white/80 hover:bg-rose-50 flex items-center justify-center transition-colors z-10"
             >
-              <X className="w-3.5 h-3.5 text-slate-400" />
+              <X className="w-3.5 h-3.5 text-slate-500" />
             </button>
           )}
 
@@ -102,7 +102,7 @@ export const FounderNote = ({ storageKey, footer, className }: FounderNoteProps)
 
             {/* Handschriftliche Signatur */}
             <div className="mt-6 flex flex-col items-start">
-              <p className="text-slate-400 text-xs uppercase tracking-widest font-semibold mb-1">
+              <p className="text-slate-500 text-xs uppercase tracking-widest font-semibold mb-1">
                 Danke für dein Vertrauen
               </p>
               <p className="font-handwritten text-[2.25rem] sm:text-[2.5rem] md:text-[2.75rem] leading-none text-rose-500/90 font-semibold -ml-0.5">

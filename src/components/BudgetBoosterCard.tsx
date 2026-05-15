@@ -82,7 +82,7 @@ function BudgetRing({ spent, total, size = 64 }: { spent: number; total: number;
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className="text-xs font-bold text-slate-700">{Math.round(pct * 100)}%</span>
-        <span className="text-[8px] text-slate-400 font-bold">genutzt</span>
+        <span className="text-[8px] text-slate-500 font-bold">genutzt</span>
       </div>
     </div>
   );
@@ -233,7 +233,7 @@ export default function BudgetBoosterCard({ profile }: Props) {
             >
               {formatEuro(breakdown.total)}
             </p>
-            <span className="text-xs font-bold text-slate-400">/ Jahr</span>
+            <span className="text-xs font-bold text-slate-500">/ Jahr</span>
           </div>
           {breakdown.vpSpent > 0 && (
             <p className="text-xs text-amber-600 font-bold">Sitter noch: {formatEuro(breakdown.vpRemaining)}</p>
@@ -412,7 +412,7 @@ export default function BudgetBoosterCard({ profile }: Props) {
           >
             <p
               className="text-xs font-bold uppercase 
-            text-slate-400 tracking-widest"
+            text-slate-500 tracking-widest"
             >
               Aufschlüsselung
             </p>
@@ -434,7 +434,7 @@ export default function BudgetBoosterCard({ profile }: Props) {
                   <Tooltip>
                     <TooltipTrigger>
                       <Info
-                        className="w-3 h-3 text-slate-300 
+                        className="w-3 h-3 text-slate-600 
                       group-hover:text-emerald-500 transition-colors"
                       />
                     </TooltipTrigger>
@@ -467,7 +467,7 @@ export default function BudgetBoosterCard({ profile }: Props) {
                   </div>
                   <div
                     className="flex justify-between text-xs 
-                  text-slate-400"
+                  text-slate-500"
                   >
                     <span>{formatEuro(breakdown.vpSpent)} genutzt</span>
                     <span
@@ -625,7 +625,7 @@ const RowWithInfo = ({ label, value, info }: { label: string; value: number; inf
       <span className="text-slate-600 font-medium">{label}</span>
       <Tooltip>
         <TooltipTrigger>
-          <Info className="w-3 h-3 text-slate-300 group-hover:text-emerald-500 transition-colors" />
+          <Info className="w-3 h-3 text-slate-600 group-hover:text-emerald-500 transition-colors" />
         </TooltipTrigger>
         <TooltipContent className="bg-slate-800 text-white border-none rounded-xl p-2 text-xs max-w-[200px]">
           {info}

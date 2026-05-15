@@ -192,7 +192,7 @@ const SitterDetail = () => {
                   onClick={() => toggleFavorite(id)}
                   className="ml-auto w-10 h-10 rounded-card bg-white shadow-sm flex items-center justify-center hover:scale-110 transition-transform"
                 >
-                  <Heart className={`w-5 h-5 transition-colors ${favActive ? "fill-rose-500 text-rose-500" : "text-slate-300"}`} />
+                  <Heart className={`w-5 h-5 transition-colors ${favActive ? "fill-rose-500 text-rose-500" : "text-slate-600"}`} />
                 </button>
               )}
             </div>

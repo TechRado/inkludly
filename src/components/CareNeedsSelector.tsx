@@ -190,7 +190,7 @@ const GroupSection = ({ group, selected, onToggle, disabled }: GroupSectionProps
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-bold text-slate-800 leading-tight">{group.label}</p>
-          <p className="text-xs text-slate-400 mt-0.5">{group.items.length} Diagnosen</p>
+          <p className="text-xs text-slate-500 mt-0.5">{group.items.length} Diagnosen</p>
         </div>
         {selectedCount > 0 && (
           <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${colorClasses.count}`}>
@@ -198,7 +198,7 @@ const GroupSection = ({ group, selected, onToggle, disabled }: GroupSectionProps
           </span>
         )}
         <motion.div animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.2 }} className="shrink-0">
-          <ChevronDown className="w-4 h-4 text-slate-400" />
+          <ChevronDown className="w-4 h-4 text-slate-500" />
         </motion.div>
       </button>
 
@@ -295,7 +295,7 @@ const CareNeedsSelector = ({ childId, selected, onChange, disabled = false }: Ca
       ))}
 
       {/* DSGVO note */}
-      <p className="text-xs text-slate-400 text-center px-2 leading-snug">
+      <p className="text-xs text-slate-500 text-center px-2 leading-snug">
         Diagnosen sind Art. 9 DSGVO Gesundheitsdaten und werden verschlüsselt gespeichert. Nur du und dein Sitter sehen
         diese Informationen.
       </p>

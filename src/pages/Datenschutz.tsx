@@ -500,9 +500,9 @@ const Datenschutz = () => {
               >
                 <span className="font-semibold text-foreground text-sm">{section.title}</span>
                 {expanded === section.id ? (
-                  <ChevronUp className="w-4 h-4 text-slate-400" />
+                  <ChevronUp className="w-4 h-4 text-slate-500" />
                 ) : (
-                  <ChevronDown className="w-4 h-4 text-slate-400" />
+                  <ChevronDown className="w-4 h-4 text-slate-500" />
                 )}
               </button>
 

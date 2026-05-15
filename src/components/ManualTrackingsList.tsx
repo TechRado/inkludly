@@ -257,7 +257,7 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-6">
-        <Loader2 className="w-5 h-5 animate-spin text-slate-300" />
+        <Loader2 className="w-5 h-5 animate-spin text-slate-600" />
       </div>
     );
   }
@@ -265,8 +265,8 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
   if (trackings.length === 0) {
     return (
       <div className="p-5 bg-slate-50 rounded-2xl border-[3px] border-slate-100 text-center">
-        <ClipboardList className="w-7 h-7 text-slate-300 mx-auto mb-2" />
-        <p className="text-xs font-bold text-slate-400">Noch keine manuellen Einsätze erfasst</p>
+        <ClipboardList className="w-7 h-7 text-slate-600 mx-auto mb-2" />
+        <p className="text-xs font-bold text-slate-500">Noch keine manuellen Einsätze erfasst</p>
       </div>
     );
   }
@@ -275,13 +275,13 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
     <div className="space-y-3">
       {/* Search */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Suche: Name, Datum, Notiz…"
-          className="w-full pl-10 pr-3 py-2.5 rounded-2xl bg-white border-[3px] border-slate-100 focus:border-emerald-300 focus:outline-none text-sm font-medium placeholder:text-slate-300"
+          className="w-full pl-10 pr-3 py-2.5 rounded-2xl bg-white border-[3px] border-slate-100 focus:border-emerald-300 focus:outline-none text-sm font-medium placeholder:text-slate-600"
         />
       </div>
 
@@ -315,7 +315,7 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
 
       {/* List */}
       {filtered.length === 0 ? (
-        <p className="text-xs text-slate-400 font-medium text-center py-4">Keine Einträge gefunden.</p>
+        <p className="text-xs text-slate-500 font-medium text-center py-4">Keine Einträge gefunden.</p>
       ) : (
         <div className="space-y-2">
           <AnimatePresence>
@@ -336,11 +336,11 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-bold text-slate-700 truncate">{t.partner_name}</p>
-                      <p className="text-xs text-slate-400 font-bold mt-0.5">
+                      <p className="text-xs text-slate-500 font-bold mt-0.5">
                         {format(new Date(t.date), "dd.MM.yyyy")} · {fmt(t.start_time)}–{fmt(t.end_time)}
                       </p>
                       {t.notes && (
-                        <p className="text-xs text-slate-400 italic mt-1 line-clamp-2">"{t.notes}"</p>
+                        <p className="text-xs text-slate-500 italic mt-1 line-clamp-2">"{t.notes}"</p>
                       )}
                       {wasCancelled && (
                         <span

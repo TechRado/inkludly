@@ -743,7 +743,7 @@ const Nachrichten = () => {
             <p className="font-bold text-lg text-slate-700">
               Noch keine Nachrichten
             </p>
-            <p className="text-sm text-slate-400 max-w-xs leading-relaxed">
+            <p className="text-sm text-slate-500 max-w-xs leading-relaxed">
               Sobald du eine Fachkraft angefragt hast, erscheint hier euer Gespräch.
             </p>
             <Link
@@ -752,7 +752,7 @@ const Nachrichten = () => {
             >
               Anfrage senden
             </Link>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-500">
               Finde eine passende Fachkraft und kontaktiere sie direkt.
             </p>
           </div>
