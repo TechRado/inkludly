@@ -794,7 +794,9 @@ const PensionApplicationView = () => {
           </div>
 
           {/* DRV-Online-Portal Leitfaden */}
-          <DrvPortalGuide defaultOpen={alreadyGenerated} highlight={alreadyGenerated} />
+          <div id="drv-portal-guide">
+            <DrvPortalGuide defaultOpen={alreadyGenerated || !!successData} highlight={alreadyGenerated || !!successData} />
+          </div>
         </div>
       </TooltipProvider>
 
