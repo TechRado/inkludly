@@ -341,6 +341,7 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
                   key={b.id}
                   viewerRole={isParent ? "parent" : "sitter"}
                   density="default"
+                  onClick={() => navigate(`/buchungen/${b.id}`)}
                   booking={{
                     id: b.id,
                     status: "completed",
