@@ -58,7 +58,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { Database } from "@/integrations/supabase/types";
 import BookingManager from "@/components/BookingManager";
-import SignaturePad from "@/components/SignaturePad";
+import SignatureSection from "@/components/SignatureSection";
 import CompletedBookingsList from "@/components/CompletedBookingsList";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -1078,15 +1078,7 @@ const SitterProfile = () => {
                 sectionBg="bg-violet-50/40"
                 title="Digitale Unterschrift"
               >
-                <SignaturePad
-                  onSave={async (base64) => {
-                    if (!user || !profile) return;
-                    await saveProfilePrivate(user.id, profile.id, { signature_data: base64 });
-                    setSignatureData(base64);
-                    toast({ title: "Unterschrift gespeichert ✓" });
-                  }}
-                  initialValue={signatureData}
-                />
+                <SignatureSection role="fachkraft" />
               </SectionCollapsible>
             </div>
 
