@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { Loader2, Calendar, Clock, User as UserIcon, MessageSquare, AlertCircle, ArrowLeft } from "lucide-react";
+import { Loader2, Calendar, Clock, User as UserIcon, MessageSquare, AlertCircle, ArrowLeft, CheckCircle2, XCircle, PenLine } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import AppShell from "@/components/AppShell";
@@ -8,6 +8,7 @@ import { ScreenContainer, PageHeader, SectionCard, StatusBadge } from "@/compone
 import { Button } from "@/components/ui/button";
 import BookingStatusTimeline from "@/components/booking/BookingStatusTimeline";
 import { formatBookingTimeRange, getStatusMeta, type BookingStatus } from "@/lib/bookingStatus";
+import { respondToBooking, confirmBookingTimes } from "@/lib/bookingActions";
 import { toast } from "sonner";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
