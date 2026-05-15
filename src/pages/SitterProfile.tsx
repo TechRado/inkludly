@@ -338,6 +338,8 @@ const SitterProfile = () => {
     setPostalCode(profile.postal_code || "");
     setAvatarUrl(profile.avatar_url || null);
     setLoading(false);
+    // Allow dirty tracking after the initial state has been hydrated.
+    setTimeout(() => { initialLoadDone.current = true; }, 0);
   };
 
   const toggleLanguage = (lang: string) => {
