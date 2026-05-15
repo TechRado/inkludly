@@ -231,6 +231,29 @@ const SitterProfile = () => {
     if (typeof window !== "undefined") localStorage.setItem("sitter-profile-tab", activeTab);
   }, [activeTab]);
 
+  // Mark form dirty when relevant state changes after the initial load.
+  useEffect(() => {
+    if (!initialLoadDone.current) return;
+    setDirty(true);
+  }, [
+    fullName, lastName, bio, city, postalCode, experienceYears, hourlyRate, maxRadius,
+    selectedLanguages, selectedNativeLanguages, settingPreference, isSmoker, isPetFriendly,
+    isCareerChanger, timeSlots, careCompetencies,
+    billingStreet, billingHouseNumber, billingPostalCode, billingCity, billingPhone,
+    billingEmail, billingBirthDate, billingTaxId, billingQualCategory, billingQualDescription,
+  ]);
+
+  // Warn before leaving with unsaved changes.
+  useEffect(() => {
+    const handler = (e: BeforeUnloadEvent) => {
+      if (!dirty) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [dirty]);
+
   useEffect(() => {
     if (!user) return;
     loadProfilePrivate(user.id).then((p) => setSignatureData(p.signature_data));
