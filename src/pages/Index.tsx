@@ -13,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import AppShell from "@/components/AppShell";
 import Footer from "@/components/Footer";
+import { FounderNote } from "@/components/FounderNote";
 import { useAuth } from "@/hooks/useAuth";
 
 const fadeUp = {
