@@ -6,6 +6,16 @@ import { loadProfilePrivate, saveProfilePrivate } from "@/lib/privateProfile";
 import { logAccess } from "@/lib/auditLog";
 import SignaturePadModal from "@/components/SignaturePadModal";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from "@/components/ui/alert-dialog";
 
 interface Props {
   /** Eigentümer-Rolle (für Audit-Log) */
@@ -22,6 +32,7 @@ export default function SignatureSection({ role = "eltern" }: Props) {
   const [signature, setSignature] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [open, setOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -104,7 +115,7 @@ export default function SignatureSection({ role = "eltern" }: Props) {
               <Button size="sm" variant="outline" onClick={() => setOpen(true)} className="rounded-lg">
                 <PenTool className="w-4 h-4 mr-1" /> Neu zeichnen
               </Button>
-              <Button size="sm" variant="ghost" onClick={handleDelete} className="rounded-lg text-rose-600 hover:text-rose-700">
+              <Button size="sm" variant="ghost" onClick={() => setDeleteOpen(true)} className="rounded-lg text-rose-600 hover:text-rose-700">
                 <Trash2 className="w-4 h-4 mr-1" /> Löschen
               </Button>
             </div>
@@ -152,6 +163,23 @@ export default function SignatureSection({ role = "eltern" }: Props) {
           <p><span className="font-bold">Option B (empfohlen):</span> Online-Portal der DRV mit elektronischem Personalausweis (eID).</p>
         </div>
       </div>
+
+      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Unterschrift wirklich löschen?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Deine digitale Unterschrift wird dauerhaft entfernt. Sie muss neu gezeichnet werden, bevor du weitere Pflegekassen-Abrechnungen erstellen kannst.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-rose-600 hover:bg-rose-700">
+              Löschen
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <SignaturePadModal open={open} onOpenChange={setOpen} initialValue={signature} onSave={handleSave} />
     </div>
