@@ -115,7 +115,7 @@ export default function SignatureSection({ role = "eltern" }: Props) {
               <Button size="sm" variant="outline" onClick={() => setOpen(true)} className="rounded-lg">
                 <PenTool className="w-4 h-4 mr-1" /> Neu zeichnen
               </Button>
-              <Button size="sm" variant="ghost" onClick={handleDelete} className="rounded-lg text-rose-600 hover:text-rose-700">
+              <Button size="sm" variant="ghost" onClick={() => setDeleteOpen(true)} className="rounded-lg text-rose-600 hover:text-rose-700">
                 <Trash2 className="w-4 h-4 mr-1" /> Löschen
               </Button>
             </div>
