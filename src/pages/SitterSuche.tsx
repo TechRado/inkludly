@@ -196,7 +196,7 @@ const SitterSearch = () => {
         )}
 
         {/* Fallback header — kein Kind-Profil */}
-        {!isParentWithChildren && (
+        {!isParentWithChildren && childrenLoaded && !childrenError && (
           <div className="mb-4 space-y-3">
             <div>
               <h1 className="text-xl font-bold text-slate-800">Fachkraft finden</h1>
