@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { z } from "zod";
 import { motion } from "framer-motion";
-import { ArrowLeft, FileText, Info, CheckCircle2, Loader2, Heart } from "lucide-react";
+import { ArrowLeft, FileText, Info, CheckCircle2, Loader2, Heart, AlertTriangle, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
