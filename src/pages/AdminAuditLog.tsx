@@ -257,6 +257,7 @@ export default function AdminAuditLog() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Alle Aktionen</SelectItem>
+                    <SelectItem value="pdf_only">Nur PDF / Signatur</SelectItem>
                     {Object.entries(ACTION_LABELS).map(([k, v]) => (
                       <SelectItem key={k} value={k}>
                         {v.label}
