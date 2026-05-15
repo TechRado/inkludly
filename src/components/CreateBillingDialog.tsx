@@ -771,7 +771,9 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         filename,
         pdfBytes: blob.size,
         pdfHash,
-        signatureMode: "digital_audit_trail",
+        signatureMode: parentSignature && selectedSitter.signature_data
+          ? "digital_audit_trail+embedded_signatures"
+          : "digital_audit_trail",
       });
 
       // Insert billing_submissions
