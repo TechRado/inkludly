@@ -510,7 +510,7 @@ const SitterProfile = () => {
   const handleSaveAll = async () => {
     if (!user || !sitterProfile) return;
 
-    // Validate all sections, merge errors, jump to first failing tab.
+    // Always save — validation only marks fields visually + shows a soft hint.
     const basics = validateBasics({ fullName, city, bio, avatarUrl });
     const availability = validateAvailability(timeSlots);
     const billing = validateBilling({
@@ -520,16 +520,6 @@ const SitterProfile = () => {
     });
     const merged = { ...basics.errors, ...availability.errors, ...billing.errors };
     setErrors(merged);
-    if (Object.keys(merged).length > 0) {
-      const tab = firstTabWithError(merged);
-      if (tab) setActiveTab(tab);
-      toast({
-        title: "Bitte überprüfe deine Eingaben",
-        description: `${Object.keys(merged).length} Feld(er) brauchen Aufmerksamkeit.`,
-        variant: "destructive",
-      });
-      return;
-    }
 
     setSaving(true);
     try {
@@ -585,15 +575,31 @@ const SitterProfile = () => {
           })));
       }
 
-      toast({ title: "Alles sicher gespeichert! ✨" });
       setDirty(false);
-      setErrors({});
+      const errorCount = Object.keys(merged).length;
+      if (errorCount > 0) {
+        const tab = firstTabWithError(merged);
+        if (tab) setActiveTab(tab);
+        toast({
+          title: "Gespeichert — aber Profil noch unvollständig",
+          description: `${errorCount} Feld(er) fehlen noch. Eltern sehen dein Profil erst, wenn alles ausgefüllt ist.`,
+        });
+      } else {
+        toast({ title: "Alles sicher gespeichert! ✨" });
+        setErrors({});
+      }
     } catch (e) {
       toast({ title: "Fehler beim Speichern", variant: "destructive" });
     } finally {
       setSaving(false);
     }
   };
+
+  // Inline field-error helpers (red border + message under the input).
+  const errCls = (key: string) =>
+    errors[key] ? "rounded-xl bg-white/70 border-rose-400 ring-1 ring-rose-200" : "rounded-xl bg-white/70";
+  const ErrText = ({ k }: { k: string }) =>
+    errors[k] ? <p className="text-xs text-rose-600 font-medium mt-1">{errors[k]}</p> : null;
 
   const hasName = !!fullName;
   const hasAvatar = !!avatarUrl;
@@ -828,11 +834,13 @@ const SitterProfile = () => {
                   <div className="grid sm:grid-cols-2 gap-5">
                     <div className="space-y-2">
                       <Label>Name</Label>
-                      <Input value={fullName} onChange={(e) => setFullName(e.target.value)} className="rounded-xl bg-white/70" />
+                      <Input value={fullName} onChange={(e) => setFullName(e.target.value)} className={errCls("fullName")} />
+                      <ErrText k="fullName" />
                     </div>
                     <div className="space-y-2">
                       <Label>Stadt</Label>
-                      <Input value={city} onChange={(e) => setCity(e.target.value)} className="rounded-xl bg-white/70" />
+                      <Input value={city} onChange={(e) => setCity(e.target.value)} className={errCls("city")} />
+                      <ErrText k="city" />
                     </div>
                     <div className="space-y-2">
                       <Label className="flex items-center gap-2 font-bold text-slate-700">
@@ -927,8 +935,9 @@ const SitterProfile = () => {
                       onChange={(e) => setBio(e.target.value)}
                       rows={6}
                       placeholder="Erzähl was über dich. Wieso liegt dir Inklusion am Herzen?"
-                      className="rounded-xl bg-white/70 resize-none mt-2 leading-relaxed"
+                      className={`${errCls("bio")} resize-none mt-2 leading-relaxed`}
                     />
+                    <ErrText k="bio" />
                   </div>
                 </div>
               </SectionCollapsible>
@@ -958,59 +967,68 @@ const SitterProfile = () => {
                     </div>
                     <div className="space-y-2">
                       <Label>Geburtsdatum *</Label>
-                      <Input type="date" value={billingBirthDate} onChange={(e) => setBillingBirthDate(e.target.value)} className="rounded-xl bg-white/70" />
+                      <Input type="date" value={billingBirthDate} onChange={(e) => setBillingBirthDate(e.target.value)} className={errCls("billingBirthDate")} />
+                      <ErrText k="billingBirthDate" />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-3 gap-3">
                     <div className="col-span-2 space-y-2">
                       <Label>Straße *</Label>
-                      <Input value={billingStreet} onChange={(e) => setBillingStreet(e.target.value)} className="rounded-xl bg-white/70" />
+                      <Input value={billingStreet} onChange={(e) => setBillingStreet(e.target.value)} className={errCls("billingStreet")} />
+                      <ErrText k="billingStreet" />
                     </div>
                     <div className="space-y-2">
                       <Label>Nr. *</Label>
-                      <Input value={billingHouseNumber} onChange={(e) => setBillingHouseNumber(e.target.value)} className="rounded-xl bg-white/70" />
+                      <Input value={billingHouseNumber} onChange={(e) => setBillingHouseNumber(e.target.value)} className={errCls("billingHouseNumber")} />
+                      <ErrText k="billingHouseNumber" />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-3 gap-3">
                     <div className="space-y-2">
                       <Label>PLZ *</Label>
-                      <Input value={billingPostalCode} onChange={(e) => setBillingPostalCode(e.target.value)} className="rounded-xl bg-white/70" />
+                      <Input value={billingPostalCode} onChange={(e) => setBillingPostalCode(e.target.value)} className={errCls("billingPostalCode")} />
+                      <ErrText k="billingPostalCode" />
                     </div>
                     <div className="col-span-2 space-y-2">
                       <Label>Ort *</Label>
-                      <Input value={billingCity} onChange={(e) => setBillingCity(e.target.value)} className="rounded-xl bg-white/70" />
+                      <Input value={billingCity} onChange={(e) => setBillingCity(e.target.value)} className={errCls("billingCity")} />
+                      <ErrText k="billingCity" />
                     </div>
                   </div>
 
                   <div className="grid sm:grid-cols-2 gap-5">
                     <div className="space-y-2">
                       <Label>Telefon *</Label>
-                      <Input type="tel" value={billingPhone} onChange={(e) => setBillingPhone(e.target.value)} placeholder="+49 …" className="rounded-xl bg-white/70" />
+                      <Input type="tel" value={billingPhone} onChange={(e) => setBillingPhone(e.target.value)} placeholder="+49 …" className={errCls("billingPhone")} />
+                      <ErrText k="billingPhone" />
                     </div>
                     <div className="space-y-2">
                       <Label>E-Mail *</Label>
-                      <Input type="email" value={billingEmail} onChange={(e) => setBillingEmail(e.target.value)} className="rounded-xl bg-white/70" />
+                      <Input type="email" value={billingEmail} onChange={(e) => setBillingEmail(e.target.value)} className={errCls("billingEmail")} />
+                      <ErrText k="billingEmail" />
                     </div>
                   </div>
 
                   <div className="space-y-2">
                     <Label>Steuer-ID (optional)</Label>
-                    <Input value={billingTaxId} onChange={(e) => setBillingTaxId(e.target.value)} placeholder="11-stellig" className="rounded-xl bg-white/70" />
+                    <Input value={billingTaxId} onChange={(e) => setBillingTaxId(e.target.value)} placeholder="11-stellig" className={errCls("billingTaxId")} />
+                    <ErrText k="billingTaxId" />
                     <p className="text-xs text-slate-500">Wird für die steuerliche Zuordnung deiner Honorare benötigt.</p>
                   </div>
 
                   <div className="space-y-2">
                     <Label>Qualifikations-Kategorie *</Label>
                     <Select value={billingQualCategory || undefined} onValueChange={(v) => setBillingQualCategory(v as SitterQualificationCategory)}>
-                      <SelectTrigger className="rounded-xl bg-white/70"><SelectValue placeholder="Bitte auswählen" /></SelectTrigger>
+                      <SelectTrigger className={errCls("billingQualCategory")}><SelectValue placeholder="Bitte auswählen" /></SelectTrigger>
                       <SelectContent className="rounded-xl">
                         {Object.entries(SITTER_QUALIFICATION_LABEL).map(([k, label]) => (
                           <SelectItem key={k} value={k}>{label}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
+                    <ErrText k="billingQualCategory" />
                     <p className="text-xs text-slate-500">Entscheidet, welcher Stundensatz von der Pflegekasse als plausibel akzeptiert wird.</p>
                   </div>
 
