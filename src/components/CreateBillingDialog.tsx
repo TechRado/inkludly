@@ -1082,6 +1082,31 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         {/* STEP 4: Confirm */}
         {step === 4 && selectedChild && selectedSitter && (
           <div className="space-y-4">
+            {/* Doppelte-Bestätigung-Gate: blockierender Fehler bei fehlender Freigabe */}
+            {hasUnconfirmedSelected && (
+              <div className="p-4 bg-rose-50 rounded-2xl border-2 border-rose-300 space-y-2">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <p className="text-sm font-bold text-rose-900">
+                      PDF kann noch nicht generiert werden
+                    </p>
+                    <p className="text-xs text-rose-800 mt-1 leading-relaxed">
+                      {unconfirmedSelectedEntries.length} ausgewählte:r Einsatz/Einsätze sind noch nicht von beiden Seiten bestätigt.
+                      Eltern <strong>und</strong> Sitter:in müssen jeden Einsatz freigeben — erst dann darf die digitale
+                      Signatur ins PDF gesetzt werden (§ 39 SGB XI).
+                    </p>
+                    <button
+                      onClick={() => setStep(3)}
+                      className="text-xs font-bold text-rose-700 underline hover:text-rose-900 mt-2"
+                    >
+                      Zurück zu den Einsätzen →
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Pre-Flight: blockierende Warnung bei fehlenden Stammdaten */}
             {!billingReadiness.ok && (
               <div className="p-4 bg-rose-50 rounded-2xl border-2 border-rose-200 space-y-3">
