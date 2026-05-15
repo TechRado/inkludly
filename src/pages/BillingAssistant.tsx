@@ -1256,9 +1256,9 @@ function ParentView() {
                           key={entry.id}
                           className="flex items-center gap-2 p-3.5 bg-white border-2 border-slate-100 rounded-item hover:border-emerald-200 transition-all"
                         >
-                          <div className="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">
+                          <IconContainer size="sm" color="emerald">
                             <Icon className="w-4 h-4 text-emerald-600" />
-                          </div>
+                          </IconContainer>
                           <div className="flex-1 min-w-0">
                             <p className="text-xs font-black text-slate-700 truncate">{meta.label}</p>
                             <p className="text-[10px] text-slate-400">{dateStr}</p>
