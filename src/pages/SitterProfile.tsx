@@ -217,6 +217,20 @@ const SitterProfile = () => {
   const [billingQualCategory, setBillingQualCategory] = useState<SitterQualificationCategory>("");
   const [billingQualDescription, setBillingQualDescription] = useState("");
 
+  // Tabs / validation / completion / dirty tracking
+  const [activeTab, setActiveTab] = useState<string>(() => {
+    if (typeof window === "undefined") return "profil";
+    return localStorage.getItem("sitter-profile-tab") || "profil";
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [dirty, setDirty] = useState(false);
+  const initialLoadDone = useRef(false);
+  const [deleteDocId, setDeleteDocId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") localStorage.setItem("sitter-profile-tab", activeTab);
+  }, [activeTab]);
+
   useEffect(() => {
     if (!user) return;
     loadProfilePrivate(user.id).then((p) => setSignatureData(p.signature_data));
