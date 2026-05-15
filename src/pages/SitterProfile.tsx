@@ -1111,12 +1111,7 @@ const SitterProfile = () => {
                           {doc.validation_status === "validated" ? "Geprüft ✓" : doc.validation_status === "rejected" ? "Abgelehnt" : "In Prüfung"}
                         </span>
                         <button
-                          onClick={async () => {
-                            await supabase.storage.from("sitter-documents").remove([doc.file_path]);
-                            await supabase.from("sitter_documents").delete().eq("id", doc.id);
-                            setDocuments(documents.filter((d) => d.id !== doc.id));
-                            toast({ title: "Zertifikat gelöscht" });
-                          }}
+                          onClick={() => setDeleteDocId(doc.id)}
                           className="p-1.5 rounded-lg hover:bg-red-50 text-slate-600 hover:text-red-500 transition-colors"
                           title="Zertifikat löschen"
                         >
