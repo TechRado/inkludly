@@ -402,9 +402,9 @@ const PensionApplicationView = () => {
             <div className="mt-4 flex items-start gap-2">
               <span className="text-base shrink-0">📬</span>
               <p className="text-[11px] text-slate-500 leading-snug">
-                Wir füllen das <strong>amtliche DRV-Formular V0060</strong> mit deinen Daten vor und packen ein
-                Anschreiben für deine Pflegekasse dazu. Beide per Post oder Online-Portal einreichen — per E-Mail
-                wird der Antrag <strong>nicht</strong> bearbeitet. Schritt-für-Schritt-Leitfaden findest du unten ↓
+                inkludly füllt das amtliche <strong>DRV-Formular V0060</strong> mit deinen Daten vor — du musst nur
+                unterschreiben und einreichen. Online über das DRV-Portal oder per Post. (E-Mail geht leider nicht
+                — Behörde halt.) Schritt-für-Schritt-Leitfaden findest du unten ↓
               </p>
             </div>
 
