@@ -1087,7 +1087,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
               </p>
             </div>
 
-            {/* Signature warnings */}
+            <SignatureLegalHint variant="compact" />
             {(!parentSigOk || !sitterSigOk) && (
               <div className="space-y-2">
                 {!parentSigOk && (

@@ -676,6 +676,10 @@ const PensionApplicationView = () => {
                 </Button>
               </div>
 
+              <div className="mt-3">
+                <SignatureLegalHint variant="full" />
+              </div>
+
               <p className="text-[11px] text-emerald-700/80 mt-4 leading-snug">
                 💡 Ja, der Papierkram ist nervig. Aber das hier ist <strong>echte zusätzliche Rente</strong> —
                 jeden Monat, lebenslang. Genau dafür war's das wert.
