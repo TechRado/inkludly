@@ -73,6 +73,8 @@ interface OpenEntry {
   end_time: string;   // HH:MM
   hours: number;
   amount: number;
+  parent_confirmed_at: string | null;
+  sitter_confirmed_at: string | null;
 }
 
 interface Props {
@@ -162,6 +164,17 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
   );
   const totalHours = selectedEntries.reduce((s, e) => s + e.hours, 0);
   const totalAmount = selectedEntries.reduce((s, e) => s + e.amount, 0);
+
+  // Doppelte-Bestätigung-Gate: jeder Einsatz im PDF muss von beiden Parteien
+  // bestätigt sein (parent_confirmed_at + sitter_confirmed_at). Ohne diese
+  // beiden Zeitstempel fehlt die rechtliche Basis für die digitale Signatur.
+  const isEntryFullyConfirmed = (e: OpenEntry) =>
+    !!e.parent_confirmed_at && !!e.sitter_confirmed_at;
+  const unconfirmedSelectedEntries = useMemo(
+    () => selectedEntries.filter((e) => !isEntryFullyConfirmed(e)),
+    [selectedEntries],
+  );
+  const hasUnconfirmedSelected = unconfirmedSelectedEntries.length > 0;
 
   // Pre-Flight: prüft, ob alle für die Pflegekasse erforderlichen Stammdaten vorhanden sind.
   const billingReadiness = useMemo(() => {
@@ -261,14 +274,14 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
     // 2. Completed bookings
     const { data: bookingsData, error: bookingsErr } = await supabase
       .from("bookings")
-      .select("id, sitter_profile_id, hourly_rate_at_booking, sitter_earnings, total_price, actual_start, actual_end, day_of_week, start_time, end_time, created_at, status")
+      .select("id, sitter_profile_id, hourly_rate_at_booking, sitter_earnings, total_price, actual_start, actual_end, day_of_week, start_time, end_time, created_at, status, parent_confirmed_at, sitter_confirmed_at")
       .eq("parent_id", user.id)
       .in("status", ["completed", "submitted"]);
 
     // 3. Confirmed manual trackings
     const { data: trackingsData, error: trackingsErr } = await supabase
       .from("manual_trackings")
-      .select("id, sitter_profile_id, date, start_time, end_time, status")
+      .select("id, sitter_profile_id, date, start_time, end_time, status, parent_confirmed_at, sitter_confirmed_at")
       .eq("parent_id", user.id)
       .eq("status", "confirmed");
 
@@ -417,6 +430,8 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         end_time: endStr,
         hours,
         amount,
+        parent_confirmed_at: (b as any).parent_confirmed_at ?? null,
+        sitter_confirmed_at: (b as any).sitter_confirmed_at ?? null,
       });
     });
 
@@ -441,6 +456,8 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         end_time: endStr,
         hours,
         amount,
+        parent_confirmed_at: (t as any).parent_confirmed_at ?? null,
+        sitter_confirmed_at: (t as any).sitter_confirmed_at ?? null,
       });
     });
 
@@ -521,8 +538,9 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
     });
   };
   const toggleAll = () => {
-    const allKeys = sitterEntries.map((e) => `${e.source_type}:${e.source_id}`);
-    const allSelected = allKeys.every((k) => selectedEntryKeys.has(k));
+    const eligible = sitterEntries.filter(isEntryFullyConfirmed);
+    const allKeys = eligible.map((e) => `${e.source_type}:${e.source_id}`);
+    const allSelected = allKeys.length > 0 && allKeys.every((k) => selectedEntryKeys.has(k));
     setSelectedEntryKeys((prev) => {
       const next = new Set(prev);
       if (allSelected) {
@@ -565,6 +583,12 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
     if (!selectedChild || !selectedSitter || selectedEntries.length === 0) return;
     if (!billingReadiness.ok) {
       toast.error("Bitte ergänze zuerst die fehlenden Pflichtangaben für die Pflegekasse.");
+      return;
+    }
+    if (hasUnconfirmedSelected) {
+      toast.error(
+        `${unconfirmedSelectedEntries.length} Einsatz/Einsätze sind noch nicht von beiden Seiten bestätigt — bitte zuerst freigeben lassen.`,
+      );
       return;
     }
     setPreviewLoading(true);
@@ -655,6 +679,12 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
     if (!allConfirmed) return;
     if (!billingReadiness.ok) {
       toast.error("Bitte ergänze zuerst die fehlenden Pflichtangaben für die Pflegekasse.");
+      return;
+    }
+    if (hasUnconfirmedSelected) {
+      toast.error(
+        `${unconfirmedSelectedEntries.length} Einsatz/Einsätze sind noch nicht von beiden Seiten bestätigt — bitte zuerst freigeben lassen.`,
+      );
       return;
     }
     setConfirmOpen(true);
@@ -990,14 +1020,25 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                 {sitterEntries.map((e) => {
                   const key = `${e.source_type}:${e.source_id}`;
                   const checked = selectedEntryKeys.has(key);
+                  const fullyConfirmed = isEntryFullyConfirmed(e);
+                  const missingParent = !e.parent_confirmed_at;
+                  const missingSitter = !e.sitter_confirmed_at;
                   return (
                     <label
                       key={key}
-                      className={`flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer transition-colors ${
-                        checked ? "border-emerald-300 bg-emerald-50/50" : "border-slate-100 hover:border-slate-200"
+                      className={`flex items-center gap-3 p-3 rounded-xl border-2 transition-colors ${
+                        !fullyConfirmed
+                          ? "border-rose-200 bg-rose-50/40 cursor-not-allowed opacity-80"
+                          : checked
+                          ? "border-emerald-300 bg-emerald-50/50 cursor-pointer"
+                          : "border-slate-100 hover:border-slate-200 cursor-pointer"
                       }`}
                     >
-                      <Checkbox checked={checked} onCheckedChange={() => toggleEntry(key)} />
+                      <Checkbox
+                        checked={checked}
+                        disabled={!fullyConfirmed}
+                        onCheckedChange={() => fullyConfirmed && toggleEntry(key)}
+                      />
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-bold text-slate-700">
                           {new Date(e.date).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" })}
@@ -1006,8 +1047,18 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                           {e.start_time} – {e.end_time} · {e.hours.toFixed(2).replace(".", ",")} h
                           {e.source_type === "manual_tracking" && " · Manuell"}
                         </p>
+                        {!fullyConfirmed && (
+                          <p className="mt-1 text-xs font-bold text-rose-700 flex items-center gap-1.5">
+                            <AlertTriangle className="w-3 h-3" />
+                            {missingParent && missingSitter
+                              ? "Noch keine Bestätigung — weder du noch der/die Sitter:in haben den Einsatz freigegeben."
+                              : missingSitter
+                              ? `${selectedSitter.name} muss den Einsatz noch bestätigen.`
+                              : "Du musst den Einsatz noch bestätigen (Termine → Offene Einsätze)."}
+                          </p>
+                        )}
                       </div>
-                      <p className="text-sm font-bold text-emerald-600 shrink-0">
+                      <p className={`text-sm font-bold shrink-0 ${fullyConfirmed ? "text-emerald-600" : "text-rose-400"}`}>
                         {e.amount.toFixed(2).replace(".", ",")} €
                       </p>
                     </label>
@@ -1031,6 +1082,31 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         {/* STEP 4: Confirm */}
         {step === 4 && selectedChild && selectedSitter && (
           <div className="space-y-4">
+            {/* Doppelte-Bestätigung-Gate: blockierender Fehler bei fehlender Freigabe */}
+            {hasUnconfirmedSelected && (
+              <div className="p-4 bg-rose-50 rounded-2xl border-2 border-rose-300 space-y-2">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <p className="text-sm font-bold text-rose-900">
+                      PDF kann noch nicht generiert werden
+                    </p>
+                    <p className="text-xs text-rose-800 mt-1 leading-relaxed">
+                      {unconfirmedSelectedEntries.length} ausgewählte:r Einsatz/Einsätze sind noch nicht von beiden Seiten bestätigt.
+                      Eltern <strong>und</strong> Sitter:in müssen jeden Einsatz freigeben — erst dann darf die digitale
+                      Signatur ins PDF gesetzt werden (§ 39 SGB XI).
+                    </p>
+                    <button
+                      onClick={() => setStep(3)}
+                      className="text-xs font-bold text-rose-700 underline hover:text-rose-900 mt-2"
+                    >
+                      Zurück zu den Einsätzen →
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Pre-Flight: blockierende Warnung bei fehlenden Stammdaten */}
             {!billingReadiness.ok && (
               <div className="p-4 bg-rose-50 rounded-2xl border-2 border-rose-200 space-y-3">
@@ -1221,7 +1297,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
               type="button"
               variant="outline"
               onClick={handlePreview}
-              disabled={previewLoading || selectedEntries.length === 0 || !billingReadiness.ok}
+              disabled={previewLoading || selectedEntries.length === 0 || !billingReadiness.ok || hasUnconfirmedSelected}
               className="w-full border-2 border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 rounded-2xl"
             >
               {previewLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Eye className="w-4 h-4 mr-2" />}
@@ -1369,8 +1445,8 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                 loading ||
                 (step === 1 && !selectedChildId) ||
                 (step === 2 && !selectedSitterId) ||
-                (step === 3 && selectedEntries.length === 0) ||
-                (step === 4 && (!billingReadiness.ok || sitterIsRelated === null || (sitterIsRelated === "yes" && !sitterRelationLabel.trim())))
+                (step === 3 && (selectedEntries.length === 0 || hasUnconfirmedSelected)) ||
+                (step === 4 && (!billingReadiness.ok || hasUnconfirmedSelected || sitterIsRelated === null || (sitterIsRelated === "yes" && !sitterRelationLabel.trim())))
               }
               className="bg-emerald-600 hover:bg-emerald-700 text-white"
             >
@@ -1380,7 +1456,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
           ) : (
             <Button
               onClick={handleSubmitClick}
-              disabled={submitting || selectedEntries.length === 0 || !allConfirmed || !billingReadiness.ok}
+              disabled={submitting || selectedEntries.length === 0 || !allConfirmed || !billingReadiness.ok || hasUnconfirmedSelected}
               className="bg-emerald-600 hover:bg-emerald-700 text-white"
             >
               {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
