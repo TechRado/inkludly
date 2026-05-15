@@ -68,6 +68,15 @@ const PensionApplicationView = () => {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [exportError, setExportError] = useState<{ stage: string; message: string } | null>(null);
   const [lastConfirmation, setLastConfirmation] = useState<ConfirmationLog | null>(null);
+  type ProgressStage = "loading-data" | "filling-v0060" | "writing-letter" | "uploading" | null;
+  const [progressStage, setProgressStage] = useState<ProgressStage>(null);
+  const [successData, setSuccessData] = useState<{
+    childName: string;
+    pg: number | null;
+    rentePerYear: string | null;
+    v0060Blob: Blob;
+    letterBlob: Blob;
+  } | null>(null);
 
   useEffect(() => {
     if (!loading && !user) navigate("/auth");
