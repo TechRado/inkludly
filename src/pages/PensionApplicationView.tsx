@@ -190,6 +190,7 @@ const PensionApplicationView = () => {
       };
 
       // 1) Offizielles V0060 (vorausgefüllt)
+      setProgressStage("filling-v0060");
       let v0060Blob: Blob;
       try {
         v0060Blob = await fillV0060({
