@@ -353,12 +353,13 @@ const PensionApplicationView = () => {
             </div>
 
             <h1 className="text-2xl font-black text-slate-800 leading-tight">
-              Die Kasse zahlt deine Rente mit — <span className="text-emerald-600">wir beantragen das für dich.</span>
+              Pflegen ist Arbeit. Der Staat zahlt dafür <span className="text-emerald-600">deine Rente</span> mit.
             </h1>
 
             <p className="text-sm text-slate-600 mt-3 leading-relaxed">
-              Weil du pflegst, tut der Staat so als hättest du einen Job — und zahlt <strong>Rentenbeiträge</strong> für
-              dich ein. Kostenlos. Automatisch. Du musst es nur einmal beantragen.
+              Weil du pflegst, behandelt dich der Staat wie eine Berufstätige — und zahlt <strong>Rentenbeiträge</strong> für
+              dich ein. Kostenlos. Lebenslang wirksam. Du musst es nur einmal beantragen — und ja, dafür braucht es
+              ein Formular. Behörde halt.
             </p>
 
             {/* Renten-Tabelle */}
