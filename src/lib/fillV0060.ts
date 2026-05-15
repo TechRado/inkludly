@@ -71,7 +71,12 @@ export async function fillV0060(data: V0060FillData): Promise<Blob> {
     try {
       const field = form.getField(name);
       if (field instanceof PDFTextField) {
-        field.setText(value ?? "");
+        const max = field.getMaxLength();
+        const safe =
+          max && max > 0 && (value ?? "").length > max
+            ? (value ?? "").slice(0, max)
+            : (value ?? "");
+        field.setText(safe);
       }
     } catch {
       // Feld nicht vorhanden in dieser Formular-Version → still ignorieren
