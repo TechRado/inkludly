@@ -213,6 +213,7 @@ const PensionApplicationView = () => {
       }
 
       // 2) Anschreiben Pflegekasse
+      setProgressStage("writing-letter");
       let letterBlob: Blob;
       try {
         letterBlob = await generatePflegekasseLetter({
