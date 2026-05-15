@@ -554,7 +554,7 @@ const PensionApplicationView = () => {
                   <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
                   <div className="space-y-1 min-w-0">
                     <p className="text-sm font-black text-red-800">
-                      PDF-Export fehlgeschlagen
+                      Export fehlgeschlagen
                     </p>
                     <p className="text-xs text-red-700">
                       <span className="font-bold">Schritt:</span> {exportError.stage}
