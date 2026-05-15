@@ -393,7 +393,8 @@ const PensionApplicationView = () => {
                 );
               })}
               <p className="text-[10px] text-slate-400 leading-snug pt-1">
-                Quelle: BMG 2026 · Unverbindliche Simulation · Finale Berechnung durch die DRV.
+                Beispiel: PG 3 × 10 Jahre Pflege = lebenslang <strong className="text-slate-600">+140 €/Monat</strong> Rente.
+                Quelle: BMG 2026 · Finale Berechnung durch die DRV.
               </p>
             </div>
 
