@@ -76,9 +76,12 @@ const AppShell = ({ children, backTo, title, hideTabs = false, bgClassName = "bg
     <div className={cn("min-h-screen flex flex-col", bgClassName)}>
       {/* Top Bar */}
       <motion.header
-        initial={{ y: -64, opacity: 0 }}
+        initial={typeof window !== "undefined" && sessionStorage.getItem("headerAnimated") ? false : { y: -64, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+        onAnimationComplete={() => {
+          if (typeof window !== "undefined") sessionStorage.setItem("headerAnimated", "true");
+        }}
         className={cn(
           "fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-emerald-600 to-sky-500 px-5 py-3 h-16 flex items-center justify-between transition-all duration-300 safe-area-pt",
           scrolled
