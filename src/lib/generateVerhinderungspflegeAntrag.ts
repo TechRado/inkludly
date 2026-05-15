@@ -38,6 +38,8 @@ export interface VerhinderungspflegeData {
     confirmedAt: Date;
     logId: string;
   };
+  /** Optional: PNG data-URL of the antragsteller (Pflegeperson) signature — automatisch eingebettet. */
+  antragstellerSignaturePng?: string | null;
 }
 
 export function generateVerhinderungspflegeAntrag(data: VerhinderungspflegeData): Blob {
@@ -194,7 +196,26 @@ export function generateVerhinderungspflegeAntrag(data: VerhinderungspflegeData)
   y += elines.length * 4.5 + 8;
 
   labelValue("Ort, Datum", data.unterschriftsdatum, ml, ml, y + 4);
-  y += 11;
+  y += 14;
+
+  // Unterschrift Antragsteller (Pflegeperson) — automatisch eingebettet, falls vorhanden
+  if (data.antragstellerSignaturePng) {
+    try {
+      doc.addImage(data.antragstellerSignaturePng, "PNG", ml, y, 55, 18);
+    } catch (err) {
+      console.warn("[Verhinderungspflege PDF] signature embed failed", err);
+    }
+  }
+  doc.setDrawColor(0);
+  doc.setLineWidth(0.3);
+  doc.line(ml, y + 20, ml + 70, y + 20);
+  setFont("normal", 8);
+  doc.setTextColor(100);
+  doc.text("Unterschrift Antragsteller:in", ml, y + 24);
+  setFont("normal", 9);
+  doc.setTextColor(0);
+  doc.text(data.antragstellerName || "—", ml, y + 28);
+  y += 32;
 
   // Footer (every page) — replaces previous brand footer + handwritten signature
   drawConfirmationFooter(doc, {

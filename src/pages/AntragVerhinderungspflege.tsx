@@ -21,6 +21,7 @@ import { generateVerhinderungspflegeAntrag, downloadBlob, type Verhinderungspfle
 import SubmitConfirmationModal, { type ConfirmationLog } from "@/components/SubmitConfirmationModal";
 import { logAccess, sha256Hex } from "@/lib/auditLog";
 import { supabase } from "@/integrations/supabase/client";
+import { loadProfilePrivate } from "@/lib/privateProfile";
 
 const AntragVerhinderungspflege = () => {
   const { user, profile, roles, loading: authLoading } = useAuth();
@@ -113,6 +114,9 @@ const AntragVerhinderungspflege = () => {
           confirmedAt: new Date(log.confirmedAt),
           logId: log.id,
         },
+        antragstellerSignaturePng: user
+          ? (await loadProfilePrivate(user.id)).signature_data ?? null
+          : null,
       };
 
       const blob = generateVerhinderungspflegeAntrag(data);
@@ -141,7 +145,9 @@ const AntragVerhinderungspflege = () => {
         filename,
         pdfBytes: blob.size,
         pdfHash,
-        signatureMode: "digital_audit_trail",
+        signatureMode: data.antragstellerSignaturePng
+          ? "digital_audit_trail+embedded_signature"
+          : "digital_audit_trail",
       });
 
       downloadBlob(blob, filename);
