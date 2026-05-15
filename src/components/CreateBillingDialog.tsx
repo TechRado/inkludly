@@ -15,6 +15,7 @@ import { decryptField } from "@/lib/encryption";
 import { loadProfilePrivate, SITTER_QUALIFICATION_LABEL, type SitterQualificationCategory } from "@/lib/privateProfile";
 import { findInsuranceContact } from "@/lib/insuranceContacts";
 import { generateSitterBillingPdf, type SitterBillingEntry } from "@/lib/generateSitterBillingPdf";
+import SignatureLegalHint from "@/components/SignatureLegalHint";
 import { validateBillingReadiness, type BillingMissingField } from "@/lib/billingValidation";
 import { composeStreetLine, composePlzCity, composeAddressOneLine } from "@/lib/addressFormat";
 import { Input } from "@/components/ui/input";
@@ -1088,6 +1089,8 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
             </div>
 
             <SignatureLegalHint variant="compact" />
+
+            {/* Signature warnings */}
             {(!parentSigOk || !sitterSigOk) && (
               <div className="space-y-2">
                 {!parentSigOk && (
