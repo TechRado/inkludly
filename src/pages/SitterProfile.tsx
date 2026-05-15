@@ -509,6 +509,28 @@ const SitterProfile = () => {
 
   const handleSaveAll = async () => {
     if (!user || !sitterProfile) return;
+
+    // Validate all sections, merge errors, jump to first failing tab.
+    const basics = validateBasics({ fullName, city, bio, avatarUrl });
+    const availability = validateAvailability(timeSlots);
+    const billing = validateBilling({
+      street: billingStreet, houseNumber: billingHouseNumber, postalCode: billingPostalCode,
+      city: billingCity, phone: billingPhone, email: billingEmail,
+      birthDate: billingBirthDate, taxId: billingTaxId, qualCategory: billingQualCategory,
+    });
+    const merged = { ...basics.errors, ...availability.errors, ...billing.errors };
+    setErrors(merged);
+    if (Object.keys(merged).length > 0) {
+      const tab = firstTabWithError(merged);
+      if (tab) setActiveTab(tab);
+      toast({
+        title: "Bitte überprüfe deine Eingaben",
+        description: `${Object.keys(merged).length} Feld(er) brauchen Aufmerksamkeit.`,
+        variant: "destructive",
+      });
+      return;
+    }
+
     setSaving(true);
     try {
       await supabase
