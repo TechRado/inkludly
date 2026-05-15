@@ -115,6 +115,7 @@ const SignaturePad = ({ onSave, initialValue, width = 300, height = 150 }: Signa
           <Check className="w-4 h-4 mr-1" /> Unterschrift speichern
         </Button>
       </div>
+      <SignatureLegalHint variant="full" />
     </div>
   );
 };
