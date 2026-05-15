@@ -17,6 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { generatePensionApplicationPDF, downloadPDF } from "@/lib/generatePensionApplication";
 import { decryptField } from "@/lib/encryption";
 import SubmitConfirmationModal, { type ConfirmationLog } from "@/components/SubmitConfirmationModal";
+import { loadProfilePrivate, saveProfilePrivate } from "@/lib/privateProfile";
 
 const schema = z.object({
   rvNumber: z
