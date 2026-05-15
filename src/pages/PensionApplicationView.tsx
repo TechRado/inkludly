@@ -14,7 +14,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import AppShell from "@/components/AppShell";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { generatePensionApplicationPDF, downloadPDF } from "@/lib/generatePensionApplication";
+import { generatePflegekasseLetter, downloadPDF } from "@/lib/generatePensionApplication";
+import { fillV0060 } from "@/lib/fillV0060";
 import { decryptField } from "@/lib/encryption";
 import SubmitConfirmationModal, { type ConfirmationLog } from "@/components/SubmitConfirmationModal";
 import { loadProfilePrivate, saveProfilePrivate } from "@/lib/privateProfile";
