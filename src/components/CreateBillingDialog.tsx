@@ -538,8 +538,9 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
     });
   };
   const toggleAll = () => {
-    const allKeys = sitterEntries.map((e) => `${e.source_type}:${e.source_id}`);
-    const allSelected = allKeys.every((k) => selectedEntryKeys.has(k));
+    const eligible = sitterEntries.filter(isEntryFullyConfirmed);
+    const allKeys = eligible.map((e) => `${e.source_type}:${e.source_id}`);
+    const allSelected = allKeys.length > 0 && allKeys.every((k) => selectedEntryKeys.has(k));
     setSelectedEntryKeys((prev) => {
       const next = new Set(prev);
       if (allSelected) {
