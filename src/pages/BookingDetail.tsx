@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { Loader2, Calendar, Clock, User as UserIcon, MessageSquare, AlertCircle, ArrowLeft } from "lucide-react";
+import { Loader2, Calendar, Clock, User as UserIcon, MessageSquare, AlertCircle, ArrowLeft, CheckCircle2, XCircle, PenLine } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import AppShell from "@/components/AppShell";
@@ -8,6 +8,7 @@ import { ScreenContainer, PageHeader, SectionCard, StatusBadge } from "@/compone
 import { Button } from "@/components/ui/button";
 import BookingStatusTimeline from "@/components/booking/BookingStatusTimeline";
 import { formatBookingTimeRange, getStatusMeta, type BookingStatus } from "@/lib/bookingStatus";
+import { respondToBooking, confirmBookingTimes } from "@/lib/bookingActions";
 import { toast } from "sonner";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
@@ -48,6 +49,7 @@ const BookingDetailPage = () => {
   const [counterpartName, setCounterpartName] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [forbidden, setForbidden] = useState(false);
+  const [acting, setActing] = useState<"accept" | "reject" | "confirm" | null>(null);
 
   useEffect(() => {
     if (!id || !user) return;
@@ -260,6 +262,82 @@ const BookingDetailPage = () => {
             />
           </SectionCard>
 
+          {/* Aktionen – nutzen die zentrale Logik aus lib/bookingActions */}
+          {(() => {
+            const role: "parent" | "sitter" = isParent ? "parent" : "sitter";
+            const myConfirmedAt = role === "parent" ? booking.parent_confirmed_at : booking.sitter_confirmed_at;
+            const canRespond = !isParent && booking.status === "pending";
+            const canSign =
+              (booking.status === "completed" || booking.status === "active") && !myConfirmedAt;
+
+            if (!canRespond && !canSign) return null;
+
+            const refresh = async () => {
+              const { data } = await supabase.from("bookings").select("*").eq("id", booking.id).maybeSingle();
+              if (data) setBooking(data as BookingDetail);
+            };
+
+            const onAccept = async () => {
+              setActing("accept");
+              const r = await respondToBooking(booking.id, "confirmed");
+              setActing(null);
+              if (r.ok) {
+                toast.success("Anfrage bestätigt ✨");
+                refresh();
+              } else toast.error((r as any).message);
+            };
+
+            const onReject = async () => {
+              setActing("reject");
+              const r = await respondToBooking(booking.id, "rejected");
+              setActing(null);
+              if (r.ok) {
+                toast("Anfrage abgelehnt.");
+                refresh();
+              } else toast.error((r as any).message);
+            };
+
+            const onSign = async () => {
+              setActing("confirm");
+              const r = await confirmBookingTimes(booking.id, role);
+              setActing(null);
+              if (r.ok) {
+                toast.success(r.alreadyDone ? "Bereits gegengezeichnet." : "Zeiten gegengezeichnet ✅");
+                refresh();
+              } else toast.error((r as any).message);
+            };
+
+            return (
+              <SectionCard title="Aktionen">
+                <div className="flex flex-wrap gap-2">
+                  {canRespond && (
+                    <>
+                      <Button onClick={onAccept} disabled={!!acting}>
+                        <CheckCircle2 className="w-4 h-4 mr-2" />
+                        {acting === "accept" ? "Wird bestätigt…" : "Anfrage bestätigen"}
+                      </Button>
+                      <Button variant="outline" onClick={onReject} disabled={!!acting}>
+                        <XCircle className="w-4 h-4 mr-2" />
+                        {acting === "reject" ? "Wird abgelehnt…" : "Ablehnen"}
+                      </Button>
+                    </>
+                  )}
+                  {canSign && (
+                    <Button onClick={onSign} disabled={!!acting}>
+                      <PenLine className="w-4 h-4 mr-2" />
+                      {acting === "confirm" ? "Wird gespeichert…" : "Zeiten gegenzeichnen"}
+                    </Button>
+                  )}
+                </div>
+                {canSign && (
+                  <p className="text-xs text-muted-foreground mt-3">
+                    Mit dem Gegenzeichnen bestätigst du die geleisteten Zeiten rechtsverbindlich für die Abrechnung.
+                  </p>
+                )}
+              </SectionCard>
+            );
+          })()}
+
           {/* Quick actions */}
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => navigate("/nachrichten")}>
@@ -271,10 +349,6 @@ const BookingDetailPage = () => {
               Zurück zur Übersicht
             </Button>
           </div>
-
-          <p className="text-xs text-muted-foreground text-center">
-            Aktionen wie Bestätigen, Stornieren oder Zeiten gegenzeichnen findest du in der Buchungs­liste.
-          </p>
         </div>
       </ScreenContainer>
     </AppShell>
