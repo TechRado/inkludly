@@ -19,13 +19,6 @@ export interface V0060FillData {
 
 const URL_V0060 = "/forms/V0060_DRV.pdf";
 
-const formatDateDE = (iso: string): string => {
-  if (!iso) return "";
-  const [y, m, d] = iso.split("-");
-  if (!y || !m || !d) return "";
-  return `${d}.${m}.${y}`;
-};
-
 /** DRV-Datumsformat in 8-Zeichen-Feldern: DDMMYYYY ohne Trenner. */
 const formatDateDRVCompact = (iso: string): string => {
   if (!iso) return "";
