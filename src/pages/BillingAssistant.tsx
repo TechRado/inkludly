@@ -717,7 +717,6 @@ function SitterView() {
 function ParentView() {
   const { user, profile, loading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const { toast } = useToast();
 
   const [loading, setLoading] = useState(true);
   const [bookings, setBookings] = useState<CompletedBooking[]>([]);
@@ -752,24 +751,6 @@ function ParentView() {
         if (data) setAntragArchive(data as any);
       });
   }, [user, submittedReloadKey]);
-
-  const ANTRAG_META: Record<string, { label: string; route: string | null; Icon: any }> = {
-    Verhinderungspflege: {
-      label: "Antrag Verhinderungspflege",
-      route: "/antrag-verhinderungspflege",
-      Icon: FileSignature,
-    },
-    V0060: {
-      label: "Antrag Rentenversicherung",
-      route: "/antrag-rentenversicherung",
-      Icon: FileBadge,
-    },
-    "Pflegekassen-Abrechnung": {
-      label: "Pflegekassen-Abrechnung",
-      route: null,
-      Icon: Receipt,
-    },
-  };
 
   const downloadArchivePdf = async (path: string) => {
     try {
