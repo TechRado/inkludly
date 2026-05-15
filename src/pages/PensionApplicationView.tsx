@@ -71,15 +71,21 @@ const PensionApplicationView = () => {
 
   useEffect(() => {
     if (profile) {
-      setRvNumber((profile as any).rv_number ?? "");
-      setCareStartDate((profile as any).care_start_date ?? "");
       setWorksUnder30h(profile.works_under_30h ?? false);
-      setStreet((profile as any).street ?? "");
-      setHouseNumber((profile as any).house_number ?? "");
       setPostalCode(profile.postal_code ?? "");
       setCity(profile.city ?? "");
     }
   }, [profile]);
+
+  useEffect(() => {
+    if (!user) return;
+    loadProfilePrivate(user.id).then((priv) => {
+      setRvNumber(priv.rv_number ?? "");
+      setCareStartDate(priv.care_start_date ?? "");
+      setStreet(priv.street ?? "");
+      setHouseNumber(priv.house_number ?? "");
+    });
+  }, [user]);
 
   useEffect(() => {
     if (!user) return;
