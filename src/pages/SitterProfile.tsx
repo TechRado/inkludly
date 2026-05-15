@@ -510,7 +510,7 @@ const SitterProfile = () => {
   const handleSaveAll = async () => {
     if (!user || !sitterProfile) return;
 
-    // Validate all sections, merge errors, jump to first failing tab.
+    // Always save — validation only marks fields visually + shows a soft hint.
     const basics = validateBasics({ fullName, city, bio, avatarUrl });
     const availability = validateAvailability(timeSlots);
     const billing = validateBilling({
@@ -520,16 +520,6 @@ const SitterProfile = () => {
     });
     const merged = { ...basics.errors, ...availability.errors, ...billing.errors };
     setErrors(merged);
-    if (Object.keys(merged).length > 0) {
-      const tab = firstTabWithError(merged);
-      if (tab) setActiveTab(tab);
-      toast({
-        title: "Bitte überprüfe deine Eingaben",
-        description: `${Object.keys(merged).length} Feld(er) brauchen Aufmerksamkeit.`,
-        variant: "destructive",
-      });
-      return;
-    }
 
     setSaving(true);
     try {
@@ -585,15 +575,31 @@ const SitterProfile = () => {
           })));
       }
 
-      toast({ title: "Alles sicher gespeichert! ✨" });
       setDirty(false);
-      setErrors({});
+      const errorCount = Object.keys(merged).length;
+      if (errorCount > 0) {
+        const tab = firstTabWithError(merged);
+        if (tab) setActiveTab(tab);
+        toast({
+          title: "Gespeichert — aber Profil noch unvollständig",
+          description: `${errorCount} Feld(er) fehlen noch. Eltern sehen dein Profil erst, wenn alles ausgefüllt ist.`,
+        });
+      } else {
+        toast({ title: "Alles sicher gespeichert! ✨" });
+        setErrors({});
+      }
     } catch (e) {
       toast({ title: "Fehler beim Speichern", variant: "destructive" });
     } finally {
       setSaving(false);
     }
   };
+
+  // Inline field-error helpers (red border + message under the input).
+  const errCls = (key: string) =>
+    errors[key] ? "rounded-xl bg-white/70 border-rose-400 ring-1 ring-rose-200" : "rounded-xl bg-white/70";
+  const ErrText = ({ k }: { k: string }) =>
+    errors[k] ? <p className="text-xs text-rose-600 font-medium mt-1">{errors[k]}</p> : null;
 
   const hasName = !!fullName;
   const hasAvatar = !!avatarUrl;
