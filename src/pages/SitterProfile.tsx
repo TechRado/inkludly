@@ -58,7 +58,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { Database } from "@/integrations/supabase/types";
 import BookingManager from "@/components/BookingManager";
-import SignatureSection from "@/components/SignatureSection";
+import SignatureSectionSitter from "@/components/SignatureSectionSitter";
 import CompletedBookingsList from "@/components/CompletedBookingsList";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -66,6 +66,26 @@ import AiSkillSuggestions from "@/components/AiSkillSuggestions";
 import LanguagePicker from "@/components/LanguagePicker";
 import ManualTrackingDialog from "@/components/ManualTrackingDialog";
 import PendingTrackingsList from "@/components/PendingTrackingsList";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Progress } from "@/components/ui/progress";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { resizeImage } from "@/lib/imageResize";
+import {
+  validateBasics,
+  validateAvailability,
+  validateBilling,
+  firstTabWithError,
+  FIELD_TO_TAB,
+} from "@/lib/sitterProfileValidation";
 
 
 // Typen & Konstanten
@@ -197,6 +217,43 @@ const SitterProfile = () => {
   const [billingQualCategory, setBillingQualCategory] = useState<SitterQualificationCategory>("");
   const [billingQualDescription, setBillingQualDescription] = useState("");
 
+  // Tabs / validation / completion / dirty tracking
+  const [activeTab, setActiveTab] = useState<string>(() => {
+    if (typeof window === "undefined") return "profil";
+    return localStorage.getItem("sitter-profile-tab") || "profil";
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [dirty, setDirty] = useState(false);
+  const initialLoadDone = useRef(false);
+  const [deleteDocId, setDeleteDocId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") localStorage.setItem("sitter-profile-tab", activeTab);
+  }, [activeTab]);
+
+  // Mark form dirty when relevant state changes after the initial load.
+  useEffect(() => {
+    if (!initialLoadDone.current) return;
+    setDirty(true);
+  }, [
+    fullName, lastName, bio, city, postalCode, experienceYears, hourlyRate, maxRadius,
+    selectedLanguages, selectedNativeLanguages, settingPreference, isSmoker, isPetFriendly,
+    isCareerChanger, timeSlots, careCompetencies,
+    billingStreet, billingHouseNumber, billingPostalCode, billingCity, billingPhone,
+    billingEmail, billingBirthDate, billingTaxId, billingQualCategory, billingQualDescription,
+  ]);
+
+  // Warn before leaving with unsaved changes.
+  useEffect(() => {
+    const handler = (e: BeforeUnloadEvent) => {
+      if (!dirty) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [dirty]);
+
   useEffect(() => {
     if (!user) return;
     loadProfilePrivate(user.id).then((p) => setSignatureData(p.signature_data));
@@ -281,6 +338,8 @@ const SitterProfile = () => {
     setPostalCode(profile.postal_code || "");
     setAvatarUrl(profile.avatar_url || null);
     setLoading(false);
+    // Allow dirty tracking after the initial state has been hydrated.
+    setTimeout(() => { initialLoadDone.current = true; }, 0);
   };
 
   const toggleLanguage = (lang: string) => {
@@ -418,21 +477,27 @@ const SitterProfile = () => {
     if (!e.target.files?.[0] || !user || !profile) return;
     const file = e.target.files[0];
     if (!file.type.startsWith("image/")) {
-      toast({ title: "Bitte wähle ein Bild aus", variant: "destructive" });
+      toast({ title: "Bitte wähle ein Bild aus (JPG, PNG, WebP)", variant: "destructive" });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: "Bild zu groß (max 5 MB)", variant: "destructive" });
       return;
     }
     setUploadingAvatar(true);
     try {
-      const ext = file.name.split(".").pop();
-      const filePath = `${user.id}/avatar.${ext}`;
+      // Client-side resize to 400x400 WebP keeps storage tiny.
+      const resized = await resizeImage(file, 400, 400, 0.85);
+      const filePath = `${user.id}/avatar.webp`;
       const { error: uploadError } = await supabase.storage
         .from("avatars")
-        .upload(filePath, file, { upsert: true });
+        .upload(filePath, resized, { upsert: true, contentType: "image/webp" });
       if (uploadError) throw uploadError;
       const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(filePath);
       const publicUrl = `${urlData.publicUrl}?t=${Date.now()}`;
       await supabase.from("profiles").update({ avatar_url: publicUrl }).eq("user_id", user.id);
       setAvatarUrl(publicUrl);
+      setErrors((p) => { const c = { ...p }; delete c.avatar; return c; });
       toast({ title: "Profilbild aktualisiert ✓" });
     } catch (err: any) {
       toast({ title: "Upload fehlgeschlagen", description: err.message, variant: "destructive" });
@@ -444,6 +509,28 @@ const SitterProfile = () => {
 
   const handleSaveAll = async () => {
     if (!user || !sitterProfile) return;
+
+    // Validate all sections, merge errors, jump to first failing tab.
+    const basics = validateBasics({ fullName, city, bio, avatarUrl });
+    const availability = validateAvailability(timeSlots);
+    const billing = validateBilling({
+      street: billingStreet, houseNumber: billingHouseNumber, postalCode: billingPostalCode,
+      city: billingCity, phone: billingPhone, email: billingEmail,
+      birthDate: billingBirthDate, taxId: billingTaxId, qualCategory: billingQualCategory,
+    });
+    const merged = { ...basics.errors, ...availability.errors, ...billing.errors };
+    setErrors(merged);
+    if (Object.keys(merged).length > 0) {
+      const tab = firstTabWithError(merged);
+      if (tab) setActiveTab(tab);
+      toast({
+        title: "Bitte überprüfe deine Eingaben",
+        description: `${Object.keys(merged).length} Feld(er) brauchen Aufmerksamkeit.`,
+        variant: "destructive",
+      });
+      return;
+    }
+
     setSaving(true);
     try {
       await supabase
@@ -499,6 +586,8 @@ const SitterProfile = () => {
       }
 
       toast({ title: "Alles sicher gespeichert! ✨" });
+      setDirty(false);
+      setErrors({});
     } catch (e) {
       toast({ title: "Fehler beim Speichern", variant: "destructive" });
     } finally {
@@ -1022,12 +1111,7 @@ const SitterProfile = () => {
                           {doc.validation_status === "validated" ? "Geprüft ✓" : doc.validation_status === "rejected" ? "Abgelehnt" : "In Prüfung"}
                         </span>
                         <button
-                          onClick={async () => {
-                            await supabase.storage.from("sitter-documents").remove([doc.file_path]);
-                            await supabase.from("sitter_documents").delete().eq("id", doc.id);
-                            setDocuments(documents.filter((d) => d.id !== doc.id));
-                            toast({ title: "Zertifikat gelöscht" });
-                          }}
+                          onClick={() => setDeleteDocId(doc.id)}
                           className="p-1.5 rounded-lg hover:bg-red-50 text-slate-600 hover:text-red-500 transition-colors"
                           title="Zertifikat löschen"
                         >
@@ -1078,7 +1162,7 @@ const SitterProfile = () => {
                 sectionBg="bg-violet-50/40"
                 title="Digitale Unterschrift"
               >
-                <SignatureSection role="fachkraft" />
+                <SignatureSectionSitter />
               </SectionCollapsible>
             </div>
 
@@ -1155,6 +1239,35 @@ const SitterProfile = () => {
         onOpenChange={setShowTrackingDialog}
         onCreated={() => setTrackingKey((k) => k + 1)}
       />
+      <AlertDialog open={!!deleteDocId} onOpenChange={(o) => !o && setDeleteDocId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Zertifikat wirklich löschen?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Das Dokument wird dauerhaft entfernt. Eltern sehen es nicht mehr und die KI-Verifizierung geht verloren.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={async () => {
+                const id = deleteDocId;
+                if (!id) return;
+                const doc = documents.find((d) => d.id === id);
+                if (!doc) { setDeleteDocId(null); return; }
+                await supabase.storage.from("sitter-documents").remove([doc.file_path]);
+                await supabase.from("sitter_documents").delete().eq("id", id);
+                setDocuments(documents.filter((d) => d.id !== id));
+                setDeleteDocId(null);
+                toast({ title: "Zertifikat gelöscht" });
+              }}
+              className="bg-rose-600 hover:bg-rose-700"
+            >
+              Löschen
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AppShell>
   );
 };
