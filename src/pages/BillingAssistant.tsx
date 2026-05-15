@@ -1069,9 +1069,9 @@ function ParentView() {
                   onClick={() => setShowTrackingDialog(true)}
                   className="w-full flex items-center gap-4 p-4 bg-white border-2 border-slate-100 hover:border-emerald-200 hover:shadow-sm rounded-item transition-all text-left"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">
+                  <IconContainer size="md" color="emerald">
                     <ClipboardEdit className="w-5 h-5 text-emerald-600" />
-                  </div>
+                  </IconContainer>
                   <div className="flex-1">
                     <p className="text-sm font-black text-slate-700">Einsatz nachträglich erfassen</p>
                     <p className="text-[11px] text-slate-400">Stunden manuell eintragen</p>
