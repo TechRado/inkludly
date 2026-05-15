@@ -125,6 +125,8 @@ const PensionApplicationView = () => {
     const child = children.find((c) => c.id === childId);
     if (!child || !profile || !user) return;
 
+    setLastConfirmation(log);
+    setExportError(null);
     setGenerating(true);
     try {
       const { error: upErr } = await supabase
@@ -138,24 +140,26 @@ const PensionApplicationView = () => {
 
       if (upErr) {
         console.error("[PensionApplication] profiles update failed", upErr);
-        toast.error("Profil konnte nicht aktualisiert werden.", {
-          description: upErr.message ?? "Bitte später erneut versuchen.",
+        setExportError({
+          stage: "Profil aktualisieren",
+          message: upErr.message ?? "Bitte später erneut versuchen.",
         });
         return;
       }
 
-      const { error: privErr } = await saveProfilePrivate(user.id, profile.id, {
-        rv_number: rvNumber.trim(),
-        street: street.trim(),
-        house_number: houseNumber.trim(),
-        care_start_date: careStartDate,
-        pension_application_generated_at: new Date().toISOString(),
-      });
-
-      if (privErr) {
+      try {
+        await saveProfilePrivate(user.id, profile.id, {
+          rv_number: rvNumber.trim(),
+          street: street.trim(),
+          house_number: houseNumber.trim(),
+          care_start_date: careStartDate,
+          pension_application_generated_at: new Date().toISOString(),
+        });
+      } catch (privErr: any) {
         console.error("[PensionApplication] saveProfilePrivate failed", privErr);
-        toast.error("Private Profildaten konnten nicht gespeichert werden.", {
-          description: privErr.message ?? "RV-Nummer & Adresse wurden nicht gesichert.",
+        setExportError({
+          stage: "Private Profildaten speichern",
+          message: privErr?.message ?? "RV-Nummer & Adresse wurden nicht gesichert.",
         });
         return;
       }
@@ -203,6 +207,8 @@ const PensionApplicationView = () => {
       }
 
       downloadPDF(blob, `Rentenantrag-V0060-${child.first_name}.pdf`);
+      setExportError(null);
+      setLastConfirmation(null);
       toast.success("Dein Antrag ist fertig! 🚀", {
         description: "PDF heruntergeladen — im Archiv jederzeit erneut abrufbar.",
       });
@@ -210,12 +216,23 @@ const PensionApplicationView = () => {
       setTimeout(() => navigate("/dashboard"), 1500);
     } catch (e: any) {
       console.error("[PensionApplication] PDF-Erstellung fehlgeschlagen", e);
-      toast.error("Da ist was schiefgelaufen.", {
-        description: e?.message ?? "Bitte nochmal versuchen.",
+      setExportError({
+        stage: "PDF erstellen",
+        message: e?.message ?? "Unbekannter Fehler beim Erzeugen des PDFs.",
       });
     } finally {
       setGenerating(false);
     }
+  };
+
+  const handleRetryExport = () => {
+    if (!lastConfirmation) {
+      // Fall back to re-opening the confirmation modal
+      setExportError(null);
+      setConfirmOpen(true);
+      return;
+    }
+    handleConfirmed(lastConfirmation);
   };
 
   if (loading) {
