@@ -715,17 +715,57 @@ const SitterProfile = () => {
               </div>
             </div>
 
-            {/* ─── SEKTION: DEIN ÖFFENTLICHES PROFIL ─── */}
+            {/* ─── PROFIL TABS ─── */}
+            {(() => {
+              // Completion calculation: 8 required signals.
+              const checks = [
+                !!avatarUrl,
+                !!fullName,
+                bio.length >= 30,
+                !!city,
+                !!hourlyRate && parseFloat(hourlyRate) > 0,
+                timeSlots.length > 0,
+                careCompetencies.length > 0,
+                !!(billingStreet && billingPostalCode && billingCity && billingPhone && billingEmail && billingBirthDate && billingQualCategory && lastName),
+              ];
+              const completion = Math.round((checks.filter(Boolean).length / checks.length) * 100);
+              const errorTabs = new Set(Object.keys(errors).map((k) => FIELD_TO_TAB[k]).filter(Boolean));
+              const TabDot = ({ tab }: { tab: string }) =>
+                errorTabs.has(tab) ? <span className="ml-1.5 inline-block w-1.5 h-1.5 rounded-full bg-rose-500" /> : null;
+              return (
             <div className="space-y-4">
               <h3 className="text-xs font-bold text-slate-500 uppercase tracking-[0.2em] px-1">Dein öffentliches Profil</h3>
 
+              {/* Profile completion */}
+              <div className="rounded-2xl bg-white/70 p-4 border border-slate-100">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-bold text-slate-600 uppercase tracking-widest">Profil-Vollständigkeit</span>
+                  <span className="text-sm font-bold text-emerald-600">{completion}%</span>
+                </div>
+                <Progress value={completion} className="h-2" />
+                {dirty && (
+                  <p className="text-xs text-amber-700 mt-2 font-medium">⚠ Du hast ungespeicherte Änderungen.</p>
+                )}
+              </div>
+
+              <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                <TabsList className="w-full overflow-x-auto flex-nowrap justify-start sm:justify-center bg-white/70 p-1 rounded-2xl">
+                  <TabsTrigger value="profil" className="rounded-xl">Profil<TabDot tab="profil" /></TabsTrigger>
+                  <TabsTrigger value="verfuegbarkeit" className="rounded-xl">Verfügbarkeit<TabDot tab="verfuegbarkeit" /></TabsTrigger>
+                  <TabsTrigger value="erfahrungen" className="rounded-xl">Erfahrungen</TabsTrigger>
+                  <TabsTrigger value="abrechnung" className="rounded-xl">Abrechnung<TabDot tab="abrechnung" /></TabsTrigger>
+                  <TabsTrigger value="dokumente" className="rounded-xl">Dokumente</TabsTrigger>
+                </TabsList>
+
               {/* Verfügbarkeit */}
+              <TabsContent value="verfuegbarkeit" className="mt-4">
               <SectionCollapsible
                 icon={<CalendarDays className="w-5 h-5 text-white" />}
                 iconBg="bg-emerald-500"
                 sectionBg="bg-emerald-50/40"
                 title="Meine Verfügbarkeit"
                 subtitle="Wann bist du bereit?"
+                defaultOpen
               >
                 <div className="-mx-4 lg:mx-0 overflow-x-auto">
                   <div className="px-4 lg:p-0 py-2">
@@ -773,13 +813,16 @@ const SitterProfile = () => {
                   </div>
                 </div>
               </SectionCollapsible>
+              </TabsContent>
 
               {/* Persönliche Daten */}
+              <TabsContent value="profil" className="mt-4">
               <SectionCollapsible
                 icon={<FileText className="w-5 h-5 text-white" />}
                 iconBg="bg-sky-500"
                 sectionBg="bg-sky-50/40"
                 title="Persönliche Daten"
+                defaultOpen
               >
                 <div className="space-y-6">
                   <div className="grid sm:grid-cols-2 gap-5">
@@ -889,14 +932,17 @@ const SitterProfile = () => {
                   </div>
                 </div>
               </SectionCollapsible>
+              </TabsContent>
 
               {/* Daten für Pflegekassen-Abrechnung */}
+              <TabsContent value="abrechnung" className="mt-4 space-y-4">
               <SectionCollapsible
                 icon={<FileBadge className="w-5 h-5 text-white" />}
                 iconBg="bg-rose-500"
                 sectionBg="bg-rose-50/40"
                 title="Daten für Pflegekassen-Abrechnung"
                 subtitle="§ 39 SGB XI – Verhinderungspflege"
+                defaultOpen
               >
                 <div className="space-y-5">
                   <div className="rounded-xl bg-white/70 p-3 text-xs text-slate-600 leading-relaxed">
@@ -974,13 +1020,16 @@ const SitterProfile = () => {
                   </div>
                 </div>
               </SectionCollapsible>
+              </TabsContent>
 
-              {/* Erfahrungen */}
+              {/* Erfahrungen + Ausbildung */}
+              <TabsContent value="erfahrungen" className="mt-4 space-y-4">
               <SectionCollapsible
                 icon={<Heart className="w-5 h-5 text-white" />}
                 iconBg="bg-amber-500"
                 sectionBg="bg-amber-50/40"
                 title="Erfahrungen"
+                defaultOpen
               >
                 <div className="space-y-4">
                   <AnimatePresence>
@@ -1063,6 +1112,7 @@ const SitterProfile = () => {
                 sectionBg="bg-teal-50/40"
                 title="Ausbildung"
                 subtitle="Welche Qualifikationen hast du?"
+                defaultOpen
               >
                 <div className="space-y-3">
                   {EDUCATION_OPTIONS.map((edu) => {
@@ -1079,18 +1129,17 @@ const SitterProfile = () => {
                   })}
                 </div>
               </SectionCollapsible>
-            </div>
+              </TabsContent>
 
-            {/* ─── SEKTION: NACHWEISE ─── */}
-            <div className="space-y-4">
-              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-[0.2em] px-1">Nachweise</h3>
-
+              {/* Dokumente: Zertifikate + Digitale Unterschrift */}
+              <TabsContent value="dokumente" className="mt-4 space-y-4">
               {/* Zertifikate */}
               <SectionCollapsible
                 icon={<FileBadge className="w-5 h-5 text-white" />}
                 iconBg="bg-indigo-500"
                 sectionBg="bg-indigo-50/40"
                 title="Zertifikate"
+                defaultOpen
               >
                 <div className="space-y-3">
                   {documents.map((doc) => (
@@ -1161,10 +1210,15 @@ const SitterProfile = () => {
                 iconBg="bg-violet-500"
                 sectionBg="bg-violet-50/40"
                 title="Digitale Unterschrift"
+                defaultOpen
               >
                 <SignatureSectionSitter />
               </SectionCollapsible>
+              </TabsContent>
+              </Tabs>
             </div>
+              );
+            })()}
 
             <DsgvoNotice />
           </div>
