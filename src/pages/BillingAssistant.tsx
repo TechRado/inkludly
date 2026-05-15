@@ -1176,9 +1176,9 @@ function ParentView() {
                     onClick={() => navigate("/antrag-rentenversicherung")}
                     className="flex items-center gap-2 p-4 bg-white border-2 border-slate-100 hover:border-violet-200 rounded-item transition-all text-left"
                   >
-                    <div className="w-9 h-9 rounded-xl bg-violet-50 flex items-center justify-center shrink-0">
+                    <IconContainer size="sm" color="violet">
                       <FileBadge className="w-4 h-4 text-violet-600" />
-                    </div>
+                    </IconContainer>
                     <div className="min-w-0">
                       <p className="text-xs font-black text-slate-700 leading-tight">Renten&shy;versicherung</p>
                       <p className="text-[10px] text-slate-400">V0060 Antrag</p>
