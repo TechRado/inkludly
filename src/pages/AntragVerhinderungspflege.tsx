@@ -145,7 +145,9 @@ const AntragVerhinderungspflege = () => {
         filename,
         pdfBytes: blob.size,
         pdfHash,
-        signatureMode: "digital_audit_trail",
+        signatureMode: data.antragstellerSignaturePng
+          ? "digital_audit_trail+embedded_signature"
+          : "digital_audit_trail",
       });
 
       downloadBlob(blob, filename);
