@@ -1,6 +1,7 @@
 import { useRef, useEffect, useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Eraser, Check } from "lucide-react";
+import SignatureLegalHint from "@/components/SignatureLegalHint";
 
 interface SignaturePadProps {
   onSave: (base64: string) => void;
