@@ -1078,15 +1078,7 @@ const SitterProfile = () => {
                 sectionBg="bg-violet-50/40"
                 title="Digitale Unterschrift"
               >
-                <SignaturePad
-                  onSave={async (base64) => {
-                    if (!user || !profile) return;
-                    await saveProfilePrivate(user.id, profile.id, { signature_data: base64 });
-                    setSignatureData(base64);
-                    toast({ title: "Unterschrift gespeichert ✓" });
-                  }}
-                  initialValue={signatureData}
-                />
+                <SignatureSection role="fachkraft" />
               </SectionCollapsible>
             </div>
 
