@@ -325,12 +325,17 @@ export default function AdminAuditLog() {
                     <TableHead>User</TableHead>
                     <TableHead>Aktion</TableHead>
                     <TableHead>Ziel</TableHead>
+                    <TableHead>Signatur / PDF</TableHead>
                     <TableHead>Metadata</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {rows.map((r) => {
                     const meta = ACTION_LABELS[r.action];
+                    const md = (r.metadata ?? {}) as Record<string, unknown>;
+                    const pdfHash = typeof md.pdfHash === "string" ? md.pdfHash : "";
+                    const sigMode = typeof md.signatureMode === "string" ? md.signatureMode : "";
+                    const sigInfo = SIGNATURE_MODE_LABELS[sigMode];
                     return (
                       <TableRow
                         key={r.id}
@@ -358,6 +363,19 @@ export default function AdminAuditLog() {
                           {r.target_id && (
                             <div className="font-mono text-muted-foreground">{r.target_id.slice(0, 8)}…</div>
                           )}
+                        </TableCell>
+                        <TableCell className="text-xs space-y-1">
+                          {sigInfo && (
+                            <span className={`inline-flex rounded px-2 py-0.5 text-[10px] ${sigInfo.color}`}>
+                              {sigInfo.label}
+                            </span>
+                          )}
+                          {pdfHash && (
+                            <div className="font-mono text-[10px] text-muted-foreground" title={pdfHash}>
+                              SHA-256 {shortHash(pdfHash)}
+                            </div>
+                          )}
+                          {!sigInfo && !pdfHash && <span className="text-muted-foreground">—</span>}
                         </TableCell>
                         <TableCell className="text-xs max-w-xs">
                           <code className="block truncate text-muted-foreground">
