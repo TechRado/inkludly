@@ -65,7 +65,7 @@ export async function fillV0060(data: V0060FillData): Promise<Blob> {
 
   const { vorname, nachname } = splitName(data.parentFullName);
   const street = composeStreetLine(data.street, data.houseNumber);
-  const careDateDE = formatDateDE(data.careStartDate);
+  const careDateCompact = formatDateDRVCompact(data.careStartDate);
 
   const setText = (name: string, value: string) => {
     try {
