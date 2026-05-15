@@ -1398,8 +1398,8 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                 loading ||
                 (step === 1 && !selectedChildId) ||
                 (step === 2 && !selectedSitterId) ||
-                (step === 3 && selectedEntries.length === 0) ||
-                (step === 4 && (!billingReadiness.ok || sitterIsRelated === null || (sitterIsRelated === "yes" && !sitterRelationLabel.trim())))
+                (step === 3 && (selectedEntries.length === 0 || hasUnconfirmedSelected)) ||
+                (step === 4 && (!billingReadiness.ok || hasUnconfirmedSelected || sitterIsRelated === null || (sitterIsRelated === "yes" && !sitterRelationLabel.trim())))
               }
               className="bg-emerald-600 hover:bg-emerald-700 text-white"
             >
@@ -1409,7 +1409,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
           ) : (
             <Button
               onClick={handleSubmitClick}
-              disabled={submitting || selectedEntries.length === 0 || !allConfirmed || !billingReadiness.ok}
+              disabled={submitting || selectedEntries.length === 0 || !allConfirmed || !billingReadiness.ok || hasUnconfirmedSelected}
               className="bg-emerald-600 hover:bg-emerald-700 text-white"
             >
               {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
