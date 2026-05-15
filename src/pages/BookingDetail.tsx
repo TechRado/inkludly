@@ -284,7 +284,7 @@ const BookingDetailPage = () => {
               if (r.ok) {
                 toast.success("Anfrage bestätigt ✨");
                 refresh();
-              } else toast.error(r.message);
+              } else toast.error((r as any).message);
             };
 
             const onReject = async () => {
@@ -294,7 +294,7 @@ const BookingDetailPage = () => {
               if (r.ok) {
                 toast("Anfrage abgelehnt.");
                 refresh();
-              } else toast.error(r.message);
+              } else toast.error((r as any).message);
             };
 
             const onSign = async () => {
@@ -304,7 +304,7 @@ const BookingDetailPage = () => {
               if (r.ok) {
                 toast.success(r.alreadyDone ? "Bereits gegengezeichnet." : "Zeiten gegengezeichnet ✅");
                 refresh();
-              } else toast.error(r.message);
+              } else toast.error((r as any).message);
             };
 
             return (
