@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { loadProfilePrivate, saveProfilePrivate, loadSitterPrivate } from "@/lib/privateProfile";
 import AppShell from "@/components/AppShell";
-import { useToast } from "@/hooks/use-toast";
+import IconContainer, { type IconContainerColor } from "@/components/layout/IconContainer";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -140,30 +140,38 @@ const sharePdf = async (blob: Blob, filename: string, title: string, text: strin
 
 // ── Section accordion ──────────────────────────────────────────────────────
 
+const SECTION_ICON_COLOR: Record<IconContainerColor, string> = {
+  emerald: "text-emerald-500",
+  sky: "text-sky-500",
+  slate: "text-slate-500",
+  violet: "text-violet-500",
+  amber: "text-amber-500",
+};
+
 function Section({
   label,
   icon,
-  iconColor,
+  color,
   expanded,
   onToggle,
   children: ch,
 }: {
   label: string;
   icon: React.ReactNode;
-  iconColor: string;
+  color: IconContainerColor;
   expanded: boolean;
   onToggle: () => void;
   children: React.ReactNode;
 }) {
   return (
     <div
-      className={`rounded-[2.5rem] border-[3px] overflow-hidden transition-all ${
+      className={`rounded-card border-[3px] overflow-hidden transition-all ${
         expanded ? "border-emerald-200 bg-white shadow-md" : "border-slate-100 bg-slate-50/50"
       }`}
     >
       <button onClick={onToggle} className="w-full flex items-center justify-between p-5 transition-colors">
         <div className="flex items-center gap-4">
-          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-white shadow-sm ${iconColor}`}>
+          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-white shadow-sm ${SECTION_ICON_COLOR[color]}`}>
             {icon}
           </div>
           <span className="font-black text-slate-700 text-lg">{label}</span>
@@ -192,6 +200,25 @@ function Section({
   );
 }
 
+// Lookup für Antrag-Archiv (Parent-View)
+const ANTRAG_META: Record<string, { label: string; route: string | null; Icon: any }> = {
+  Verhinderungspflege: {
+    label: "Antrag Verhinderungspflege",
+    route: "/antrag-verhinderungspflege",
+    Icon: FileSignature,
+  },
+  V0060: {
+    label: "Antrag Rentenversicherung",
+    route: "/antrag-rentenversicherung",
+    Icon: FileBadge,
+  },
+  "Pflegekassen-Abrechnung": {
+    label: "Pflegekassen-Abrechnung",
+    route: null,
+    Icon: Receipt,
+  },
+};
+
 /* ═══════════════════════════════════════════════════════
    SITTER VIEW
    ═══════════════════════════════════════════════════════ */
@@ -199,7 +226,6 @@ function Section({
 function SitterView() {
   const { user, profile } = useAuth();
   const navigate = useNavigate();
-  const { toast } = useToast();
 
   const [loading, setLoading] = useState(true);
   const [sitterProfile, setSitterProfile] = useState<SitterProfileData | null>(null);
@@ -420,8 +446,7 @@ function SitterView() {
 
     const filename = `Einnahmenbeleg_${(profile.full_name ?? "Sitter").replace(/\s/g, "_")}.pdf`;
     await sharePdf(doc.output("blob"), filename, "Einnahmenbeleg", `${exportTotal.toFixed(2)} €`);
-    toast({
-      title: "Einnahmenbeleg erstellt",
+    sonnerToast.success("Einnahmenbeleg erstellt", {
       description: `${exportTotal.toFixed(2)} € wurden exportiert.`,
     });
   };
@@ -443,9 +468,9 @@ function SitterView() {
       <div className="space-y-4 max-w-2xl mx-auto p-4 pb-8">
         {/* Header */}
         <div className="flex items-center gap-4 pt-2">
-          <div className="w-14 h-14 rounded-2xl bg-sky-50 flex items-center justify-center shadow-sm shrink-0">
+          <IconContainer size="xl" color="sky" className="shadow-sm">
             <Euro className="w-7 h-7 text-sky-600" />
-          </div>
+          </IconContainer>
           <div>
             <h1 className="text-2xl font-black text-slate-800 tracking-tight">Einnahmen-Übersicht</h1>
             <p className="text-sm text-slate-400 font-bold">Deine Einsätze & Einnahmenbeleg</p>
@@ -457,7 +482,7 @@ function SitterView() {
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="flex items-start gap-3 p-4 bg-amber-50 rounded-[2.5rem] border-2 border-amber-200"
+            className="flex items-start gap-3 p-4 bg-amber-50 rounded-card border-2 border-amber-200"
           >
             <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
             <div>
@@ -479,18 +504,18 @@ function SitterView() {
         <Section
           label="Dashboard"
           icon={<TrendingUp className="w-5 h-5" />}
-          iconColor="text-emerald-500"
+          color="emerald"
           expanded={expandedSection === "dashboard"}
           onToggle={() => toggleSection("dashboard")}
         >
           <div className="px-6 pb-6">
             <div className="grid grid-cols-2 gap-4">
-              <div className="p-5 bg-emerald-50 rounded-[2rem] border-2 border-emerald-100">
+              <div className="p-5 bg-emerald-50 rounded-item border-2 border-emerald-100">
                 <p className="text-[10px] font-black uppercase text-emerald-600 mb-1">Bestätigt</p>
                 <p className="text-2xl font-black text-emerald-700">{confirmedTotal.toFixed(2).replace(".", ",")} €</p>
                 <p className="text-[10px] font-bold text-emerald-500 mt-1">{activeBookings.length} Einsätze</p>
               </div>
-              <div className="p-5 bg-amber-50 rounded-[2rem] border-2 border-amber-100">
+              <div className="p-5 bg-amber-50 rounded-item border-2 border-amber-100">
                 <p className="text-[10px] font-black uppercase text-amber-600 mb-1">Ausstehend</p>
                 <p className="text-2xl font-black text-amber-700">{pendingTotal.toFixed(2).replace(".", ",")} €</p>
                 <p className="text-[10px] font-bold text-amber-500 mt-1">{pendingBookings.length} Einsätze</p>
@@ -503,7 +528,7 @@ function SitterView() {
         <Section
           label={`Aktive Einsätze (${activeBookings.length})`}
           icon={<CalendarCheck className="w-5 h-5" />}
-          iconColor="text-sky-500"
+          color="sky"
           expanded={expandedSection === "einsaetze"}
           onToggle={() => toggleSection("einsaetze")}
         >
@@ -577,7 +602,7 @@ function SitterView() {
         <Section
           label={`Eingereicht (${submittedBookings.length})`}
           icon={<History className="w-5 h-5" />}
-          iconColor="text-slate-500"
+          color="slate"
           expanded={expandedSection === "history"}
           onToggle={() => toggleSection("history")}
         >
@@ -617,7 +642,7 @@ function SitterView() {
         <Section
           label="Unterschrift (optional)"
           icon={<Pen className="w-5 h-5" />}
-          iconColor="text-violet-500"
+          color="violet"
           expanded={expandedSection === "unterschrift"}
           onToggle={() => toggleSection("unterschrift")}
         >
@@ -636,7 +661,7 @@ function SitterView() {
                     if (!user || !profile) return;
                     await saveProfilePrivate(user.id, profile.id, { signature_data: null });
                     setSignatureData(null);
-                    toast({ title: "Unterschrift gelöscht" });
+                    sonnerToast.success("Unterschrift gelöscht");
                   }}
                   className="block text-xs font-black text-rose-500 hover:text-rose-600 transition-colors"
                 >
@@ -648,10 +673,10 @@ function SitterView() {
                 onSave={async (base64) => {
                   if (!user || !profile) return;
                   const { error } = await saveProfilePrivate(user.id, profile.id, { signature_data: base64 });
-                  if (error) toast({ title: "Fehler", variant: "destructive" });
+                  if (error) sonnerToast.error("Fehler");
                   else {
                     setSignatureData(base64);
-                    toast({ title: "Unterschrift gespeichert" });
+                    sonnerToast.success("Unterschrift gespeichert");
                   }
                 }}
               />
@@ -663,7 +688,7 @@ function SitterView() {
         <Section
           label="Einsatz-Archiv"
           icon={<Archive className="w-5 h-5" />}
-          iconColor="text-slate-500"
+          color="slate"
           expanded={expandedSection === "archiv"}
           onToggle={() => toggleSection("archiv")}
         >
@@ -673,7 +698,7 @@ function SitterView() {
         </Section>
 
         {/* Steuer-Hinweis */}
-        <div className="p-5 bg-slate-50 rounded-[2.5rem] border-2 border-slate-100">
+        <div className="p-5 bg-slate-50 rounded-card border-2 border-slate-100">
           <p className="text-[10px] font-black uppercase text-slate-400 mb-2">Steuer-Hinweis</p>
           <p className="text-xs text-slate-500 leading-relaxed">
             Einnahmen aus Betreuungstätigkeit können unter die <strong>Übungsleiterpauschale (§ 3 Nr. 26 EStG)</strong>{" "}
@@ -692,7 +717,6 @@ function SitterView() {
 function ParentView() {
   const { user, profile, loading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const { toast } = useToast();
 
   const [loading, setLoading] = useState(true);
   const [bookings, setBookings] = useState<CompletedBooking[]>([]);
@@ -727,24 +751,6 @@ function ParentView() {
         if (data) setAntragArchive(data as any);
       });
   }, [user, submittedReloadKey]);
-
-  const ANTRAG_META: Record<string, { label: string; route: string | null; Icon: any }> = {
-    Verhinderungspflege: {
-      label: "Antrag Verhinderungspflege",
-      route: "/antrag-verhinderungspflege",
-      Icon: FileSignature,
-    },
-    V0060: {
-      label: "Antrag Rentenversicherung",
-      route: "/antrag-rentenversicherung",
-      Icon: FileBadge,
-    },
-    "Pflegekassen-Abrechnung": {
-      label: "Pflegekassen-Abrechnung",
-      route: null,
-      Icon: Receipt,
-    },
-  };
 
   const downloadArchivePdf = async (path: string) => {
     try {
@@ -941,9 +947,9 @@ function ParentView() {
         <div className="px-4 pt-2 pb-8 space-y-4 max-w-2xl mx-auto">
           {/* ── HEADER ── */}
           <div className="flex items-center gap-4 pt-2">
-            <div className="w-14 h-14 rounded-2xl bg-emerald-50 flex items-center justify-center shadow-sm shrink-0">
+            <IconContainer size="xl" color="emerald" className="shadow-sm">
               <Receipt className="w-7 h-7 text-emerald-600" />
-            </div>
+            </IconContainer>
             <div>
               <h1 className="text-2xl font-black text-slate-800 tracking-tight">Abrechnung</h1>
               <p className="text-sm text-slate-400 font-bold">Budget · Einsätze · Einreichen</p>
@@ -954,7 +960,7 @@ function ParentView() {
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            className={`p-6 rounded-[2.5rem] border-[3px] ${budgetColor.bg} ${budgetColor.border}`}
+            className={`p-6 rounded-card border-[3px] ${budgetColor.bg} ${budgetColor.border}`}
           >
             <div className="flex items-center justify-between mb-3">
               <div>
@@ -1061,11 +1067,11 @@ function ParentView() {
 
                 <button
                   onClick={() => setShowTrackingDialog(true)}
-                  className="w-full flex items-center gap-4 p-4 bg-white border-2 border-slate-100 hover:border-emerald-200 hover:shadow-sm rounded-[2rem] transition-all text-left"
+                  className="w-full flex items-center gap-4 p-4 bg-white border-2 border-slate-100 hover:border-emerald-200 hover:shadow-sm rounded-item transition-all text-left"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">
+                  <IconContainer size="md" color="emerald">
                     <ClipboardEdit className="w-5 h-5 text-emerald-600" />
-                  </div>
+                  </IconContainer>
                   <div className="flex-1">
                     <p className="text-sm font-black text-slate-700">Einsatz nachträglich erfassen</p>
                     <p className="text-[11px] text-slate-400">Stunden manuell eintragen</p>
@@ -1080,7 +1086,7 @@ function ParentView() {
 
                 <button
                   onClick={() => setActiveStep("submit")}
-                  className="w-full mt-2 flex items-center justify-center gap-2 p-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-[2rem] font-black text-sm transition-all"
+                  className="w-full mt-2 flex items-center justify-center gap-2 p-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-item font-black text-sm transition-all"
                 >
                   Weiter zu Schritt 2
                   <ChevronDown className="w-4 h-4 -rotate-90" />
@@ -1122,7 +1128,7 @@ function ParentView() {
                         setShowCreateBilling(true);
                       }}
                       aria-disabled={budgetExhausted}
-                      className={`relative w-full flex items-center gap-4 p-5 rounded-[2rem] overflow-hidden group transition-all ${
+                      className={`relative w-full flex items-center gap-4 p-5 rounded-item overflow-hidden group transition-all ${
                         budgetExhausted
                           ? "bg-slate-200 text-slate-500 cursor-not-allowed"
                           : "bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-400/30"
@@ -1156,11 +1162,11 @@ function ParentView() {
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     onClick={() => navigate("/antrag-verhinderungspflege")}
-                    className="flex items-center gap-2 p-4 bg-white border-2 border-slate-100 hover:border-emerald-200 rounded-[2rem] transition-all text-left"
+                    className="flex items-center gap-2 p-4 bg-white border-2 border-slate-100 hover:border-emerald-200 rounded-item transition-all text-left"
                   >
-                    <div className="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">
+                    <IconContainer size="sm" color="emerald">
                       <FileSignature className="w-4 h-4 text-emerald-600" />
-                    </div>
+                    </IconContainer>
                     <div className="min-w-0">
                       <p className="text-xs font-black text-slate-700 leading-tight">Verhinderungs&shy;pflege</p>
                       <p className="text-[10px] text-slate-400">Antrag stellen</p>
@@ -1168,11 +1174,11 @@ function ParentView() {
                   </button>
                   <button
                     onClick={() => navigate("/antrag-rentenversicherung")}
-                    className="flex items-center gap-2 p-4 bg-white border-2 border-slate-100 hover:border-violet-200 rounded-[2rem] transition-all text-left"
+                    className="flex items-center gap-2 p-4 bg-white border-2 border-slate-100 hover:border-violet-200 rounded-item transition-all text-left"
                   >
-                    <div className="w-9 h-9 rounded-xl bg-violet-50 flex items-center justify-center shrink-0">
+                    <IconContainer size="sm" color="violet">
                       <FileBadge className="w-4 h-4 text-violet-600" />
-                    </div>
+                    </IconContainer>
                     <div className="min-w-0">
                       <p className="text-xs font-black text-slate-700 leading-tight">Renten&shy;versicherung</p>
                       <p className="text-[10px] text-slate-400">V0060 Antrag</p>
@@ -1248,11 +1254,11 @@ function ParentView() {
                       return (
                         <div
                           key={entry.id}
-                          className="flex items-center gap-2 p-3.5 bg-white border-2 border-slate-100 rounded-[2rem] hover:border-emerald-200 transition-all"
+                          className="flex items-center gap-2 p-3.5 bg-white border-2 border-slate-100 rounded-item hover:border-emerald-200 transition-all"
                         >
-                          <div className="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">
+                          <IconContainer size="sm" color="emerald">
                             <Icon className="w-4 h-4 text-emerald-600" />
-                          </div>
+                          </IconContainer>
                           <div className="flex-1 min-w-0">
                             <p className="text-xs font-black text-slate-700 truncate">{meta.label}</p>
                             <p className="text-[10px] text-slate-400">{dateStr}</p>
@@ -1310,7 +1316,7 @@ function ParentView() {
       />
 
       <Dialog open={showBudgetSettings} onOpenChange={setShowBudgetSettings}>
-        <DialogContent className="rounded-[2rem] border-[3px] border-slate-200 max-w-sm">
+        <DialogContent className="rounded-item border-[3px] border-slate-200 max-w-sm">
           <DialogHeader>
             <DialogTitle className="text-sm font-black text-slate-800">Budget-Einstellungen</DialogTitle>
             <DialogDescription className="text-xs text-slate-400">
