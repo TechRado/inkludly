@@ -76,7 +76,9 @@ const PensionApplicationView = () => {
     rentePerYear: string | null;
     v0060Blob: Blob;
     letterBlob: Blob;
+    archiveFolder: string | null;
   } | null>(null);
+  const [archiveLoading, setArchiveLoading] = useState<string | null>(null);
 
   useEffect(() => {
     if (!loading && !user) navigate("/auth");
