@@ -315,6 +315,24 @@ const PensionApplicationView = () => {
     handleConfirmed(lastConfirmation);
   };
 
+  const openArchivePdf = async (path: string) => {
+    setArchiveLoading(path);
+    try {
+      const { data, error } = await supabase.storage
+        .from("billing-pdfs")
+        .createSignedUrl(path, 60);
+      if (error || !data?.signedUrl) throw error ?? new Error("no signed url");
+      window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    } catch (e) {
+      console.error("[PensionApplication] archive download failed", e);
+      toast.error("Archiv-PDF konnte nicht geladen werden.", {
+        description: "Bitte versuche es kurz später erneut.",
+      });
+    } finally {
+      setArchiveLoading(null);
+    }
+  };
+
   if (loading) {
     return (
       <AppShell>
