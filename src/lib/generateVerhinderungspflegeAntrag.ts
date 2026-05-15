@@ -38,6 +38,8 @@ export interface VerhinderungspflegeData {
     confirmedAt: Date;
     logId: string;
   };
+  /** Optional: PNG data-URL of the antragsteller (Pflegeperson) signature — automatisch eingebettet. */
+  antragstellerSignaturePng?: string | null;
 }
 
 export function generateVerhinderungspflegeAntrag(data: VerhinderungspflegeData): Blob {
