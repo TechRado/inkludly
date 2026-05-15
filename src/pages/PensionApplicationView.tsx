@@ -542,29 +542,106 @@ const PensionApplicationView = () => {
                 </div>
               )}
 
-              <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {/* Archiv-Übersicht */}
+              <div className="mt-5 rounded-2xl bg-white border-2 border-emerald-100 p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <p className="text-[10px] font-black uppercase text-emerald-700 tracking-widest">
+                    📁 Im Archiv gespeichert
+                  </p>
+                  {successData.archiveFolder ? (
+                    <span className="text-[10px] font-black text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
+                      ✓ Synchronisiert
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-black text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
+                      Nur lokaler Download
+                    </span>
+                  )}
+                </div>
+
+                <ul className="space-y-2">
+                  {[
+                    {
+                      key: "v0060",
+                      label: "V0060 (DRV-Formular, vorausgefüllt)",
+                      filename: "V0060.pdf",
+                      blob: successData.v0060Blob,
+                      localName: `V0060-DRV-${successData.childName}.pdf`,
+                    },
+                    {
+                      key: "letter",
+                      label: "Anschreiben Pflegekasse",
+                      filename: "Anschreiben-Pflegekasse.pdf",
+                      blob: successData.letterBlob,
+                      localName: `Anschreiben-Pflegekasse-${successData.childName}.pdf`,
+                    },
+                  ].map((item) => {
+                    const archivePath = successData.archiveFolder
+                      ? `${successData.archiveFolder}/${item.filename}`
+                      : null;
+                    const isLoading = archivePath !== null && archiveLoading === archivePath;
+                    return (
+                      <li
+                        key={item.key}
+                        className="flex items-center gap-3 p-2.5 rounded-xl bg-emerald-50/40 border border-emerald-100"
+                      >
+                        <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center shrink-0">
+                          <FileText className="w-4 h-4 text-emerald-600" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-black text-slate-800 truncate">
+                            {item.label}
+                          </p>
+                          <p className="text-[10px] text-slate-500 truncate">{item.filename}</p>
+                        </div>
+                        {archivePath ? (
+                          <button
+                            type="button"
+                            onClick={() => openArchivePdf(archivePath)}
+                            disabled={isLoading}
+                            aria-label={`${item.label} aus Archiv öffnen`}
+                            className="w-9 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 flex items-center justify-center shrink-0 transition-colors"
+                          >
+                            {isLoading ? (
+                              <Loader2 className="w-4 h-4 text-white animate-spin" />
+                            ) : (
+                              <Download className="w-4 h-4 text-white" />
+                            )}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => downloadPDF(item.blob, item.localName)}
+                            aria-label={`${item.label} lokal speichern`}
+                            className="w-9 h-9 rounded-xl bg-amber-500 hover:bg-amber-600 flex items-center justify-center shrink-0 transition-colors"
+                          >
+                            <Download className="w-4 h-4 text-white" />
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+
+                <p className="text-[10px] text-slate-500 leading-snug mt-3">
+                  {successData.archiveFolder ? (
+                    <>
+                      Beide PDFs liegen sicher in deinem inkludly-Archiv. Du kannst sie hier oder
+                      jederzeit aus dem Abrechnungs-Verlauf erneut öffnen.
+                    </>
+                  ) : (
+                    <>
+                      Upload ins Archiv ist fehlgeschlagen — die Dokumente wurden trotzdem lokal
+                      heruntergeladen. Bitte sichere sie selbst, oder generiere sie später erneut.
+                    </>
+                  )}
+                </p>
+              </div>
+
+              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => {
-                    downloadPDF(
-                      successData.v0060Blob,
-                      `V0060-DRV-${successData.childName}.pdf`,
-                    );
-                    setTimeout(
-                      () =>
-                        downloadPDF(
-                          successData.letterBlob,
-                          `Anschreiben-Pflegekasse-${successData.childName}.pdf`,
-                        ),
-                      400,
-                    );
-                  }}
-                  className="h-11 rounded-xl font-black text-xs bg-white"
-                >
-                  <Download className="w-4 h-4 mr-1.5" />
-                  PDFs erneut laden
-                </Button>
                 <Button
                   type="button"
                   variant="outline"
