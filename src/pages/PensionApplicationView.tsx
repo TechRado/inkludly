@@ -619,7 +619,8 @@ const PensionApplicationView = () => {
             </Button>
 
             <p className="text-[11px] text-center text-slate-400">
-              Fertig in Sekunden. Einmal ausdrucken, unterschreiben, abschicken.
+              Du erhältst zwei PDFs: <strong>V0060</strong> (für die DRV) und ein <strong>Anschreiben</strong> (für deine Pflegekasse).
+              Felder im V0060 bleiben editierbar — bitte vor dem Absenden auf Vollständigkeit prüfen.
             </p>
           </div>
         </div>
