@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import LiveTimer from "@/components/LiveTimer";
 import BudgetBoosterCard from "@/components/BudgetBoosterCard";
+import { FounderNote } from "@/components/FounderNote";
 import { DAYS_SHORT, toIsoWeekday } from "@/lib/dateUtils";
 
 
