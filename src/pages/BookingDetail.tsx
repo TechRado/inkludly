@@ -49,6 +49,7 @@ const BookingDetailPage = () => {
   const [counterpartName, setCounterpartName] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [forbidden, setForbidden] = useState(false);
+  const [acting, setActing] = useState<"accept" | "reject" | "confirm" | null>(null);
 
   useEffect(() => {
     if (!id || !user) return;
