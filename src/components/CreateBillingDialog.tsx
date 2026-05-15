@@ -680,6 +680,12 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
       toast.error("Bitte ergänze zuerst die fehlenden Pflichtangaben für die Pflegekasse.");
       return;
     }
+    if (hasUnconfirmedSelected) {
+      toast.error(
+        `${unconfirmedSelectedEntries.length} Einsatz/Einsätze sind noch nicht von beiden Seiten bestätigt — bitte zuerst freigeben lassen.`,
+      );
+      return;
+    }
     setConfirmOpen(true);
   };
 
