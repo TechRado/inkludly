@@ -419,6 +419,159 @@ const PensionApplicationView = () => {
             )}
           </motion.div>
 
+          {/* ── PROGRESS-OVERLAY (Bürokratie-Überwindung) ── */}
+          {generating && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mb-5 p-5 rounded-[2rem] bg-sky-50 border-2 border-sky-200"
+              role="status"
+              aria-live="polite"
+            >
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-10 h-10 rounded-2xl bg-white flex items-center justify-center shrink-0">
+                  <Loader2 className="w-5 h-5 text-sky-600 animate-spin" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-black text-sky-900 leading-tight">
+                    ⚙️ Bürokratie-Überwindung läuft…
+                  </p>
+                  <p className="text-[11px] text-sky-700 mt-0.5">
+                    Das spart dir ~30 Min Tipperei.
+                  </p>
+                </div>
+              </div>
+
+              <ul className="space-y-1.5 bg-white/70 rounded-2xl p-3">
+                {[
+                  { key: "loading-data", label: "Daten laden & prüfen" },
+                  { key: "filling-v0060", label: "V0060 vorausfüllen" },
+                  { key: "writing-letter", label: "Anschreiben Pflegekasse erstellen" },
+                  { key: "uploading", label: "Sicher im Archiv ablegen" },
+                ].map((step, idx, arr) => {
+                  const stages = arr.map((s) => s.key);
+                  const currentIdx = progressStage ? stages.indexOf(progressStage) : -1;
+                  const isDone = currentIdx > idx;
+                  const isCurrent = currentIdx === idx;
+                  return (
+                    <li key={step.key} className="flex items-center gap-2 text-xs">
+                      {isDone ? (
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      ) : isCurrent ? (
+                        <Loader2 className="w-3.5 h-3.5 text-sky-600 animate-spin shrink-0" />
+                      ) : (
+                        <span className="w-3.5 h-3.5 rounded-full border-2 border-slate-200 shrink-0" />
+                      )}
+                      <span
+                        className={
+                          isDone
+                            ? "text-slate-400 line-through"
+                            : isCurrent
+                              ? "text-sky-800 font-black"
+                              : "text-slate-400"
+                        }
+                      >
+                        {step.label}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              <p className="text-[11px] text-sky-700 mt-3 flex items-center gap-1.5">
+                <Coffee className="w-3.5 h-3.5" /> Hol dir kurz einen Kaffee — gleich fertig.
+              </p>
+            </motion.div>
+          )}
+
+          {/* ── SUCCESS-OVERLAY ── */}
+          {successData && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="mb-5 p-6 rounded-[2rem] bg-gradient-to-br from-emerald-100
+                via-amber-50 to-emerald-50 border-2 border-emerald-300 shadow-lg shadow-emerald-100"
+              role="status"
+              aria-live="polite"
+            >
+              <motion.div
+                initial={{ scale: 0.5, rotate: -10 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ type: "spring", stiffness: 200, damping: 12 }}
+                className="w-14 h-14 rounded-2xl bg-white flex items-center justify-center mb-3"
+              >
+                <PartyPopper className="w-7 h-7 text-emerald-600" />
+              </motion.div>
+
+              <h2 className="text-xl font-black text-emerald-900 leading-tight">
+                Geschafft! Deine Formulare sind bereit. 🎉
+              </h2>
+              <p className="text-sm text-emerald-800 mt-2 leading-snug">
+                V0060 für die DRV + Anschreiben für deine Pflegekasse — beide automatisch heruntergeladen
+                und im Archiv gespeichert.
+              </p>
+
+              {successData.pg && successData.rentePerYear && (
+                <div className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 bg-white/80 rounded-full">
+                  <span className="text-base">💰</span>
+                  <p className="text-xs font-black text-emerald-800">
+                    PG {successData.pg} · 1 Pflegejahr = +{successData.rentePerYear}/Monat lebenslange Rente
+                  </p>
+                </div>
+              )}
+
+              <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    downloadPDF(
+                      successData.v0060Blob,
+                      `V0060-DRV-${successData.childName}.pdf`,
+                    );
+                    setTimeout(
+                      () =>
+                        downloadPDF(
+                          successData.letterBlob,
+                          `Anschreiben-Pflegekasse-${successData.childName}.pdf`,
+                        ),
+                      400,
+                    );
+                  }}
+                  className="h-11 rounded-xl font-black text-xs bg-white"
+                >
+                  <Download className="w-4 h-4 mr-1.5" />
+                  PDFs erneut laden
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    document
+                      .getElementById("drv-portal-guide")
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                  className="h-11 rounded-xl font-black text-xs bg-white"
+                >
+                  Online einreichen ↓
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => navigate("/dashboard")}
+                  className="h-11 rounded-xl font-black text-xs bg-emerald-600 hover:bg-emerald-700"
+                >
+                  Zum Dashboard
+                  <ArrowRight className="w-4 h-4 ml-1" />
+                </Button>
+              </div>
+
+              <p className="text-[11px] text-emerald-700/80 mt-4 leading-snug">
+                💡 Ja, der Papierkram ist nervig. Aber das hier ist <strong>echte zusätzliche Rente</strong> —
+                jeden Monat, lebenslang. Genau dafür war's das wert.
+              </p>
+            </motion.div>
+          )}
+
           {/* ── FORMULAR ── */}
           <div className="bg-white rounded-[2rem] border-2 border-slate-100 p-5 space-y-5">
             {/* Kind */}
