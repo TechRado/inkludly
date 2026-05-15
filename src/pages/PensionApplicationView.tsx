@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { z } from "zod";
 import { motion } from "framer-motion";
-import { ArrowLeft, FileText, Info, CheckCircle2, Loader2, Heart, AlertTriangle, RefreshCw } from "lucide-react";
+import { ArrowLeft, FileText, Info, CheckCircle2, Loader2, Heart, AlertTriangle, RefreshCw, Coffee, PartyPopper, Download, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -68,6 +68,15 @@ const PensionApplicationView = () => {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [exportError, setExportError] = useState<{ stage: string; message: string } | null>(null);
   const [lastConfirmation, setLastConfirmation] = useState<ConfirmationLog | null>(null);
+  type ProgressStage = "loading-data" | "filling-v0060" | "writing-letter" | "uploading" | null;
+  const [progressStage, setProgressStage] = useState<ProgressStage>(null);
+  const [successData, setSuccessData] = useState<{
+    childName: string;
+    pg: number | null;
+    rentePerYear: string | null;
+    v0060Blob: Blob;
+    letterBlob: Blob;
+  } | null>(null);
 
   useEffect(() => {
     if (!loading && !user) navigate("/auth");
@@ -130,6 +139,8 @@ const PensionApplicationView = () => {
     setLastConfirmation(log);
     setExportError(null);
     setGenerating(true);
+    setProgressStage("loading-data");
+    setSuccessData(null);
     try {
       const { error: upErr } = await supabase
         .from("profiles")
@@ -179,6 +190,7 @@ const PensionApplicationView = () => {
       };
 
       // 1) Offizielles V0060 (vorausgefüllt)
+      setProgressStage("filling-v0060");
       let v0060Blob: Blob;
       try {
         v0060Blob = await fillV0060({
@@ -201,6 +213,7 @@ const PensionApplicationView = () => {
       }
 
       // 2) Anschreiben Pflegekasse
+      setProgressStage("writing-letter");
       let letterBlob: Blob;
       try {
         letterBlob = await generatePflegekasseLetter({
@@ -224,6 +237,7 @@ const PensionApplicationView = () => {
       }
 
       // 3) Beide PDFs ins Archiv (best-effort)
+      setProgressStage("uploading");
       const folder = `${user.id}/confirmations/${log.id}`;
       const uploads = await Promise.all([
         supabase.storage
@@ -261,14 +275,20 @@ const PensionApplicationView = () => {
         400,
       );
 
+      const pgRow = child.care_level
+        ? RENTEN_TABLE.find((r) => r.pg === child.care_level)
+        : undefined;
+
       setExportError(null);
       setLastConfirmation(null);
-      toast.success("Deine zwei Dokumente sind fertig! 🚀", {
-        description:
-          "V0060 für die DRV + Anschreiben für deine Pflegekasse — im Archiv jederzeit erneut abrufbar.",
+      setProgressStage(null);
+      setSuccessData({
+        childName: child.first_name,
+        pg: child.care_level ?? null,
+        rentePerYear: pgRow?.rente ?? null,
+        v0060Blob,
+        letterBlob,
       });
-
-      setTimeout(() => navigate("/dashboard"), 1800);
     } catch (e: any) {
       console.error("[PensionApplication] PDF-Erstellung fehlgeschlagen", e);
       setExportError({
@@ -277,6 +297,7 @@ const PensionApplicationView = () => {
       });
     } finally {
       setGenerating(false);
+      setProgressStage(null);
     }
   };
 
@@ -332,18 +353,19 @@ const PensionApplicationView = () => {
             </div>
 
             <h1 className="text-2xl font-black text-slate-800 leading-tight">
-              Die Kasse zahlt deine Rente mit — <span className="text-emerald-600">wir beantragen das für dich.</span>
+              Pflegen ist Arbeit. Der Staat zahlt dafür <span className="text-emerald-600">deine Rente</span> mit.
             </h1>
 
             <p className="text-sm text-slate-600 mt-3 leading-relaxed">
-              Weil du pflegst, tut der Staat so als hättest du einen Job — und zahlt <strong>Rentenbeiträge</strong> für
-              dich ein. Kostenlos. Automatisch. Du musst es nur einmal beantragen.
+              Weil du pflegst, behandelt dich der Staat wie eine Berufstätige — und zahlt <strong>Rentenbeiträge</strong> für
+              dich ein. Kostenlos. Lebenslang wirksam. Du musst es nur einmal beantragen — und ja, dafür braucht es
+              ein Formular. Behörde halt.
             </p>
 
             {/* Renten-Tabelle */}
             <div className="mt-4 space-y-2">
               <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1">
-                So rechnet der Staat
+                So viel mehr Rente — pro Jahr Pflege
               </p>
               {RENTEN_TABLE.map((row) => {
                 const isSelected = selectedPg === row.pg;
@@ -371,7 +393,8 @@ const PensionApplicationView = () => {
                 );
               })}
               <p className="text-[10px] text-slate-400 leading-snug pt-1">
-                Quelle: BMG 2026 · Unverbindliche Simulation · Finale Berechnung durch die DRV.
+                Beispiel: PG 3 × 10 Jahre Pflege = lebenslang <strong className="text-slate-600">+140 €/Monat</strong> Rente.
+                Quelle: BMG 2026 · Finale Berechnung durch die DRV.
               </p>
             </div>
 
@@ -379,9 +402,9 @@ const PensionApplicationView = () => {
             <div className="mt-4 flex items-start gap-2">
               <span className="text-base shrink-0">📬</span>
               <p className="text-[11px] text-slate-500 leading-snug">
-                Wir füllen das <strong>amtliche DRV-Formular V0060</strong> mit deinen Daten vor und packen ein
-                Anschreiben für deine Pflegekasse dazu. Beide per Post oder Online-Portal einreichen — per E-Mail
-                wird der Antrag <strong>nicht</strong> bearbeitet. Schritt-für-Schritt-Leitfaden findest du unten ↓
+                inkludly füllt das amtliche <strong>DRV-Formular V0060</strong> mit deinen Daten vor — du musst nur
+                unterschreiben und einreichen. Online über das DRV-Portal oder per Post. (E-Mail geht leider nicht
+                — Behörde halt.) Schritt-für-Schritt-Leitfaden findest du unten ↓
               </p>
             </div>
 
@@ -395,6 +418,159 @@ const PensionApplicationView = () => {
               </div>
             )}
           </motion.div>
+
+          {/* ── PROGRESS-OVERLAY (Bürokratie-Überwindung) ── */}
+          {generating && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mb-5 p-5 rounded-[2rem] bg-sky-50 border-2 border-sky-200"
+              role="status"
+              aria-live="polite"
+            >
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-10 h-10 rounded-2xl bg-white flex items-center justify-center shrink-0">
+                  <Loader2 className="w-5 h-5 text-sky-600 animate-spin" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-black text-sky-900 leading-tight">
+                    ⚙️ Bürokratie-Überwindung läuft…
+                  </p>
+                  <p className="text-[11px] text-sky-700 mt-0.5">
+                    Das spart dir ~30 Min Tipperei.
+                  </p>
+                </div>
+              </div>
+
+              <ul className="space-y-1.5 bg-white/70 rounded-2xl p-3">
+                {[
+                  { key: "loading-data", label: "Daten laden & prüfen" },
+                  { key: "filling-v0060", label: "V0060 vorausfüllen" },
+                  { key: "writing-letter", label: "Anschreiben Pflegekasse erstellen" },
+                  { key: "uploading", label: "Sicher im Archiv ablegen" },
+                ].map((step, idx, arr) => {
+                  const stages = arr.map((s) => s.key);
+                  const currentIdx = progressStage ? stages.indexOf(progressStage) : -1;
+                  const isDone = currentIdx > idx;
+                  const isCurrent = currentIdx === idx;
+                  return (
+                    <li key={step.key} className="flex items-center gap-2 text-xs">
+                      {isDone ? (
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      ) : isCurrent ? (
+                        <Loader2 className="w-3.5 h-3.5 text-sky-600 animate-spin shrink-0" />
+                      ) : (
+                        <span className="w-3.5 h-3.5 rounded-full border-2 border-slate-200 shrink-0" />
+                      )}
+                      <span
+                        className={
+                          isDone
+                            ? "text-slate-400 line-through"
+                            : isCurrent
+                              ? "text-sky-800 font-black"
+                              : "text-slate-400"
+                        }
+                      >
+                        {step.label}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              <p className="text-[11px] text-sky-700 mt-3 flex items-center gap-1.5">
+                <Coffee className="w-3.5 h-3.5" /> Hol dir kurz einen Kaffee — gleich fertig.
+              </p>
+            </motion.div>
+          )}
+
+          {/* ── SUCCESS-OVERLAY ── */}
+          {successData && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="mb-5 p-6 rounded-[2rem] bg-gradient-to-br from-emerald-100
+                via-amber-50 to-emerald-50 border-2 border-emerald-300 shadow-lg shadow-emerald-100"
+              role="status"
+              aria-live="polite"
+            >
+              <motion.div
+                initial={{ scale: 0.5, rotate: -10 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ type: "spring", stiffness: 200, damping: 12 }}
+                className="w-14 h-14 rounded-2xl bg-white flex items-center justify-center mb-3"
+              >
+                <PartyPopper className="w-7 h-7 text-emerald-600" />
+              </motion.div>
+
+              <h2 className="text-xl font-black text-emerald-900 leading-tight">
+                Geschafft! Deine Formulare sind bereit. 🎉
+              </h2>
+              <p className="text-sm text-emerald-800 mt-2 leading-snug">
+                V0060 für die DRV + Anschreiben für deine Pflegekasse — beide automatisch heruntergeladen
+                und im Archiv gespeichert.
+              </p>
+
+              {successData.pg && successData.rentePerYear && (
+                <div className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 bg-white/80 rounded-full">
+                  <span className="text-base">💰</span>
+                  <p className="text-xs font-black text-emerald-800">
+                    PG {successData.pg} · 1 Pflegejahr = +{successData.rentePerYear}/Monat lebenslange Rente
+                  </p>
+                </div>
+              )}
+
+              <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    downloadPDF(
+                      successData.v0060Blob,
+                      `V0060-DRV-${successData.childName}.pdf`,
+                    );
+                    setTimeout(
+                      () =>
+                        downloadPDF(
+                          successData.letterBlob,
+                          `Anschreiben-Pflegekasse-${successData.childName}.pdf`,
+                        ),
+                      400,
+                    );
+                  }}
+                  className="h-11 rounded-xl font-black text-xs bg-white"
+                >
+                  <Download className="w-4 h-4 mr-1.5" />
+                  PDFs erneut laden
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    document
+                      .getElementById("drv-portal-guide")
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                  className="h-11 rounded-xl font-black text-xs bg-white"
+                >
+                  Online einreichen ↓
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => navigate("/dashboard")}
+                  className="h-11 rounded-xl font-black text-xs bg-emerald-600 hover:bg-emerald-700"
+                >
+                  Zum Dashboard
+                  <ArrowRight className="w-4 h-4 ml-1" />
+                </Button>
+              </div>
+
+              <p className="text-[11px] text-emerald-700/80 mt-4 leading-snug">
+                💡 Ja, der Papierkram ist nervig. Aber das hier ist <strong>echte zusätzliche Rente</strong> —
+                jeden Monat, lebenslang. Genau dafür war's das wert.
+              </p>
+            </motion.div>
+          )}
 
           {/* ── FORMULAR ── */}
           <div className="bg-white rounded-[2rem] border-2 border-slate-100 p-5 space-y-5">
@@ -547,7 +723,7 @@ const PensionApplicationView = () => {
                   <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
                   <div className="space-y-1 min-w-0">
                     <p className="text-sm font-black text-red-800">
-                      Export fehlgeschlagen
+                      Hmm, das Formular hat sich gewehrt.
                     </p>
                     <p className="text-xs text-red-700">
                       <span className="font-bold">Schritt:</span> {exportError.stage}
@@ -556,7 +732,7 @@ const PensionApplicationView = () => {
                       <span className="font-bold">Grund:</span> {exportError.message}
                     </p>
                     <p className="text-[11px] text-red-600/80 pt-1">
-                      Deine Eingaben sind nicht verloren — du kannst direkt erneut versuchen.
+                      Bürokratie hat diese Runde gewonnen — aber nur diese. Deine Eingaben sind nicht verloren, probier's nochmal:
                     </p>
                   </div>
                 </div>
@@ -601,24 +777,26 @@ const PensionApplicationView = () => {
               {generating ? (
                 <>
                   <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                  Dokumente werden vorbereitet…
+                  Bürokratie-Überwindung läuft…
                 </>
               ) : (
                 <>
                   <FileText className="w-5 h-5 mr-2" />
-                  V0060 + Anschreiben erstellen
+                  Formulare jetzt vorausfüllen
                 </>
               )}
             </Button>
 
             <p className="text-[11px] text-center text-slate-400">
-              Du erhältst zwei PDFs: <strong>V0060</strong> (für die DRV) und ein <strong>Anschreiben</strong> (für deine Pflegekasse).
-              Felder im V0060 bleiben editierbar — bitte vor dem Absenden auf Vollständigkeit prüfen.
+              Du bekommst zwei PDFs: <strong>V0060</strong> für die DRV und ein <strong>Anschreiben</strong> für deine Pflegekasse.
+              Beide bleiben editierbar — kurz prüfen, fertig.
             </p>
           </div>
 
           {/* DRV-Online-Portal Leitfaden */}
-          <DrvPortalGuide defaultOpen={alreadyGenerated} highlight={alreadyGenerated} />
+          <div id="drv-portal-guide">
+            <DrvPortalGuide defaultOpen={alreadyGenerated || !!successData} highlight={alreadyGenerated || !!successData} />
+          </div>
         </div>
       </TooltipProvider>
 

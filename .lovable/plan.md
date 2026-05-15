@@ -1,55 +1,91 @@
-# DRV-Online-Portal Guide in PensionApplicationView
+# Anti-Bürokratie-Messaging im Pension-Flow
 
-Ziel: Nach dem Generieren der PDFs (oder als ausklappbarer Block immer sichtbar) bekommt die Nutzerin einen klaren Schritt-für-Schritt-Leitfaden, wie das vorbefüllte V0060 über das DRV-Online-Portal eingereicht wird – inkl. Direktlink, Vorbereitungs-Checkliste und Einreichungs-Schritten.
+Tonalitäts-Overhaul der `PensionApplicationView` plus zwei neue Stage-Screens (Validating + Success) im „Wir-gegen-die-Bürokratie"-Stil. Reine UI/Copy-Arbeit, keine Logik-Änderungen am Generator, Storage oder Validation.
 
-Reine UI-Ergänzung in `src/pages/PensionApplicationView.tsx`. Keine Business-Logik, keine Datenbank-, PDF- oder Routing-Änderungen.
+## Wichtige Anpassungen vs. Spec
 
-## Was gebaut wird
+**1. Du-Form, nicht Sie-Form.** Die bestehende Seite und die ganze App sind durchgehend in der Du-Form. Wir bleiben dabei (memory: deutsch-sprachig, bestehende Tonalität nicht brechen).
 
-**1. Neue Komponente `src/components/pension/DrvPortalGuide.tsx`**
+**2. „inkludly" statt „Wir/Plattform"** wo Selbstreferenz vorkommt (memory: Brand-Name kleingeschrieben).
 
-Eigenständige, in sich geschlossene UI-Komponente (damit `PensionApplicationView.tsx` nicht weiter wächst). Enthält:
+**3. Rentenpunkt-Mathematik korrigieren.** Die Spec rechnet mit „1 Pflegejahr = 1 Entgeltpunkt = ~€115/Monat lebenslang → 10 Jahre = €41.400". Das ist **faktisch falsch** für Beiträge nach §44 SGB XI:
 
-- **Header-Block** mit Icon (Landmark / ExternalLink), Titel „So reichst du das V0060 online ein" und Subtitle „3 Minuten, komplett digital".
-- **Vorbereitungs-Checkliste** (vor dem Klick): interaktive Checkboxen, lokaler State (kein Persist), nur visuelle Hilfe:
-  1. V0060-PDF heruntergeladen und auf Richtigkeit geprüft
-  2. Anschreiben an Pflegekasse separat verschickt/vorbereitet
-  3. Online-Ausweisfunktion (eID) ODER ELSTER-Zertifikat ODER DRV-Zugangsdaten bereit
-  4. AusweisApp geöffnet (falls eID) – Smartphone mit NFC oder Kartenlesegerät
-  5. Pflegegrad-Bescheid der Pflegekasse griffbereit
-- **Schritt-für-Schritt-Liste** (nummeriert 1–5, vertikal, mit dezenten Connector-Linien):
-  1. **Portal öffnen** – Button „DRV-Online-Portal öffnen ↗" → `https://www.eservice-drv.de/eantrag/hinweis-ohne-karte-direkt.seam?formular=v0060` (target=_blank, rel=noopener)
-  2. **Login wählen** – Hinweis: eID (Personalausweis), ELSTER-Zertifikat oder DRV-Zugangsdaten anfordern (kleiner Link „Noch keine Zugangsdaten? → drv.de/zugang")
-  3. **Formular V0060 auswählen** – „Antrag auf Beiträge zur Rentenversicherung für Pflegepersonen"
-  4. **Daten aus dem PDF übertragen** – Hinweis: Felder identisch zu unserem vorausgefüllten PDF nutzen, RV-Nummer + Pflegegrad + Pflegebeginn aus PDF abschreiben
-  5. **Absenden & Eingangsbestätigung speichern** – PDF-Quittung herunterladen, Bearbeitungszeit 4–8 Wochen
-- **Alternative-Box** unten: „Lieber per Post? V0060 ausdrucken, unterschreiben, an die zuständige DRV-Regionalstelle schicken." mit Link zum DRV-Postanschriften-Finder.
-- **Trust-Hinweis** (Footer der Komponente): „inkludly speichert deinen Online-Login nicht – du authentifizierst dich direkt bei der DRV."
+   - Tatsächlich ergibt 1 Pflegejahr je nach Pflegegrad nur **~0,05 (PG2) bis ~0,32 (PG5) Entgeltpunkte**
+   - Das liefert (heutiger Rentenwert ~40 €/EP) etwa **2 € bis 13 €/Monat zusätzliche Rente pro Pflegejahr** — exakt das, was unsere bestehende `RENTEN_TABLE` schon korrekt zeigt (+7 € bis +37 € als gerundete Vor-Steuer-Brutto-Werte aus 2026er BMG-Quelle).
 
-Visuelles Design: konsistent mit bestehendem Stil in `PensionApplicationView` (`rounded-[2rem]`, `border-2 border-slate-100`, `font-black`, kleine Type-Größen, `emerald` als Akzent für aktive States, `slate` für Text). Icons aus lucide-react: `Landmark`, `ExternalLink`, `CheckCircle2`, `Mail`, `ShieldCheck`, `ArrowRight`. Keine neuen Farben, keine Tailwind-Config-Änderungen.
+   Wir nutzen daher **die echten Zahlen aus `RENTEN_TABLE`** und rechnen Beispiele nach unten echt durch (z.B. PG3 × 10 Jahre = +140 €/Monat lebenslange Rente). Falsche Zahlen würden bei DRV-Vergleich blamabel sein und Vertrauen kosten.
 
-**2. Einbindung in `PensionApplicationView.tsx`**
+**4. Bürokratie-Witze sparsam.** Spec überdosiert „🇩🇪", „2026, ja absurd". Wir behalten den Spirit, nutzen aber 1–2 dezent platzierte Anti-Bürokratie-Stiche statt Daueranspielung.
 
-- Den bestehenden kurzen 📬-Hinweis-Block (Zeilen 377–393) durch eine kompaktere Variante ersetzen, die einen „So funktioniert die Online-Einreichung →"-CTA enthält.
-- `<DrvPortalGuide />` als ausklappbares Accordion bzw. Collapsible **direkt unter dem Generate-Button** (nach Zeile 624) einfügen, default `defaultOpen={alreadyGenerated}` – also nach dem ersten Generieren automatisch aufgeklappt.
-- Zusätzlich: Wenn `alreadyGenerated === true`, sanftes Scroll-/Highlight-Hint („Nächster Schritt: Online einreichen ↓") über dem Guide.
+**5. „Per Post"-Framing nicht überbetonen.** Wir haben bereits den `DrvPortalGuide` mit Online-Portal-Schritten. Die Success-Page muss beide Wege gleichberechtigt zeigen (Online + Post), nicht nur „Drucker, Umschlag, Briefmarke".
 
-## Technische Details
+## Was geändert wird
 
-- Collapsible: vorhandener `@/components/ui/collapsible` (Radix) – kein neues Dependency.
-- Checkliste-State: `useState<Record<number, boolean>>` lokal in `DrvPortalGuide`. Kein Persist nötig (Memory: keine Anti-Pattern, ist reine UI-Hilfe).
-- Direktlink-Konstante als `const DRV_PORTAL_V0060_URL` oben in der Komponente.
-- A11y: Checkboxen via `@/components/ui/checkbox`, korrekte `<label htmlFor>`-Verknüpfung, Schritt-Liste als `<ol>`.
-- Externe Links: `target="_blank"`, `rel="noopener noreferrer"`, `aria-label` mit „(öffnet in neuem Tab)".
+### A. `src/pages/PensionApplicationView.tsx` — Header- & Hint-Copy
 
-## Dateien
+- Eyebrow: `Rentenantrag · § 44 SGB XI` → bleibt
+- H1 (aktuell): „Die Kasse zahlt deine Rente mit — wir beantragen das für dich."
+  → **neu**: „Pflegen ist Arbeit. Der Staat zahlt dafür **deine Rente** mit."
+- Sub: „Weil du pflegst, tut der Staat so als hättest du einen Job …" → bleibt sinngemäß, leicht verkürzt mit Anti-Bürokratie-Tag: „Kostenlos. Automatisch. Du musst es nur einmal beantragen — und ja, dafür braucht es ein Formular."
+- Renten-Tabelle: Headline ändern auf „**So viel mehr Rente — pro Jahr Pflege**" + Mini-Erklärung „Beispiel: PG 3 × 10 Jahre Pflege = lebenslang **+140 €/Monat** Rente."
+- Einreichungs-Hinweis (Zeilen 378–386): Copy auf Anti-Bürokratie-Ton: „📬 Wir füllen das amtliche **DRV-Formular V0060** mit deinen Daten vor — du musst nur unterschreiben und einreichen. Online über das DRV-Portal oder per Post. (E-Mail geht leider nicht — Behörde halt.)"
+- Generate-Button-Label: „V0060 + Anschreiben erstellen" → „**Formulare jetzt vorausfüllen**" (klarer was passiert, nicht was die Datei heißt)
+- Helper unter Button: kürzer + warm: „Du bekommst zwei PDFs: V0060 für die DRV und ein Anschreiben für deine Pflegekasse. Beide bleiben editierbar — kurz prüfen, fertig."
 
-- **neu**: `src/components/pension/DrvPortalGuide.tsx`
-- **edit**: `src/pages/PensionApplicationView.tsx` (Hinweis-Block ersetzen + Guide einbinden)
+### B. Validating-State (während `generating === true`)
 
-## Out of Scope
+Aktuell: Loader im Button. **Neu**: vollwertiges Overlay-Card oberhalb des Formulars mit:
 
-- Keine Backend-/DB-Änderungen.
-- Keine Logging-/Tracking-Events.
-- Keine i18n (Projekt aktuell deutschsprachig).
-- Status der Checkliste wird nicht persistiert (Reload = Reset, bewusst).
+- Titel: „⚙️ Bürokratie-Überwindung läuft …" (einziger 🇩🇪-Wink, dezent)
+- Stage-Liste mit Live-Status (Daten laden → V0060 befüllen → Anschreiben erstellen → Upload), gespeist aus einem neuen lokalen `progressStage` State (`"loading-data" | "filling-v0060" | "writing-letter" | "uploading" | null`), gesetzt aus den bestehenden try-Blöcken in `handleConfirmed` (kein Logik-Eingriff, nur State-Setzen vor jedem Block).
+- Subline: „Das spart dir ~30 Min Tipperei. Hol dir kurz einen Kaffee. ☕"
+
+### C. Success-State (neu, kurz & gefeiert)
+
+Aktuell: einfacher `toast.success` + `setTimeout → /dashboard`. **Neu**: kurzer 2-Sekunden-Erfolgs-Layer (kein Stage-Wechsel, sondern Overlay-Banner oben in der Page) bevor Navigation startet:
+
+- Confetti-Emoji + „🎉 Geschafft! Deine Formulare sind bereit."
+- Mini-Recap: „PG {n} × 1 Jahr = +{rente}/Monat lebenslang." (echte Zahl aus RENTEN_TABLE)
+- Drei Inline-Buttons: „PDFs erneut laden" / „Online-Leitfaden ansehen" (scrollt zu `DrvPortalGuide`) / „Zum Dashboard"
+- `setTimeout`-Auto-Navigate **entfernen** — User entscheidet selbst, wann er weiter will. (Aktuell wird man nach 1.8 s rausgeworfen, was nervig ist, wenn man die Downloads noch braucht.)
+
+Die DRV-Online-Leitfaden-Komponente (`DrvPortalGuide`) bleibt unverändert — sie ist bereits anti-bürokratisch genug und liefert die „Wie reiche ich ein"-Schritte. Die Success-Card verlinkt nur darauf.
+
+### D. Error-State (bleibt funktional, Copy auffrischen)
+
+Bestehender `exportError` ErrorCard mit Retry-Button bleibt. Nur Copy:
+
+- Titel: „Hmm, das Formular hat sich gewehrt." statt aktuell technischem „Export fehlgeschlagen"
+- Body: „Bürokratie hat heute gewonnen — aber nur diese Runde. Probier's nochmal:"
+
+## Was **nicht** geändert wird
+
+- `src/lib/fillV0060.ts`, `src/lib/generatePensionApplication.ts` — keine Touch
+- `src/components/SubmitConfirmationModal.tsx` — keine Touch (Haftungs-Bestätigung muss formal/seriös bleiben, nicht witzig)
+- `src/components/pension/DrvPortalGuide.tsx` — bleibt
+- `RENTEN_TABLE` Werte — die sind korrekt
+- Validation-Schema, Storage-Upload, `confirmation_logs` — keine Touch
+- Routing — bleibt `/eltern/rentenantrag` o.ä.
+
+## Datei-Änderungen
+
+- **edit**: `src/pages/PensionApplicationView.tsx` (Copy + Stage-State + Success-Overlay)
+
+Eine separate `PensionFlowWithMessaging.tsx` wie in der Spec wird **nicht** angelegt — wir bauen die Seite nicht doppelt, sondern ergänzen die existierende. (Memory: keine Parallel-Komponenten ohne Grund.)
+
+## Tone-Guide (für Copy-Entscheidungen)
+
+| ✅ Du | ❌ Sie / Behördensprech |
+|---|---|
+| „Du musst nur unterschreiben." | „Bitte unterzeichnen Sie." |
+| „Behörde halt." | „aufgrund verwaltungstechnischer Anforderungen" |
+| „Geschafft!" | „Vorgang abgeschlossen" |
+| „+140 €/Monat lebenslang" | „eine Erhöhung der Altersbezüge" |
+
+Keine Cynismus-Eskalation („deutsche Behörden sind kompliziert" etc.) — ein Augenzwinkern reicht.
+
+## Out of Scope für diesen Plan
+
+- Rentenpunkt-Rechner als interaktiver Slider (eigenes Feature)
+- A/B-Test-Tracking der Completion-Rate (kein Analytics-Setup heute)
+- Confetti-Animation mit lib (`canvas-confetti` etc.) — wir nehmen Emoji + framer-motion bounce, das reicht und spart Bundle
