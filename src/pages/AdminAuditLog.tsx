@@ -170,6 +170,42 @@ export default function AdminAuditLog() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdmin]);
 
+  // Booking-Signatur-Status nachladen, wenn Audit-Eintrag eine Booking-ID referenziert
+  useEffect(() => {
+    if (!selected) {
+      setBookingSig(null);
+      return;
+    }
+    const md = (selected.metadata ?? {}) as Record<string, unknown>;
+    const bookingId =
+      (typeof md.bookingId === "string" && md.bookingId) ||
+      (selected.target_type === "booking" && selected.target_id) ||
+      "";
+    if (!bookingId) {
+      setBookingSig(null);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase
+        .from("bookings")
+        .select("id, sitter_signature_confirmed_at, sitter_confirmed_at, parent_confirmed_at, status")
+        .eq("id", bookingId)
+        .maybeSingle();
+      if (cancelled || !data) return;
+      setBookingSig({
+        bookingId: data.id,
+        sitter_signature_confirmed_at: data.sitter_signature_confirmed_at,
+        sitter_confirmed_at: data.sitter_confirmed_at,
+        parent_confirmed_at: data.parent_confirmed_at,
+        status: data.status,
+      });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [selected]);
+
   const handleExport = () => {
     if (!rows.length) {
       toast.info("Keine Daten zum Exportieren");
