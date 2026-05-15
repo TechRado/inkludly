@@ -20,6 +20,7 @@ import {
   Pen,
 } from "lucide-react";
 import SignaturePad from "@/components/SignaturePad";
+import SignatureLegalHint from "@/components/SignatureLegalHint";
 import AppShell from "@/components/AppShell";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
@@ -658,20 +659,30 @@ const ElternProfile = () => {
           </div>
         </Section>
 
-        {/* ── SEKTION: SIGNATUR (optional, eingeklappt) ── */}
+        {/* ── SEKTION: SIGNATUR ── */}
         <Section
           id="signatur"
-          label="Unterschrift (optional)"
+          label="Deine Unterschrift"
           icon={<Pen className="w-5 h-5" />}
           iconColor="text-violet-500"
           expanded={expandedSection === "signatur"}
           onToggle={() => toggleSection("signatur")}
         >
           <div className="p-6">
-            <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 mb-4">
-              ℹ️ Anträge werden über elektronische Bestätigung autorisiert — keine Unterschrift im PDF nötig.
-            </p>
-            <p className="text-sm text-slate-500 mb-4">Optional: Zeichne deine Unterschrift für eigene Zwecke.</p>
+            <div className="bg-sky-50 border border-sky-200 rounded-xl p-3 text-sm text-sky-900 space-y-2 mb-4">
+              <p>
+                Für <span className="font-bold">Pflegekassen-Abrechnungen (§39 SGB XI)</span> ist eine Unterschrift beider Parteien erforderlich. Du hast zwei gleichwertige Optionen:
+              </p>
+              <p>
+                <span className="font-bold">✓ Digital bestätigen (empfohlen)</span><br />
+                Beim Abschicken jeder Abrechnung bestätigst du mit Name + Zeitstempel + IP + PDF-Hash. Das ist rechtsgültig — eine zusätzlich gezeichnete Unterschrift ist nicht nötig.
+              </p>
+              <p>
+                <span className="font-bold">✍ Handschriftlich auf eigenen Belegen</span><br />
+                Wenn du deine Unterschrift unten zeichnest, kannst du sie auf ausgedruckte Belege oder den DRV-V0060-Antrag übertragen (dort ist Handschrift Pflicht, §126a BGB).
+              </p>
+            </div>
+            <SignatureLegalHint variant="full" className="mb-4" />
             {signatureData ? (
               <div className="space-y-3">
                 <p className="text-xs font-bold uppercase text-slate-500 tracking-widest">Gespeicherte Unterschrift</p>
@@ -687,25 +698,30 @@ const ElternProfile = () => {
                       toast.success("Unterschrift gelöscht");
                     }
                   }}
-                  className="block text-xs font-bold text-rose-500 hover:text-rose-700 transition-colors"
+                  className="inline-flex items-center min-h-11 px-3 -mx-3 text-xs font-bold text-rose-600 hover:text-rose-700 rounded-lg transition-colors"
                 >
                   Unterschrift löschen & neu zeichnen
                 </button>
               </div>
             ) : (
-              <SignaturePad
-                onSave={async (base64) => {
-                  if (!user || !profile) return;
-                  const { error } = await saveProfilePrivate(user.id, profile.id, { signature_data: base64 });
-                  if (error) {
-                    toast.error("Fehler beim Speichern");
-                  } else {
-                    setSignatureData(base64);
-                    toast.success("Unterschrift gespeichert ✍️");
-                  }
-                }}
-                initialValue={signatureData}
-              />
+              <>
+                <p className="text-xs font-bold uppercase text-slate-500 tracking-widest mb-2">
+                  Unterschrift zeichnen (optional)
+                </p>
+                <SignaturePad
+                  onSave={async (base64) => {
+                    if (!user || !profile) return;
+                    const { error } = await saveProfilePrivate(user.id, profile.id, { signature_data: base64 });
+                    if (error) {
+                      toast.error("Fehler beim Speichern");
+                    } else {
+                      setSignatureData(base64);
+                      toast.success("Unterschrift gespeichert ✍️");
+                    }
+                  }}
+                  initialValue={signatureData}
+                />
+              </>
             )}
           </div>
         </Section>
