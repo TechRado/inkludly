@@ -967,53 +967,61 @@ const SitterProfile = () => {
                     </div>
                     <div className="space-y-2">
                       <Label>Geburtsdatum *</Label>
-                      <Input type="date" value={billingBirthDate} onChange={(e) => setBillingBirthDate(e.target.value)} className="rounded-xl bg-white/70" />
+                      <Input type="date" value={billingBirthDate} onChange={(e) => setBillingBirthDate(e.target.value)} className={errCls("billingBirthDate")} />
+                      <ErrText k="billingBirthDate" />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-3 gap-3">
                     <div className="col-span-2 space-y-2">
                       <Label>Straße *</Label>
-                      <Input value={billingStreet} onChange={(e) => setBillingStreet(e.target.value)} className="rounded-xl bg-white/70" />
+                      <Input value={billingStreet} onChange={(e) => setBillingStreet(e.target.value)} className={errCls("billingStreet")} />
+                      <ErrText k="billingStreet" />
                     </div>
                     <div className="space-y-2">
                       <Label>Nr. *</Label>
-                      <Input value={billingHouseNumber} onChange={(e) => setBillingHouseNumber(e.target.value)} className="rounded-xl bg-white/70" />
+                      <Input value={billingHouseNumber} onChange={(e) => setBillingHouseNumber(e.target.value)} className={errCls("billingHouseNumber")} />
+                      <ErrText k="billingHouseNumber" />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-3 gap-3">
                     <div className="space-y-2">
                       <Label>PLZ *</Label>
-                      <Input value={billingPostalCode} onChange={(e) => setBillingPostalCode(e.target.value)} className="rounded-xl bg-white/70" />
+                      <Input value={billingPostalCode} onChange={(e) => setBillingPostalCode(e.target.value)} className={errCls("billingPostalCode")} />
+                      <ErrText k="billingPostalCode" />
                     </div>
                     <div className="col-span-2 space-y-2">
                       <Label>Ort *</Label>
-                      <Input value={billingCity} onChange={(e) => setBillingCity(e.target.value)} className="rounded-xl bg-white/70" />
+                      <Input value={billingCity} onChange={(e) => setBillingCity(e.target.value)} className={errCls("billingCity")} />
+                      <ErrText k="billingCity" />
                     </div>
                   </div>
 
                   <div className="grid sm:grid-cols-2 gap-5">
                     <div className="space-y-2">
                       <Label>Telefon *</Label>
-                      <Input type="tel" value={billingPhone} onChange={(e) => setBillingPhone(e.target.value)} placeholder="+49 …" className="rounded-xl bg-white/70" />
+                      <Input type="tel" value={billingPhone} onChange={(e) => setBillingPhone(e.target.value)} placeholder="+49 …" className={errCls("billingPhone")} />
+                      <ErrText k="billingPhone" />
                     </div>
                     <div className="space-y-2">
                       <Label>E-Mail *</Label>
-                      <Input type="email" value={billingEmail} onChange={(e) => setBillingEmail(e.target.value)} className="rounded-xl bg-white/70" />
+                      <Input type="email" value={billingEmail} onChange={(e) => setBillingEmail(e.target.value)} className={errCls("billingEmail")} />
+                      <ErrText k="billingEmail" />
                     </div>
                   </div>
 
                   <div className="space-y-2">
                     <Label>Steuer-ID (optional)</Label>
-                    <Input value={billingTaxId} onChange={(e) => setBillingTaxId(e.target.value)} placeholder="11-stellig" className="rounded-xl bg-white/70" />
+                    <Input value={billingTaxId} onChange={(e) => setBillingTaxId(e.target.value)} placeholder="11-stellig" className={errCls("billingTaxId")} />
+                    <ErrText k="billingTaxId" />
                     <p className="text-xs text-slate-500">Wird für die steuerliche Zuordnung deiner Honorare benötigt.</p>
                   </div>
 
                   <div className="space-y-2">
                     <Label>Qualifikations-Kategorie *</Label>
                     <Select value={billingQualCategory || undefined} onValueChange={(v) => setBillingQualCategory(v as SitterQualificationCategory)}>
-                      <SelectTrigger className="rounded-xl bg-white/70"><SelectValue placeholder="Bitte auswählen" /></SelectTrigger>
+                      <SelectTrigger className={errCls("billingQualCategory")}><SelectValue placeholder="Bitte auswählen" /></SelectTrigger>
                       <SelectContent className="rounded-xl">
                         {Object.entries(SITTER_QUALIFICATION_LABEL).map(([k, label]) => (
                           <SelectItem key={k} value={k}>{label}</SelectItem>
