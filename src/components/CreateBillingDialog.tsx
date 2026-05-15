@@ -724,6 +724,8 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
           confirmedAt: new Date(log.confirmedAt),
           logId: log.id,
         },
+        parentSignaturePng: parentSignature ?? null,
+        sitterSignaturePng: selectedSitter.signature_data ?? null,
       });
 
       // Insert billing_history first
