@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
  */
 
 export type ActionResult =
-  | { ok: true; alreadyDone?: boolean }
+  | { ok: true; alreadyDone?: boolean; message?: string }
   | { ok: false; message: string; conflict?: boolean };
 
 /** Sitter: Anfrage bestätigen oder ablehnen. */
