@@ -119,7 +119,11 @@ export default function AdminAuditLog() {
         .order("timestamp", { ascending: false })
         .limit(500);
 
-      if (actionFilter !== "all") q = q.eq("action", actionFilter);
+      if (actionFilter === "pdf_only") {
+        q = q.in("action", ["export", "generate_billing_pdf"]);
+      } else if (actionFilter !== "all") {
+        q = q.eq("action", actionFilter);
+      }
       if (userIdFilter.trim()) q = q.eq("user_id", userIdFilter.trim());
       if (fromDate) q = q.gte("timestamp", new Date(fromDate).toISOString());
       if (toDate) {
