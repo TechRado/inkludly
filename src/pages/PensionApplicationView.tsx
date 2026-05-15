@@ -14,7 +14,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import AppShell from "@/components/AppShell";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { generatePensionApplicationPDF, downloadPDF } from "@/lib/generatePensionApplication";
+import { generatePflegekasseLetter, downloadPDF } from "@/lib/generatePensionApplication";
+import { fillV0060 } from "@/lib/fillV0060";
 import { decryptField } from "@/lib/encryption";
 import SubmitConfirmationModal, { type ConfirmationLog } from "@/components/SubmitConfirmationModal";
 import { loadProfilePrivate, saveProfilePrivate } from "@/lib/privateProfile";
@@ -170,50 +171,103 @@ const PensionApplicationView = () => {
       ]);
 
       const composedStreet = composeStreetLine(street, houseNumber);
+      const confirmation = {
+        fullName: log.fullName,
+        confirmedAt: new Date(log.confirmedAt),
+        logId: log.id,
+      };
 
-      const blob = await generatePensionApplicationPDF({
-        parentName: profile.full_name || "—",
-        parentAddress: composedStreet,
-        parentCity: city.trim(),
-        parentPostalCode: postalCode.trim(),
-        rvNumber: rvNumber.trim(),
-        childName: child.first_name,
-        childInsuranceNumber: decInsNr || "",
-        childCareLevel: child.care_level,
-        careStartDate,
-        worksUnder30h,
-        healthInsurance: decHealthIns || "",
-        confirmation: {
-          fullName: log.fullName,
-          confirmedAt: new Date(log.confirmedAt),
-          logId: log.id,
-        },
-      });
-
-      // Upload to storage + persist path on confirmation_logs (best-effort)
-      if (user) {
-        const path = `${user.id}/confirmations/${log.id}.pdf`;
-        const { error: upErr } = await supabase.storage
-          .from("billing-pdfs")
-          .upload(path, blob, { contentType: "application/pdf", upsert: true });
-        if (!upErr) {
-          await supabase
-            .from("confirmation_logs")
-            .update({ pdf_file_path: path } as any)
-            .eq("id", log.id);
-        } else {
-          console.warn("[PensionApplication] PDF-Upload fehlgeschlagen", upErr);
-        }
+      // 1) Offizielles V0060 (vorausgefüllt)
+      let v0060Blob: Blob;
+      try {
+        v0060Blob = await fillV0060({
+          parentFullName: profile.full_name || "",
+          street,
+          houseNumber,
+          postalCode: postalCode.trim(),
+          city: city.trim(),
+          rvNumber: rvNumber.trim(),
+          careStartDate,
+          confirmation,
+        });
+      } catch (fillErr: any) {
+        console.error("[PensionApplication] fillV0060 failed", fillErr);
+        setExportError({
+          stage: "Offizielles V0060 vorbereiten",
+          message: fillErr?.message ?? "Das DRV-Formular konnte nicht geladen werden.",
+        });
+        return;
       }
 
-      downloadPDF(blob, `Rentenantrag-V0060-${child.first_name}.pdf`);
+      // 2) Anschreiben Pflegekasse
+      let letterBlob: Blob;
+      try {
+        letterBlob = await generatePflegekasseLetter({
+          parentName: profile.full_name || "—",
+          parentAddress: composedStreet,
+          parentCity: city.trim(),
+          parentPostalCode: postalCode.trim(),
+          childName: child.first_name,
+          childInsuranceNumber: decInsNr || "",
+          careStartDate,
+          healthInsurance: decHealthIns || "",
+          confirmation,
+        });
+      } catch (letterErr: any) {
+        console.error("[PensionApplication] letter failed", letterErr);
+        setExportError({
+          stage: "Anschreiben erzeugen",
+          message: letterErr?.message ?? "Das Anschreiben konnte nicht erstellt werden.",
+        });
+        return;
+      }
+
+      // 3) Beide PDFs ins Archiv (best-effort)
+      const folder = `${user.id}/confirmations/${log.id}`;
+      const uploads = await Promise.all([
+        supabase.storage
+          .from("billing-pdfs")
+          .upload(`${folder}/V0060.pdf`, v0060Blob, {
+            contentType: "application/pdf",
+            upsert: true,
+          }),
+        supabase.storage
+          .from("billing-pdfs")
+          .upload(`${folder}/Anschreiben-Pflegekasse.pdf`, letterBlob, {
+            contentType: "application/pdf",
+            upsert: true,
+          }),
+      ]);
+      if (uploads.every((u) => !u.error)) {
+        await supabase
+          .from("confirmation_logs")
+          .update({ pdf_file_path: folder } as any)
+          .eq("id", log.id);
+      } else {
+        uploads.forEach((u, i) => {
+          if (u.error)
+            console.warn(
+              `[PensionApplication] Upload ${i === 0 ? "V0060" : "Anschreiben"} fehlgeschlagen`,
+              u.error,
+            );
+        });
+      }
+
+      // 4) Lokaler Download — V0060 zuerst, kurz warten, dann Anschreiben
+      downloadPDF(v0060Blob, `V0060-DRV-${child.first_name}.pdf`);
+      setTimeout(
+        () => downloadPDF(letterBlob, `Anschreiben-Pflegekasse-${child.first_name}.pdf`),
+        400,
+      );
+
       setExportError(null);
       setLastConfirmation(null);
-      toast.success("Dein Antrag ist fertig! 🚀", {
-        description: "PDF heruntergeladen — im Archiv jederzeit erneut abrufbar.",
+      toast.success("Deine zwei Dokumente sind fertig! 🚀", {
+        description:
+          "V0060 für die DRV + Anschreiben für deine Pflegekasse — im Archiv jederzeit erneut abrufbar.",
       });
 
-      setTimeout(() => navigate("/dashboard"), 1500);
+      setTimeout(() => navigate("/dashboard"), 1800);
     } catch (e: any) {
       console.error("[PensionApplication] PDF-Erstellung fehlgeschlagen", e);
       setExportError({
@@ -320,12 +374,21 @@ const PensionApplicationView = () => {
               </p>
             </div>
 
-            {/* Einreichungs-Hinweis – subtil */}
+            {/* Einreichungs-Hinweis */}
             <div className="mt-4 flex items-start gap-2">
               <span className="text-base shrink-0">📬</span>
               <p className="text-[11px] text-slate-500 leading-snug">
-                Wir bereiten alles vor — du lädst das fertige PDF herunter und schickst es einmalig per Post an die
-                Deutsche Rentenversicherung. Das war's.
+                Wir füllen das <strong>amtliche DRV-Formular V0060</strong> mit deinen Daten vor und packen ein
+                Anschreiben für deine Pflegekasse dazu. Beide Dokumente per Post oder über das DRV-Online-Portal
+                einreichen — per E-Mail wird der Antrag <strong>nicht</strong> bearbeitet.{" "}
+                <a
+                  href="https://www.eservice-drv.de/eantrag/hinweis-ohne-karte-direkt.seam?formular=v0060"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-black text-emerald-700 underline"
+                >
+                  DRV-Online-Portal öffnen
+                </a>
               </p>
             </div>
 
@@ -491,7 +554,7 @@ const PensionApplicationView = () => {
                   <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
                   <div className="space-y-1 min-w-0">
                     <p className="text-sm font-black text-red-800">
-                      PDF-Export fehlgeschlagen
+                      Export fehlgeschlagen
                     </p>
                     <p className="text-xs text-red-700">
                       <span className="font-bold">Schritt:</span> {exportError.stage}
@@ -545,18 +608,19 @@ const PensionApplicationView = () => {
               {generating ? (
                 <>
                   <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                  PDF wird erstellt…
+                  Dokumente werden vorbereitet…
                 </>
               ) : (
                 <>
                   <FileText className="w-5 h-5 mr-2" />
-                  Mein Rentenantrag — PDF erstellen
+                  V0060 + Anschreiben erstellen
                 </>
               )}
             </Button>
 
             <p className="text-[11px] text-center text-slate-400">
-              Fertig in Sekunden. Einmal ausdrucken, unterschreiben, abschicken.
+              Du erhältst zwei PDFs: <strong>V0060</strong> (für die DRV) und ein <strong>Anschreiben</strong> (für deine Pflegekasse).
+              Felder im V0060 bleiben editierbar — bitte vor dem Absenden auf Vollständigkeit prüfen.
             </p>
           </div>
         </div>

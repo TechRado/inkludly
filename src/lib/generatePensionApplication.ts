@@ -1,20 +1,16 @@
-import { PDFDocument, StandardFonts, rgb, PDFFont, PDFPage } from "pdf-lib";
+import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { composePlzCity } from "./addressFormat";
 import { drawConfirmationFooterPdfLib } from "./pdfFooter";
 
-export interface PensionApplicationData {
+export interface PflegekasseLetterData {
   parentName: string;
   parentAddress: string;
   parentCity: string;
   parentPostalCode: string;
-  rvNumber: string;
   childName: string;
   childInsuranceNumber: string;
-  childCareLevel: number | null;
   careStartDate: string; // YYYY-MM-DD
-  worksUnder30h: boolean;
   healthInsurance: string;
-  /** Required: legal confirmation written to confirmation_logs before generation. */
   confirmation: {
     fullName: string;
     confirmedAt: Date;
@@ -23,7 +19,7 @@ export interface PensionApplicationData {
 }
 
 const A4 = { w: 595.28, h: 841.89 };
-const M = 50; // margin
+const M = 50;
 
 const formatDateDE = (iso: string) => {
   if (!iso) return "";
@@ -31,141 +27,44 @@ const formatDateDE = (iso: string) => {
   return `${d}.${m}.${y}`;
 };
 
-const drawLabel = (page: PDFPage, font: PDFFont, text: string, x: number, y: number, size = 9) => {
-  page.drawText(text, { x, y, size, font, color: rgb(0.4, 0.4, 0.4) });
-};
+/**
+ * Anschreiben an die Pflegekasse als Begleitdokument zum offiziellen V0060.
+ * Die Pflegekasse meldet die pflegende Person bei der DRV an — das V0060 selbst
+ * geht direkt an die DRV.
+ */
+export async function generatePflegekasseLetter(
+  data: PflegekasseLetterData,
+): Promise<Blob> {
+  const pdf = await PDFDocument.create();
+  pdf.setTitle(`Anschreiben Pflegekasse — ${data.parentName}`);
+  pdf.setAuthor("inkludly");
 
-const drawValue = (page: PDFPage, font: PDFFont, text: string, x: number, y: number, size = 11) => {
-  page.drawText(text || "—", { x, y, size, font, color: rgb(0, 0, 0) });
-};
-
-const drawBox = (page: PDFPage, x: number, y: number, w: number, h: number) => {
-  page.drawRectangle({ x, y, width: w, height: h, borderColor: rgb(0.7, 0.75, 0.85), borderWidth: 0.8 });
-};
-
-const drawCheckbox = (page: PDFPage, font: PDFFont, x: number, y: number, checked: boolean, label: string) => {
-  page.drawRectangle({ x, y, width: 10, height: 10, borderColor: rgb(0, 0, 0), borderWidth: 1 });
-  if (checked) {
-    page.drawText("X", { x: x + 1.5, y: y + 1.5, size: 9, font });
-  }
-  page.drawText(label, { x: x + 16, y: y + 1, size: 10, font });
-};
-
-async function buildFormPage(pdf: PDFDocument, data: PensionApplicationData) {
   const page = pdf.addPage([A4.w, A4.h]);
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
 
   let y = A4.h - M;
 
-  // Header
-  page.drawText("Fragebogen V0060", { x: M, y, size: 18, font: bold });
-  y -= 22;
-  page.drawText("zur Rentenversicherungspflege gem. § 44 SGB XI", { x: M, y, size: 11, font, color: rgb(0.3, 0.3, 0.3) });
-  y -= 24;
-  page.drawLine({ start: { x: M, y }, end: { x: A4.w - M, y }, thickness: 1, color: rgb(0.2, 0.5, 0.7) });
-  y -= 24;
-
-  // Section: Pflegeperson
-  page.drawText("1. Angaben zur Pflegeperson", { x: M, y, size: 12, font: bold });
-  y -= 18;
-
-  const colW = (A4.w - M * 2 - 10) / 2;
-
-  // Name
-  drawBox(page, M, y - 30, A4.w - M * 2, 36);
-  drawLabel(page, font, "Name, Vorname", M + 6, y - 6);
-  drawValue(page, bold, data.parentName, M + 6, y - 22);
-  y -= 44;
-
-  // Adresse + PLZ/Ort
-  drawBox(page, M, y - 30, colW, 36);
-  drawLabel(page, font, "Straße, Hausnr.", M + 6, y - 6);
-  drawValue(page, bold, data.parentAddress, M + 6, y - 22);
-
-  drawBox(page, M + colW + 10, y - 30, colW, 36);
-  drawLabel(page, font, "PLZ, Ort", M + colW + 16, y - 6);
-  drawValue(page, bold, composePlzCity(data.parentPostalCode, data.parentCity), M + colW + 16, y - 22);
-  y -= 44;
-
-  // RV-Nummer
-  drawBox(page, M, y - 30, A4.w - M * 2, 36);
-  drawLabel(page, font, "Rentenversicherungsnummer (12-stellig)", M + 6, y - 6);
-  drawValue(page, bold, data.rvNumber, M + 6, y - 22, 13);
-  y -= 56;
-
-  // Section: Pflegebedürftige Person
-  page.drawText("2. Angaben zur pflegebedürftigen Person (Kind)", { x: M, y, size: 12, font: bold });
-  y -= 18;
-
-  drawBox(page, M, y - 30, colW, 36);
-  drawLabel(page, font, "Name des Kindes", M + 6, y - 6);
-  drawValue(page, bold, data.childName, M + 6, y - 22);
-
-  drawBox(page, M + colW + 10, y - 30, colW, 36);
-  drawLabel(page, font, "Pflegegrad", M + colW + 16, y - 6);
-  drawValue(page, bold, data.childCareLevel ? `PG ${data.childCareLevel}` : "—", M + colW + 16, y - 22);
-  y -= 44;
-
-  drawBox(page, M, y - 30, colW, 36);
-  drawLabel(page, font, "Krankenkasse", M + 6, y - 6);
-  drawValue(page, bold, data.healthInsurance, M + 6, y - 22);
-
-  drawBox(page, M + colW + 10, y - 30, colW, 36);
-  drawLabel(page, font, "Versichertennummer Kind", M + colW + 16, y - 6);
-  drawValue(page, bold, data.childInsuranceNumber, M + colW + 16, y - 22);
-  y -= 56;
-
-  // Section: Pflegetätigkeit
-  page.drawText("3. Angaben zur Pflegetätigkeit", { x: M, y, size: 12, font: bold });
-  y -= 18;
-
-  drawBox(page, M, y - 30, A4.w - M * 2, 36);
-  drawLabel(page, font, "Pflege wird durchgeführt seit", M + 6, y - 6);
-  drawValue(page, bold, formatDateDE(data.careStartDate), M + 6, y - 22);
-  y -= 44;
-
-  // Bestätigungen
-  drawCheckbox(page, bold, M, y, true, "Ich pflege mindestens 10 Stunden pro Woche, verteilt auf mindestens 2 Tage.");
-  y -= 18;
-  drawCheckbox(page, bold, M, y, data.worksUnder30h, "Ich bin nicht mehr als 30 Stunden pro Woche erwerbstätig.");
-  y -= 18;
-  drawCheckbox(page, bold, M, y, true, "Die Pflege erfolgt nicht erwerbsmäßig.");
-  y -= 36;
-
-  // Erklärung (kein handschriftliches Feld mehr)
-  page.drawLine({ start: { x: M, y }, end: { x: A4.w - M, y }, thickness: 0.5, color: rgb(0.7, 0.7, 0.7) });
-  y -= 16;
-  page.drawText("Ort, Datum:", { x: M, y, size: 9, font, color: rgb(0.4, 0.4, 0.4) });
-  page.drawText(`${data.parentCity}, ${formatDateDE(new Date().toISOString().slice(0, 10))}`, {
-    x: M + 70, y, size: 11, font: bold,
-  });
-  y -= 18;
-  page.drawText(
-    "Dieses Dokument wurde elektronisch autorisiert. Autorisierungs-Details siehe Fußzeile.",
-    { x: M, y, size: 9, font, color: rgb(0.45, 0.45, 0.45) },
-  );
-}
-
-async function buildLetterPage(pdf: PDFDocument, data: PensionApplicationData) {
-  const page = pdf.addPage([A4.w, A4.h]);
-  const font = await pdf.embedFont(StandardFonts.Helvetica);
-  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-
-  let y = A4.h - M;
-
-  // Absender (klein, oben)
+  // Absender
   page.drawText(data.parentName, { x: M, y, size: 9, font });
   y -= 12;
   page.drawText(
     data.parentAddress || "(Adresse bitte vor dem Versand ergänzen)",
     {
-      x: M, y, size: 9, font,
+      x: M,
+      y,
+      size: 9,
+      font,
       color: data.parentAddress ? rgb(0, 0, 0) : rgb(0.6, 0.4, 0.1),
     },
   );
   y -= 12;
-  page.drawText(composePlzCity(data.parentPostalCode, data.parentCity), { x: M, y, size: 9, font });
+  page.drawText(composePlzCity(data.parentPostalCode, data.parentCity), {
+    x: M,
+    y,
+    size: 9,
+    font,
+  });
   y -= 50;
 
   // Empfänger
@@ -175,39 +74,49 @@ async function buildLetterPage(pdf: PDFDocument, data: PensionApplicationData) {
     page.drawText(data.healthInsurance, { x: M, y, size: 11, font });
   } else {
     page.drawText("→ Adresse deiner Pflegekasse bitte vor dem Versand eintragen", {
-      x: M, y, size: 10, font, color: rgb(0.55, 0.55, 0.55),
+      x: M,
+      y,
+      size: 10,
+      font,
+      color: rgb(0.55, 0.55, 0.55),
     });
   }
   y -= 60;
 
   // Datum
-  page.drawText(`${data.parentCity}, ${formatDateDE(new Date().toISOString().slice(0, 10))}`, {
-    x: A4.w - M - 150, y, size: 10, font,
-  });
+  page.drawText(
+    `${data.parentCity}, ${formatDateDE(new Date().toISOString().slice(0, 10))}`,
+    { x: A4.w - M - 150, y, size: 10, font },
+  );
   y -= 40;
 
   // Betreff
-  page.drawText(`Antrag auf Rentenversicherungspflicht nach § 44 SGB XI`, { x: M, y, size: 11, font: bold });
+  page.drawText(
+    "Meldung als Pflegeperson zur Rentenversicherung gem. § 44 SGB XI",
+    { x: M, y, size: 11, font: bold },
+  );
   y -= 14;
-  page.drawText(`für ${data.childName} · Versichertennummer: ${data.childInsuranceNumber || "(noch nicht hinterlegt)"}`, {
-    x: M, y, size: 10, font,
-  });
+  page.drawText(
+    `für ${data.childName} · Versichertennummer: ${data.childInsuranceNumber || "(noch nicht hinterlegt)"}`,
+    { x: M, y, size: 10, font },
+  );
   y -= 36;
 
-  // Anrede
   page.drawText("Sehr geehrte Damen und Herren,", { x: M, y, size: 11, font });
   y -= 24;
 
-  // Body
   const lines = [
-    `anbei erhalten Sie den ausgefüllten Fragebogen V0060 zur Rentenversicherungspflege`,
-    `für mein Kind ${data.childName}.`,
+    `hiermit teile ich Ihnen mit, dass ich seit ${formatDateDE(data.careStartDate)} die Pflege`,
+    `meines Kindes ${data.childName} im Umfang von mindestens 10 Stunden pro Woche`,
+    `(verteilt auf mindestens zwei Tage) übernehme und nicht mehr als 30 Stunden pro`,
+    `Woche erwerbstätig bin.`,
     "",
-    `Da ich die Pflege seit ${formatDateDE(data.careStartDate)} im Umfang von mindestens`,
-    `10 Stunden pro Woche übernehme und weniger als 30 Stunden erwerbstätig bin,`,
-    `bitte ich um Prüfung und Anmeldung bei der Deutschen Rentenversicherung.`,
+    `Bitte melden Sie mich daher als rentenversicherungspflichtige Pflegeperson bei`,
+    `der Deutschen Rentenversicherung an und übermitteln mir eine schriftliche`,
+    `Bestätigung.`,
     "",
-    `Bitte bestätigen Sie mir die Anmeldung schriftlich.`,
+    `Den ausgefüllten DRV-Fragebogen V0060 reiche ich parallel direkt bei der`,
+    `Deutschen Rentenversicherung ein.`,
     "",
     `Für Rückfragen stehe ich Ihnen gerne zur Verfügung.`,
     "",
@@ -220,30 +129,16 @@ async function buildLetterPage(pdf: PDFDocument, data: PensionApplicationData) {
   }
 
   y -= 30;
-
-  // Klartext-Autorisierung statt Unterschriftsbild
   page.drawText(data.parentName, { x: M, y, size: 11, font: bold });
   y -= 14;
-  page.drawText(
-    "(elektronisch autorisiert — siehe Fußzeile)",
-    { x: M, y, size: 9, font, color: rgb(0.45, 0.45, 0.45) },
-  );
+  page.drawText("(elektronisch autorisiert — siehe Fußzeile)", {
+    x: M,
+    y,
+    size: 9,
+    font,
+    color: rgb(0.45, 0.45, 0.45),
+  });
 
-  // Anlage
-  y -= 30;
-  page.drawText("Anlage: Ausgefüllter Fragebogen V0060", { x: M, y, size: 10, font: bold });
-}
-
-export async function generatePensionApplicationPDF(data: PensionApplicationData): Promise<Blob> {
-  const pdf = await PDFDocument.create();
-  pdf.setTitle(`Rentenantrag V0060 — ${data.parentName}`);
-  pdf.setAuthor("inkludly");
-
-  // Letter first (Anschreiben), then Form (V0060)
-  await buildLetterPage(pdf, data);
-  await buildFormPage(pdf, data);
-
-  // Confirmation footer on every page (replaces previous brand footer)
   await drawConfirmationFooterPdfLib(pdf, {
     fullName: data.confirmation.fullName || data.parentName,
     confirmedAt: data.confirmation.confirmedAt,
