@@ -673,10 +673,10 @@ function SitterView() {
                 onSave={async (base64) => {
                   if (!user || !profile) return;
                   const { error } = await saveProfilePrivate(user.id, profile.id, { signature_data: base64 });
-                  if (error) toast({ title: "Fehler", variant: "destructive" });
+                  if (error) sonnerToast.error("Fehler");
                   else {
                     setSignatureData(base64);
-                    toast({ title: "Unterschrift gespeichert" });
+                    sonnerToast.success("Unterschrift gespeichert");
                   }
                 }}
               />
