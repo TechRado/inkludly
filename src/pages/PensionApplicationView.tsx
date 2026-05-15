@@ -570,7 +570,7 @@ const PensionApplicationView = () => {
                   <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
                   <div className="space-y-1 min-w-0">
                     <p className="text-sm font-black text-red-800">
-                      Export fehlgeschlagen
+                      Hmm, das Formular hat sich gewehrt.
                     </p>
                     <p className="text-xs text-red-700">
                       <span className="font-bold">Schritt:</span> {exportError.stage}
@@ -579,7 +579,7 @@ const PensionApplicationView = () => {
                       <span className="font-bold">Grund:</span> {exportError.message}
                     </p>
                     <p className="text-[11px] text-red-600/80 pt-1">
-                      Deine Eingaben sind nicht verloren — du kannst direkt erneut versuchen.
+                      Bürokratie hat diese Runde gewonnen — aber nur diese. Deine Eingaben sind nicht verloren, probier's nochmal:
                     </p>
                   </div>
                 </div>
