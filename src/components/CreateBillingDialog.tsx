@@ -73,6 +73,8 @@ interface OpenEntry {
   end_time: string;   // HH:MM
   hours: number;
   amount: number;
+  parent_confirmed_at: string | null;
+  sitter_confirmed_at: string | null;
 }
 
 interface Props {
