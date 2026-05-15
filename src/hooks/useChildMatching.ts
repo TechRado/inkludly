@@ -61,8 +61,29 @@ export function useChildMatching() {
           supabase.from("child_care_needs").select("child_id, care_need_type"),
         ]);
 
+        // Debug: log parent_id + filter + raw result for RLS troubleshooting
+        console.debug("[useChildMatching] children query", {
+          table: "children",
+          filter: { parent_id: user.id },
+          authUid: user.id,
+          rowCount: childrenRes.data?.length ?? 0,
+          error: childrenRes.error?.message ?? null,
+          errorCode: (childrenRes.error as any)?.code ?? null,
+        });
+
         if (childrenRes.error) throw childrenRes.error;
         if (careNeedsRes.error) throw careNeedsRes.error;
+
+        if ((childrenRes.data?.length ?? 0) === 0) {
+          console.warn(
+            "[useChildMatching] Kein Kind-Profil gefunden — möglicher RLS- oder Filter-Mismatch.",
+            {
+              parent_id_used: user.id,
+              supabase_filter: `children.parent_id = '${user.id}'`,
+              hint: "Prüfe, ob children.parent_id == auth.uid() für dieses Konto gesetzt ist und die SELECT-RLS-Policy greift.",
+            }
+          );
+        }
 
         const needsByChild: Record<string, string[]> = {};
         for (const n of careNeedsRes.data || []) {
