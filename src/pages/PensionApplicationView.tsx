@@ -79,12 +79,19 @@ const PensionApplicationView = () => {
 
   useEffect(() => {
     if (!user) return;
-    loadProfilePrivate(user.id).then((priv) => {
-      setRvNumber(priv.rv_number ?? "");
-      setCareStartDate(priv.care_start_date ?? "");
-      setStreet(priv.street ?? "");
-      setHouseNumber(priv.house_number ?? "");
-    });
+    loadProfilePrivate(user.id)
+      .then((priv) => {
+        setRvNumber(priv.rv_number ?? "");
+        setCareStartDate(priv.care_start_date ?? "");
+        setStreet(priv.street ?? "");
+        setHouseNumber(priv.house_number ?? "");
+      })
+      .catch((err) => {
+        console.error("[PensionApplication] loadProfilePrivate failed", err);
+        toast.error("Deine gespeicherten Daten konnten nicht geladen werden.", {
+          description: err?.message ?? "Bitte Felder manuell ausfüllen oder Seite neu laden.",
+        });
+      });
   }, [user]);
 
   useEffect(() => {
