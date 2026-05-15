@@ -103,9 +103,9 @@ export async function fillV0060(data: V0060FillData): Promise<Blob> {
   setText("PAF_VSNR_trim", (data.rvNumber ?? "").replace(/\s/g, ""));
 
   // Anlass: freiwillige Versicherung wegen Pflegetätigkeit
-  if (careDateDE) {
+  if (careDateCompact) {
     checkBox("AW_BEGINN_FRW_PFLEGE");
-    setText("VERS_DAT_PFLEGE_1", careDateDE);
+    setText("VERS_DAT_PFLEGE_1", careDateCompact);
   }
 
   // Felder bleiben editierbar — Nutzer:in kann ergänzen / korrigieren
