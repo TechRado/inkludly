@@ -140,30 +140,38 @@ const sharePdf = async (blob: Blob, filename: string, title: string, text: strin
 
 // ── Section accordion ──────────────────────────────────────────────────────
 
+const SECTION_ICON_COLOR: Record<IconContainerColor, string> = {
+  emerald: "text-emerald-500",
+  sky: "text-sky-500",
+  slate: "text-slate-500",
+  violet: "text-violet-500",
+  amber: "text-amber-500",
+};
+
 function Section({
   label,
   icon,
-  iconColor,
+  color,
   expanded,
   onToggle,
   children: ch,
 }: {
   label: string;
   icon: React.ReactNode;
-  iconColor: string;
+  color: IconContainerColor;
   expanded: boolean;
   onToggle: () => void;
   children: React.ReactNode;
 }) {
   return (
     <div
-      className={`rounded-[2.5rem] border-[3px] overflow-hidden transition-all ${
+      className={`rounded-card border-[3px] overflow-hidden transition-all ${
         expanded ? "border-emerald-200 bg-white shadow-md" : "border-slate-100 bg-slate-50/50"
       }`}
     >
       <button onClick={onToggle} className="w-full flex items-center justify-between p-5 transition-colors">
         <div className="flex items-center gap-4">
-          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-white shadow-sm ${iconColor}`}>
+          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-white shadow-sm ${SECTION_ICON_COLOR[color]}`}>
             {icon}
           </div>
           <span className="font-black text-slate-700 text-lg">{label}</span>
@@ -191,6 +199,25 @@ function Section({
     </div>
   );
 }
+
+// Lookup für Antrag-Archiv (Parent-View)
+const ANTRAG_META: Record<string, { label: string; route: string | null; Icon: any }> = {
+  Verhinderungspflege: {
+    label: "Antrag Verhinderungspflege",
+    route: "/antrag-verhinderungspflege",
+    Icon: FileSignature,
+  },
+  V0060: {
+    label: "Antrag Rentenversicherung",
+    route: "/antrag-rentenversicherung",
+    Icon: FileBadge,
+  },
+  "Pflegekassen-Abrechnung": {
+    label: "Pflegekassen-Abrechnung",
+    route: null,
+    Icon: Receipt,
+  },
+};
 
 /* ═══════════════════════════════════════════════════════
    SITTER VIEW
