@@ -88,6 +88,7 @@
 
     --font-heading: 'DM Sans', sans-serif;
     --font-body: 'Inter', sans-serif;
+    --font-handwritten: 'Caveat', 'Segoe Script', 'Bradley Hand', 'Snell Roundhand', cursive;
   }
 
   .dark {
