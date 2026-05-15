@@ -6,6 +6,16 @@ import { loadProfilePrivate, saveProfilePrivate } from "@/lib/privateProfile";
 import { logAccess } from "@/lib/auditLog";
 import SignaturePadModal from "@/components/SignaturePadModal";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from "@/components/ui/alert-dialog";
 
 interface Props {
   /** Eigentümer-Rolle (für Audit-Log) */
