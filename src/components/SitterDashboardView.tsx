@@ -23,6 +23,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import LiveTimer from "@/components/LiveTimer";
+import { FounderNote } from "@/components/FounderNote";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import AppShell from "@/components/AppShell";
@@ -724,47 +725,18 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
           </div>
         )}
 
-        {/* ── PIONEER CARD (ganz unten, dismissbar) ── */}
-        <AnimatePresence>
-          {!pioneerDismissed && (
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, height: 0 }}
-              className="p-5 bg-gradient-to-br from-amber-50 to-rose-50 rounded-[2rem] border border-amber-100 relative"
+        {/* ── FOUNDER NOTE (Sitter) ── */}
+        <FounderNote
+          storageKey="pioneer_card_sitter_dismissed"
+          footer={
+            <button
+              onClick={() => setShowFeedback(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-rose-500 text-white text-xs font-bold hover:bg-rose-600 transition-colors"
             >
-              <button
-                onClick={() => {
-                  localStorage.setItem("pioneer_card_sitter_dismissed", "true");
-                  setPioneerDismissed(true);
-                }}
-                className="absolute top-3 right-3 w-6 h-6 rounded-full bg-white/60 flex items-center justify-center hover:bg-white transition-colors"
-              >
-                <X className="w-3.5 h-3.5 text-slate-400" />
-              </button>
-              <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
-                  <Sparkles className="w-4 h-4 text-amber-600" />
-                </div>
-                <div>
-                  <p className="text-sm font-black text-slate-800">
-                    Pionier-Fachkraft 🎉
-                  </p>
-                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                    Du gehörst zu den ersten Fachkräften auf inkludly.
-                    Alles kostenlos, dein Feedback formt die Plattform.
-                  </p>
-                  <button
-                    onClick={() => setShowFeedback(true)}
-                    className="mt-2 text-xs font-black text-amber-700 underline"
-                  >
-                    Feedback geben →
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+              ✉️ Feedback direkt an mich
+            </button>
+          }
+        />
 
         {loading && (
           <div className="flex items-center justify-center py-8">

@@ -13,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import AppShell from "@/components/AppShell";
 import Footer from "@/components/Footer";
+import { FounderNote } from "@/components/FounderNote";
 import { useAuth } from "@/hooks/useAuth";
 
 const fadeUp = {
@@ -195,29 +196,15 @@ const Index = () => {
         </div>
       </section>
 
-      {/* Honest, founding-member message instead of fake stats */}
+      {/* Persönliche Founder-Note */}
       <section className="px-5 py-10">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
-          className="bg-foreground text-background rounded-3xl p-7 text-center"
         >
-          <Sparkles className="w-8 h-8 mx-auto mb-3 text-amber-400 dark:text-amber-600" />
-          <h3 className="font-heading text-xl font-extrabold mb-3">
-            Wir starten gerade
-          </h3>
-          <p className="text-sm text-background/80 leading-relaxed mb-4">
-            inkludly ist frisch live. Jede Familie und jede Betreuungsperson,
-            die jetzt mitmacht, gestaltet diese Plattform mit.
-          </p>
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-400/20 dark:bg-amber-600/20 border border-amber-400/40 dark:border-amber-600/40">
-            <Heart className="w-4 h-4 text-amber-400 dark:text-amber-600 fill-amber-400/40 dark:fill-amber-600/40" />
-            <span className="text-xs font-bold text-amber-200 dark:text-amber-800 tracking-wide">
-              Pionier-Familien kostenlos
-            </span>
-          </div>
+          <FounderNote />
         </motion.div>
       </section>
 
