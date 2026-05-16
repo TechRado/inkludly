@@ -650,7 +650,22 @@ const KindDetail = () => {
             <div>
               <p className="text-xs font-bold uppercase text-slate-500 mb-2">Diagnosen</p>
               {isEditing ? (
-                <CareNeedsSelector selected={editCareNeeds} onChange={setEditCareNeeds} />
+                <CareNeedsSelector
+                  selected={editCareNeeds}
+                  onChange={(next) => {
+                    setEditCareNeeds(next);
+                    // Drop severity for unselected needs
+                    setEditSeverity((prev) => {
+                      const out: typeof prev = {};
+                      for (const k of next) if (prev[k]) out[k] = prev[k];
+                      return out;
+                    });
+                  }}
+                  severityMap={editSeverity}
+                  onSeverityChange={(key, sev) =>
+                    setEditSeverity((p) => ({ ...p, [key]: sev }))
+                  }
+                />
               ) : (
                 <div className="space-y-2">
                   {editCareNeeds.length === 0 ? (
@@ -658,18 +673,24 @@ const KindDetail = () => {
                   ) : (
                     <>
                       <div className="flex flex-wrap gap-2">
-                        {editCareNeeds.map((need) => (
-                          <span
-                            key={need}
-                            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-primary/10 text-primary border border-primary/20"
-                          >
-                            {CARE_NEED_LABELS[need] ??
-                              need.split("_").map(w =>
-                                w.charAt(0).toUpperCase() + w.slice(1)
-                              ).join(" ")
-                            }
-                          </span>
-                        ))}
+                        {editCareNeeds.map((need) => {
+                          const sev = editSeverity[need];
+                          const label =
+                            CARE_NEED_LABELS[need] ??
+                            need.split("_").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+                          const sevLabel = sev === "mild" ? "mild" : sev === "moderate" ? "moderat" : sev === "intensive" ? "intensiv" : null;
+                          return (
+                            <span
+                              key={need}
+                              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-primary/10 text-primary border border-primary/20"
+                            >
+                              {label}
+                              {sevLabel && (
+                                <span className="ml-1.5 text-[10px] font-semibold opacity-70">· {sevLabel}</span>
+                              )}
+                            </span>
+                          );
+                        })}
                       </div>
                       {(editCareNeeds.includes("epilepsie" as CareNeedType) ||
                         editCareNeeds.includes("diabetes_typ1" as CareNeedType)) && (
