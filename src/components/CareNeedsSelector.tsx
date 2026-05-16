@@ -2,12 +2,15 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Brain, Accessibility, Eye, Stethoscope, ChevronDown, AlertTriangle, Check } from "lucide-react";
 import { logAccess } from "@/lib/auditLog";
+import type { Severity } from "@/lib/diagnosisHierarchy";
+import { SEVERITY_LABELS } from "@/lib/diagnosisHierarchy";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
 interface DiagnosisItem {
   key: string;
   label: string;
+  hint?: string;
 }
 
 interface Group {
@@ -15,12 +18,12 @@ interface Group {
   label: string;
   Icon: React.ElementType;
   colorClasses: {
-    header: string; // group header bg
-    iconBg: string; // icon container bg
-    iconText: string; // icon color
-    chipActive: string; // selected chip bg + text
-    chipBorder: string; // selected chip border
-    count: string; // count badge
+    header: string;
+    iconBg: string;
+    iconText: string;
+    chipActive: string;
+    chipBorder: string;
+    count: string;
   };
   items: DiagnosisItem[];
   medicalWarning?: boolean;
@@ -42,6 +45,9 @@ export interface CareNeedsSelectorProps {
   onChange: (selected: CareNeedType[]) => void;
   disabled?: boolean;
   verifiedSkills?: Set<string>;
+  /** Optional: map of careNeedKey → severity. Enables severity UI. */
+  severityMap?: Record<string, Severity | null>;
+  onSeverityChange?: (key: string, severity: Severity | null) => void;
 }
 
 // ── Diagnosis Groups ───────────────────────────────────────────────────────
@@ -60,16 +66,20 @@ const GROUPS: Group[] = [
       count: "bg-sky-100 text-sky-700",
     },
     items: [
-      { key: "autismus_spektrum", label: "Autismus-Spektrum" },
+      { key: "autismus_spektrum", label: "Autismus-Spektrum (allgemein)" },
+      { key: "autismus_asperger", label: "Asperger-Autismus" },
+      { key: "autismus_non_speaking", label: "Non-speaking Autismus" },
+      { key: "autismus_pda", label: "PDA-Profil" },
       { key: "adhs_ads", label: "ADHS / ADS" },
-      { key: "trisomie_21", label: "Trisomie 21" },
+      { key: "trisomie_21", label: "Trisomie 21 (Down-Syndrom)" },
       { key: "geistige_behinderung", label: "Geistige Behinderung" },
       { key: "globale_entwicklungsverzoegerung", label: "Globale Entwicklungsverzögerung" },
-      { key: "lernbehinderungen", label: "Lernbehinderung" },
       { key: "sozial_emotionale_stoerungen", label: "Sozial-emotionale Störungen" },
       { key: "fasd", label: "FASD" },
       { key: "tourette", label: "Tourette-Syndrom" },
       { key: "bindungsstoerung", label: "Bindungsstörung" },
+      { key: "rett_syndrom", label: "Rett-Syndrom" },
+      { key: "angelman_syndrom", label: "Angelman-Syndrom" },
     ],
   },
   {
@@ -89,6 +99,8 @@ const GROUPS: Group[] = [
       { key: "rollstuhl_nutzer", label: "Rollstuhlnutzer:in" },
       { key: "spina_bifida", label: "Spina Bifida" },
       { key: "muskelerkrankungen", label: "Muskelerkrankung" },
+      { key: "laehmung", label: "Lähmung (Para-/Tetraplegie)" },
+      { key: "prothesen_orthesen", label: "Prothesen / Orthesen" },
     ],
   },
   {
@@ -107,6 +119,7 @@ const GROUPS: Group[] = [
       { key: "hoerschaedigung_gehoerlosigkeit", label: "Hörschädigung / Gehörlosigkeit" },
       { key: "sehbehinderung_blindheit", label: "Sehbehinderung / Blindheit" },
       { key: "unterstuetzte_kommunikation", label: "Unterstützte Kommunikation" },
+      { key: "sprachstoerungen", label: "Sprachstörungen (Mutismus, Stottern …)" },
     ],
   },
   {
@@ -127,11 +140,12 @@ const GROUPS: Group[] = [
       { key: "schwere_allergien", label: "Schwere Allergie" },
       { key: "epilepsie", label: "Epilepsie" },
       { key: "diabetes_typ1", label: "Diabetes Typ 1" },
+      { key: "komplexe_med_beduerfnisse", label: "Komplexe med. Bedürfnisse (Sonde, Beatmung …)" },
     ],
   },
 ];
 
-// Populate flat catalog from grouped definitions for consumers (AI suggestions etc.)
+// Flat catalog for AI suggestions etc.
 CARE_NEEDS_CATALOG.push(
   ...GROUPS.flatMap((g) =>
     g.items.map((i) => ({ need_type: i.key as CareNeedType, label: i.label })),
@@ -146,23 +160,53 @@ interface DiagnosisChipProps {
   onToggle: () => void;
   disabled: boolean;
   colorClasses: Group["colorClasses"];
+  severity?: Severity | null;
+  onSeverityChange?: (s: Severity | null) => void;
 }
 
-const DiagnosisChip = ({ item, isSelected, onToggle, disabled, colorClasses }: DiagnosisChipProps) => (
-  <motion.button
-    type="button"
-    onClick={onToggle}
-    disabled={disabled}
-    whileHover={disabled ? {} : { scale: 1.02 }}
-    whileTap={disabled ? {} : { scale: 0.97 }}
-    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border
-    text-xs font-bold transition-all select-none
-    ${isSelected ? colorClasses.chipActive : `bg-white text-slate-600 ${colorClasses.chipBorder}`}
-    ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
-  >
-    {isSelected && <Check className="w-3 h-3 shrink-0" />}
-    {item.label}
-  </motion.button>
+const SEVERITIES: Severity[] = ["mild", "moderate", "intensive"];
+
+const DiagnosisChip = ({
+  item,
+  isSelected,
+  onToggle,
+  disabled,
+  colorClasses,
+  severity,
+  onSeverityChange,
+}: DiagnosisChipProps) => (
+  <div className="flex items-center gap-1">
+    <motion.button
+      type="button"
+      onClick={onToggle}
+      disabled={disabled}
+      whileHover={disabled ? {} : { scale: 1.02 }}
+      whileTap={disabled ? {} : { scale: 0.97 }}
+      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border
+      text-xs font-bold transition-all select-none
+      ${isSelected ? colorClasses.chipActive : `bg-white text-slate-600 ${colorClasses.chipBorder}`}
+      ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
+    >
+      {isSelected && <Check className="w-3 h-3 shrink-0" />}
+      {item.label}
+    </motion.button>
+    {isSelected && onSeverityChange && (
+      <select
+        value={severity ?? ""}
+        onChange={(e) => onSeverityChange((e.target.value || null) as Severity | null)}
+        disabled={disabled}
+        className="text-[10px] font-bold rounded-full px-2 py-1 bg-white border border-slate-200 text-slate-600 focus:outline-none focus:border-slate-400"
+        title="Schweregrad (optional)"
+      >
+        <option value="">Schweregrad?</option>
+        {SEVERITIES.map((s) => (
+          <option key={s} value={s}>
+            {SEVERITY_LABELS[s]}
+          </option>
+        ))}
+      </select>
+    )}
+  </div>
 );
 
 interface GroupSectionProps {
@@ -170,16 +214,17 @@ interface GroupSectionProps {
   selected: string[];
   onToggle: (key: string) => void;
   disabled: boolean;
+  severityMap?: Record<string, Severity | null>;
+  onSeverityChange?: (key: string, s: Severity | null) => void;
 }
 
-const GroupSection = ({ group, selected, onToggle, disabled }: GroupSectionProps) => {
+const GroupSection = ({ group, selected, onToggle, disabled, severityMap, onSeverityChange }: GroupSectionProps) => {
   const [open, setOpen] = useState(true);
   const { Icon, colorClasses } = group;
   const selectedCount = group.items.filter((i) => selected.includes(i.key)).length;
 
   return (
     <div className={`rounded-2xl border overflow-hidden ${colorClasses.header}`}>
-      {/* Group Header */}
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -202,7 +247,6 @@ const GroupSection = ({ group, selected, onToggle, disabled }: GroupSectionProps
         </motion.div>
       </button>
 
-      {/* Expandable Body */}
       <AnimatePresence initial={false}>
         {open && (
           <motion.div
@@ -213,7 +257,6 @@ const GroupSection = ({ group, selected, onToggle, disabled }: GroupSectionProps
             className="overflow-hidden"
           >
             <div className="px-4 pb-4 space-y-3">
-              {/* Medical warning */}
               {group.medicalWarning && (
                 <div className="flex items-start gap-2 p-3 rounded-xl bg-rose-100/60 border border-rose-200">
                   <AlertTriangle className="w-3.5 h-3.5 text-rose-500 shrink-0 mt-0.5" />
@@ -224,7 +267,13 @@ const GroupSection = ({ group, selected, onToggle, disabled }: GroupSectionProps
                 </div>
               )}
 
-              {/* Chips */}
+              {group.id === "neuro" && (
+                <p className="text-[11px] text-slate-500 leading-snug">
+                  Tipp: „Autismus-Spektrum (allgemein)" reicht meistens — Sub-Typen nur wählen, wenn sie für deinen
+                  Alltag wichtig sind.
+                </p>
+              )}
+
               <div className="flex flex-wrap gap-2">
                 {group.items.map((item) => (
                   <DiagnosisChip
@@ -234,6 +283,10 @@ const GroupSection = ({ group, selected, onToggle, disabled }: GroupSectionProps
                     onToggle={() => onToggle(item.key)}
                     disabled={!!disabled}
                     colorClasses={colorClasses}
+                    severity={severityMap?.[item.key] ?? null}
+                    onSeverityChange={
+                      onSeverityChange ? (s) => onSeverityChange(item.key, s) : undefined
+                    }
                   />
                 ))}
               </div>
@@ -247,15 +300,21 @@ const GroupSection = ({ group, selected, onToggle, disabled }: GroupSectionProps
 
 // ── Main Component ─────────────────────────────────────────────────────────
 
-const CareNeedsSelector = ({ childId, selected, onChange, disabled = false }: CareNeedsSelectorProps) => {
-  // DSGVO Art. 9 — log every view of diagnosis data
+const CareNeedsSelector = ({
+  childId,
+  selected,
+  onChange,
+  disabled = false,
+  severityMap,
+  onSeverityChange,
+}: CareNeedsSelectorProps) => {
   useEffect(() => {
     if (childId) {
       logAccess("view_child_diagnosis", "child", childId, {
         diagnosisCount: selected.length,
       });
     }
-  }, [childId]); // intentionally only on mount / childId change
+  }, [childId]);
 
   const toggle = (key: string) => {
     if (disabled) return;
@@ -268,7 +327,6 @@ const CareNeedsSelector = ({ childId, selected, onChange, disabled = false }: Ca
 
   return (
     <div className="space-y-3">
-      {/* Summary bar */}
       {totalSelected > 0 && (
         <motion.div
           initial={{ opacity: 0, y: -6 }}
@@ -282,7 +340,6 @@ const CareNeedsSelector = ({ childId, selected, onChange, disabled = false }: Ca
         </motion.div>
       )}
 
-      {/* Groups */}
       {GROUPS.map((group, i) => (
         <motion.div
           key={group.id}
@@ -290,11 +347,17 @@ const CareNeedsSelector = ({ childId, selected, onChange, disabled = false }: Ca
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: i * 0.06 }}
         >
-          <GroupSection group={group} selected={selected} onToggle={toggle} disabled={disabled} />
+          <GroupSection
+            group={group}
+            selected={selected}
+            onToggle={toggle}
+            disabled={disabled}
+            severityMap={severityMap}
+            onSeverityChange={onSeverityChange}
+          />
         </motion.div>
       ))}
 
-      {/* DSGVO note */}
       <p className="text-xs text-slate-500 text-center px-2 leading-snug">
         Diagnosen sind Art. 9 DSGVO Gesundheitsdaten und werden verschlüsselt gespeichert. Nur du und dein Sitter sehen
         diese Informationen.

@@ -1,26 +1,43 @@
 // Single source of truth for care_need_type labels (UI display).
-// Merged from src/components/SitterCard.tsx and src/pages/SitterDetail.tsx.
 export const CARE_NEED_LABELS: Record<string, string> = {
-  autismus_spektrum: "Autismus",
-  adhs_ads: "ADHS",
+  // Neurodivergenz & Entwicklung
+  autismus_spektrum: "Autismus-Spektrum",
+  autismus_asperger: "Asperger-Autismus",
+  autismus_non_speaking: "Non-speaking Autismus",
+  autismus_pda: "PDA (Pathological Demand Avoidance)",
+  adhs_ads: "ADHS / ADS",
   trisomie_21: "Down-Syndrom",
-  cerebralparese: "Cerebralparese",
-  rollstuhl_nutzer: "Rollstuhl",
-  epilepsie: "Epilepsie",
   geistige_behinderung: "Geist. Behinderung",
-  hoerschaedigung_gehoerlosigkeit: "Hörschädigung",
-  sehbehinderung_blindheit: "Sehbehinderung",
-  unterstuetzte_kommunikation: "UK",
-  diabetes_typ1: "Diabetes Typ 1",
-  chronische_erkrankungen: "Chronisch",
-  schwere_allergien: "Allergien",
-  muskelerkrankungen: "Muskelerkrankung",
-  sozial_emotionale_stoerungen: "Sozial-emotional",
   globale_entwicklungsverzoegerung: "Entwicklungsverzögerung",
-  spina_bifida: "Spina bifida",
-  lernbehinderungen: "Lernbehinderung",
-  fehlbildungen_dysmelien: "Dysmelien",
+  sozial_emotionale_stoerungen: "Sozial-emotional",
   fasd: "FASD",
   tourette: "Tourette",
   bindungsstoerung: "Bindungsstörung",
+  rett_syndrom: "Rett-Syndrom",
+  angelman_syndrom: "Angelman-Syndrom",
+
+  // Körper & Mobilität
+  cerebralparese: "Cerebralparese",
+  rollstuhl_nutzer: "Rollstuhl",
+  spina_bifida: "Spina bifida",
+  muskelerkrankungen: "Muskelerkrankung",
+  laehmung: "Lähmung",
+  prothesen_orthesen: "Prothesen / Orthesen",
+  fehlbildungen_dysmelien: "Dysmelien",
+
+  // Sinne & Kommunikation
+  hoerschaedigung_gehoerlosigkeit: "Hörschädigung",
+  sehbehinderung_blindheit: "Sehbehinderung",
+  unterstuetzte_kommunikation: "UK / Talker",
+  sprachstoerungen: "Sprachstörungen",
+
+  // Medizinisch
+  epilepsie: "Epilepsie",
+  diabetes_typ1: "Diabetes Typ 1",
+  schwere_allergien: "Allergien",
+  chronische_erkrankungen: "Chronisch",
+  komplexe_med_beduerfnisse: "Komplexe med. Bedürfnisse",
+
+  // Deprecated (kept for legacy data)
+  lernbehinderungen: "Lernbehinderung",
 };

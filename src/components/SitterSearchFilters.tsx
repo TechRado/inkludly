@@ -13,15 +13,19 @@ const CARE_COMPETENCY_GROUPS = [
     label: "Neurodivergenz & Entwicklung",
     needs: [
       { value: "autismus_spektrum", label: "Autismus-Spektrum" },
+      { value: "autismus_asperger", label: "Asperger" },
+      { value: "autismus_non_speaking", label: "Non-speaking Autismus" },
+      { value: "autismus_pda", label: "PDA" },
       { value: "adhs_ads", label: "ADHS / ADS" },
       { value: "trisomie_21", label: "Trisomie 21" },
       { value: "geistige_behinderung", label: "Geistige Behinderung" },
       { value: "globale_entwicklungsverzoegerung", label: "Entwicklungsverzögerung" },
-      { value: "lernbehinderungen", label: "Lernbehinderungen" },
       { value: "sozial_emotionale_stoerungen", label: "Sozial-emotional" },
       { value: "fasd", label: "FASD" },
       { value: "tourette", label: "Tourette" },
       { value: "bindungsstoerung", label: "Bindungsstörung" },
+      { value: "rett_syndrom", label: "Rett-Syndrom" },
+      { value: "angelman_syndrom", label: "Angelman-Syndrom" },
     ],
   },
   {
@@ -32,6 +36,8 @@ const CARE_COMPETENCY_GROUPS = [
       { value: "rollstuhl_nutzer", label: "Rollstuhl" },
       { value: "spina_bifida", label: "Spina Bifida" },
       { value: "muskelerkrankungen", label: "Muskelerkrankungen" },
+      { value: "laehmung", label: "Lähmung" },
+      { value: "prothesen_orthesen", label: "Prothesen / Orthesen" },
     ],
   },
   {
@@ -41,6 +47,7 @@ const CARE_COMPETENCY_GROUPS = [
       { value: "hoerschaedigung_gehoerlosigkeit", label: "Hörschädigung" },
       { value: "sehbehinderung_blindheit", label: "Sehbehinderung" },
       { value: "unterstuetzte_kommunikation", label: "UK / Talker" },
+      { value: "sprachstoerungen", label: "Sprachstörungen" },
     ],
   },
   {
@@ -51,6 +58,7 @@ const CARE_COMPETENCY_GROUPS = [
       { value: "schwere_allergien", label: "Schwere Allergien" },
       { value: "epilepsie", label: "Epilepsie" },
       { value: "diabetes_typ1", label: "Diabetes Typ 1" },
+      { value: "komplexe_med_beduerfnisse", label: "Komplexe med. Bedürfnisse" },
     ],
   },
 ];

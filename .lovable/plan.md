@@ -1,73 +1,101 @@
-## Sanfte Refaktorierung der Sitter-Profil-Seite
+## Ziel
 
-Die bestehende `SitterProfile.tsx` (1162 Zeilen, 9 `SectionCollapsible`-Sektionen) bleibt inhaltlich erhalten. Wir gruppieren sie in eine **Tab-Navigation** und ergänzen Profile-Completion, Validierung und Mobile-Polish — **ohne** vollständigen Wizard-Rewrite und **ohne** State-/Daten-Logik anzufassen.
+Mehr Eltern fühlen sich abgeholt → feinere Diagnose-Auswahl, ohne dass das Matching schlechter wird. Sub-Typen-Hierarchie sorgt dafür, dass ein Sitter mit "Autismus-Spektrum" automatisch auch für "Autismus non-speaking" matcht.
 
-### Tab-Mapping (bestehende Sektionen → 5 Tabs)
+## Entscheidungen (aus Rückfragen)
 
-```text
-Tab "Profil"         → Persönliche Daten
-Tab "Verfügbarkeit"  → Meine Verfügbarkeit
-Tab "Erfahrungen"    → Erfahrungen + Ausbildung
-Tab "Abrechnung"     → Daten für Pflegekassen-Abrechnung + Digitale Unterschrift
-Tab "Dokumente"      → Zertifikate
-Tab "Buchungen"      → Offene Anfragen + Einsatz-Archiv + Einsatz-Nacherfassungen
-                       (bleiben auf der Seite, aber gebündelt im letzten Tab,
-                        damit das Profil-Bereich sauber bleibt)
+- **Hierarchisch**: Eltern wählen spezifisch (z.B. `autismus_non_speaking`), Sitter wählen meist Oberkategorien (z.B. `autismus_spektrum`). Matching mappt Sub → Parent.
+- **Lernbehinderungen raus** (`lernbehinderungen` Enum-Wert wird deprecated, nicht mehr in UI).
+- **Schweregrad** als optionales Feld pro `child_care_needs`-Eintrag (mild / moderat / intensiv) — nur Anzeige, **kein** harter Matching-Filter (sonst wieder weniger Matches).
+
+## Neue Diagnosen (Enum-Erweiterung)
+
+Von 22 auf ~30 Werte. Neu hinzu:
+
+**Neurodivergenz & Entwicklung** (+4):
+- `autismus_asperger` (Sub von autismus_spektrum)
+- `autismus_non_speaking` (Sub)
+- `autismus_pda` (Sub)
+- `rett_syndrom`, `angelman_syndrom` (seltene Syndrome, hochrelevant)
+
+**Körper & Mobilität** (+2):
+- `laehmung` (Para-/Tetraplegie)
+- `prothesen_orthesen`
+
+**Sinne & Kommunikation** (+1):
+- `sprachstoerungen` (Stottern, Mutismus, schwere Sprachentwicklungsstörung)
+
+**Medizinisch & Komplex** (+1):
+- `komplexe_med_beduerfnisse` (Sondenernährung, Trachealkanüle, Heimbeatmung — Oberkategorie)
+
+**Deprecated** (bleibt im Enum aus Datenmigrations-Gründen, aber nicht mehr in UI):
+- `lernbehinderungen`
+
+## Hierarchie-Mapping
+
+Neue Datei `src/lib/diagnosisHierarchy.ts`:
+
+```ts
+export const DIAGNOSIS_PARENT: Record<string, string> = {
+  autismus_asperger: "autismus_spektrum",
+  autismus_non_speaking: "autismus_spektrum",
+  autismus_pda: "autismus_spektrum",
+  // seltene Syndrome rollen nicht auf — eigene Buckets
+};
+
+// "Was deckt dieser Sitter-Skill ab?"
+export function expandSitterSkill(skill: string): string[] {
+  // autismus_spektrum → [autismus_spektrum, autismus_asperger, autismus_non_speaking, autismus_pda]
+}
 ```
 
-Begründung für „Buchungen bleiben hier": die Sektionen hängen am gleichen `sitterProfile`-State, und es existiert bereits `/buchungen` als Sitter-Übersicht — eine zusätzliche Doppelung wäre verwirrend. Hier nur als Tab gruppieren.
+## Matching-RPC anpassen
 
-### Änderungen pro Bereich
+`get_matching_sitters` erweitern: vor dem `m_needs`-Vergleich werden Sitter-Kompetenzen über eine SQL-Helper-Funktion `expand_sitter_competencies(text[])` aufgebläht. Sitter mit `autismus_spektrum` matcht damit auch Eltern, die nur `autismus_non_speaking` angekreuzt haben.
 
-**1. `src/pages/SitterProfile.tsx`**
-- Wrap der Sektionen in `<Tabs>` (shadcn) mit den 6 Tabs oben.
-- `useState<string>("profil")` für aktiven Tab; Persistenz via `localStorage("sitter-profile-tab")`.
-- `defaultOpen` der `SectionCollapsible` bleibt erhalten (in einem Tab gibt es i.d.R. nur 1–2 Sektionen).
-- Profile-Completion-Bar oben über den Tabs:
-  - Berechnung aus Pflichtfeldern: `avatarUrl`, `fullName`, `bio.length≥30`, `city`, `hourlyRate>0`, `timeSlots.length>0`, `careCompetencies.length>0`, `billingStreet & billingCity & billingPostalCode & billingPhone & billingEmail`.
-  - Anzeige `x % vollständig` + Liste fehlender Punkte als Tooltip.
-  - Tab-Trigger zeigen `•`-Indikator wenn ein Pflichtfeld in dem Tab fehlt.
-- "Ungespeicherte Änderungen" Warning via `beforeunload`, gesteuert durch ein neues `dirty`-Flag, das in den vorhandenen `setX`-Settern via Wrapper gesetzt wird. (Minimal: ein `useEffect`, das bei Änderung relevanter States `setDirty(true)` setzt; `handleSave` setzt es zurück.)
-
-**2. Validierung (zentraler Helper + UI-Feedback)**
-- Neue Datei `src/lib/sitterProfileValidation.ts`:
-  - `validateBasics({ fullName, city, bio, avatarUrl })`
-  - `validateBilling({ street, houseNumber, postalCode, city, phone, email, birthDate, taxId })`
-  - `validateAvailability(slots)`
-  - Jede Funktion liefert `{ ok: boolean; errors: Record<string,string> }`.
-  - Regeln: E-Mail-Regex, PLZ = 5 Ziffern, Telefon mind. 6 Zeichen, Geburtsdatum ≥ 18 J., TaxID optional aber falls gesetzt 11 Ziffern, Bio min 30 Zeichen.
-- In `SitterProfile.tsx` wird `errors`-State gehalten; `handleSave` ruft die zuständigen Validatoren auf, bricht bei Fehler mit Toast ab und scrollt zum ersten Tab mit Fehler.
-- Inputs erhalten `aria-invalid` + roten Border + `<p className="text-xs text-danger">` darunter.
-
-**3. Mobile + Polish**
-- Tab-Liste: `overflow-x-auto` mit `snap-x`, große Touch-Targets (`min-h-11`).
-- Avatar-Upload: vor Upload Datei prüfen (`file.type.startsWith("image/")`, `size ≤ 2MB`), client-side Resize auf 400×400 WebP via Canvas (neue Helper-Funktion `src/lib/imageResize.ts`). Reduziert die aktuell ungebremsten Storage-Uploads.
-- Bestätigungs-Dialog (`AlertDialog`) vor `sitter_documents`-Delete (aktuell direkter Delete).
-
-**4. Sitter-Variante der Signature-Section**
-- Neue Komponente `src/components/SignatureSectionSitter.tsx` (auf Basis der existierenden `SignatureSection`):
-  - Wording angepasst: „Du unterschreibst Leistungsnachweise, die Eltern bei der Pflegekasse einreichen."
-  - DRV/V0060-Block entfernt (gilt nur für Eltern).
-  - Pflicht-Checkbox „Ich bestätige, dass ich nur tatsächlich geleistete Stunden bestätige." muss aktiviert sein, bevor `SignaturePadModal` öffnet.
-  - Optional, kein „erforderlich"-Label.
-- `SitterProfile.tsx` nutzt `SignatureSectionSitter` statt `SignatureSection`.
-- Bestehende `SignatureSection` (Eltern) bleibt unverändert.
-
-### Was NICHT angefasst wird
-
-- `BookingManager`, `CompletedBookingsList`, `PendingTrackingsList`, `ManualTrackingDialog`, `CareNeedsSelector`, `AvailabilityCalendar`, `AiSkillSuggestions`, `LanguagePicker` — werden nur in Tabs gerendert, nicht refaktoriert.
-- Datenbank-Schema, RLS, Edge Functions.
-- Eltern-`SignatureSection`.
-
-### Neue / geänderte Dateien
-
-```text
-src/pages/SitterProfile.tsx                 (refactor: Tabs + Completion + Validation-Hookup)
-src/components/SignatureSectionSitter.tsx   (neu)
-src/lib/sitterProfileValidation.ts          (neu)
-src/lib/imageResize.ts                      (neu)
+```sql
+CREATE FUNCTION expand_sitter_competencies(_comps text[]) RETURNS text[]
+-- gibt _comps + alle Sub-Typen zurück, deren Parent in _comps ist
 ```
 
-### Aufwand
+## Schweregrad (Anzeige-Layer)
 
-~3–4 h Implementierung + Tests, ohne Risiko für bestehende Booking/Tracking-Logik.
+Neue Spalte `child_care_needs.severity` (nullable: `'mild' | 'moderate' | 'intensive'`).
+
+- Eltern können beim Hinzufügen einer Diagnose optional Schweregrad setzen.
+- Wird im Sitter-Profil-Detail beim Kind angezeigt ("Autismus non-speaking · intensiv") — hilft Sittern, fundiert zu entscheiden.
+- **Kein** Filter, **keine** Score-Auswirkung in V1.
+
+## Scope der Änderungen
+
+### DB-Migration
+- Neue Enum-Werte zu `care_need_type`
+- Neue Spalte `child_care_needs.severity` (text, nullable)
+- Neue SQL-Funktion `expand_sitter_competencies`
+- `get_matching_sitters` neu erstellen mit erweiterter Kompetenz-Expansion
+
+### Frontend
+- `src/components/CareNeedsSelector.tsx`: neue Items in GROUPS, `lernbehinderungen` raus, optional Schweregrad-Dropdown pro Auswahl
+- `src/lib/careNeedLabels.ts`: Labels für neue Werte
+- `src/components/SitterSearchFilters.tsx`: neue Werte in Filter-Gruppen
+- `src/lib/diagnosisHierarchy.ts`: neu (TS-Pendant zur SQL-Funktion, für UI-Logik)
+- `KindDetail.tsx` & `SitterCard.tsx` / `SitterDetail.tsx`: Severity-Badge anzeigen wenn vorhanden
+
+### Sitter-Profil
+- Sitter sehen weiterhin die Oberkategorien-Liste (kein neuer Aufwand), Sub-Typen optional als zusätzliche Spezialisierung
+- Neuer Hinweis-Text: "Wenn du 'Autismus-Spektrum' wählst, deckst du auch alle Sub-Typen ab."
+
+## Aufwand
+
+~3-5h:
+- DB-Migration + RPC-Anpassung: 1h
+- Enum/Hierarchie/Labels: 30min
+- Selector-UI inkl. Severity: 1.5h
+- Filter + Anzeige in SitterCard/KindDetail: 1h
+- Test: 30min
+
+## Risiken / nicht im Scope
+
+- **Sitter-Aufklärung**: Bestehende Sitter werden nicht automatisch über Sub-Typen-Match informiert. Kein Push, nur Hinweistext im Profil.
+- **Migration alter Daten**: `lernbehinderungen`-Einträge bleiben bestehen (nicht gelöscht), tauchen nur nicht mehr im UI auf. Falls Kinder das gesetzt haben, bleibt's im DB unsichtbar.
+- **Severity-Filter** für später V2 — jetzt nur Anzeige.

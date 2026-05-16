@@ -373,18 +373,21 @@ export type Database = {
           child_id: string
           created_at: string
           id: string
+          severity: string | null
         }
         Insert: {
           care_need_type: Database["public"]["Enums"]["care_need_type"]
           child_id: string
           created_at?: string
           id?: string
+          severity?: string | null
         }
         Update: {
           care_need_type?: Database["public"]["Enums"]["care_need_type"]
           child_id?: string
           created_at?: string
           id?: string
+          severity?: string | null
         }
         Relationships: [
           {
@@ -1515,6 +1518,10 @@ export type Database = {
         Returns: number
       }
       can_notify_user: { Args: { _target_user: string }; Returns: boolean }
+      expand_sitter_competencies: {
+        Args: { _comps: string[] }
+        Returns: string[]
+      }
       get_matching_sitters: {
         Args: {
           _care_needs?: string[]
@@ -1610,6 +1617,15 @@ export type Database = {
         | "fasd"
         | "tourette"
         | "bindungsstoerung"
+        | "autismus_asperger"
+        | "autismus_non_speaking"
+        | "autismus_pda"
+        | "rett_syndrom"
+        | "angelman_syndrom"
+        | "laehmung"
+        | "prothesen_orthesen"
+        | "sprachstoerungen"
+        | "komplexe_med_beduerfnisse"
       communication_type: "nonverbal" | "verbal" | "talker" | "gebaerden"
       diagnosis_type:
         | "autismus"
@@ -1793,6 +1809,15 @@ export const Constants = {
         "fasd",
         "tourette",
         "bindungsstoerung",
+        "autismus_asperger",
+        "autismus_non_speaking",
+        "autismus_pda",
+        "rett_syndrom",
+        "angelman_syndrom",
+        "laehmung",
+        "prothesen_orthesen",
+        "sprachstoerungen",
+        "komplexe_med_beduerfnisse",
       ],
       communication_type: ["nonverbal", "verbal", "talker", "gebaerden"],
       diagnosis_type: [

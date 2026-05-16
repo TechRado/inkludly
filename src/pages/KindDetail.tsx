@@ -56,32 +56,7 @@ const COMM_OPTIONS: { value: CommunicationType; label: string }[] = [
 
 const CHILD_AVATARS = ["🦊", "🐻", "🐰", "🐱", "🐶", "🦁", "🐸", "🐧", "🦄", "🐼", "🐨", "🐯", "🦋", "🐢", "🐙", "🦖"];
 
-const CARE_NEED_LABELS: Record<string, string> = {
-  autismus_spektrum: "Autismus-Spektrum",
-  adhs_ads: "ADHS / ADS",
-  sozial_emotionale_stoerungen: "Sozial-emotionale Störungen",
-  trisomie_21: "Trisomie 21",
-  geistige_behinderung: "Geistige Behinderung",
-  globale_entwicklungsverzoegerung: "Globale Entwicklungsverzögerung",
-  lernbehinderungen: "Lernbehinderungen",
-  cerebralparese: "Cerebralparese",
-  rollstuhl_nutzer: "Rollstuhlnutzer",
-  spina_bifida: "Spina Bifida",
-  fehlbildungen_dysmelien: "Fehlbildungen / Dysmelien",
-  muskelerkrankungen: "Muskelerkrankungen",
-  epilepsie: "Epilepsie ⚠️",
-  diabetes_typ1: "Diabetes Typ 1 ⚠️",
-  selbstverletzendes_verhalten: "Selbstverletzendes Verhalten",
-  beatmungspflicht: "Beatmungspflicht",
-  chronische_erkrankungen: "Chronische Erkrankungen",
-  schwere_allergien: "Schwere Allergien",
-  hoerschaedigung_gehoerlosigkeit: "Hörschädigung / Gehörlosigkeit",
-  sehbehinderung_blindheit: "Sehbehinderung / Blindheit",
-  unterstuetzte_kommunikation: "Unterstützte Kommunikation (UK)",
-  fasd: "Fetales Alkoholsyndrom (FASD)",
-  tourette: "Tourette-Syndrom",
-  bindungsstoerung: "Bindungsstörung",
-};
+import { CARE_NEED_LABELS } from "@/lib/careNeedLabels";
 
 interface ChildData {
   id: string;
@@ -123,6 +98,7 @@ const KindDetail = () => {
   const [editAvatar, setEditAvatar] = useState("");
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [editCareNeeds, setEditCareNeeds] = useState<CareNeedType[]>([]);
+  const [editSeverity, setEditSeverity] = useState<Record<string, "mild" | "moderate" | "intensive" | null>>({});
   const [editNativeLanguages, setEditNativeLanguages] = useState<string[]>([]);
   const [editLanguages, setEditLanguages] = useState<string[]>([]);
 
@@ -172,7 +148,7 @@ const KindDetail = () => {
     setLoading(true);
     const [childRes, needsRes] = await Promise.all([
       supabase.from("children").select("*").eq("id", id).eq("parent_id", user.id).single(),
-      supabase.from("child_care_needs").select("care_need_type").eq("child_id", id),
+      supabase.from("child_care_needs").select("care_need_type, severity").eq("child_id", id),
     ]);
     if (childRes.data) {
       const c = childRes.data as ChildData;
@@ -212,6 +188,11 @@ const KindDetail = () => {
     }
     if (needsRes.data) {
       setEditCareNeeds(needsRes.data.map((n) => n.care_need_type) as CareNeedType[]);
+      const sev: Record<string, "mild" | "moderate" | "intensive" | null> = {};
+      for (const n of needsRes.data as any[]) {
+        if (n.severity) sev[n.care_need_type] = n.severity;
+      }
+      setEditSeverity(sev);
     }
     setLoading(false);
   };
@@ -249,7 +230,13 @@ const KindDetail = () => {
     if (editCareNeeds.length > 0) {
       await supabase
         .from("child_care_needs")
-        .insert(editCareNeeds.map((need) => ({ child_id: id, care_need_type: need })));
+        .insert(
+          editCareNeeds.map((need) => ({
+            child_id: id,
+            care_need_type: need,
+            severity: editSeverity[need] ?? null,
+          })) as any,
+        );
     }
     toast.success("Gespeichert ✅");
     setSaving(false);
@@ -638,7 +625,22 @@ const KindDetail = () => {
             <div>
               <p className="text-xs font-bold uppercase text-slate-500 mb-2">Diagnosen</p>
               {isEditing ? (
-                <CareNeedsSelector selected={editCareNeeds} onChange={setEditCareNeeds} />
+                <CareNeedsSelector
+                  selected={editCareNeeds}
+                  onChange={(next) => {
+                    setEditCareNeeds(next);
+                    // Drop severity for unselected needs
+                    setEditSeverity((prev) => {
+                      const out: typeof prev = {};
+                      for (const k of next) if (prev[k]) out[k] = prev[k];
+                      return out;
+                    });
+                  }}
+                  severityMap={editSeverity}
+                  onSeverityChange={(key, sev) =>
+                    setEditSeverity((p) => ({ ...p, [key]: sev }))
+                  }
+                />
               ) : (
                 <div className="space-y-2">
                   {editCareNeeds.length === 0 ? (
@@ -646,18 +648,24 @@ const KindDetail = () => {
                   ) : (
                     <>
                       <div className="flex flex-wrap gap-2">
-                        {editCareNeeds.map((need) => (
-                          <span
-                            key={need}
-                            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-primary/10 text-primary border border-primary/20"
-                          >
-                            {CARE_NEED_LABELS[need] ??
-                              need.split("_").map(w =>
-                                w.charAt(0).toUpperCase() + w.slice(1)
-                              ).join(" ")
-                            }
-                          </span>
-                        ))}
+                        {editCareNeeds.map((need) => {
+                          const sev = editSeverity[need];
+                          const label =
+                            CARE_NEED_LABELS[need] ??
+                            need.split("_").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+                          const sevLabel = sev === "mild" ? "mild" : sev === "moderate" ? "moderat" : sev === "intensive" ? "intensiv" : null;
+                          return (
+                            <span
+                              key={need}
+                              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-primary/10 text-primary border border-primary/20"
+                            >
+                              {label}
+                              {sevLabel && (
+                                <span className="ml-1.5 text-[10px] font-semibold opacity-70">· {sevLabel}</span>
+                              )}
+                            </span>
+                          );
+                        })}
                       </div>
                       {(editCareNeeds.includes("epilepsie" as CareNeedType) ||
                         editCareNeeds.includes("diabetes_typ1" as CareNeedType)) && (
