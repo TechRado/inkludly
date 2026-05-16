@@ -173,7 +173,7 @@ const KindDetail = () => {
     setLoading(true);
     const [childRes, needsRes] = await Promise.all([
       supabase.from("children").select("*").eq("id", id).eq("parent_id", user.id).single(),
-      supabase.from("child_care_needs").select("care_need_type").eq("child_id", id),
+      supabase.from("child_care_needs").select("care_need_type, severity").eq("child_id", id),
     ]);
     if (childRes.data) {
       const c = childRes.data as ChildData;
@@ -213,6 +213,11 @@ const KindDetail = () => {
     }
     if (needsRes.data) {
       setEditCareNeeds(needsRes.data.map((n) => n.care_need_type) as CareNeedType[]);
+      const sev: Record<string, "mild" | "moderate" | "intensive" | null> = {};
+      for (const n of needsRes.data as any[]) {
+        if (n.severity) sev[n.care_need_type] = n.severity;
+      }
+      setEditSeverity(sev);
     }
     setLoading(false);
   };
@@ -250,7 +255,13 @@ const KindDetail = () => {
     if (editCareNeeds.length > 0) {
       await supabase
         .from("child_care_needs")
-        .insert(editCareNeeds.map((need) => ({ child_id: id, care_need_type: need })));
+        .insert(
+          editCareNeeds.map((need) => ({
+            child_id: id,
+            care_need_type: need,
+            severity: editSeverity[need] ?? null,
+          })) as any,
+        );
     }
     toast.success("Gespeichert ✅");
     setSaving(false);
