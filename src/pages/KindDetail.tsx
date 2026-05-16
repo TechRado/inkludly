@@ -123,6 +123,7 @@ const KindDetail = () => {
   const [editAvatar, setEditAvatar] = useState("");
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [editCareNeeds, setEditCareNeeds] = useState<CareNeedType[]>([]);
+  const [editSeverity, setEditSeverity] = useState<Record<string, "mild" | "moderate" | "intensive" | null>>({});
   const [editNativeLanguages, setEditNativeLanguages] = useState<string[]>([]);
   const [editLanguages, setEditLanguages] = useState<string[]>([]);
 
