@@ -22,7 +22,9 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import type { Database } from "@/integrations/supabase/types";
-import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
+import DiagnosisSelector from "@/components/DiagnosisSelector";
+import { CRITICAL_DIAGNOSES, type CareNeedType } from "@/lib/diagnosisCategories";
+import { getCareNeedLabel } from "@/lib/diagnosisHelpers";
 import { encryptField, decryptField, isEncrypted } from "@/lib/encryption";
 import { logAccess } from "@/lib/auditLog";
 import HealthDataConsentDialog from "@/components/HealthDataConsentDialog";
