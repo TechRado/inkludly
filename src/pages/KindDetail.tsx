@@ -58,7 +58,7 @@ const COMM_OPTIONS: { value: CommunicationType; label: string }[] = [
 
 const CHILD_AVATARS = ["🦊", "🐻", "🐰", "🐱", "🐶", "🦁", "🐸", "🐧", "🦄", "🐼", "🐨", "🐯", "🦋", "🐢", "🐙", "🦖"];
 
-import { CARE_NEED_LABELS } from "@/lib/careNeedLabels";
+
 
 interface ChildData {
   id: string;
