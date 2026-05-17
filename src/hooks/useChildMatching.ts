@@ -12,6 +12,8 @@ interface ChildWithNeeds {
   parentPostalCode: string | null;
   nativeLanguages: string[];
   languages: string[];
+  allergicToPets: boolean;
+  smokeSensitive: boolean;
 }
 
 export interface MatchedSitter {
@@ -57,7 +59,7 @@ export function useChildMatching() {
     const fetchChildren = async () => {
       try {
         const [childrenRes, careNeedsRes] = await Promise.all([
-          supabase.from("children").select("id, first_name, parent_id, diagnoses, native_languages, languages").eq("parent_id", user.id),
+          supabase.from("children").select("id, first_name, parent_id, diagnoses, native_languages, languages, allergic_to_pets, smoke_sensitive").eq("parent_id", user.id),
           supabase.from("child_care_needs").select("child_id, care_need_type"),
         ]);
 
@@ -108,6 +110,8 @@ export function useChildMatching() {
               parentPostalCode: parentPLZ,
               nativeLanguages: (c as any).native_languages || [],
               languages: (c as any).languages || [],
+              allergicToPets: !!(c as any).allergic_to_pets,
+              smokeSensitive: !!(c as any).smoke_sensitive,
             };
           })
         );
@@ -149,11 +153,20 @@ export function useChildMatching() {
       const parentCity = profile?.city || "";
       const careNeeds = selectedChild?.care_needs || [];
 
+      // Combine native + additional languages for matching filter
+      const childLangs = [
+        ...(selectedChild?.nativeLanguages || []),
+        ...(selectedChild?.languages || []),
+      ];
+
       // Call server-side matching function
       const { data: rpcData, error: rpcError } = await supabase.rpc("get_matching_sitters", {
         _parent_plz: parentPlz,
         _care_needs: careNeeds,
         _parent_city: parentCity,
+        _child_languages: childLangs,
+        _allergic_to_pets: !!selectedChild?.allergicToPets,
+        _smoke_sensitive: !!selectedChild?.smokeSensitive,
       });
 
       if (rpcError) {

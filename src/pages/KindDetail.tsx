@@ -70,6 +70,8 @@ interface ChildData {
   insurance_number: string | null;
   notes: string | null;
   avatar_url: string | null;
+  allergic_to_pets?: boolean;
+  smoke_sensitive?: boolean;
 }
 
 const KindDetail = () => {
@@ -103,6 +105,8 @@ const KindDetail = () => {
   const [editSeverity, setEditSeverity] = useState<Record<string, "mild" | "moderate" | "intensive" | null>>({});
   const [editNativeLanguages, setEditNativeLanguages] = useState<string[]>([]);
   const [editLanguages, setEditLanguages] = useState<string[]>([]);
+  const [editAllergicToPets, setEditAllergicToPets] = useState(false);
+  const [editSmokeSensitive, setEditSmokeSensitive] = useState(false);
 
   const nameInputRef = useRef<HTMLInputElement>(null);
   const avatarButtonRef = useRef<HTMLButtonElement>(null);
@@ -182,6 +186,8 @@ const KindDetail = () => {
       setEditAvatar(decChild.avatar_url || "🐻");
       setEditNativeLanguages((decChild as any).native_languages || []);
       setEditLanguages((decChild as any).languages || []);
+      setEditAllergicToPets(!!(decChild as any).allergic_to_pets);
+      setEditSmokeSensitive(!!(decChild as any).smoke_sensitive);
       setDecrypting(false);
       logAccess("view_child_diagnosis", "child", decChild.id, {
         has_insurance_nr: !!decInsNr,
@@ -220,6 +226,8 @@ const KindDetail = () => {
         avatar_url: editAvatar,
         native_languages: editNativeLanguages,
         languages: editLanguages,
+        allergic_to_pets: editAllergicToPets,
+        smoke_sensitive: editSmokeSensitive,
       } as any)
       .eq("id", id)
       .eq("parent_id", user.id);
@@ -584,6 +592,54 @@ const KindDetail = () => {
                 onChange={setEditLanguages}
                 disabled={!isEditing}
               />
+            </div>
+
+            {/* Empfindlichkeiten — Matching-relevant */}
+            <div className="space-y-2 pt-1">
+              <label className="text-xs font-bold uppercase text-slate-500 ml-2">
+                Empfindlichkeiten (Matching-Filter)
+              </label>
+              <div className="space-y-2">
+                <label
+                  className={cn(
+                    "flex items-start gap-3 p-3 rounded-xl border transition-colors",
+                    editAllergicToPets ? "bg-amber-50 border-amber-200" : "bg-white border-slate-200",
+                    !isEditing && "opacity-70 cursor-not-allowed",
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    checked={editAllergicToPets}
+                    disabled={!isEditing}
+                    onChange={(e) => setEditAllergicToPets(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 accent-amber-500"
+                  />
+                  <div className="flex-1">
+                    <p className="text-sm font-semibold text-slate-800">🐾 Allergisch gegen Tierhaare</p>
+                    <p className="text-xs text-slate-500">Sitter mit Haustieren werden nicht angezeigt.</p>
+                  </div>
+                </label>
+
+                <label
+                  className={cn(
+                    "flex items-start gap-3 p-3 rounded-xl border transition-colors",
+                    editSmokeSensitive ? "bg-amber-50 border-amber-200" : "bg-white border-slate-200",
+                    !isEditing && "opacity-70 cursor-not-allowed",
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    checked={editSmokeSensitive}
+                    disabled={!isEditing}
+                    onChange={(e) => setEditSmokeSensitive(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 accent-amber-500"
+                  />
+                  <div className="flex-1">
+                    <p className="text-sm font-semibold text-slate-800">🚭 Empfindlich gegen Rauch</p>
+                    <p className="text-xs text-slate-500">Raucher-Sitter werden nicht angezeigt.</p>
+                  </div>
+                </label>
+              </div>
             </div>
           </div>
         </SectionCard>

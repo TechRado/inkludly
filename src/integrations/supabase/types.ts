@@ -459,6 +459,7 @@ export type Database = {
       }
       children: {
         Row: {
+          allergic_to_pets: boolean
           avatar_url: string | null
           birth_year: number | null
           care_level: number | null
@@ -476,9 +477,11 @@ export type Database = {
           notes: string | null
           parent_id: string
           physical_medical_needs: string[]
+          smoke_sensitive: boolean
           updated_at: string
         }
         Insert: {
+          allergic_to_pets?: boolean
           avatar_url?: string | null
           birth_year?: number | null
           care_level?: number | null
@@ -496,9 +499,11 @@ export type Database = {
           notes?: string | null
           parent_id: string
           physical_medical_needs?: string[]
+          smoke_sensitive?: boolean
           updated_at?: string
         }
         Update: {
+          allergic_to_pets?: boolean
           avatar_url?: string | null
           birth_year?: number | null
           care_level?: number | null
@@ -516,6 +521,7 @@ export type Database = {
           notes?: string | null
           parent_id?: string
           physical_medical_needs?: string[]
+          smoke_sensitive?: boolean
           updated_at?: string
         }
         Relationships: []
@@ -1522,41 +1528,80 @@ export type Database = {
         Args: { _comps: string[] }
         Returns: string[]
       }
-      get_matching_sitters: {
-        Args: {
-          _care_needs?: string[]
-          _parent_city?: string
-          _parent_plz: string
-        }
-        Returns: {
-          avatar_url: string
-          bio: string
-          city: string
-          distance_km: number
-          experience_years: number
-          full_name: string
-          has_pets: boolean
-          highlight_expires_at: string
-          hourly_rate: number
-          is_full_match: boolean
-          is_highlighted: boolean
-          is_smoker: boolean
-          is_verified: boolean
-          languages: string[]
-          match_score: number
-          matched_needs: string[]
-          max_radius_km: number
-          native_languages: string[]
-          postal_code: string
-          profile_id: string
-          radius_ok: boolean
-          setting_preference: string[]
-          sitter_plz: string
-          sitter_profile_id: string
-          skills_ok: boolean
-          user_id: string
-        }[]
-      }
+      get_matching_sitters:
+        | {
+            Args: {
+              _care_needs?: string[]
+              _parent_city?: string
+              _parent_plz: string
+            }
+            Returns: {
+              avatar_url: string
+              bio: string
+              city: string
+              distance_km: number
+              experience_years: number
+              full_name: string
+              has_pets: boolean
+              highlight_expires_at: string
+              hourly_rate: number
+              is_full_match: boolean
+              is_highlighted: boolean
+              is_smoker: boolean
+              is_verified: boolean
+              languages: string[]
+              match_score: number
+              matched_needs: string[]
+              max_radius_km: number
+              native_languages: string[]
+              postal_code: string
+              profile_id: string
+              radius_ok: boolean
+              setting_preference: string[]
+              sitter_plz: string
+              sitter_profile_id: string
+              skills_ok: boolean
+              user_id: string
+            }[]
+          }
+        | {
+            Args: {
+              _allergic_to_pets?: boolean
+              _care_needs?: string[]
+              _child_languages?: string[]
+              _parent_city?: string
+              _parent_plz: string
+              _smoke_sensitive?: boolean
+            }
+            Returns: {
+              avatar_url: string
+              bio: string
+              city: string
+              distance_km: number
+              experience_years: number
+              full_name: string
+              has_pets: boolean
+              highlight_expires_at: string
+              hourly_rate: number
+              is_full_match: boolean
+              is_highlighted: boolean
+              is_smoker: boolean
+              is_verified: boolean
+              languages: string[]
+              match_score: number
+              matched_needs: string[]
+              max_radius_km: number
+              native_languages: string[]
+              postal_code: string
+              profile_id: string
+              radius_ok: boolean
+              setting_preference: string[]
+              sitter_plz: string
+              sitter_profile_id: string
+              skills_ok: boolean
+              user_id: string
+            }[]
+          }
       get_own_sitter_profile_id: { Args: { _user_id: string }; Returns: string }
       get_profile_view_stats: {
         Args: { _sitter_profile_id: string }
