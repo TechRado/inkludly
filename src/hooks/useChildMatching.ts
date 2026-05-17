@@ -153,11 +153,20 @@ export function useChildMatching() {
       const parentCity = profile?.city || "";
       const careNeeds = selectedChild?.care_needs || [];
 
+      // Combine native + additional languages for matching filter
+      const childLangs = [
+        ...(selectedChild?.nativeLanguages || []),
+        ...(selectedChild?.languages || []),
+      ];
+
       // Call server-side matching function
       const { data: rpcData, error: rpcError } = await supabase.rpc("get_matching_sitters", {
         _parent_plz: parentPlz,
         _care_needs: careNeeds,
         _parent_city: parentCity,
+        _child_languages: childLangs,
+        _allergic_to_pets: !!selectedChild?.allergicToPets,
+        _smoke_sensitive: !!selectedChild?.smokeSensitive,
       });
 
       if (rpcError) {
