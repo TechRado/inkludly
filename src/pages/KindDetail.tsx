@@ -593,6 +593,54 @@ const KindDetail = () => {
                 disabled={!isEditing}
               />
             </div>
+
+            {/* Empfindlichkeiten — Matching-relevant */}
+            <div className="space-y-2 pt-1">
+              <label className="text-xs font-bold uppercase text-slate-500 ml-2">
+                Empfindlichkeiten (Matching-Filter)
+              </label>
+              <div className="space-y-2">
+                <label
+                  className={cn(
+                    "flex items-start gap-3 p-3 rounded-xl border transition-colors",
+                    editAllergicToPets ? "bg-amber-50 border-amber-200" : "bg-white border-slate-200",
+                    !isEditing && "opacity-70 cursor-not-allowed",
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    checked={editAllergicToPets}
+                    disabled={!isEditing}
+                    onChange={(e) => setEditAllergicToPets(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 accent-amber-500"
+                  />
+                  <div className="flex-1">
+                    <p className="text-sm font-semibold text-slate-800">🐾 Allergisch gegen Tierhaare</p>
+                    <p className="text-xs text-slate-500">Sitter mit Haustieren werden nicht angezeigt.</p>
+                  </div>
+                </label>
+
+                <label
+                  className={cn(
+                    "flex items-start gap-3 p-3 rounded-xl border transition-colors",
+                    editSmokeSensitive ? "bg-amber-50 border-amber-200" : "bg-white border-slate-200",
+                    !isEditing && "opacity-70 cursor-not-allowed",
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    checked={editSmokeSensitive}
+                    disabled={!isEditing}
+                    onChange={(e) => setEditSmokeSensitive(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 accent-amber-500"
+                  />
+                  <div className="flex-1">
+                    <p className="text-sm font-semibold text-slate-800">🚭 Empfindlich gegen Rauch</p>
+                    <p className="text-xs text-slate-500">Raucher-Sitter werden nicht angezeigt.</p>
+                  </div>
+                </label>
+              </div>
+            </div>
           </div>
         </SectionCard>
 
