@@ -59,7 +59,7 @@ export function useChildMatching() {
     const fetchChildren = async () => {
       try {
         const [childrenRes, careNeedsRes] = await Promise.all([
-          supabase.from("children").select("id, first_name, parent_id, diagnoses, native_languages, languages").eq("parent_id", user.id),
+          supabase.from("children").select("id, first_name, parent_id, diagnoses, native_languages, languages, allergic_to_pets, smoke_sensitive").eq("parent_id", user.id),
           supabase.from("child_care_needs").select("child_id, care_need_type"),
         ]);
 
