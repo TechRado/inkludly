@@ -12,6 +12,8 @@ interface ChildWithNeeds {
   parentPostalCode: string | null;
   nativeLanguages: string[];
   languages: string[];
+  allergicToPets: boolean;
+  smokeSensitive: boolean;
 }
 
 export interface MatchedSitter {
