@@ -22,7 +22,9 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import type { Database } from "@/integrations/supabase/types";
-import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
+import DiagnosisSelector from "@/components/DiagnosisSelector";
+import { CRITICAL_DIAGNOSES, type CareNeedType } from "@/lib/diagnosisCategories";
+import { getCareNeedLabel } from "@/lib/diagnosisHelpers";
 import { encryptField, decryptField, isEncrypted } from "@/lib/encryption";
 import { logAccess } from "@/lib/auditLog";
 import HealthDataConsentDialog from "@/components/HealthDataConsentDialog";
@@ -56,7 +58,7 @@ const COMM_OPTIONS: { value: CommunicationType; label: string }[] = [
 
 const CHILD_AVATARS = ["🦊", "🐻", "🐰", "🐱", "🐶", "🦁", "🐸", "🐧", "🦄", "🐼", "🐨", "🐯", "🦋", "🐢", "🐙", "🦖"];
 
-import { CARE_NEED_LABELS } from "@/lib/careNeedLabels";
+
 
 interface ChildData {
   id: string;
@@ -625,7 +627,7 @@ const KindDetail = () => {
             <div>
               <p className="text-xs font-bold uppercase text-slate-500 mb-2">Diagnosen</p>
               {isEditing ? (
-                <CareNeedsSelector
+                <DiagnosisSelector
                   selected={editCareNeeds}
                   onChange={(next) => {
                     setEditCareNeeds(next);
@@ -650,10 +652,15 @@ const KindDetail = () => {
                       <div className="flex flex-wrap gap-2">
                         {editCareNeeds.map((need) => {
                           const sev = editSeverity[need];
-                          const label =
-                            CARE_NEED_LABELS[need] ??
-                            need.split("_").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
-                          const sevLabel = sev === "mild" ? "mild" : sev === "moderate" ? "moderat" : sev === "intensive" ? "intensiv" : null;
+                          const label = getCareNeedLabel(need);
+                          const sevLabel =
+                            sev === "mild"
+                              ? "mild"
+                              : sev === "moderate"
+                              ? "moderat"
+                              : sev === "intensive"
+                              ? "intensiv"
+                              : null;
                           return (
                             <span
                               key={need}
@@ -667,12 +674,11 @@ const KindDetail = () => {
                           );
                         })}
                       </div>
-                      {(editCareNeeds.includes("epilepsie" as CareNeedType) ||
-                        editCareNeeds.includes("diabetes_typ1" as CareNeedType)) && (
+                      {editCareNeeds.some((n) => CRITICAL_DIAGNOSES.includes(n)) && (
                         <div className="mt-3 p-3 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-2">
                           <span className="text-sm shrink-0">⚠️</span>
                           <p className="text-xs text-amber-800 leading-snug">
-                            Für Kinder mit Epilepsie oder Diabetes Typ 1 muss ein schriftlicher Notfallplan vorliegen und der Sitter muss vor dem ersten Einsatz informiert werden.
+                            Für Kinder mit Epilepsie, Diabetes Typ 1, Anaphylaxie oder Beatmungs-Bedürfnissen muss ein schriftlicher Notfallplan vorliegen und der Sitter muss vor dem ersten Einsatz informiert werden.
                           </p>
                         </div>
                       )}
