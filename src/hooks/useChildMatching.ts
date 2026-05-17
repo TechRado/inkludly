@@ -110,6 +110,8 @@ export function useChildMatching() {
               parentPostalCode: parentPLZ,
               nativeLanguages: (c as any).native_languages || [],
               languages: (c as any).languages || [],
+              allergicToPets: !!(c as any).allergic_to_pets,
+              smokeSensitive: !!(c as any).smoke_sensitive,
             };
           })
         );
