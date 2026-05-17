@@ -226,6 +226,8 @@ const KindDetail = () => {
         avatar_url: editAvatar,
         native_languages: editNativeLanguages,
         languages: editLanguages,
+        allergic_to_pets: editAllergicToPets,
+        smoke_sensitive: editSmokeSensitive,
       } as any)
       .eq("id", id)
       .eq("parent_id", user.id);
