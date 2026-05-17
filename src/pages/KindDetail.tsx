@@ -186,6 +186,8 @@ const KindDetail = () => {
       setEditAvatar(decChild.avatar_url || "🐻");
       setEditNativeLanguages((decChild as any).native_languages || []);
       setEditLanguages((decChild as any).languages || []);
+      setEditAllergicToPets(!!(decChild as any).allergic_to_pets);
+      setEditSmokeSensitive(!!(decChild as any).smoke_sensitive);
       setDecrypting(false);
       logAccess("view_child_diagnosis", "child", decChild.id, {
         has_insurance_nr: !!decInsNr,
