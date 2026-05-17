@@ -1626,6 +1626,71 @@ export type Database = {
         | "prothesen_orthesen"
         | "sprachstoerungen"
         | "komplexe_med_beduerfnisse"
+        | "autismus_klassisch"
+        | "adhs"
+        | "ads"
+        | "geistige_mild"
+        | "geistige_moderat"
+        | "geistige_schwer"
+        | "geistige_profound"
+        | "entwicklungsverzoegerung_sprache"
+        | "entwicklungsverzoegerung_motor"
+        | "entwicklungsverzoegerung_kognitiv"
+        | "emotional_sozial"
+        | "angststoerung"
+        | "verhaltensaufaelligkeiten"
+        | "selektiver_mutismus"
+        | "fasd_syndrome"
+        | "fasd_partial"
+        | "fasd_neurodevelopmental"
+        | "tourette_motor"
+        | "tourette_vocal"
+        | "cerebralparese_spastisch"
+        | "cerebralparese_athetotisch"
+        | "cerebralparese_ataktisch"
+        | "rollstuhl_vollstaendig"
+        | "rollstuhl_partial"
+        | "rollstuhl_elektro"
+        | "laehmung_vollstaendig"
+        | "laehmung_teilweise"
+        | "laehmung_spastisch"
+        | "spina_bifida_offen"
+        | "spina_bifida_verborgen"
+        | "spina_bifida_hydrozephalus"
+        | "muskeldystrophie"
+        | "sma"
+        | "weitere_muskelerkrankung"
+        | "hoerschaedigung_gehoerenlos"
+        | "hoerschaedigung_schwerhoerig"
+        | "hoerschaedigung_hoergeraete"
+        | "hoerschaedigung_ci"
+        | "sehbehinderung_blind"
+        | "sehbehinderung_hochgradig"
+        | "sehbehinderung_funktional"
+        | "sehbehinderung_hilfsmittel"
+        | "gebaerdensprache"
+        | "sprachentwicklung"
+        | "dysarthrie"
+        | "stottern"
+        | "epilepsie_generalisiert"
+        | "epilepsie_fokal"
+        | "epilepsie_haeufigkeit"
+        | "epilepsie_trigger"
+        | "diabetes_insulin_pen"
+        | "diabetes_insulin_pumpe"
+        | "diabetes_monitoring"
+        | "allergien_nahrungsmittel"
+        | "allergien_medikament"
+        | "allergien_anaphylaxie"
+        | "asthma_copd"
+        | "zystische_fibrose"
+        | "herzkrankheit"
+        | "weitere_chronisch"
+        | "sonde_peg"
+        | "beatmung_cpap"
+        | "katheter"
+        | "wundversorgung"
+        | "weitere_medizinisch"
       communication_type: "nonverbal" | "verbal" | "talker" | "gebaerden"
       diagnosis_type:
         | "autismus"
@@ -1818,6 +1883,71 @@ export const Constants = {
         "prothesen_orthesen",
         "sprachstoerungen",
         "komplexe_med_beduerfnisse",
+        "autismus_klassisch",
+        "adhs",
+        "ads",
+        "geistige_mild",
+        "geistige_moderat",
+        "geistige_schwer",
+        "geistige_profound",
+        "entwicklungsverzoegerung_sprache",
+        "entwicklungsverzoegerung_motor",
+        "entwicklungsverzoegerung_kognitiv",
+        "emotional_sozial",
+        "angststoerung",
+        "verhaltensaufaelligkeiten",
+        "selektiver_mutismus",
+        "fasd_syndrome",
+        "fasd_partial",
+        "fasd_neurodevelopmental",
+        "tourette_motor",
+        "tourette_vocal",
+        "cerebralparese_spastisch",
+        "cerebralparese_athetotisch",
+        "cerebralparese_ataktisch",
+        "rollstuhl_vollstaendig",
+        "rollstuhl_partial",
+        "rollstuhl_elektro",
+        "laehmung_vollstaendig",
+        "laehmung_teilweise",
+        "laehmung_spastisch",
+        "spina_bifida_offen",
+        "spina_bifida_verborgen",
+        "spina_bifida_hydrozephalus",
+        "muskeldystrophie",
+        "sma",
+        "weitere_muskelerkrankung",
+        "hoerschaedigung_gehoerenlos",
+        "hoerschaedigung_schwerhoerig",
+        "hoerschaedigung_hoergeraete",
+        "hoerschaedigung_ci",
+        "sehbehinderung_blind",
+        "sehbehinderung_hochgradig",
+        "sehbehinderung_funktional",
+        "sehbehinderung_hilfsmittel",
+        "gebaerdensprache",
+        "sprachentwicklung",
+        "dysarthrie",
+        "stottern",
+        "epilepsie_generalisiert",
+        "epilepsie_fokal",
+        "epilepsie_haeufigkeit",
+        "epilepsie_trigger",
+        "diabetes_insulin_pen",
+        "diabetes_insulin_pumpe",
+        "diabetes_monitoring",
+        "allergien_nahrungsmittel",
+        "allergien_medikament",
+        "allergien_anaphylaxie",
+        "asthma_copd",
+        "zystische_fibrose",
+        "herzkrankheit",
+        "weitere_chronisch",
+        "sonde_peg",
+        "beatmung_cpap",
+        "katheter",
+        "wundversorgung",
+        "weitere_medizinisch",
       ],
       communication_type: ["nonverbal", "verbal", "talker", "gebaerden"],
       diagnosis_type: [
