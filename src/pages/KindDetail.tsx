@@ -105,6 +105,8 @@ const KindDetail = () => {
   const [editSeverity, setEditSeverity] = useState<Record<string, "mild" | "moderate" | "intensive" | null>>({});
   const [editNativeLanguages, setEditNativeLanguages] = useState<string[]>([]);
   const [editLanguages, setEditLanguages] = useState<string[]>([]);
+  const [editAllergicToPets, setEditAllergicToPets] = useState(false);
+  const [editSmokeSensitive, setEditSmokeSensitive] = useState(false);
 
   const nameInputRef = useRef<HTMLInputElement>(null);
   const avatarButtonRef = useRef<HTMLButtonElement>(null);
