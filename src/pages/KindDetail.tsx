@@ -70,6 +70,8 @@ interface ChildData {
   insurance_number: string | null;
   notes: string | null;
   avatar_url: string | null;
+  allergic_to_pets?: boolean;
+  smoke_sensitive?: boolean;
 }
 
 const KindDetail = () => {
