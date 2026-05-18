@@ -14,6 +14,7 @@ const Auth = () => {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
+  const [isForgot, setIsForgot] = useState(false);
   const [role, setRole] = useState<"parent" | "sitter">("parent");
 
   const { user } = useAuth();
@@ -28,11 +29,21 @@ const Auth = () => {
     e.preventDefault();
     setLoading(true);
     try {
-      if (isSignUp) {
+      if (isForgot) {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/passwort-zuruecksetzen`,
+        });
+        if (error) throw error;
+        toast({
+          title: "E-Mail unterwegs! 💌",
+          description: "Schau in dein Postfach für den Reset-Link.",
+        });
+        setIsForgot(false);
+      } else if (isSignUp) {
         const { error } = await supabase.auth.signUp({
           email,
           password,
-          options: { data: { role } },
+          options: { data: { role }, emailRedirectTo: `${window.location.origin}/dashboard` },
         });
         if (error) throw error;
         toast({ title: "Willkommen in der Crew! 🌈", description: "Schau mal in dein Postfach." });
