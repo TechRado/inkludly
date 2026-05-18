@@ -104,13 +104,13 @@ const Auth = () => {
           {/* SWITCHER */}
           <div className="flex bg-slate-50 p-1.5 rounded-[2.2rem] mb-10 border border-slate-100">
             <button
-              onClick={() => setIsSignUp(false)}
+              onClick={() => { setIsSignUp(false); setIsForgot(false); }}
               className={`flex-1 py-3.5 rounded-[1.8rem] text-sm font-bold transition-all ${!isSignUp ? "bg-white text-slate-800 shadow-md" : "text-slate-500 hover:text-slate-500"}`}
             >
               Login
             </button>
             <button
-              onClick={() => setIsSignUp(true)}
+              onClick={() => { setIsSignUp(true); setIsForgot(false); }}
               className={`flex-1 py-3.5 rounded-[1.8rem] text-sm font-bold transition-all ${isSignUp ? "bg-white text-slate-800 shadow-md" : "text-slate-500 hover:text-slate-500"}`}
             >
               Neu hier?
@@ -153,6 +153,12 @@ const Auth = () => {
               )}
             </AnimatePresence>
 
+            {isForgot && (
+              <p className="text-sm text-slate-600 text-center -mt-2">
+                Gib deine E-Mail ein – wir senden dir einen Link zum Zurücksetzen.
+              </p>
+            )}
+
             {/* FORM FIELDS */}
             <div className="space-y-4">
               <div className="relative group">
@@ -164,22 +170,38 @@ const Auth = () => {
                   placeholder="Deine E-Mail"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  required
                   className="pl-16 py-7 rounded-pill bg-slate-50 border-transparent focus:bg-white focus:border-sky-100 focus:ring-4 focus:ring-sky-50 text-slate-700 font-bold text-lg transition-all"
                 />
               </div>
-              <div className="relative group">
-                <div className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-600 group-focus-within:text-violet-400 transition-colors">
-                  <Lock className="w-5 h-5" />
+              {!isForgot && (
+                <div className="relative group">
+                  <div className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-600 group-focus-within:text-violet-400 transition-colors">
+                    <Lock className="w-5 h-5" />
+                  </div>
+                  <Input
+                    type="password"
+                    placeholder="Passwort"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    className="pl-16 py-7 rounded-pill bg-slate-50 border-transparent focus:bg-white focus:border-violet-100 focus:ring-4 focus:ring-violet-50 text-slate-700 font-bold text-lg transition-all"
+                  />
                 </div>
-                <Input
-                  type="password"
-                  placeholder="Passwort"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="pl-16 py-7 rounded-pill bg-slate-50 border-transparent focus:bg-white focus:border-violet-100 focus:ring-4 focus:ring-violet-50 text-slate-700 font-bold text-lg transition-all"
-                />
-              </div>
+              )}
             </div>
+
+            {!isSignUp && (
+              <div className="text-center">
+                <button
+                  type="button"
+                  onClick={() => setIsForgot((v) => !v)}
+                  className="text-sm font-semibold text-sky-600 hover:text-sky-700 transition-colors"
+                >
+                  {isForgot ? "← Zurück zum Login" : "Passwort vergessen?"}
+                </button>
+              </div>
+            )}
 
             {/* --- DER NEUE BUNTE BUTTON --- */}
             <Button
@@ -190,7 +212,7 @@ const Auth = () => {
                 <Loader2 className="w-8 h-8 animate-spin" />
               ) : (
                 <span className="flex items-center gap-3">
-                  Los geht's <ArrowRight className="w-6 h-6 group-hover:translate-x-2 transition-transform" />
+                  {isForgot ? "Reset-Link senden" : "Los geht's"} <ArrowRight className="w-6 h-6 group-hover:translate-x-2 transition-transform" />
                 </span>
               )}
             </Button>
