@@ -41,12 +41,27 @@ const Auth = () => {
         });
         setIsForgot(false);
       } else if (isSignUp) {
+        const codeTrim = betaCode.trim();
+        if (!codeTrim) throw new Error("Bitte gib deinen Beta-Code ein.");
+        const { data: ok, error: vErr } = await supabase.rpc("validate_beta_code", { _code: codeTrim });
+        if (vErr) throw vErr;
+        if (!ok) throw new Error("Ungültiger oder bereits genutzter Beta-Code.");
+
         const { error } = await supabase.auth.signUp({
           email,
           password,
           options: { data: { role }, emailRedirectTo: `${window.location.origin}/dashboard` },
         });
         if (error) throw error;
+
+        // Versuche sofort einzulösen (klappt nur wenn Auto-Confirm aktiv ist und Session existiert).
+        // Sonst greift der Fallback in useAuth nach E-Mail-Bestätigung.
+        try {
+          await supabase.rpc("redeem_beta_code", { _code: codeTrim });
+        } catch (_) {
+          // Code zwischenparken für die erste Session
+          localStorage.setItem("pending_beta_code", codeTrim);
+        }
         toast({ title: "Willkommen in der Crew! 🌈", description: "Schau mal in dein Postfach." });
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
