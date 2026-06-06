@@ -1670,7 +1670,81 @@ export type Database = {
               user_id: string
             }[]
           }
+      get_my_profile: {
+        Args: never
+        Returns: {
+          avatar_url: string | null
+          billing_status: string
+          bio: string | null
+          budget_boost_active: boolean | null
+          care_level: number | null
+          city: string | null
+          created_at: string
+          external_spent: number | null
+          full_name: string
+          has_pets: boolean | null
+          id: string
+          is_blocked: boolean
+          is_pioneer: boolean
+          is_smoker: boolean | null
+          languages: string[]
+          last_name: string | null
+          native_languages: string[]
+          pioneer_card_dismissed_at: string | null
+          pioneer_status: string
+          plans_verhinderungspflege: boolean
+          postal_code: string | null
+          updated_at: string
+          user_id: string
+          uses_entlastungsbetrag: string
+          wizard_completed: boolean
+          works_under_30h: boolean
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "profiles"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       get_own_sitter_profile_id: { Args: { _user_id: string }; Returns: string }
+      get_profile_for_admin: {
+        Args: { _user_id: string }
+        Returns: {
+          avatar_url: string | null
+          billing_status: string
+          bio: string | null
+          budget_boost_active: boolean | null
+          care_level: number | null
+          city: string | null
+          created_at: string
+          external_spent: number | null
+          full_name: string
+          has_pets: boolean | null
+          id: string
+          is_blocked: boolean
+          is_pioneer: boolean
+          is_smoker: boolean | null
+          languages: string[]
+          last_name: string | null
+          native_languages: string[]
+          pioneer_card_dismissed_at: string | null
+          pioneer_status: string
+          plans_verhinderungspflege: boolean
+          postal_code: string | null
+          updated_at: string
+          user_id: string
+          uses_entlastungsbetrag: string
+          wizard_completed: boolean
+          works_under_30h: boolean
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "profiles"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       get_profile_view_stats: {
         Args: { _sitter_profile_id: string }
         Returns: {
@@ -1681,6 +1755,20 @@ export type Database = {
           yesterday: number
         }[]
       }
+      get_sitter_billing_info: {
+        Args: { _sitter_profile_ids: string[] }
+        Returns: {
+          address: string
+          city: string
+          house_number: string
+          postal_code: string
+          qualification_category: string
+          qualification_description: string
+          sitter_profile_id: string
+          street: string
+          tax_id: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1689,6 +1777,52 @@ export type Database = {
         Returns: boolean
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
+      list_profiles_for_admin: {
+        Args: never
+        Returns: {
+          avatar_url: string | null
+          billing_status: string
+          bio: string | null
+          budget_boost_active: boolean | null
+          care_level: number | null
+          city: string | null
+          created_at: string
+          external_spent: number | null
+          full_name: string
+          has_pets: boolean | null
+          id: string
+          is_blocked: boolean
+          is_pioneer: boolean
+          is_smoker: boolean | null
+          languages: string[]
+          last_name: string | null
+          native_languages: string[]
+          pioneer_card_dismissed_at: string | null
+          pioneer_status: string
+          plans_verhinderungspflege: boolean
+          postal_code: string | null
+          updated_at: string
+          user_id: string
+          uses_entlastungsbetrag: string
+          wizard_completed: boolean
+          works_under_30h: boolean
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "profiles"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      log_audit_event: {
+        Args: {
+          _action: string
+          _metadata?: Json
+          _target_id: string
+          _target_type: string
+        }
+        Returns: undefined
+      }
       redeem_beta_code: { Args: { _code: string }; Returns: boolean }
       validate_beta_code: { Args: { _code: string }; Returns: boolean }
     }

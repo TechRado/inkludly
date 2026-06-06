@@ -119,12 +119,11 @@ export async function logAccess(
       appVersion: APP_VERSION,
     };
 
-    await supabase.from("audit_logs").insert({
-      user_id: userId,
-      action,
-      target_type: targetType,
-      target_id: targetId,
-      metadata: enrichedMetadata as never,
+    await supabase.rpc("log_audit_event", {
+      _action: action,
+      _target_type: targetType,
+      _target_id: targetId,
+      _metadata: enrichedMetadata as never,
     });
   } catch (e) {
     // intentional swallow — audit muss best-effort sein

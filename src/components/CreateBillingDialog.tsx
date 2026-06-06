@@ -318,12 +318,10 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         return;
       }
 
-      // Adressen + Steuer-/Stammdaten + Qualifikation aus sitter_profiles_private
+      // Adressen + Steuer-/Stammdaten + Qualifikation (nur abrechnungsrelevante Felder via SECURITY DEFINER)
       const sitterPrivateMap = new Map<string, { address: string; tax_id: string; birth_date: string | null; phone: string; street: string; house_number: string; postal_code: string; city: string; email: string; qualification_category: string; qualification_description: string }>();
       const { data: sitterPrivRows, error: sitterPrivErr } = await supabase
-        .from("sitter_profiles_private")
-        .select("sitter_profile_id, address, tax_id, birth_date, phone, street, house_number, postal_code, city, email, qualification_category, qualification_description")
-        .in("sitter_profile_id", [...sitterIds]);
+        .rpc("get_sitter_billing_info", { _sitter_profile_ids: [...sitterIds] });
       if (sitterPrivErr) {
         setLoadError("Die Abrechnungs-Stammdaten der Sitter:innen konnten nicht geladen werden. Bitte versuche es später erneut.");
         setLoading(false);
@@ -332,13 +330,13 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
       (sitterPrivRows ?? []).forEach((r: any) => sitterPrivateMap.set(r.sitter_profile_id, {
         address: r.address ?? "",
         tax_id: r.tax_id ?? "",
-        birth_date: r.birth_date ?? null,
-        phone: r.phone ?? "",
+        birth_date: null,
+        phone: "",
         street: r.street ?? "",
         house_number: r.house_number ?? "",
         postal_code: r.postal_code ?? "",
         city: r.city ?? "",
-        email: r.email ?? "",
+        email: "",
         qualification_category: r.qualification_category ?? "",
         qualification_description: r.qualification_description ?? "",
       }));

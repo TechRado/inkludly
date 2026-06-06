@@ -149,7 +149,7 @@ const Admin = () => {
     setLoadingData(true);
     const [docsRes, profilesRes, rolesRes, sitterProfilesRes, verificationsRes, feedbackRes] = await Promise.all([
       supabase.from("sitter_documents").select("*"),
-      supabase.from("profiles").select("id, user_id, full_name, city, created_at, is_blocked, billing_status"),
+      supabase.rpc("list_profiles_for_admin"),
       supabase.from("user_roles").select("user_id, role"),
       supabase.from("sitter_profiles").select("id, profile_id, is_verified"),
       supabase.from("sitter_verifications").select("*").order("created_at", { ascending: false }),

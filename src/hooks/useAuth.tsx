@@ -31,10 +31,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const fetchUserData = useCallback(async (userId: string) => {
     const [rolesRes, profileRes] = await Promise.all([
       supabase.from("user_roles").select("role").eq("user_id", userId),
-      supabase.from("profiles").select("*").eq("user_id", userId).single(),
+      supabase.rpc("get_my_profile"),
     ]);
     const r = rolesRes.data ? rolesRes.data.map((x) => x.role) : [];
-    const p = profileRes.data ?? null;
+    const rows = (profileRes.data ?? []) as Database["public"]["Tables"]["profiles"]["Row"][];
+    const p = rows[0] ?? null;
     setRoles(r);
     setProfile(p);
     return { roles: r, profile: p };
