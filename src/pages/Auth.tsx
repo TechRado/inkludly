@@ -205,7 +205,29 @@ const Auth = () => {
                   />
                 </div>
               )}
+              {isSignUp && (
+                <div className="relative group">
+                  <div className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-600 group-focus-within:text-rose-400 transition-colors">
+                    <KeyRound className="w-5 h-5" />
+                  </div>
+                  <Input
+                    type="text"
+                    placeholder="Beta-Code (z. B. BETA-XXXXX)"
+                    value={betaCode}
+                    onChange={(e) => setBetaCode(e.target.value.toUpperCase())}
+                    required
+                    autoCapitalize="characters"
+                    className="pl-16 py-7 rounded-pill bg-amber-50/60 border-transparent focus:bg-white focus:border-rose-100 focus:ring-4 focus:ring-rose-50 text-slate-700 font-bold text-lg tracking-wider transition-all"
+                  />
+                </div>
+              )}
             </div>
+
+            {isSignUp && (
+              <p className="text-xs text-slate-500 text-center -mt-2">
+                inkludly ist aktuell in einer geschlossenen Beta. Du brauchst einen Einladungscode.
+              </p>
+            )}
 
             {!isSignUp && (
               <div className="text-center">
