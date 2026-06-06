@@ -54,6 +54,7 @@ const AnimatedRoutes = () => {
         <Route path="/agb" element={<AGB />} />
         <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
         <Route path="/admin/audit-log" element={<ProtectedRoute><AdminAuditLog /></ProtectedRoute>} />
+        <Route path="/admin/beta-codes" element={<ProtectedRoute><AdminBetaCodes /></ProtectedRoute>} />
         <Route path="/antrag-verhinderungspflege" element={<AntragVerhinderungspflege />} />
         <Route path="/antrag-rentenversicherung" element={<PensionApplicationView />} />
         <Route path="/abrechnung" element={<ProtectedRoute><BillingAssistant /></ProtectedRoute>} />
