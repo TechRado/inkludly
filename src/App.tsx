@@ -18,6 +18,7 @@ import Datenschutz from "./pages/Datenschutz.tsx";
 import AGB from "./pages/AGB.tsx";
 import Admin from "./pages/Admin.tsx";
 import AdminAuditLog from "./pages/AdminAuditLog.tsx";
+import AdminBetaCodes from "./pages/AdminBetaCodes.tsx";
 import AntragVerhinderungspflege from "./pages/AntragVerhinderungspflege.tsx";
 import PensionApplicationView from "./pages/PensionApplicationView.tsx";
 import BillingAssistant from "./pages/BillingAssistant.tsx";
@@ -53,6 +54,7 @@ const AnimatedRoutes = () => {
         <Route path="/agb" element={<AGB />} />
         <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
         <Route path="/admin/audit-log" element={<ProtectedRoute><AdminAuditLog /></ProtectedRoute>} />
+        <Route path="/admin/beta-codes" element={<ProtectedRoute><AdminBetaCodes /></ProtectedRoute>} />
         <Route path="/antrag-verhinderungspflege" element={<AntragVerhinderungspflege />} />
         <Route path="/antrag-rentenversicherung" element={<PensionApplicationView />} />
         <Route path="/abrechnung" element={<ProtectedRoute><BillingAssistant /></ProtectedRoute>} />

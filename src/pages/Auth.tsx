@@ -6,12 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Mail, Lock, ArrowRight, Sparkles, Loader2, Sun, Heart, Smile, Baby, Hand } from "lucide-react";
+import { Mail, Lock, ArrowRight, Sparkles, Loader2, Sun, Heart, Smile, Baby, Hand, KeyRound } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const Auth = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [betaCode, setBetaCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
   const [isForgot, setIsForgot] = useState(false);
@@ -40,12 +41,27 @@ const Auth = () => {
         });
         setIsForgot(false);
       } else if (isSignUp) {
+        const codeTrim = betaCode.trim();
+        if (!codeTrim) throw new Error("Bitte gib deinen Beta-Code ein.");
+        const { data: ok, error: vErr } = await supabase.rpc("validate_beta_code", { _code: codeTrim });
+        if (vErr) throw vErr;
+        if (!ok) throw new Error("Ungültiger oder bereits genutzter Beta-Code.");
+
         const { error } = await supabase.auth.signUp({
           email,
           password,
           options: { data: { role }, emailRedirectTo: `${window.location.origin}/dashboard` },
         });
         if (error) throw error;
+
+        // Versuche sofort einzulösen (klappt nur wenn Auto-Confirm aktiv ist und Session existiert).
+        // Sonst greift der Fallback in useAuth nach E-Mail-Bestätigung.
+        try {
+          await supabase.rpc("redeem_beta_code", { _code: codeTrim });
+        } catch (_) {
+          // Code zwischenparken für die erste Session
+          localStorage.setItem("pending_beta_code", codeTrim);
+        }
         toast({ title: "Willkommen in der Crew! 🌈", description: "Schau mal in dein Postfach." });
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -189,7 +205,29 @@ const Auth = () => {
                   />
                 </div>
               )}
+              {isSignUp && (
+                <div className="relative group">
+                  <div className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-600 group-focus-within:text-rose-400 transition-colors">
+                    <KeyRound className="w-5 h-5" />
+                  </div>
+                  <Input
+                    type="text"
+                    placeholder="Beta-Code (z. B. BETA-XXXXX)"
+                    value={betaCode}
+                    onChange={(e) => setBetaCode(e.target.value.toUpperCase())}
+                    required
+                    autoCapitalize="characters"
+                    className="pl-16 py-7 rounded-pill bg-amber-50/60 border-transparent focus:bg-white focus:border-rose-100 focus:ring-4 focus:ring-rose-50 text-slate-700 font-bold text-lg tracking-wider transition-all"
+                  />
+                </div>
+              )}
             </div>
+
+            {isSignUp && (
+              <p className="text-xs text-slate-500 text-center -mt-2">
+                inkludly ist aktuell in einer geschlossenen Beta. Du brauchst einen Einladungscode.
+              </p>
+            )}
 
             {!isSignUp && (
               <div className="text-center">
