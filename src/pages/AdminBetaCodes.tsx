@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { AppShell } from "@/components/AppShell";
+import AppShell from "@/components/AppShell";
 import { ScreenContainer, PageHeader, SectionCard } from "@/components/layout";
 import { Copy, KeyRound, Plus, Loader2 } from "lucide-react";
 
