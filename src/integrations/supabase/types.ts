@@ -1814,6 +1814,15 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      log_audit_event: {
+        Args: {
+          _action: string
+          _metadata?: Json
+          _target_id: string
+          _target_type: string
+        }
+        Returns: undefined
+      }
       redeem_beta_code: { Args: { _code: string }; Returns: boolean }
       validate_beta_code: { Args: { _code: string }; Returns: boolean }
     }
