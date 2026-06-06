@@ -50,6 +50,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setUser(newSession?.user ?? null);
 
       if (newSession?.user) {
+        // Beta-Code einlösen falls aus Signup hinterlegt
+        const pendingCode = localStorage.getItem("pending_beta_code");
+        if (pendingCode) {
+          try {
+            await supabase.rpc("redeem_beta_code", { _code: pendingCode });
+          } catch (_) { /* still pending or already redeemed */ }
+          localStorage.removeItem("pending_beta_code");
+        }
         await fetchUserData(newSession.user.id);
       } else {
         setRoles([]);
