@@ -85,7 +85,7 @@ const AdminBetaCodes = () => {
       <ScreenContainer>
         <PageHeader
           title="Beta Invite-Codes"
-          subtitle={`${used} eingelöst · ${free} frei · ${totalSlots} gesamt`}
+          description={`${used} eingelöst · ${free} frei · ${totalSlots} gesamt`}
           icon={<KeyRound className="w-5 h-5" />}
         />
 
