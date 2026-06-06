@@ -18,6 +18,7 @@ import Datenschutz from "./pages/Datenschutz.tsx";
 import AGB from "./pages/AGB.tsx";
 import Admin from "./pages/Admin.tsx";
 import AdminAuditLog from "./pages/AdminAuditLog.tsx";
+import AdminBetaCodes from "./pages/AdminBetaCodes.tsx";
 import AntragVerhinderungspflege from "./pages/AntragVerhinderungspflege.tsx";
 import PensionApplicationView from "./pages/PensionApplicationView.tsx";
 import BillingAssistant from "./pages/BillingAssistant.tsx";
