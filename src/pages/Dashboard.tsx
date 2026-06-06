@@ -464,6 +464,7 @@ const Dashboard = () => {
 
         <FeedbackDialog open={showFeedback} onOpenChange={setShowFeedback} />
       </div>
+      <BetaWelcomeModal userId={user?.id} />
     </AppShell>
   );
 };
