@@ -25,6 +25,7 @@ import { toast } from "sonner";
 import LiveTimer from "@/components/LiveTimer";
 import BudgetBoosterCard from "@/components/BudgetBoosterCard";
 import { FounderNote } from "@/components/FounderNote";
+import BetaWelcomeModal from "@/components/BetaWelcomeModal";
 import { DAYS_SHORT, toIsoWeekday } from "@/lib/dateUtils";
 
 
