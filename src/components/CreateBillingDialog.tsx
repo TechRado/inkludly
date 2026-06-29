@@ -1162,7 +1162,11 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
 
             <div className="p-4 bg-emerald-50 rounded-2xl border-2 border-emerald-100">
               <p className="text-sm font-bold text-emerald-900 leading-relaxed">
-                <strong>Kein Drucker nötig!</strong> Wir setzen deine hinterlegte Unterschrift und die von <strong>{selectedSitter.name}</strong> automatisch ein. Dein fertiger Antrag ist bereit für den E-Mail-Versand an die Kasse.
+                <strong>Kein Drucker nötig!</strong>{" "}
+                {parentSigOk || sitterSigOk
+                  ? <>Hinterlegte Unterschriften werden automatisch eingefügt. </>
+                  : <>Die Bestätigung erfolgt digital per Audit-Trail (Zeitstempel + Hash). </>}
+                Dein fertiger Antrag ist bereit für den E-Mail-Versand an die Kasse.
               </p>
             </div>
 
