@@ -1,12 +1,15 @@
 import { useState, useEffect } from "react";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
-import { CheckCircle2, XCircle, Clock, Loader2, AlertCircle } from "lucide-react";
+import { CheckCircle2, XCircle, Clock, Loader2, AlertCircle, Info, PenTool } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { loadProfilePrivate } from "@/lib/privateProfile";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
+
 
 interface PendingTracking {
   id: string;
@@ -37,10 +40,17 @@ const PendingTrackingsList = ({ onUpdate }: PendingTrackingsListProps) => {
   const [trackings, setTrackings] = useState<PendingTracking[]>([]);
   const [loading, setLoading] = useState(true);
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [hasSignature, setHasSignature] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (user) fetchTrackings();
-  }, [user]);
+    if (user && isSitter) {
+      loadProfilePrivate(user.id)
+        .then((p) => setHasSignature(!!p.signature_data))
+        .catch(() => setHasSignature(false));
+    }
+  }, [user, isSitter]);
+
 
   const fetchTrackings = async () => {
     if (!user) return;
@@ -200,7 +210,29 @@ const PendingTrackingsList = ({ onUpdate }: PendingTrackingsListProps) => {
             <AlertCircle className="w-3.5 h-3.5" />
             Deine Bestätigung erforderlich ({pendingForMe.length})
           </p>
+          {isSitter && hasSignature === false && (
+            <div className="flex items-start gap-2 p-3 rounded-2xl border-2 border-sky-200 bg-sky-50 text-sky-900">
+              <Info className="w-4 h-4 mt-0.5 shrink-0 text-sky-600" />
+              <div className="text-xs leading-relaxed">
+                <p className="font-bold mb-0.5 flex items-center gap-1">
+                  <PenTool className="w-3.5 h-3.5" /> Keine Unterschrift hinterlegt
+                </p>
+                <p>
+                  Kein Problem — deine Bestätigung per Klick ist <span className="font-bold">rechtsgültig</span> und wird mit
+                  Zeitstempel, IP und App-Version revisionssicher protokolliert (§39 SGB XI).
+                  Die Pflegekasse akzeptiert den Leistungsnachweis auch ohne hinterlegte digitale Signatur.
+                </p>
+                <Link
+                  to="/sitter/profil"
+                  className="inline-block mt-1 font-bold underline underline-offset-2 hover:text-sky-700"
+                >
+                  Optional einmal zeichnen →
+                </Link>
+              </div>
+            </div>
+          )}
           <AnimatePresence>
+
             {pendingForMe.map(t => (
               <motion.div
                 key={t.id}
