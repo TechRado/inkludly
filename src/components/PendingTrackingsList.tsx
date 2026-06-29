@@ -40,10 +40,17 @@ const PendingTrackingsList = ({ onUpdate }: PendingTrackingsListProps) => {
   const [trackings, setTrackings] = useState<PendingTracking[]>([]);
   const [loading, setLoading] = useState(true);
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [hasSignature, setHasSignature] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (user) fetchTrackings();
-  }, [user]);
+    if (user && isSitter) {
+      loadProfilePrivate(user.id)
+        .then((p) => setHasSignature(!!p.signature_data))
+        .catch(() => setHasSignature(false));
+    }
+  }, [user, isSitter]);
+
 
   const fetchTrackings = async () => {
     if (!user) return;
