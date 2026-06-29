@@ -1168,31 +1168,33 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
 
             <SignatureLegalHint variant="compact" />
 
-            {/* Signature warnings */}
+            {/* Signature status — non-blocking, both paths are legally valid */}
             {(!parentSigOk || !sitterSigOk) && (
-              <div className="space-y-2">
-                {!parentSigOk && (
-                  <div className="p-3 bg-amber-50 rounded-xl border-2 border-amber-100 flex items-start gap-2">
-                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                    <div className="flex-1">
-                      <p className="text-xs font-bold text-amber-900">⚠ Es fehlt noch deine Unterschrift.</p>
-                      <button
-                        onClick={() => navigate("/eltern/profil")}
-                        className="text-xs font-bold text-amber-700 underline hover:text-amber-900 mt-0.5"
-                      >
-                        Jetzt im Profil hinterlegen →
-                      </button>
-                    </div>
-                  </div>
-                )}
-                {!sitterSigOk && (
-                  <div className="p-3 bg-amber-50 rounded-xl border-2 border-amber-100 flex items-start gap-2">
-                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                    <p className="text-xs text-amber-900">
-                      ⚠ Es fehlt noch die Unterschrift von <strong>{selectedSitter.name}</strong>. Der Antrag wird mit leerer Sitter-Unterschriftslinie generiert.
-                    </p>
-                  </div>
-                )}
+              <div className="p-3 bg-sky-50 rounded-xl border-2 border-sky-100 flex items-start gap-2">
+                <CheckCircle className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
+                <div className="flex-1 space-y-1">
+                  <p className="text-xs font-bold text-sky-900">
+                    Unterschrift{(!parentSigOk && !sitterSigOk) ? "en" : ""} nicht hinterlegt — Versand trotzdem möglich
+                  </p>
+                  <p className="text-xs text-sky-800 leading-relaxed">
+                    {!parentSigOk && !sitterSigOk && (
+                      <>Weder deine noch die Unterschrift von <strong>{selectedSitter.name}</strong> ist gespeichert. </>
+                    )}
+                    {parentSigOk && !sitterSigOk && (
+                      <>Die Unterschrift von <strong>{selectedSitter.name}</strong> ist nicht gespeichert. </>
+                    )}
+                    {!parentSigOk && sitterSigOk && <>Deine Unterschrift ist nicht gespeichert. </>}
+                    Der Antrag wird mit digitalem Bestätigungs-Vermerk (Zeitstempel + Audit-Trail) erzeugt. Das ist nach § 39 SGB XI rechtsgültig und wird von den Pflegekassen akzeptiert.
+                  </p>
+                  {!parentSigOk && (
+                    <button
+                      onClick={() => navigate("/eltern/profil")}
+                      className="text-xs font-bold text-sky-700 underline hover:text-sky-900"
+                    >
+                      Optional: eigene Unterschrift im Profil hinterlegen →
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 
