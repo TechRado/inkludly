@@ -80,11 +80,14 @@ const ElternProfile = () => {
     if (!user) return;
     setLoading(true);
     const [profileRes, childrenRes] = await Promise.all([
-      supabase.from("profiles").select("*").eq("user_id", user.id).single(),
+      // get_my_profile() is a SECURITY DEFINER RPC that returns the owner's full profile
+      // row (including fields restricted by column-level grants on the profiles table).
+      supabase.rpc("get_my_profile"),
       supabase.from("children").select("*").eq("parent_id", user.id).order("created_at"),
     ]);
-    if (profileRes.data) {
-      const p = profileRes.data;
+    const ownProfile = Array.isArray(profileRes.data) ? profileRes.data[0] : null;
+    if (ownProfile) {
+      const p = ownProfile;
       setProfile(p);
       setEditPostalCode(p.postal_code || "");
       setEditCity(p.city || "");
