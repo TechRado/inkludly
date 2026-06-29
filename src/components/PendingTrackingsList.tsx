@@ -210,7 +210,29 @@ const PendingTrackingsList = ({ onUpdate }: PendingTrackingsListProps) => {
             <AlertCircle className="w-3.5 h-3.5" />
             Deine Bestätigung erforderlich ({pendingForMe.length})
           </p>
+          {isSitter && hasSignature === false && (
+            <div className="flex items-start gap-2 p-3 rounded-2xl border-2 border-sky-200 bg-sky-50 text-sky-900">
+              <Info className="w-4 h-4 mt-0.5 shrink-0 text-sky-600" />
+              <div className="text-xs leading-relaxed">
+                <p className="font-bold mb-0.5 flex items-center gap-1">
+                  <PenTool className="w-3.5 h-3.5" /> Keine Unterschrift hinterlegt
+                </p>
+                <p>
+                  Kein Problem — deine Bestätigung per Klick ist <span className="font-bold">rechtsgültig</span> und wird mit
+                  Zeitstempel, IP und App-Version revisionssicher protokolliert (§39 SGB XI).
+                  Die Pflegekasse akzeptiert den Leistungsnachweis auch ohne hinterlegte digitale Signatur.
+                </p>
+                <Link
+                  to="/sitter/profil"
+                  className="inline-block mt-1 font-bold underline underline-offset-2 hover:text-sky-700"
+                >
+                  Optional einmal zeichnen →
+                </Link>
+              </div>
+            </div>
+          )}
           <AnimatePresence>
+
             {pendingForMe.map(t => (
               <motion.div
                 key={t.id}
