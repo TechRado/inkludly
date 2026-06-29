@@ -1,12 +1,15 @@
 import { useState, useEffect } from "react";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
-import { CheckCircle2, XCircle, Clock, Loader2, AlertCircle } from "lucide-react";
+import { CheckCircle2, XCircle, Clock, Loader2, AlertCircle, Info, PenTool } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { loadProfilePrivate } from "@/lib/privateProfile";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
+
 
 interface PendingTracking {
   id: string;
