@@ -152,8 +152,11 @@ const AdminBetaCodes = () => {
                           {new Date(inv.created_at).toLocaleDateString("de-DE")}
                         </td>
                         <td className="py-2 text-right">
-                          <Button variant="ghost" size="sm" onClick={() => copy(inv.code)}>
+                          <Button variant="ghost" size="sm" onClick={() => copy(inv.code)} title="Code kopieren">
                             <Copy className="w-3.5 h-3.5" />
+                          </Button>
+                          <Button variant="ghost" size="sm" onClick={() => copyLink(inv.code)} title="Einladungs-Link kopieren">
+                            <LinkIcon className="w-3.5 h-3.5" />
                           </Button>
                           <Button variant="ghost" size="sm" onClick={() => toggleActive(inv.id, inv.is_active)}>
                             {inv.is_active ? "Sperren" : "Aktivieren"}
