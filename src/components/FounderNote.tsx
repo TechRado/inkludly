@@ -84,23 +84,10 @@ export const FounderNote = ({ storageKey, footer, className }: FounderNoteProps)
               </p>
             </div>
 
-            {/* Pionier-Badge */}
-            <div className="mt-5 p-4 bg-amber-50 rounded-2xl border border-amber-100 flex items-start gap-3">
-              <div className="mt-1.5 shrink-0">
-                <div className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" />
-              </div>
-              <div>
-                <p className="text-amber-900 font-bold text-sm">Pionier-Familien kostenlos</p>
-                <p className="text-amber-800/80 text-xs mt-0.5 leading-relaxed">
-                  Danke, dass ihr von Anfang an dabei seid. Für euch bleibt die Nutzung
-                  dauerhaft kostenfrei.
-                </p>
-              </div>
-            </div>
-
             {footer && <div className="mt-5">{footer}</div>}
 
             {/* Handschriftliche Signatur */}
+
             <div className="mt-6 flex flex-col items-start">
               <p className="text-slate-500 text-xs uppercase tracking-widest font-semibold mb-1">
                 Danke für dein Vertrauen
