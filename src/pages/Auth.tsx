@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Mail, Lock, ArrowRight, Sparkles, Loader2, Sun, Heart, Smile, Baby, Hand, KeyRound } from "lucide-react";
+import { Mail, Lock, ArrowRight, Sparkles, Loader2, Sun, Heart, Smile, Baby, Hand, KeyRound, CheckCircle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const Auth = () => {
