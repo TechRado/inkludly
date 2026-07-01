@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import AppShell from "@/components/AppShell";
 import { ScreenContainer, PageHeader, SectionCard } from "@/components/layout";
-import { Copy, KeyRound, Plus, Loader2 } from "lucide-react";
+import { Copy, KeyRound, Plus, Loader2, Link as LinkIcon } from "lucide-react";
 
 type Invite = {
   id: string;
