@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import AppShell from "@/components/AppShell";
 import { ScreenContainer, PageHeader, SectionCard } from "@/components/layout";
-import { Copy, KeyRound, Plus, Loader2 } from "lucide-react";
+import { Copy, KeyRound, Plus, Loader2, Link as LinkIcon } from "lucide-react";
 
 type Invite = {
   id: string;
@@ -74,6 +74,15 @@ const AdminBetaCodes = () => {
   const copy = (code: string) => {
     navigator.clipboard.writeText(code);
     toast({ title: `Kopiert: ${code}` });
+  };
+
+  const inviteLink = (code: string) =>
+    `${window.location.origin}/auth?signup=1&code=${encodeURIComponent(code)}`;
+
+  const copyLink = (code: string) => {
+    const url = inviteLink(code);
+    navigator.clipboard.writeText(url);
+    toast({ title: "Einladungs-Link kopiert", description: url });
   };
 
   const used = invites.reduce((s, i) => s + i.used_count, 0);
@@ -143,8 +152,11 @@ const AdminBetaCodes = () => {
                           {new Date(inv.created_at).toLocaleDateString("de-DE")}
                         </td>
                         <td className="py-2 text-right">
-                          <Button variant="ghost" size="sm" onClick={() => copy(inv.code)}>
+                          <Button variant="ghost" size="sm" onClick={() => copy(inv.code)} title="Code kopieren">
                             <Copy className="w-3.5 h-3.5" />
+                          </Button>
+                          <Button variant="ghost" size="sm" onClick={() => copyLink(inv.code)} title="Einladungs-Link kopieren">
+                            <LinkIcon className="w-3.5 h-3.5" />
                           </Button>
                           <Button variant="ghost" size="sm" onClick={() => toggleActive(inv.id, inv.is_active)}>
                             {inv.is_active ? "Sperren" : "Aktivieren"}
