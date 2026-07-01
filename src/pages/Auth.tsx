@@ -17,6 +17,7 @@ const Auth = () => {
   const [isSignUp, setIsSignUp] = useState(false);
   const [isForgot, setIsForgot] = useState(false);
   const [role, setRole] = useState<"parent" | "sitter">("parent");
+  const [appliedBetaCode, setAppliedBetaCode] = useState<string | null>(null);
 
   const { user } = useAuth();
   const navigate = useNavigate();
