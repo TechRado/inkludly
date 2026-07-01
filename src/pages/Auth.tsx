@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Mail, Lock, ArrowRight, Sparkles, Loader2, Sun, Heart, Smile, Baby, Hand, KeyRound } from "lucide-react";
+import { Mail, Lock, ArrowRight, Sparkles, Loader2, Sun, Heart, Smile, Baby, Hand, KeyRound, CheckCircle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const Auth = () => {
@@ -17,6 +17,7 @@ const Auth = () => {
   const [isSignUp, setIsSignUp] = useState(false);
   const [isForgot, setIsForgot] = useState(false);
   const [role, setRole] = useState<"parent" | "sitter">("parent");
+  const [appliedBetaCode, setAppliedBetaCode] = useState<string | null>(null);
 
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -26,7 +27,10 @@ const Auth = () => {
   useEffect(() => {
     const code = searchParams.get("code");
     const signup = searchParams.get("signup");
-    if (code) setBetaCode(code.toUpperCase());
+    if (code) {
+      setBetaCode(code.toUpperCase());
+      setAppliedBetaCode(code.toUpperCase());
+    }
     if (signup === "1" || code) setIsSignUp(true);
   }, [searchParams]);
 
@@ -176,6 +180,24 @@ const Auth = () => {
                 </motion.div>
               )}
             </AnimatePresence>
+
+            {isSignUp && appliedBetaCode && (
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-start gap-3"
+              >
+                <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-bold text-emerald-800">
+                    Beta-Code automatisch übernommen
+                  </p>
+                  <p className="text-sm text-emerald-700 mt-0.5">
+                    Eingeladen mit: <span className="font-mono font-bold tracking-wide">{appliedBetaCode}</span>
+                  </p>
+                </div>
+              </motion.div>
+            )}
 
             {isForgot && (
               <p className="text-sm text-slate-600 text-center -mt-2">
