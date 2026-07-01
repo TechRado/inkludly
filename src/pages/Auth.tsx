@@ -293,7 +293,7 @@ const Auth = () => {
               <div className="w-1.5 h-1.5 rounded-full bg-sky-300" />
               <div className="w-1.5 h-1.5 rounded-full bg-emerald-300" />
             </div>
-            <p className="text-slate-500 text-xs font-bold uppercase tracking-[0.3em]">Gemeinsam mehr erreichen</p>
+            <p className="text-slate-500 text-xs font-bold uppercase tracking-[0.3em]"><br /></p>
           </div>
         </motion.div>
       </div>
