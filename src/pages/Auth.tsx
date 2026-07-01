@@ -27,7 +27,10 @@ const Auth = () => {
   useEffect(() => {
     const code = searchParams.get("code");
     const signup = searchParams.get("signup");
-    if (code) setBetaCode(code.toUpperCase());
+    if (code) {
+      setBetaCode(code.toUpperCase());
+      setAppliedBetaCode(code.toUpperCase());
+    }
     if (signup === "1" || code) setIsSignUp(true);
   }, [searchParams]);
 
