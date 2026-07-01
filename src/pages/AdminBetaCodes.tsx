@@ -76,6 +76,15 @@ const AdminBetaCodes = () => {
     toast({ title: `Kopiert: ${code}` });
   };
 
+  const inviteLink = (code: string) =>
+    `${window.location.origin}/auth?signup=1&code=${encodeURIComponent(code)}`;
+
+  const copyLink = (code: string) => {
+    const url = inviteLink(code);
+    navigator.clipboard.writeText(url);
+    toast({ title: "Einladungs-Link kopiert", description: url });
+  };
+
   const used = invites.reduce((s, i) => s + i.used_count, 0);
   const totalSlots = invites.reduce((s, i) => s + i.max_uses, 0);
   const free = totalSlots - used;
