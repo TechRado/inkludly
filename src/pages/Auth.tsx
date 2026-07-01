@@ -21,6 +21,14 @@ const Auth = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const [searchParams] = useSearchParams();
+
+  useEffect(() => {
+    const code = searchParams.get("code");
+    const signup = searchParams.get("signup");
+    if (code) setBetaCode(code.toUpperCase());
+    if (signup === "1" || code) setIsSignUp(true);
+  }, [searchParams]);
 
   useEffect(() => {
     if (user) navigate("/dashboard");
