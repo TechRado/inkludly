@@ -61,7 +61,7 @@ const Index = () => {
             className="font-heading text-4xl font-extrabold text-foreground leading-[1.1] tracking-tight"
           >
             <span className="block text-base text-muted-foreground mb-2 font-semibold tracking-normal">
-              Willkommen bei inkludly.
+              So schön, dass ihr hier seid.
             </span>
             Betreuung,{" "}
             <span className="relative inline-block">
