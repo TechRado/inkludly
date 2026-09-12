@@ -13,21 +13,46 @@ const PasswortZuruecksetzen = () => {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [isRecovery, setIsRecovery] = useState(false);
+  const [checkingLink, setCheckingLink] = useState(true);
   const { toast } = useToast();
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Check if the URL contains a recovery token
-    const hash = window.location.hash;
-    if (hash && hash.includes("type=recovery")) {
-      setIsRecovery(true);
-    }
-
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") {
         setIsRecovery(true);
+        setCheckingLink(false);
       }
     });
+
+    const openRecoverySession = async () => {
+      const query = new URLSearchParams(window.location.search);
+      const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      const code = query.get("code");
+      const tokenHash = query.get("token_hash");
+      const type = query.get("type") ?? hash.get("type");
+
+      try {
+        if (code) {
+          const { error } = await supabase.auth.exchangeCodeForSession(code);
+          if (error) throw error;
+          setIsRecovery(true);
+        } else if (tokenHash && type === "recovery") {
+          const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "recovery" });
+          if (error) throw error;
+          setIsRecovery(true);
+        } else if (type === "recovery") {
+          const { data } = await supabase.auth.getSession();
+          setIsRecovery(Boolean(data.session));
+        }
+      } catch {
+        setIsRecovery(false);
+      } finally {
+        setCheckingLink(false);
+      }
+    };
+
+    void openRecoverySession();
 
     return () => subscription.unsubscribe();
   }, []);
@@ -58,6 +83,14 @@ const PasswortZuruecksetzen = () => {
       setLoading(false);
     }
   };
+
+  if (checkingLink) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center px-4">
+        <p className="text-sm text-muted-foreground">Reset-Link wird geprüft …</p>
+      </div>
+    );
+  }
 
   if (!isRecovery) {
     return (
