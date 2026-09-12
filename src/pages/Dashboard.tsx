@@ -4,7 +4,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Loader2,
-  CalendarCheck,
   ChevronRight,
   Receipt,
   Sparkles,
@@ -27,6 +26,7 @@ import BudgetBoosterCard from "@/components/BudgetBoosterCard";
 import { FounderNote } from "@/components/FounderNote";
 import BetaWelcomeModal from "@/components/BetaWelcomeModal";
 import { DAYS_SHORT, toIsoWeekday } from "@/lib/dateUtils";
+import { Mascot } from "@/components/Mascot";
 
 
 interface UpcomingBooking {
@@ -252,11 +252,14 @@ const Dashboard = () => {
         />
         <div className="relative px-4 pt-6 pb-8 space-y-5 max-w-2xl mx-auto">
         {/* Greeting */}
-        <div>
-          <h1 className="text-xl font-bold text-slate-800 tracking-tight">
-            Hallo{profile?.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}! 🌈
-          </h1>
-          <p className="text-sm text-muted-foreground font-medium mt-0.5">Schön, dass du da bist.</p>
+        <div className="flex items-center gap-3">
+          <Mascot pose="neutral" size={48} />
+          <div>
+            <h1 className="text-xl font-bold text-slate-800 tracking-tight">
+              Hallo{profile?.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}! 🌈
+            </h1>
+            <p className="text-sm text-muted-foreground font-medium mt-0.5">Schön, dass du da bist.</p>
+          </div>
         </div>
 
         {/* § 42a SGB XI Info-Badge */}
@@ -384,7 +387,7 @@ const Dashboard = () => {
             </div>
           ) : upcomingBookings.length === 0 ? (
             <div className="p-6 bg-slate-50 rounded-pill border-[3px] border-slate-100 text-center">
-              <CalendarCheck className="w-8 h-8 text-slate-600 mx-auto mb-2" />
+              <Mascot pose="encouraging" size={56} className="mx-auto mb-2" />
               <p className="text-sm font-bold text-slate-500">Keine anstehenden Termine</p>
               <p className="text-xs text-slate-600 mt-1">Finde eine passende Fachkraft über die Suche.</p>
             </div>
