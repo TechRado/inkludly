@@ -620,7 +620,7 @@ const SitterProfile = () => {
     );
 
   return (
-    <AppShell bgClassName="bg-gradient-to-br from-amber-50 via-white to-rose-50">
+    <AppShell bgClassName="bg-[#FBF9F3]">
       <div className="px-4 lg:px-6 pt-4 pb-36 max-w-5xl mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
           {/* MAIN CONTENT */}

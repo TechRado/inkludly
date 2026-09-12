@@ -133,7 +133,7 @@ const BookingDetailPage = () => {
 
   if (authLoading || loading) {
     return (
-      <AppShell backTo="/buchungen" title="Buchung">
+      <AppShell bgClassName="bg-[#FBF9F3]" backTo="/buchungen" title="Buchung">
         <div className="flex items-center justify-center min-h-[60vh]">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
         </div>
@@ -143,7 +143,7 @@ const BookingDetailPage = () => {
 
   if (forbidden) {
     return (
-      <AppShell backTo="/buchungen" title="Buchung">
+      <AppShell bgClassName="bg-[#FBF9F3]" backTo="/buchungen" title="Buchung">
         <ScreenContainer>
           <SectionCard>
             <div className="flex flex-col items-center text-center py-8 gap-3">
@@ -162,7 +162,7 @@ const BookingDetailPage = () => {
 
   if (!booking) {
     return (
-      <AppShell backTo="/buchungen" title="Buchung">
+      <AppShell bgClassName="bg-[#FBF9F3]" backTo="/buchungen" title="Buchung">
         <ScreenContainer>
           <SectionCard>
             <div className="flex flex-col items-center text-center py-8 gap-3">
@@ -190,7 +190,7 @@ const BookingDetailPage = () => {
         : "—";
 
   return (
-    <AppShell backTo={backTo} title="Buchung">
+    <AppShell bgClassName="bg-[#FBF9F3]" backTo={backTo} title="Buchung">
       <ScreenContainer>
         <PageHeader
           title={counterpartName}

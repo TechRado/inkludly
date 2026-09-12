@@ -169,7 +169,7 @@ const AntragVerhinderungspflege = () => {
   }
 
   return (
-    <AppShell backTo="/eltern/profil" title="Antrag VP">
+    <AppShell bgClassName="bg-[#FBF9F3]" backTo="/eltern/profil" title="Antrag VP">
       <div className="px-4 pt-4 pb-6 max-w-lg mx-auto">
 
           <div className="flex items-center gap-3 mb-2">

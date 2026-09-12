@@ -394,7 +394,7 @@ const Nachrichten = () => {
   // ---------- Loading ----------
   if (authLoading || loading) {
     return (
-      <AppShell bgClassName="bg-gradient-to-br from-violet-50 via-white to-sky-50">
+      <AppShell bgClassName="bg-[#FBF9F3]">
         <div className="flex items-center justify-center pt-32">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
         </div>
@@ -405,7 +405,7 @@ const Nachrichten = () => {
   // ---------- Chat view ----------
   if (activeConv && activeConversation) {
     return (
-      <AppShell hideTabs bgClassName="bg-gradient-to-br from-violet-50 via-white to-sky-50">
+      <AppShell hideTabs bgClassName="bg-[#FBF9F3]">
         <div className="flex flex-col h-[calc(100dvh-56px)] bg-gradient-to-b from-rose-50/30 via-background to-background">
           {/* Chat header */}
           <div className="px-3 py-2.5 border-b border-border/60 flex items-center gap-3 bg-card/95 backdrop-blur-md sticky top-0 z-10">
@@ -704,7 +704,7 @@ const Nachrichten = () => {
   const totalUnread = conversations.reduce((s, c) => s + c.unread_count, 0);
 
   return (
-    <AppShell bgClassName="bg-gradient-to-br from-violet-50 via-white to-sky-50">
+    <AppShell bgClassName="bg-[#FBF9F3]">
       <div className="px-4 pt-3 pb-6 max-w-2xl mx-auto">
         {/* Header */}
         <div className="flex items-end justify-between mb-3">

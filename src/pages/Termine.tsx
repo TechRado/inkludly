@@ -62,7 +62,7 @@ const Termine = () => {
 
   if (authLoading || loading) {
     return (
-      <AppShell backTo="/dashboard" title="Termine">
+      <AppShell bgClassName="bg-[#FBF9F3]" backTo="/dashboard" title="Termine">
         <div className="flex items-center justify-center min-h-[60vh]">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
         </div>
@@ -71,7 +71,7 @@ const Termine = () => {
   }
 
   return (
-    <AppShell backTo="/dashboard" title="Termine">
+    <AppShell bgClassName="bg-[#FBF9F3]" backTo="/dashboard" title="Termine">
       <div className="px-4 pt-4 pb-6 max-w-lg mx-auto">
         {bookings.length === 0 ? (
           <div className="bg-card rounded-xl p-8 border border-border text-center">

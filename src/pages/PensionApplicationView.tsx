@@ -350,7 +350,7 @@ const PensionApplicationView = () => {
 
   if (loading) {
     return (
-      <AppShell>
+      <AppShell bgClassName="bg-[#FBF9F3]">
         <div className="flex justify-center py-20">
           <Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
         </div>
@@ -365,7 +365,7 @@ const PensionApplicationView = () => {
   const selectedPg = selectedChild?.care_level ?? null;
 
   return (
-    <AppShell>
+    <AppShell bgClassName="bg-[#FBF9F3]">
       <TooltipProvider>
         <div className="max-w-2xl mx-auto p-4 pb-24">
           <button
