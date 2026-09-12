@@ -6,7 +6,6 @@ import {
   Euro,
   CheckCircle2,
   XCircle,
-  Sparkles,
   User as UserIcon,
   Loader2,
   MessageSquare,
@@ -27,6 +26,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import FeedbackDialog from "@/components/FeedbackDialog";
 import { DAYS_SHORT as DAYS, toIsoWeekday } from "@/lib/dateUtils";
+import { Mascot } from "@/components/Mascot";
 
 
 interface PendingBooking {
@@ -375,23 +375,35 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
   const weekCount = confirmed.filter((c) => isThisWeek(c.day_of_week)).length;
 
   return (
-    <AppShell>
-      <div className="px-4 pt-5 pb-8 max-w-lg mx-auto space-y-4">
+    <AppShell bgClassName="bg-[#FBF9F3]">
+      <div className="relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-16 -right-20 w-64 h-56 rounded-full bg-[#A7D8C4] opacity-40 blur-2xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-40 -left-16 w-48 h-48 rounded-full bg-[#F6C99B] opacity-30 blur-2xl"
+        />
+        <div className="relative px-4 pt-5 pb-8 max-w-lg mx-auto space-y-4">
         {/* HEADER */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           className="flex items-center justify-between"
         >
-          <div>
-            <p className="text-xs font-bold uppercase text-slate-500 tracking-widest">
-              {new Date().toLocaleDateString("de-DE", {
-                weekday: "long",
-                day: "numeric",
-                month: "long",
-              })}
-            </p>
-            <h1 className="text-2xl font-bold text-slate-800 tracking-tight leading-tight">{firstName}</h1>
+          <div className="flex items-center gap-3">
+            <Mascot pose="neutral" size={44} />
+            <div>
+              <p className="text-xs font-bold uppercase text-slate-500 tracking-widest">
+                {new Date().toLocaleDateString("de-DE", {
+                  weekday: "long",
+                  day: "numeric",
+                  month: "long",
+                })}
+              </p>
+              <h1 className="text-2xl font-bold text-slate-800 tracking-tight leading-tight">{firstName}</h1>
+            </div>
           </div>
           <Link to="/sitter/profil">
             <div className="w-11 h-11 rounded-full bg-gradient-to-br from-primary/20 to-primary/10 flex items-center justify-center hover:scale-105 transition-transform">
@@ -615,7 +627,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
               </div>
             ) : (
               <div className="rounded-2xl bg-slate-50 border-2 border-slate-100 p-6 text-center">
-                <Sparkles className="w-8 h-8 text-slate-600 mx-auto mb-2" />
+                <Mascot pose="encouraging" size={56} className="mx-auto mb-2" />
                 <p className="text-sm font-bold text-slate-700">Starte deine erste Buchung</p>
                 <p className="text-xs text-slate-600 mt-2 mb-4">
                   Dein Profil sieht gut aus! Hier sind die nächsten Schritte:
@@ -783,6 +795,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
         )}
 
         <FeedbackDialog open={showFeedback} onOpenChange={setShowFeedback} />
+        </div>
       </div>
     </AppShell>
   );
