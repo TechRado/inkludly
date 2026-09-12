@@ -240,8 +240,17 @@ const Dashboard = () => {
   }
 
   return (
-    <AppShell bgClassName="bg-gradient-to-br from-emerald-50 via-white to-sky-50">
-      <div className="px-4 pt-6 pb-8 space-y-5 max-w-2xl mx-auto">
+    <AppShell bgClassName="bg-[#FBF9F3]">
+      <div className="relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-16 -right-20 w-64 h-56 rounded-full bg-[#A7D8C4] opacity-40 blur-2xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-40 -left-16 w-48 h-48 rounded-full bg-[#F6C99B] opacity-30 blur-2xl"
+        />
+        <div className="relative px-4 pt-6 pb-8 space-y-5 max-w-2xl mx-auto">
         {/* Greeting */}
         <div>
           <h1 className="text-xl font-bold text-slate-800 tracking-tight">
@@ -463,6 +472,7 @@ const Dashboard = () => {
         </motion.button>
 
         <FeedbackDialog open={showFeedback} onOpenChange={setShowFeedback} />
+        </div>
       </div>
       <BetaWelcomeModal userId={user?.id} />
     </AppShell>
