@@ -455,7 +455,7 @@ function SitterView() {
 
   if (loading) {
     return (
-      <AppShell backTo="/sitter/profil" title="Einnahmen">
+      <AppShell bgClassName="bg-[#FBF9F3]" backTo="/sitter/profil" title="Einnahmen">
         <div className="flex items-center justify-center pt-32">
           <Loader2 className="w-8 h-8 animate-spin text-emerald-500" />
         </div>
@@ -464,7 +464,7 @@ function SitterView() {
   }
 
   return (
-    <AppShell backTo="/sitter/profil" title="Einnahmen">
+    <AppShell bgClassName="bg-[#FBF9F3]" backTo="/sitter/profil" title="Einnahmen">
       <div className="space-y-4 max-w-2xl mx-auto p-4 pb-8">
         {/* Header */}
         <div className="flex items-center gap-4 pt-2">
@@ -933,7 +933,7 @@ function ParentView() {
 
   if (loading) {
     return (
-      <AppShell title="Abrechnung">
+      <AppShell bgClassName="bg-[#FBF9F3]" title="Abrechnung">
         <div className="flex items-center justify-center pt-32">
           <Loader2 className="w-8 h-8 animate-spin text-emerald-500" />
         </div>
@@ -943,7 +943,7 @@ function ParentView() {
 
   return (
     <>
-      <AppShell title="Abrechnung">
+      <AppShell bgClassName="bg-[#FBF9F3]" title="Abrechnung">
         <div className="px-4 pt-2 pb-8 space-y-4 max-w-2xl mx-auto">
           {/* ── HEADER ── */}
           <div className="flex items-center gap-4 pt-2">
@@ -1369,7 +1369,7 @@ const BillingAssistant = () => {
 
   if (authLoading) {
     return (
-      <AppShell title="Abrechnung">
+      <AppShell bgClassName="bg-[#FBF9F3]" title="Abrechnung">
         <div className="flex items-center justify-center pt-32">
           <Loader2 className="w-8 h-8 animate-spin text-emerald-500" />
         </div>

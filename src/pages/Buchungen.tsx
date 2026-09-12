@@ -17,7 +17,7 @@ const Buchungen = () => {
 
   if (authLoading || !user) {
     return (
-      <AppShell backTo="/eltern/profil" title="Buchungen">
+      <AppShell bgClassName="bg-[#FBF9F3]" backTo="/eltern/profil" title="Buchungen">
         <div className="flex items-center justify-center min-h-[60vh]">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
         </div>
@@ -26,7 +26,7 @@ const Buchungen = () => {
   }
 
   return (
-    <AppShell backTo="/eltern/profil" title="Buchungen">
+    <AppShell bgClassName="bg-[#FBF9F3]" backTo="/eltern/profil" title="Buchungen">
       <div className="px-4 pt-4 pb-6 max-w-lg mx-auto space-y-6">
         <MyBookingsList parentId={user.id} />
         <CompletedBookingsList role="parent" id={user.id} />

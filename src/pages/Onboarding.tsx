@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { Heart, Users, Calendar, Star, ArrowRight, Sparkles, Gift } from "lucide-react";
+import { Heart, Users, Calendar, Star, ArrowRight, Sparkles } from "lucide-react";
+import { Mascot } from "@/components/Mascot";
 
 interface OnboardingStep {
   icon: typeof Heart;
@@ -11,6 +12,8 @@ interface OnboardingStep {
   subtitle: string;
   body: string;
   accent: string;
+  /** Show the Mascot instead of `icon` — used for the final, celebratory step. */
+  showMascot?: boolean;
 }
 
 const steps: OnboardingStep[] = [
@@ -47,12 +50,13 @@ const steps: OnboardingStep[] = [
     accent: "hsl(var(--rainbow-blue))",
   },
   {
-    icon: Gift,
+    icon: Star,
     iconBg: "from-amber-200 to-yellow-200",
     title: "Du bist Pionier!",
     subtitle: "Alles kostenlos — für immer als Danke.",
     body: "Wir starten gerade erst. Als Pionier-Nutzer ist inkludly für dich komplett kostenlos. Hilf uns mit deinem Feedback, die beste Plattform für besondere Familien zu bauen.",
     accent: "hsl(var(--rainbow-orange))",
+    showMascot: true,
   },
 ];
 
@@ -77,7 +81,7 @@ const Onboarding = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center px-4 relative overflow-hidden">
+    <div className="min-h-screen bg-[#FBF9F3] flex flex-col items-center justify-center px-4 relative overflow-hidden">
       {/* Subtle rainbow gradient background orbs */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         <div className="absolute -top-40 -left-40 w-80 h-80 rounded-full bg-gradient-to-br from-rose-100/40 to-pink-100/30 blur-3xl" />
@@ -110,9 +114,13 @@ const Onboarding = () => {
           >
             {/* Icon */}
             <div className="flex justify-center mb-6">
-              <div className={`w-20 h-20 rounded-full bg-gradient-to-br ${step.iconBg} flex items-center justify-center shadow-sm`}>
-                <step.icon className="w-10 h-10 text-foreground/70" />
-              </div>
+              {step.showMascot ? (
+                <Mascot pose="encouraging" size={80} />
+              ) : (
+                <div className={`w-20 h-20 rounded-full bg-gradient-to-br ${step.iconBg} flex items-center justify-center shadow-sm`}>
+                  <step.icon className="w-10 h-10 text-foreground/70" />
+                </div>
+              )}
             </div>
 
             {/* Text */}

@@ -137,7 +137,7 @@ const SitterDetail = () => {
 
   if (loading) {
     return (
-      <AppShell backTo="/suche" title="Profil">
+      <AppShell bgClassName="bg-[#FBF9F3]" backTo="/suche" title="Profil">
         <div className="flex items-center justify-center pt-20">
           <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
         </div>
@@ -147,7 +147,7 @@ const SitterDetail = () => {
 
   if (error || !sitter) {
     return (
-      <AppShell backTo="/suche" title="Profil">
+      <AppShell bgClassName="bg-[#FBF9F3]" backTo="/suche" title="Profil">
         <div className="text-center pt-20 px-4">
           <p className="text-muted-foreground">{error || "Profil nicht gefunden."}</p>
         </div>
@@ -158,7 +158,7 @@ const SitterDetail = () => {
   const favActive = id ? isFavorite(id) : false;
 
   return (
-    <AppShell backTo="/suche">
+    <AppShell bgClassName="bg-[#FBF9F3]" backTo="/suche">
       <div className="px-4 pt-4 pb-6 space-y-5">
         {sitter.profiles?.full_name?.startsWith("[DEMO]") && (
           <div className="rounded-card border border-amber-200 bg-amber-50 px-4 py-3 flex items-start gap-2 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">

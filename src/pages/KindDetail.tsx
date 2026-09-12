@@ -263,7 +263,7 @@ const KindDetail = () => {
 
   if (authLoading || loading) {
     return (
-      <AppShell backTo="/eltern/profil" title="Kind">
+      <AppShell bgClassName="bg-[#FBF9F3]" backTo="/eltern/profil" title="Kind">
         <div className="flex items-center justify-center min-h-[60vh]">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
         </div>
@@ -274,7 +274,7 @@ const KindDetail = () => {
   // Consent fehlt → nur Dialog zeigen, keine Health-Daten rendern.
   if (showConsentDialog && !child) {
     return (
-      <AppShell backTo="/eltern/profil" title="Einwilligung erforderlich">
+      <AppShell bgClassName="bg-[#FBF9F3]" backTo="/eltern/profil" title="Einwilligung erforderlich">
         <div className="px-4 pt-8 text-center space-y-3">
           <Shield className="w-10 h-10 text-emerald-600 mx-auto" />
           <p className="font-bold text-slate-700">
@@ -304,7 +304,7 @@ const KindDetail = () => {
 
   if (!child) {
     return (
-      <AppShell backTo="/eltern/profil">
+      <AppShell bgClassName="bg-[#FBF9F3]" backTo="/eltern/profil">
         <div className="px-4 pt-8 text-center">
           <p className="text-muted-foreground">Kind nicht gefunden.</p>
         </div>
@@ -313,7 +313,7 @@ const KindDetail = () => {
   }
 
   return (
-    <AppShell backTo="/eltern/profil" title={child.first_name}>
+    <AppShell bgClassName="bg-[#FBF9F3]" backTo="/eltern/profil" title={child.first_name}>
       <div className="px-4 pt-4 pb-6 max-w-lg mx-auto space-y-4">
         {/* ── HEADER ── */}
         <motion.div

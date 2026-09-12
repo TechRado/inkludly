@@ -36,7 +36,7 @@ const Index = () => {
   }, [user, loading]);
 
   return (
-    <AppShell>
+    <AppShell bgClassName="bg-[#FBF9F3]">
       {/* Top banner – transparently upfront */}
       <div className="px-5 pt-4 pb-2 flex justify-center">
         <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-700 dark:text-amber-300 text-xs sm:text-xs font-semibold shadow-sm whitespace-nowrap">
