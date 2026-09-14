@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { validateTrackingTime } from "@/lib/trackingValidation";
+import { validateTrackingTime, minutesBetween } from "@/lib/trackingValidation";
 
 interface Partner {
   id: string;
@@ -37,6 +37,7 @@ const ManualTrackingDialog = ({ open, onOpenChange, onCreated }: ManualTrackingD
   const [date, setDate] = useState<Date | undefined>(undefined);
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
+  const [endsNextDay, setEndsNextDay] = useState(false);
   const [notes, setNotes] = useState("");
   const [partnerId, setPartnerId] = useState("");
   const [partners, setPartners] = useState<Partner[]>([]);
@@ -131,7 +132,7 @@ const ManualTrackingDialog = ({ open, onOpenChange, onCreated }: ManualTrackingD
 
     // Plausibility check (future, max 10h, overlap)
     const validation = await validateTrackingTime(
-      { date: dateStr, startTime, endTime },
+      { date: dateStr, startTime, endTime, endsNextDay },
       sitter_profile_id,
     );
     if (!validation.ok) {
@@ -146,6 +147,7 @@ const ManualTrackingDialog = ({ open, onOpenChange, onCreated }: ManualTrackingD
       date: dateStr,
       start_time: startTime,
       end_time: endTime,
+      ends_next_day: endsNextDay,
       created_by: user.id,
       notes: notes.trim() || null,
       // Auto-confirm the creator's side
@@ -176,7 +178,7 @@ const ManualTrackingDialog = ({ open, onOpenChange, onCreated }: ManualTrackingD
     }
 
     if (notifyUserId) {
-      const hours = ((new Date(`2000-01-01T${endTime}`).getTime() - new Date(`2000-01-01T${startTime}`).getTime()) / 3600000).toFixed(1);
+      const hours = (minutesBetween(startTime, endTime, endsNextDay) / 60).toFixed(1);
       await supabase.from("notifications").insert({
         user_id: notifyUserId,
         title: "Einsatz-Nacherfassung",
@@ -189,6 +191,7 @@ const ManualTrackingDialog = ({ open, onOpenChange, onCreated }: ManualTrackingD
     setDate(undefined);
     setStartTime("");
     setEndTime("");
+    setEndsNextDay(false);
     setNotes("");
     setPartnerId("");
     setLoading(false);
@@ -288,6 +291,22 @@ const ManualTrackingDialog = ({ open, onOpenChange, onCreated }: ManualTrackingD
               </div>
             </div>
           </div>
+
+          {/* Overnight toggle */}
+          <label className="flex items-start gap-2.5 cursor-pointer rounded-lg border border-border p-3">
+            <input
+              type="checkbox"
+              checked={endsNextDay}
+              onChange={(e) => setEndsNextDay(e.target.checked)}
+              className="mt-0.5 accent-primary"
+            />
+            <span className="text-xs">
+              <span className="font-bold block">Endet am Folgetag</span>
+              <span className="text-muted-foreground">
+                Für Einsätze über Mitternacht, z. B. 22:00 – 06:00 Uhr.
+              </span>
+            </span>
+          </label>
 
           {/* Notes */}
           <div className="space-y-1.5">
