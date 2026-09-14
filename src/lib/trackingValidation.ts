@@ -15,17 +15,6 @@ const toMinutes = (t: string): number => {
   return h * 60 + m;
 };
 
-/** Effective end in minutes; +24h when the shift crosses midnight. */
-export const effectiveEndMinutes = (start: string, end: string, endsNextDay = false): number => {
-  const s = toMinutes(start);
-  let e = toMinutes(end);
-  if (endsNextDay || e <= s && endsNextDay !== false) {
-    // only add a day when explicitly flagged
-  }
-  if (endsNextDay) e += DAY_MINUTES;
-  return e - s + s; // returns absolute end minutes
-};
-
 export const minutesBetween = (start: string, end: string, endsNextDay = false): number =>
   toMinutes(end) + (endsNextDay ? DAY_MINUTES : 0) - toMinutes(start);
 
