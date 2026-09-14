@@ -7,6 +7,7 @@ export interface SitterBillingEntry {
   date: string;        // ISO date "YYYY-MM-DD"
   startTime: string;   // "HH:MM"
   endTime: string;     // "HH:MM"
+  endsNextDay?: boolean; // Endzeit liegt am Folgetag
   hours: number;
   amount: number;      // EUR
   source: "booking" | "manual_tracking";
@@ -389,7 +390,7 @@ export function generateSitterBillingPdf(data: SitterBillingInput): { blob: Blob
     body: data.entries.map((e) => [
       fmtDate(e.date),
       e.startTime,
-      e.endTime,
+      e.endsNextDay ? `${e.endTime} (+1 Tag)` : e.endTime,
       e.hours.toFixed(2).replace(".", ","),
       e.amount.toFixed(2).replace(".", ","),
     ]),

@@ -604,6 +604,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         date: e.date,
         startTime: e.start_time,
         endTime: e.end_time,
+        endsNextDay: e.ends_next_day,
         hours: e.hours,
         amount: e.amount,
         source: e.source_type,
