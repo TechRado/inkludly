@@ -13,6 +13,7 @@ interface Slot {
   start_time: string;
   end_time: string;
   is_recurring: boolean;
+  ends_next_day: boolean;
 }
 
 interface Props {
@@ -34,7 +35,7 @@ const AvailabilityCalendar = ({ sitterProfileId, editable = false }: Props) => {
     setLoading(true);
     const { data } = await supabase
       .from("availability_slots")
-      .select("id, day_of_week, start_time, end_time, is_recurring")
+      .select("id, day_of_week, start_time, end_time, is_recurring, ends_next_day")
       .eq("sitter_profile_id", sitterProfileId)
       .order("day_of_week")
       .order("start_time");
@@ -52,7 +53,7 @@ const AvailabilityCalendar = ({ sitterProfileId, editable = false }: Props) => {
         start_time: "09:00",
         end_time: "17:00",
       })
-      .select("id, day_of_week, start_time, end_time, is_recurring")
+      .select("id, day_of_week, start_time, end_time, is_recurring, ends_next_day")
       .single();
 
     if (error) {
@@ -72,10 +73,10 @@ const AvailabilityCalendar = ({ sitterProfileId, editable = false }: Props) => {
     }
   };
 
-  const updateSlot = async (slotId: string, field: "start_time" | "end_time", value: string) => {
+  const updateSlot = async (slotId: string, field: "start_time" | "end_time" | "ends_next_day", value: string | boolean) => {
     setSlots((prev) => prev.map((s) => (s.id === slotId ? { ...s, [field]: value } : s)));
 
-    const updateData: { start_time?: string; end_time?: string } = { [field]: value };
+    const updateData: { start_time?: string; end_time?: string; ends_next_day?: boolean } = { [field]: value };
     const { error } = await supabase
       .from("availability_slots")
       .update(updateData)
@@ -142,6 +143,18 @@ const AvailabilityCalendar = ({ sitterProfileId, editable = false }: Props) => {
                         className="bg-transparent text-xs w-[70px] focus:outline-none"
                       />
                       <button
+                        type="button"
+                        title={slot.ends_next_day ? "Endet am Folgetag (aktiv)" : "Endet am selben Tag – klicken für Folgetag"}
+                        onClick={() => updateSlot(slot.id, "ends_next_day", !slot.ends_next_day)}
+                        className={`text-[10px] px-1 rounded border ${
+                          slot.ends_next_day
+                            ? "border-primary bg-primary/20 font-semibold"
+                            : "border-transparent text-muted-foreground/60 hover:text-primary"
+                        }`}
+                      >
+                        +1 Tag
+                      </button>
+                      <button
                         onClick={() => removeSlot(slot.id)}
                         className="ml-1 text-destructive/70 hover:text-destructive"
                       >
@@ -151,6 +164,7 @@ const AvailabilityCalendar = ({ sitterProfileId, editable = false }: Props) => {
                   ) : (
                     <span className="text-xs font-medium">
                       {slot.start_time.slice(0, 5)} – {slot.end_time.slice(0, 5)}
+                      {slot.ends_next_day && <span className="text-muted-foreground"> (+1 Tag)</span>}
                     </span>
                   )}
                 </div>
