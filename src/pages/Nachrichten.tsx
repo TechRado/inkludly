@@ -57,8 +57,9 @@ interface BookingLite {
   response_note: string | null;
 }
 
-const DAY_NAMES_LONG = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
-const DAY_NAMES_SHORT = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+// ISO order (Monday = 0) — must match bookings.day_of_week, which SlotBookingDialog writes.
+const DAY_NAMES_LONG = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+const DAY_NAMES_SHORT = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 
 const Nachrichten = () => {
   const { user, loading: authLoading } = useAuth();
