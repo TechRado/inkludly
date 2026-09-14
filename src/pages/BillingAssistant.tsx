@@ -559,7 +559,7 @@ function SitterView() {
                       </div>
                       <p className="text-xs text-slate-500 font-bold mt-0.5">
                         {formatDate(b.created_at)} · {DAYS[b.day_of_week]} · {formatTime(b.start_time)}–
-                        {formatTime(b.end_time)}
+                        {formatTime(b.end_time)}{b.ends_next_day && " (+1 Tag)"}
                       </p>
                       <p className="text-xs font-bold text-slate-500 mt-0.5">
                         {calcHours(b.start_time, b.end_time, b.ends_next_day).toFixed(1)} Std. ={" "}
@@ -628,7 +628,7 @@ function SitterView() {
                       </div>
                       <p className="text-xs text-slate-500 font-bold mt-0.5">
                         {formatDate(b.created_at)} · {DAYS[b.day_of_week]} · {formatTime(b.start_time)}–
-                        {formatTime(b.end_time)}
+                        {formatTime(b.end_time)}{b.ends_next_day && " (+1 Tag)"}
                       </p>
                       <p className="text-xs font-bold text-slate-500 mt-0.5">
                         {calcHours(b.start_time, b.end_time, b.ends_next_day).toFixed(1)} Std. = {getEarnings(b).toFixed(2)} €
