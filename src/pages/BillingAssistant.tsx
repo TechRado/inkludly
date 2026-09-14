@@ -562,7 +562,7 @@ function SitterView() {
                         {formatTime(b.end_time)}
                       </p>
                       <p className="text-xs font-bold text-slate-500 mt-0.5">
-                        {calcHours(b.start_time, b.end_time).toFixed(1)} Std. ={" "}
+                        {calcHours(b.start_time, b.end_time, b.ends_next_day).toFixed(1)} Std. ={" "}
                         <span className="text-emerald-600">{getEarnings(b).toFixed(2)} €</span>
                       </p>
                     </div>
@@ -631,7 +631,7 @@ function SitterView() {
                         {formatTime(b.end_time)}
                       </p>
                       <p className="text-xs font-bold text-slate-500 mt-0.5">
-                        {calcHours(b.start_time, b.end_time).toFixed(1)} Std. = {getEarnings(b).toFixed(2)} €
+                        {calcHours(b.start_time, b.end_time, b.ends_next_day).toFixed(1)} Std. = {getEarnings(b).toFixed(2)} €
                       </p>
                     </div>
                   </div>
@@ -886,7 +886,7 @@ function ParentView() {
 
   const getSitterEarnings = (b: CompletedBooking) => {
     if (b.sitter_earnings != null) return b.sitter_earnings;
-    return calcHours(b.start_time, b.end_time) * (b.hourly_rate_at_booking ?? b.sitter_hourly_rate ?? 0);
+    return calcHours(b.start_time, b.end_time, b.ends_next_day) * (b.hourly_rate_at_booking ?? b.sitter_hourly_rate ?? 0);
   };
 
   const currentYear = new Date().getFullYear();
