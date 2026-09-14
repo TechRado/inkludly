@@ -11,10 +11,11 @@ import type { TimeSlotType } from "@/components/TimeSlotGrid";
 
 const DAY_LABELS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
 
-const SLOT_BOUNDS: Record<TimeSlotType, { min: string; max: string; label: string }> = {
+const SLOT_BOUNDS: Record<TimeSlotType, { min: string; max: string; label: string; overnight?: boolean }> = {
   vormittags: { min: "08:00", max: "12:00", label: "Vormittags (08–12 Uhr)" },
   nachmittags: { min: "12:00", max: "18:00", label: "Nachmittags (12–18 Uhr)" },
   abends: { min: "18:00", max: "23:00", label: "Abends (18–23 Uhr)" },
+  nachts: { min: "23:00", max: "07:00", label: "Nachts (23–07 Uhr, Folgetag)", overnight: true },
 };
 
 interface SlotBookingDialogProps {
@@ -39,7 +40,9 @@ const SlotBookingDialog = ({
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const isValid = startTime >= bounds.min && endTime <= bounds.max && startTime < endTime;
+  const isValid = bounds.overnight
+    ? startTime >= bounds.min && endTime <= bounds.max // end liegt am Folgetag
+    : startTime >= bounds.min && endTime <= bounds.max && startTime < endTime;
 
   const handleSubmit = async () => {
     if (!user) { toast.error("Bitte melde dich an."); return; }
@@ -56,6 +59,7 @@ const SlotBookingDialog = ({
           day_of_week: dayOfWeek,
           start_time: startTime,
           end_time: endTime,
+          ends_next_day: bounds.overnight === true,
           message: message.trim() || null,
           status: "pending" as const,
         })
@@ -94,7 +98,7 @@ const SlotBookingDialog = ({
           await supabase.from("messages").insert({
             conversation_id: convId,
             sender_id: user.id,
-            content: `📅 Terminanfrage: ${DAY_LABELS[dayOfWeek]}, ${startTime}–${endTime} Uhr${message.trim() ? `\n\n${message.trim()}` : ""}\n\n→ Du kannst die Anfrage in deinem Dashboard annehmen oder ablehnen.`,
+            content: `📅 Terminanfrage: ${DAY_LABELS[dayOfWeek]}, ${startTime}–${endTime} Uhr${bounds.overnight ? " (bis Folgetag)" : ""}${message.trim() ? `\n\n${message.trim()}` : ""}\n\n→ Du kannst die Anfrage in deinem Dashboard annehmen oder ablehnen.`,
           });
         }
       } catch (chatErr) {
@@ -107,7 +111,7 @@ const SlotBookingDialog = ({
         await supabase.from("notifications" as any).insert({
           user_id: sitterUserId,
           title: "Neue Buchungsanfrage 📅",
-          body: `Neue Anfrage für ${DAY_LABELS[dayOfWeek]}, ${startTime}–${endTime} Uhr — jetzt im Dashboard bestätigen.`,
+          body: `Neue Anfrage für ${DAY_LABELS[dayOfWeek]}, ${startTime}–${endTime} Uhr${bounds.overnight ? " (bis Folgetag)" : ""} — jetzt im Dashboard bestätigen.`,
           link: "/dashboard",
         });
       } catch (notifErr) {

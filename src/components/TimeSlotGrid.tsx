@@ -2,7 +2,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Clock } from "lucide-react";
 
-export type TimeSlotType = "vormittags" | "nachmittags" | "abends";
+export type TimeSlotType = "vormittags" | "nachmittags" | "abends" | "nachts";
 
 export interface TimeSlotEntry {
   day_of_week: number;
@@ -23,6 +23,7 @@ const SLOTS: { value: TimeSlotType; label: string; time: string }[] = [
   { value: "vormittags", label: "Vormittags", time: "07:00–12:00" },
   { value: "nachmittags", label: "Nachmittags", time: "12:00–17:00" },
   { value: "abends", label: "Abends", time: "17:00–23:00" },
+  { value: "nachts", label: "Nachts", time: "23:00–07:00" },
 ];
 
 interface TimeSlotGridProps {

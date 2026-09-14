@@ -18,6 +18,7 @@ interface PendingTracking {
   date: string;
   start_time: string;
   end_time: string;
+  ends_next_day?: boolean;
   created_by: string;
   status: string;
   parent_confirmed_at: string | null;

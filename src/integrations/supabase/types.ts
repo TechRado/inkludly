@@ -91,6 +91,7 @@ export type Database = {
           created_at: string
           day_of_week: number
           end_time: string
+          ends_next_day: boolean
           id: string
           is_recurring: boolean
           sitter_profile_id: string
@@ -101,6 +102,7 @@ export type Database = {
           created_at?: string
           day_of_week: number
           end_time: string
+          ends_next_day?: boolean
           id?: string
           is_recurring?: boolean
           sitter_profile_id: string
@@ -111,6 +113,7 @@ export type Database = {
           created_at?: string
           day_of_week?: number
           end_time?: string
+          ends_next_day?: boolean
           id?: string
           is_recurring?: boolean
           sitter_profile_id?: string
@@ -327,6 +330,7 @@ export type Database = {
           created_at: string
           day_of_week: number
           end_time: string
+          ends_next_day: boolean
           hourly_rate_at_booking: number | null
           id: string
           message: string | null
@@ -354,6 +358,7 @@ export type Database = {
           created_at?: string
           day_of_week: number
           end_time: string
+          ends_next_day?: boolean
           hourly_rate_at_booking?: number | null
           id?: string
           message?: string | null
@@ -381,6 +386,7 @@ export type Database = {
           created_at?: string
           day_of_week?: number
           end_time?: string
+          ends_next_day?: boolean
           hourly_rate_at_booking?: number | null
           id?: string
           message?: string | null
@@ -761,6 +767,7 @@ export type Database = {
           created_by: string
           date: string
           end_time: string
+          ends_next_day: boolean
           id: string
           notes: string | null
           parent_confirmed_at: string | null
@@ -776,6 +783,7 @@ export type Database = {
           created_by: string
           date: string
           end_time: string
+          ends_next_day?: boolean
           id?: string
           notes?: string | null
           parent_confirmed_at?: string | null
@@ -791,6 +799,7 @@ export type Database = {
           created_by?: string
           date?: string
           end_time?: string
+          ends_next_day?: boolean
           id?: string
           notes?: string | null
           parent_confirmed_at?: string | null
@@ -1954,7 +1963,7 @@ export type Database = {
         | "pflege_erfahren"
         | "gebaerdensprache"
         | "rollstuhl"
-      time_slot_type: "vormittags" | "nachmittags" | "abends"
+      time_slot_type: "vormittags" | "nachmittags" | "abends" | "nachts"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -2214,7 +2223,7 @@ export const Constants = {
         "gebaerdensprache",
         "rollstuhl",
       ],
-      time_slot_type: ["vormittags", "nachmittags", "abends"],
+      time_slot_type: ["vormittags", "nachmittags", "abends", "nachts"],
     },
   },
 } as const

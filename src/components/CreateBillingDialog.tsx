@@ -71,6 +71,7 @@ interface OpenEntry {
   date: string;       // YYYY-MM-DD
   start_time: string; // HH:MM
   end_time: string;   // HH:MM
+  ends_next_day?: boolean;
   hours: number;
   amount: number;
   parent_confirmed_at: string | null;
@@ -88,10 +89,10 @@ const KRANKENKASSEN_FALLBACK = "Alexander Radowski ";
 
 const toHHMM = (t: string) => (t?.length >= 5 ? t.slice(0, 5) : t);
 
-const diffHours = (start: string, end: string): number => {
+const diffHours = (start: string, end: string, endsNextDay = false): number => {
   const [sh, sm] = start.split(":").map(Number);
   const [eh, em] = end.split(":").map(Number);
-  const m = (eh * 60 + em) - (sh * 60 + sm);
+  const m = (eh * 60 + em + (endsNextDay ? 1440 : 0)) - (sh * 60 + sm);
   return Math.max(0, m / 60);
 };
 
@@ -274,14 +275,14 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
     // 2. Completed bookings
     const { data: bookingsData, error: bookingsErr } = await supabase
       .from("bookings")
-      .select("id, sitter_profile_id, hourly_rate_at_booking, sitter_earnings, total_price, actual_start, actual_end, day_of_week, start_time, end_time, created_at, status, parent_confirmed_at, sitter_confirmed_at")
+      .select("id, sitter_profile_id, hourly_rate_at_booking, sitter_earnings, total_price, actual_start, actual_end, day_of_week, start_time, end_time, ends_next_day, created_at, status, parent_confirmed_at, sitter_confirmed_at")
       .eq("parent_id", user.id)
       .in("status", ["completed", "submitted"]);
 
     // 3. Confirmed manual trackings
     const { data: trackingsData, error: trackingsErr } = await supabase
       .from("manual_trackings")
-      .select("id, sitter_profile_id, date, start_time, end_time, status, parent_confirmed_at, sitter_confirmed_at")
+      .select("id, sitter_profile_id, date, start_time, end_time, ends_next_day, status, parent_confirmed_at, sitter_confirmed_at")
       .eq("parent_id", user.id)
       .eq("status", "confirmed");
 
@@ -415,7 +416,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         dateISO = s.toISOString().slice(0, 10);
         startStr = toHHMM(b.start_time);
         endStr = toHHMM(b.end_time);
-        hours = diffHours(startStr, endStr);
+        hours = diffHours(startStr, endStr, (b as { ends_next_day?: boolean }).ends_next_day === true);
       }
       const rate = Number(b.hourly_rate_at_booking ?? sitterInfo.hourly_rate ?? 0);
       const amount = Number(b.sitter_earnings ?? hours * rate);
@@ -426,6 +427,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         date: dateISO,
         start_time: startStr,
         end_time: endStr,
+        ends_next_day: (b as { ends_next_day?: boolean }).ends_next_day === true,
         hours,
         amount,
         parent_confirmed_at: (b as any).parent_confirmed_at ?? null,
@@ -443,7 +445,8 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
       }
       const startStr = toHHMM(t.start_time);
       const endStr = toHHMM(t.end_time);
-      const hours = diffHours(startStr, endStr);
+      const endsNext = (t as { ends_next_day?: boolean }).ends_next_day === true;
+      const hours = diffHours(startStr, endStr, endsNext);
       const amount = hours * sitterInfo.hourly_rate;
       built.push({
         source_type: "manual_tracking",
@@ -452,6 +455,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         date: t.date,
         start_time: startStr,
         end_time: endStr,
+        ends_next_day: endsNext,
         hours,
         amount,
         parent_confirmed_at: (t as any).parent_confirmed_at ?? null,
@@ -600,6 +604,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         date: e.date,
         startTime: e.start_time,
         endTime: e.end_time,
+        endsNextDay: e.ends_next_day,
         hours: e.hours,
         amount: e.amount,
         source: e.source_type,
@@ -702,6 +707,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         date: e.date,
         startTime: e.start_time,
         endTime: e.end_time,
+        endsNextDay: e.ends_next_day,
         hours: e.hours,
         amount: e.amount,
         source: e.source_type,
@@ -1042,7 +1048,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                           {new Date(e.date).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" })}
                         </p>
                         <p className="text-xs text-slate-500">
-                          {e.start_time} – {e.end_time} · {e.hours.toFixed(2).replace(".", ",")} h
+                          {e.start_time} – {e.end_time}{e.ends_next_day && " (+1 Tag)"} · {e.hours.toFixed(2).replace(".", ",")} h
                           {e.source_type === "manual_tracking" && " · Manuell"}
                         </p>
                         {!fullyConfirmed && (

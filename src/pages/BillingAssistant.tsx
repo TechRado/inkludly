@@ -64,6 +64,7 @@ interface CompletedBooking {
   day_of_week: number;
   start_time: string;
   end_time: string;
+  ends_next_day?: boolean;
   hourly_rate_at_booking: number | null;
   total_price: number | null;
   sitter_earnings: number | null;
@@ -80,6 +81,7 @@ interface SitterEarningBooking {
   day_of_week: number;
   start_time: string;
   end_time: string;
+  ends_next_day?: boolean;
   hourly_rate_at_booking: number | null;
   sitter_earnings: number | null;
   total_price: number | null;
@@ -102,10 +104,10 @@ interface SitterProfileData {
   profile_id: string;
 }
 
-const calcHours = (start: string, end: string) => {
+const calcHours = (start: string, end: string, endsNextDay = false) => {
   const [sh, sm] = start.split(":").map(Number);
   const [eh, em] = end.split(":").map(Number);
-  return Math.max(0, (eh * 60 + em - (sh * 60 + sm)) / 60);
+  return Math.max(0, (eh * 60 + em + (endsNextDay ? 1440 : 0) - (sh * 60 + sm)) / 60);
 };
 
 const formatDate = (dateStr: string) =>
@@ -285,7 +287,7 @@ function SitterView() {
     const { data: bk } = await supabase
       .from("bookings")
       .select(
-        `id, day_of_week, start_time, end_time,
+        `id, day_of_week, start_time, end_time, ends_next_day,
         hourly_rate_at_booking, sitter_earnings, total_price,
         created_at, status, parent_id`,
       )
@@ -310,6 +312,7 @@ function SitterView() {
       day_of_week: b.day_of_week,
       start_time: b.start_time,
       end_time: b.end_time,
+      ends_next_day: b.ends_next_day ?? false,
       hourly_rate_at_booking: b.hourly_rate_at_booking,
       sitter_earnings: b.sitter_earnings,
       total_price: b.total_price,
@@ -347,7 +350,7 @@ function SitterView() {
   const getEarnings = (b: SitterEarningBooking) =>
     b.sitter_earnings != null
       ? b.sitter_earnings
-      : calcHours(b.start_time, b.end_time) * (b.hourly_rate_at_booking ?? sitterProfile?.hourly_rate ?? 0);
+      : calcHours(b.start_time, b.end_time, b.ends_next_day) * (b.hourly_rate_at_booking ?? sitterProfile?.hourly_rate ?? 0);
 
   const confirmedTotal = useMemo(() => activeBookings.reduce((s, b) => s + getEarnings(b), 0), [activeBookings]);
   const pendingTotal = useMemo(() => pendingBookings.reduce((s, b) => s + getEarnings(b), 0), [pendingBookings]);
@@ -415,8 +418,8 @@ function SitterView() {
       body: exportBookings.map((b) => [
         formatDate(b.created_at),
         b.parent_name,
-        `${formatTime(b.start_time)} – ${formatTime(b.end_time)}`,
-        `${calcHours(b.start_time, b.end_time).toFixed(1)}`,
+        `${formatTime(b.start_time)} – ${formatTime(b.end_time)}${b.ends_next_day ? " (+1 Tag)" : ""}`,
+        `${calcHours(b.start_time, b.end_time, b.ends_next_day).toFixed(1)}`,
         `${(b.hourly_rate_at_booking ?? sitterProfile.hourly_rate ?? 0).toFixed(2)} €`,
         `${getEarnings(b).toFixed(2)} €`,
       ]),
@@ -556,10 +559,10 @@ function SitterView() {
                       </div>
                       <p className="text-xs text-slate-500 font-bold mt-0.5">
                         {formatDate(b.created_at)} · {DAYS[b.day_of_week]} · {formatTime(b.start_time)}–
-                        {formatTime(b.end_time)}
+                        {formatTime(b.end_time)}{b.ends_next_day && " (+1 Tag)"}
                       </p>
                       <p className="text-xs font-bold text-slate-500 mt-0.5">
-                        {calcHours(b.start_time, b.end_time).toFixed(1)} Std. ={" "}
+                        {calcHours(b.start_time, b.end_time, b.ends_next_day).toFixed(1)} Std. ={" "}
                         <span className="text-emerald-600">{getEarnings(b).toFixed(2)} €</span>
                       </p>
                     </div>
@@ -625,10 +628,10 @@ function SitterView() {
                       </div>
                       <p className="text-xs text-slate-500 font-bold mt-0.5">
                         {formatDate(b.created_at)} · {DAYS[b.day_of_week]} · {formatTime(b.start_time)}–
-                        {formatTime(b.end_time)}
+                        {formatTime(b.end_time)}{b.ends_next_day && " (+1 Tag)"}
                       </p>
                       <p className="text-xs font-bold text-slate-500 mt-0.5">
-                        {calcHours(b.start_time, b.end_time).toFixed(1)} Std. = {getEarnings(b).toFixed(2)} €
+                        {calcHours(b.start_time, b.end_time, b.ends_next_day).toFixed(1)} Std. = {getEarnings(b).toFixed(2)} €
                       </p>
                     </div>
                   </div>
@@ -800,7 +803,7 @@ function ParentView() {
     const { data: bk } = await supabase
       .from("bookings")
       .select(
-        `id, day_of_week, start_time, end_time,
+        `id, day_of_week, start_time, end_time, ends_next_day,
         hourly_rate_at_booking, total_price, sitter_earnings,
         platform_fee, created_at, sitter_profile_id, status,
         sitter_confirmed_at, billing_type,
@@ -821,6 +824,7 @@ function ParentView() {
         day_of_week: b.day_of_week,
         start_time: b.start_time,
         end_time: b.end_time,
+        ends_next_day: b.ends_next_day ?? false,
         hourly_rate_at_booking: b.hourly_rate_at_booking,
         total_price: b.total_price,
         sitter_earnings: b.sitter_earnings,
@@ -858,6 +862,7 @@ function ParentView() {
             day_of_week: new Date(m.date).getDay(),
             start_time: m.start_time,
             end_time: m.end_time,
+            ends_next_day: m.ends_next_day ?? false,
             hourly_rate_at_booking: sitter.rate,
             total_price: null,
             sitter_earnings: null,
@@ -883,7 +888,7 @@ function ParentView() {
 
   const getSitterEarnings = (b: CompletedBooking) => {
     if (b.sitter_earnings != null) return b.sitter_earnings;
-    return calcHours(b.start_time, b.end_time) * (b.hourly_rate_at_booking ?? b.sitter_hourly_rate ?? 0);
+    return calcHours(b.start_time, b.end_time, b.ends_next_day) * (b.hourly_rate_at_booking ?? b.sitter_hourly_rate ?? 0);
   };
 
   const currentYear = new Date().getFullYear();
