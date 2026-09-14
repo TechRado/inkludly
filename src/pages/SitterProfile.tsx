@@ -89,7 +89,7 @@ import {
 
 
 // Typen & Konstanten
-type TimeSlotValue = "vormittags" | "nachmittags" | "abends";
+type TimeSlotValue = "vormittags" | "nachmittags" | "abends" | "nachts";
 
 
 const EDUCATION_OPTIONS = [
@@ -111,6 +111,7 @@ const HOURS: { label: string; range: string; value: TimeSlotValue }[] = [
   { label: "Vormittags", range: "07:00 - 12:00", value: "vormittags" },
   { label: "Nachmittags", range: "12:00 - 17:00", value: "nachmittags" },
   { label: "Abends", range: "17:00 - 23:00", value: "abends" },
+  { label: "Nachts", range: "23:00 - 07:00 (Folgetag)", value: "nachts" },
 ];
 
 const COMMON_LANGUAGES = [
