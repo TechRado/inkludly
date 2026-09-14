@@ -803,7 +803,7 @@ function ParentView() {
     const { data: bk } = await supabase
       .from("bookings")
       .select(
-        `id, day_of_week, start_time, end_time,
+        `id, day_of_week, start_time, end_time, ends_next_day,
         hourly_rate_at_booking, total_price, sitter_earnings,
         platform_fee, created_at, sitter_profile_id, status,
         sitter_confirmed_at, billing_type,
@@ -824,6 +824,7 @@ function ParentView() {
         day_of_week: b.day_of_week,
         start_time: b.start_time,
         end_time: b.end_time,
+        ends_next_day: b.ends_next_day ?? false,
         hourly_rate_at_booking: b.hourly_rate_at_booking,
         total_price: b.total_price,
         sitter_earnings: b.sitter_earnings,
@@ -861,6 +862,7 @@ function ParentView() {
             day_of_week: new Date(m.date).getDay(),
             start_time: m.start_time,
             end_time: m.end_time,
+            ends_next_day: m.ends_next_day ?? false,
             hourly_rate_at_booking: sitter.rate,
             total_price: null,
             sitter_earnings: null,

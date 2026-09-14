@@ -71,6 +71,7 @@ interface OpenEntry {
   date: string;       // YYYY-MM-DD
   start_time: string; // HH:MM
   end_time: string;   // HH:MM
+  ends_next_day?: boolean;
   hours: number;
   amount: number;
   parent_confirmed_at: string | null;
@@ -88,10 +89,10 @@ const KRANKENKASSEN_FALLBACK = "Alexander Radowski ";
 
 const toHHMM = (t: string) => (t?.length >= 5 ? t.slice(0, 5) : t);
 
-const diffHours = (start: string, end: string): number => {
+const diffHours = (start: string, end: string, endsNextDay = false): number => {
   const [sh, sm] = start.split(":").map(Number);
   const [eh, em] = end.split(":").map(Number);
-  const m = (eh * 60 + em) - (sh * 60 + sm);
+  const m = (eh * 60 + em + (endsNextDay ? 1440 : 0)) - (sh * 60 + sm);
   return Math.max(0, m / 60);
 };
 
@@ -274,14 +275,14 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
     // 2. Completed bookings
     const { data: bookingsData, error: bookingsErr } = await supabase
       .from("bookings")
-      .select("id, sitter_profile_id, hourly_rate_at_booking, sitter_earnings, total_price, actual_start, actual_end, day_of_week, start_time, end_time, created_at, status, parent_confirmed_at, sitter_confirmed_at")
+      .select("id, sitter_profile_id, hourly_rate_at_booking, sitter_earnings, total_price, actual_start, actual_end, day_of_week, start_time, end_time, ends_next_day, created_at, status, parent_confirmed_at, sitter_confirmed_at")
       .eq("parent_id", user.id)
       .in("status", ["completed", "submitted"]);
 
     // 3. Confirmed manual trackings
     const { data: trackingsData, error: trackingsErr } = await supabase
       .from("manual_trackings")
-      .select("id, sitter_profile_id, date, start_time, end_time, status, parent_confirmed_at, sitter_confirmed_at")
+      .select("id, sitter_profile_id, date, start_time, end_time, ends_next_day, status, parent_confirmed_at, sitter_confirmed_at")
       .eq("parent_id", user.id)
       .eq("status", "confirmed");
 
