@@ -8,14 +8,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import type { TimeSlotType } from "@/components/TimeSlotGrid";
+import { getTimeSlot, formatSlotTimes, resolveSlotBooking, type SlotBookingTimes } from "@/lib/timeSlots";
+import { formatTimeRange } from "@/lib/timeRange";
 
 const DAY_LABELS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
 
-const SLOT_BOUNDS: Record<TimeSlotType, { min: string; max: string; label: string }> = {
-  vormittags: { min: "08:00", max: "12:00", label: "Vormittags (08–12 Uhr)" },
-  nachmittags: { min: "12:00", max: "18:00", label: "Nachmittags (12–18 Uhr)" },
-  abends: { min: "18:00", max: "23:00", label: "Abends (18–23 Uhr)" },
-};
+const describe = (r: SlotBookingTimes) =>
+  `${DAY_LABELS[r.dayOfWeek]}, ${formatTimeRange(r.startTime, r.endTime, r.endsNextDay)} Uhr`;
 
 interface SlotBookingDialogProps {
   open: boolean;
@@ -32,18 +31,18 @@ const SlotBookingDialog = ({
   sitterProfileId, sitterName, sitterUserId,
 }: SlotBookingDialogProps) => {
   const { user } = useAuth();
-  const bounds = SLOT_BOUNDS[timeSlot];
+  const slot = getTimeSlot(timeSlot);
 
-  const [startTime, setStartTime] = useState(bounds.min);
-  const [endTime, setEndTime] = useState(bounds.max);
+  const [startTime, setStartTime] = useState(slot.start);
+  const [endTime, setEndTime] = useState(slot.end);
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const isValid = startTime >= bounds.min && endTime <= bounds.max && startTime < endTime;
+  const resolved = startTime && endTime ? resolveSlotBooking(slot, dayOfWeek, startTime, endTime) : null;
 
   const handleSubmit = async () => {
     if (!user) { toast.error("Bitte melde dich an."); return; }
-    if (!isValid) { toast.error("Bitte gültige Zeiten innerhalb des Blocks wählen."); return; }
+    if (!resolved) { toast.error("Bitte gültige Zeiten innerhalb des Blocks wählen."); return; }
 
     setSubmitting(true);
     try {
@@ -53,9 +52,10 @@ const SlotBookingDialog = ({
         .insert({
           parent_id: user.id,
           sitter_profile_id: sitterProfileId,
-          day_of_week: dayOfWeek,
-          start_time: startTime,
-          end_time: endTime,
+          day_of_week: resolved.dayOfWeek,
+          start_time: resolved.startTime,
+          end_time: resolved.endTime,
+          ends_next_day: resolved.endsNextDay,
           message: message.trim() || null,
           status: "pending" as const,
         })
@@ -94,7 +94,7 @@ const SlotBookingDialog = ({
           await supabase.from("messages").insert({
             conversation_id: convId,
             sender_id: user.id,
-            content: `📅 Terminanfrage: ${DAY_LABELS[dayOfWeek]}, ${startTime}–${endTime} Uhr${message.trim() ? `\n\n${message.trim()}` : ""}\n\n→ Du kannst die Anfrage in deinem Dashboard annehmen oder ablehnen.`,
+            content: `📅 Terminanfrage: ${describe(resolved)}${message.trim() ? `\n\n${message.trim()}` : ""}\n\n→ Du kannst die Anfrage in deinem Dashboard annehmen oder ablehnen.`,
           });
         }
       } catch (chatErr) {
@@ -107,7 +107,7 @@ const SlotBookingDialog = ({
         await supabase.from("notifications" as any).insert({
           user_id: sitterUserId,
           title: "Neue Buchungsanfrage 📅",
-          body: `Neue Anfrage für ${DAY_LABELS[dayOfWeek]}, ${startTime}–${endTime} Uhr — jetzt im Dashboard bestätigen.`,
+          body: `Neue Anfrage für ${describe(resolved)} — jetzt im Dashboard bestätigen.`,
           link: "/dashboard",
         });
       } catch (notifErr) {
@@ -117,8 +117,8 @@ const SlotBookingDialog = ({
       toast.success("Anfrage gesendet! Die Fachkraft wird benachrichtigt.");
       onOpenChange(false);
       setMessage("");
-      setStartTime(bounds.min);
-      setEndTime(bounds.max);
+      setStartTime(slot.start);
+      setEndTime(slot.end);
     } catch (e: any) {
       console.error("Unexpected booking error:", e);
       toast.error("Anfrage konnte nicht gesendet werden. Bitte versuche es erneut.");
@@ -126,6 +126,10 @@ const SlotBookingDialog = ({
       setSubmitting(false);
     }
   };
+
+  // Native min/max can't express a range across midnight, so the night block
+  // relies on resolveSlotBooking alone for validation.
+  const timeBounds = slot.endsNextDay ? {} : { min: slot.start, max: slot.end };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -136,7 +140,7 @@ const SlotBookingDialog = ({
             Terminanfrage senden
           </DialogTitle>
           <DialogDescription>
-            {DAY_LABELS[dayOfWeek]}, {bounds.label}
+            {DAY_LABELS[dayOfWeek]}, {slot.label} ({formatSlotTimes(slot)} Uhr)
           </DialogDescription>
         </DialogHeader>
 
@@ -147,8 +151,7 @@ const SlotBookingDialog = ({
               <input
                 type="time"
                 value={startTime}
-                min={bounds.min}
-                max={bounds.max}
+                {...timeBounds}
                 onChange={(e) => setStartTime(e.target.value)}
                 className="w-full mt-1 rounded-lg border border-input bg-background px-3 py-2 text-sm"
               />
@@ -158,17 +161,21 @@ const SlotBookingDialog = ({
               <input
                 type="time"
                 value={endTime}
-                min={bounds.min}
-                max={bounds.max}
+                {...timeBounds}
                 onChange={(e) => setEndTime(e.target.value)}
                 className="w-full mt-1 rounded-lg border border-input bg-background px-3 py-2 text-sm"
               />
             </div>
           </div>
 
-          {!isValid && startTime && endTime && (
+          {resolved && (resolved.endsNextDay || resolved.dayOfWeek !== dayOfWeek) && (
+            <p className="text-xs text-muted-foreground">
+              Wird eingetragen als: {describe(resolved)}
+            </p>
+          )}
+          {!resolved && startTime && endTime && (
             <p className="text-xs text-destructive">
-              Bitte wähle Zeiten zwischen {bounds.min} und {bounds.max} Uhr (Start vor Ende).
+              Bitte wähle Zeiten zwischen {slot.start} und {slot.end} Uhr (Start vor Ende).
             </p>
           )}
 
@@ -186,7 +193,7 @@ const SlotBookingDialog = ({
 
           <Button
             onClick={handleSubmit}
-            disabled={submitting || !isValid}
+            disabled={submitting || !resolved}
             className="w-full py-5 rounded-xl font-bold"
           >
             {submitting && <Loader2 className="w-4 h-4 animate-spin mr-2" />}

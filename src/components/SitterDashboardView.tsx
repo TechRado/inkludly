@@ -26,6 +26,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import FeedbackDialog from "@/components/FeedbackDialog";
 import { DAYS_SHORT as DAYS, toIsoWeekday } from "@/lib/dateUtils";
+import { formatTimeRange } from "@/lib/timeRange";
 import { Mascot } from "@/components/Mascot";
 
 
@@ -35,6 +36,7 @@ interface PendingBooking {
   day_of_week: number;
   start_time: string;
   end_time: string;
+  ends_next_day: boolean;
   message: string | null;
   created_at: string;
   parent_name: string;
@@ -45,6 +47,7 @@ interface ConfirmedBooking {
   day_of_week: number;
   start_time: string;
   end_time: string;
+  ends_next_day: boolean;
   parent_name: string;
   parent_id: string;
   sitter_earnings: number | null;
@@ -171,7 +174,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
       const { data, error: bookErr } = await supabase
         .from("bookings")
         .select(
-          "id, parent_id, day_of_week, start_time, end_time, message, created_at, status, sitter_earnings, parent_started_at, sitter_started_at, actual_start, parent_ended_at, sitter_ended_at",
+          "id, parent_id, day_of_week, start_time, end_time, ends_next_day, message, created_at, status, sitter_earnings, parent_started_at, sitter_started_at, actual_start, parent_ended_at, sitter_ended_at",
         )
         .eq("sitter_profile_id", spId)
         .in("status", ["pending", "confirmed", "active"])
@@ -200,6 +203,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
             day_of_week: b.day_of_week,
             start_time: b.start_time,
             end_time: b.end_time,
+            ends_next_day: b.ends_next_day,
             parent_name: getName(b.parent_id),
             parent_id: b.parent_id,
             sitter_earnings: b.sitter_earnings,
@@ -260,7 +264,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
         await supabase.from("notifications").insert({
           user_id: parentId,
           title: `Buchungsanfrage ${statusText}`,
-          body: `${emoji} Deine Anfrage${booking ? ` für ${DAYS[booking.day_of_week]}, ${fmt(booking.start_time)}–${fmt(booking.end_time)} Uhr` : ""} wurde ${statusText}.${responseNote ? ` Nachricht: "${responseNote}"` : ""}`,
+          body: `${emoji} Deine Anfrage${booking ? ` für ${DAYS[booking.day_of_week]}, ${formatTimeRange(booking.start_time, booking.end_time, booking.ends_next_day)} Uhr` : ""} wurde ${statusText}.${responseNote ? ` Nachricht: "${responseNote}"` : ""}`,
           link: "/buchungen",
         });
       } catch (err) {
@@ -291,7 +295,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
             const emoji = status === "confirmed" ? "✅" : "❌";
             const msg =
               status === "confirmed"
-                ? `${emoji} Terminanfrage angenommen! ${booking ? `${DAYS[booking.day_of_week]}, ${fmt(booking.start_time)}–${fmt(booking.end_time)}` : ""}${responseNote ? ` — "${responseNote}"` : ""}`
+                ? `${emoji} Terminanfrage angenommen! ${booking ? `${DAYS[booking.day_of_week]}, ${formatTimeRange(booking.start_time, booking.end_time, booking.ends_next_day)}` : ""}${responseNote ? ` — "${responseNote}"` : ""}`
                 : `${emoji} Terminanfrage leider abgelehnt.${responseNote ? ` — "${responseNote}"` : ""}`;
             await supabase.from("messages").insert({ conversation_id: convId, sender_id: user.id, content: msg });
           }
@@ -497,7 +501,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
                     <div className="flex-1 min-w-0">
                       <p className="font-bold text-slate-800 text-sm truncate">{b.parent_name}</p>
                       <p className="text-xs font-bold text-slate-500">
-                        {DAYS[b.day_of_week]}, {fmt(b.start_time)} – {fmt(b.end_time)} Uhr
+                        {DAYS[b.day_of_week]}, {formatTimeRange(b.start_time, b.end_time, b.ends_next_day)} Uhr
                       </p>
                     </div>
                     <span className="text-xs font-bold text-slate-500 shrink-0">
@@ -600,7 +604,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
                     </p>
                     <p className="font-bold text-lg truncate">{nextConfirmed.parent_name}</p>
                     <p className="text-white/70 text-sm font-bold mt-1">
-                      {DAYS[nextConfirmed.day_of_week]}, {fmt(nextConfirmed.start_time)} – {fmt(nextConfirmed.end_time)} Uhr
+                      {DAYS[nextConfirmed.day_of_week]}, {formatTimeRange(nextConfirmed.start_time, nextConfirmed.end_time, nextConfirmed.ends_next_day)} Uhr
                     </p>
                   </div>
                   {isToday && !nextConfirmed.sitter_started_at && (
@@ -710,7 +714,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-slate-800 truncate">{b.parent_name}</p>
-                    <p className="text-xs text-slate-500 font-medium">bis {fmt(b.end_time)} Uhr</p>
+                    <p className="text-xs text-slate-500 font-medium">bis {fmt(b.end_time)} Uhr{b.ends_next_day ? " (+1 Tag)" : ""}</p>
                   </div>
                   <div className="text-right w-16 shrink-0 flex items-center justify-end gap-1">
                     <span className="text-xs font-bold text-emerald-600">

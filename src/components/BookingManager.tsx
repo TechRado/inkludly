@@ -27,8 +27,11 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import SignaturePad from "@/components/SignaturePad";
 import { useAuth } from "@/hooks/useAuth";
+import { DAYS_SHORT } from "@/lib/dateUtils";
+import { billableHours, formatTimeRange } from "@/lib/timeRange";
 
-const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+// ISO order (Monday = 0), matching bookings.day_of_week.
+const DAYS = DAYS_SHORT;
 
 type BookingStatus = "pending" | "confirmed" | "rejected" | "completed" | "cancelled" | "no_show" | "active";
 
@@ -38,6 +41,7 @@ interface Booking {
   day_of_week: number;
   start_time: string;
   end_time: string;
+  ends_next_day?: boolean;
   status: BookingStatus;
   message: string | null;
   response_note: string | null;
@@ -198,9 +202,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
       .single();
 
     const rate = sitterProfile?.hourly_rate ?? 0;
-    const [sh, sm] = booking.start_time.split(":").map(Number);
-    const [eh, em] = booking.end_time.split(":").map(Number);
-    const hours = Math.max(0, (eh * 60 + em - (sh * 60 + sm)) / 60);
+    const hours = billableHours(booking.start_time, booking.end_time, booking.ends_next_day);
     const total = hours * rate;
 
     const { error } = await supabase
@@ -256,7 +258,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
 
           if (convId) {
             const day = DAYS[booking.day_of_week];
-            const time = `${fmt(booking.start_time)} – ${fmt(booking.end_time)}`;
+            const time = `${formatTimeRange(booking.start_time, booking.end_time, booking.ends_next_day)}`;
             await supabase.from("messages").insert({
               conversation_id: convId,
               sender_id: user.id,
@@ -282,7 +284,6 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
     return `${hours}h ${mins}min`;
   };
 
-  const fmt = (t: string) => t.slice(0, 5);
 
   const pending = bookings.filter((b) => b.status === "pending");
   const confirmed = bookings.filter((b) => b.status === "confirmed");
@@ -337,7 +338,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
                       <div className="flex items-center gap-3 mt-1">
                         <span className="flex items-center gap-1 text-[13px] font-bold text-orange-600 bg-orange-100/50 px-2 py-0.5 rounded-lg">
                           <Clock className="w-3.5 h-3.5" />
-                          {DAYS[b.day_of_week]}, {fmt(b.start_time)} – {fmt(b.end_time)}
+                          {DAYS[b.day_of_week]}, {formatTimeRange(b.start_time, b.end_time, b.ends_next_day)}
                         </span>
                       </div>
                     </div>
@@ -442,7 +443,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
                     <div className="flex-1">
                       <p className="font-bold text-slate-700">{b.parent_name}</p>
                       <p className="text-xs font-medium text-slate-500">
-                        {DAYS[b.day_of_week]}, {fmt(b.start_time)} – {fmt(b.end_time)}
+                        {DAYS[b.day_of_week]}, {formatTimeRange(b.start_time, b.end_time, b.ends_next_day)}
                       </p>
                     </div>
                   </div>
@@ -567,7 +568,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
                   <div>
                     <p className="font-bold text-slate-700">{b.parent_name}</p>
                     <p className="text-xs text-slate-500 font-medium mt-0.5">
-                      {DAYS[b.day_of_week]}, {fmt(b.start_time)} – {fmt(b.end_time)}
+                      {DAYS[b.day_of_week]}, {formatTimeRange(b.start_time, b.end_time, b.ends_next_day)}
                     </p>
                     {b.actual_start && b.actual_end && (
                       <p className="text-xs font-bold text-amber-600 mt-1">
@@ -605,7 +606,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
               <div className="p-3 bg-slate-50 rounded-xl text-sm">
                 <p className="font-bold text-slate-700">{completeDialogBooking.parent_name}</p>
                 <p className="text-slate-500">
-                  {DAYS[completeDialogBooking.day_of_week]}, {fmt(completeDialogBooking.start_time)} – {fmt(completeDialogBooking.end_time)}
+                  {DAYS[completeDialogBooking.day_of_week]}, {formatTimeRange(completeDialogBooking.start_time, completeDialogBooking.end_time, completeDialogBooking.ends_next_day)}
                 </p>
               </div>
 

@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { loadProfilePrivate } from "@/lib/privateProfile";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
+import { formatTimeRange } from "@/lib/timeRange";
 
 
 interface PendingTracking {
@@ -18,6 +19,7 @@ interface PendingTracking {
   date: string;
   start_time: string;
   end_time: string;
+  ends_next_day?: boolean;
   created_by: string;
   status: string;
   parent_confirmed_at: string | null;
@@ -199,7 +201,6 @@ const PendingTrackingsList = ({ onUpdate }: PendingTrackingsListProps) => {
 
   if (trackings.length === 0) return null;
 
-  const fmt = (t: string) => t.slice(0, 5);
 
   return (
     <div className="space-y-3">
@@ -245,7 +246,7 @@ const PendingTrackingsList = ({ onUpdate }: PendingTrackingsListProps) => {
                   <div>
                     <p className="text-sm font-bold text-foreground">{t.partner_name}</p>
                     <p className="text-xs text-muted-foreground font-medium mt-0.5">
-                      {format(new Date(t.date), "dd.MM.yyyy")} · {fmt(t.start_time)}–{fmt(t.end_time)}
+                      {format(new Date(t.date), "dd.MM.yyyy")} · {formatTimeRange(t.start_time, t.end_time, t.ends_next_day)}
                     </p>
                     {t.notes && (
                       <p className="text-xs text-muted-foreground italic mt-1">"{t.notes}"</p>
@@ -288,7 +289,7 @@ const PendingTrackingsList = ({ onUpdate }: PendingTrackingsListProps) => {
             <div key={t.id} className="p-3 bg-muted/50 rounded-xl border border-border">
               <p className="text-sm font-bold text-foreground">{t.partner_name}</p>
               <p className="text-xs text-muted-foreground font-medium mt-0.5">
-                {format(new Date(t.date), "dd.MM.yyyy")} · {fmt(t.start_time)}–{fmt(t.end_time)}
+                {format(new Date(t.date), "dd.MM.yyyy")} · {formatTimeRange(t.start_time, t.end_time, t.ends_next_day)}
               </p>
             </div>
           ))}

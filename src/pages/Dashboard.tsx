@@ -27,6 +27,7 @@ import { FounderNote } from "@/components/FounderNote";
 import BetaWelcomeModal from "@/components/BetaWelcomeModal";
 import { DAYS_SHORT, toIsoWeekday } from "@/lib/dateUtils";
 import { Mascot } from "@/components/Mascot";
+import { formatTimeRange } from "@/lib/timeRange";
 
 
 interface UpcomingBooking {
@@ -34,6 +35,7 @@ interface UpcomingBooking {
   day_of_week: number;
   start_time: string;
   end_time: string;
+  ends_next_day: boolean;
   created_at: string;
   status: string;
   sitter_name: string;
@@ -122,7 +124,7 @@ const Dashboard = () => {
       .from("bookings")
       .select(
         `
-        id, day_of_week, start_time, end_time, created_at, status, parent_started_at, sitter_started_at, actual_start, parent_ended_at, sitter_ended_at,
+        id, day_of_week, start_time, end_time, ends_next_day, created_at, status, parent_started_at, sitter_started_at, actual_start, parent_ended_at, sitter_ended_at,
         sitter_profiles!bookings_sitter_profile_id_fkey (
           profiles!sitter_profiles_profile_id_fkey ( full_name )
         )
@@ -144,6 +146,7 @@ const Dashboard = () => {
             day_of_week: b.day_of_week,
             start_time: b.start_time,
             end_time: b.end_time,
+            ends_next_day: !!b.ends_next_day,
             created_at: b.created_at,
             status: b.status,
             sitter_name: getName(b),
@@ -413,7 +416,7 @@ const Dashboard = () => {
                         </span>
                       </div>
                       <p className="text-xs text-slate-500 font-bold mt-0.5">
-                        {DAYS_SHORT[b.day_of_week]} · {b.start_time.slice(0, 5)}–{b.end_time.slice(0, 5)}
+                        {DAYS_SHORT[b.day_of_week]} · {formatTimeRange(b.start_time, b.end_time, b.ends_next_day)}
                       </p>
                     </div>
                   </div>

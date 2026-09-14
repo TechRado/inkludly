@@ -6,8 +6,11 @@ import AppShell from "@/components/AppShell";
 import { Loader2, Clock, CheckCircle2, CalendarDays, Ban } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { DAYS_SHORT } from "@/lib/dateUtils";
+import { formatTimeRange } from "@/lib/timeRange";
 
-const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+// ISO order (Monday = 0), matching bookings.day_of_week.
+const DAYS = DAYS_SHORT;
 
 interface UpcomingBooking {
   id: string;
@@ -15,6 +18,7 @@ interface UpcomingBooking {
   day_of_week: number;
   start_time: string;
   end_time: string;
+  ends_next_day?: boolean;
   status: "pending" | "confirmed";
   sitter_name: string;
 }
@@ -36,7 +40,7 @@ const Termine = () => {
   const fetchTermine = async () => {
     if (!user) return;
     setLoading(true);
-    const { data } = await supabase.from("bookings").select("id, sitter_profile_id, day_of_week, start_time, end_time, status").eq("parent_id", user.id).in("status", ["pending", "confirmed"]).order("created_at", { ascending: false });
+    const { data } = await supabase.from("bookings").select("id, sitter_profile_id, day_of_week, start_time, end_time, ends_next_day, status").eq("parent_id", user.id).in("status", ["pending", "confirmed"]).order("created_at", { ascending: false });
     if (data && data.length > 0) {
       const sitterIds = [...new Set(data.map((b) => b.sitter_profile_id))];
       const { data: sitterProfiles } = await supabase.from("sitter_profiles").select("id, profiles!sitter_profiles_profile_id_fkey(full_name)").in("id", sitterIds);
@@ -58,7 +62,6 @@ const Termine = () => {
     setUpdating(false);
   };
 
-  const fmt = (t: string) => t.slice(0, 5);
 
   if (authLoading || loading) {
     return (
@@ -87,7 +90,7 @@ const Termine = () => {
                       {b.sitter_name}
                     </Link>
                     <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-                      <Clock className="w-3 h-3" /> {DAYS[b.day_of_week]} {fmt(b.start_time)} – {fmt(b.end_time)}
+                      <Clock className="w-3 h-3" /> {DAYS[b.day_of_week]} {formatTimeRange(b.start_time, b.end_time, b.ends_next_day)}
                     </p>
                   </div>
                   <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${b.status === "confirmed" ? "text-primary bg-primary/10" : "text-yellow-600 bg-yellow-50"}`}>

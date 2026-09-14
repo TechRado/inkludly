@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import AppShell from "@/components/AppShell";
 import TrustScore from "@/components/TrustScore";
+import { TIME_SLOTS, formatSlotTimes, type TimeSlotType } from "@/lib/timeSlots";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Shield,
@@ -89,7 +90,7 @@ import {
 
 
 // Typen & Konstanten
-type TimeSlotValue = "vormittags" | "nachmittags" | "abends";
+type TimeSlotValue = TimeSlotType;
 
 
 const EDUCATION_OPTIONS = [
@@ -107,12 +108,6 @@ const EDUCATION_OPTIONS = [
 ];
 
 const DAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
-const HOURS: { label: string; range: string; value: TimeSlotValue }[] = [
-  { label: "Vormittags", range: "07:00 - 12:00", value: "vormittags" },
-  { label: "Nachmittags", range: "12:00 - 17:00", value: "nachmittags" },
-  { label: "Abends", range: "17:00 - 23:00", value: "abends" },
-];
-
 const COMMON_LANGUAGES = [
   "Deutsch", "Englisch", "Französisch", "Spanisch", "Italienisch", "Türkisch",
   "Arabisch", "Polnisch", "Russisch", "Portugiesisch", "Niederländisch",
@@ -784,11 +779,11 @@ const SitterProfile = () => {
                           </div>
                         ))}
                       </div>
-                      {HOURS.map((hour) => (
+                      {TIME_SLOTS.map((hour) => (
                         <div key={hour.value} className="grid grid-cols-8 h-16 border-t border-slate-100/50 first:border-0">
                           <div className="flex flex-col justify-center items-center text-center">
                             <span className="text-xs font-bold text-slate-500">{hour.label}</span>
-                            <span className="text-xs text-slate-600 font-medium whitespace-nowrap">{hour.range}</span>
+                            <span className="text-xs text-slate-600 font-medium whitespace-nowrap">{formatSlotTimes(hour)}</span>
                           </div>
                           {[0, 1, 2, 3, 4, 5, 6].map((dayIndex) => {
                             const active = timeSlots.some((s) => s.day === dayIndex && s.slot === hour.value);

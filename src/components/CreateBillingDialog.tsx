@@ -17,6 +17,7 @@ import { findInsuranceContact } from "@/lib/insuranceContacts";
 import { generateSitterBillingPdf, type SitterBillingEntry } from "@/lib/generateSitterBillingPdf";
 import SignatureLegalHint from "@/components/SignatureLegalHint";
 import { validateBillingReadiness, type BillingMissingField } from "@/lib/billingValidation";
+import { billableHours } from "@/lib/timeRange";
 import { composeStreetLine, composePlzCity, composeAddressOneLine } from "@/lib/addressFormat";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -84,16 +85,8 @@ interface Props {
   initialChildId?: string;
 }
 
-const KRANKENKASSEN_FALLBACK = "Alexander Radowski ";
-
 const toHHMM = (t: string) => (t?.length >= 5 ? t.slice(0, 5) : t);
 
-const diffHours = (start: string, end: string): number => {
-  const [sh, sm] = start.split(":").map(Number);
-  const [eh, em] = end.split(":").map(Number);
-  const m = (eh * 60 + em) - (sh * 60 + sm);
-  return Math.max(0, m / 60);
-};
 
 export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, initialChildId }: Props) {
   const { user, profile } = useAuth();
@@ -274,14 +267,14 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
     // 2. Completed bookings
     const { data: bookingsData, error: bookingsErr } = await supabase
       .from("bookings")
-      .select("id, sitter_profile_id, hourly_rate_at_booking, sitter_earnings, total_price, actual_start, actual_end, day_of_week, start_time, end_time, created_at, status, parent_confirmed_at, sitter_confirmed_at")
+      .select("id, sitter_profile_id, hourly_rate_at_booking, sitter_earnings, total_price, actual_start, actual_end, day_of_week, start_time, end_time, ends_next_day, created_at, status, parent_confirmed_at, sitter_confirmed_at")
       .eq("parent_id", user.id)
       .in("status", ["completed", "submitted"]);
 
     // 3. Confirmed manual trackings
     const { data: trackingsData, error: trackingsErr } = await supabase
       .from("manual_trackings")
-      .select("id, sitter_profile_id, date, start_time, end_time, status, parent_confirmed_at, sitter_confirmed_at")
+      .select("id, sitter_profile_id, date, start_time, end_time, ends_next_day, status, parent_confirmed_at, sitter_confirmed_at")
       .eq("parent_id", user.id)
       .eq("status", "confirmed");
 
@@ -415,7 +408,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         dateISO = s.toISOString().slice(0, 10);
         startStr = toHHMM(b.start_time);
         endStr = toHHMM(b.end_time);
-        hours = diffHours(startStr, endStr);
+        hours = billableHours(startStr, endStr, !!b.ends_next_day);
       }
       const rate = Number(b.hourly_rate_at_booking ?? sitterInfo.hourly_rate ?? 0);
       const amount = Number(b.sitter_earnings ?? hours * rate);
@@ -443,7 +436,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
       }
       const startStr = toHHMM(t.start_time);
       const endStr = toHHMM(t.end_time);
-      const hours = diffHours(startStr, endStr);
+      const hours = billableHours(startStr, endStr, !!t.ends_next_day);
       const amount = hours * sitterInfo.hourly_rate;
       built.push({
         source_type: "manual_tracking",
@@ -594,7 +587,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
       const sortedDates = [...selectedEntries].map((e) => e.date).sort();
       const periodStart = sortedDates[0];
       const periodEnd = sortedDates[sortedDates.length - 1];
-      const healthInsurance = selectedChild.health_insurance || KRANKENKASSEN_FALLBACK;
+      const healthInsurance = selectedChild.health_insurance ?? "";
 
       const pdfEntries: SitterBillingEntry[] = selectedEntries.map((e) => ({
         date: e.date,
@@ -696,7 +689,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
       const sortedDates = [...selectedEntries].map((e) => e.date).sort();
       const periodStart = sortedDates[0];
       const periodEnd = sortedDates[sortedDates.length - 1];
-      const healthInsurance = selectedChild.health_insurance || KRANKENKASSEN_FALLBACK;
+      const healthInsurance = selectedChild.health_insurance ?? "";
 
       const pdfEntries: SitterBillingEntry[] = selectedEntries.map((e) => ({
         date: e.date,
@@ -1485,7 +1478,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
                 return [
                   {
                     label: "Empfänger",
-                    value: selectedChild.health_insurance || KRANKENKASSEN_FALLBACK,
+                    value: selectedChild.health_insurance || "—",
                   },
                   { label: "Kind", value: selectedChild.first_name },
                   { label: "Sitter:in", value: selectedSitter.name },

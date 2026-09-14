@@ -10,8 +10,11 @@ import BookingStatusTimeline from "@/components/booking/BookingStatusTimeline";
 import { formatBookingTimeRange, getStatusMeta, type BookingStatus } from "@/lib/bookingStatus";
 import { respondToBooking, confirmBookingTimes } from "@/lib/bookingActions";
 import { toast } from "sonner";
+import { DAYS_SHORT } from "@/lib/dateUtils";
+import { formatTimeRange } from "@/lib/timeRange";
 
-const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+// ISO order (Monday = 0), matching bookings.day_of_week.
+const DAYS = DAYS_SHORT;
 
 interface BookingDetail {
   id: string;
@@ -21,6 +24,7 @@ interface BookingDetail {
   day_of_week: number | null;
   start_time: string | null;
   end_time: string | null;
+  ends_next_day?: boolean | null;
   message: string | null;
   response_note: string | null;
   created_at: string;
@@ -186,7 +190,7 @@ const BookingDetailPage = () => {
     booking.actual_start
       ? formatBookingTimeRange(booking.actual_start, booking.actual_end)
       : booking.day_of_week != null && booking.start_time
-        ? `${DAYS[booking.day_of_week]}, ${fmt(booking.start_time)}${booking.end_time ? `–${fmt(booking.end_time)} Uhr` : " Uhr"}`
+        ? `${DAYS[booking.day_of_week]}, ${booking.end_time ? `${formatTimeRange(booking.start_time, booking.end_time, !!booking.ends_next_day)} Uhr` : `${fmt(booking.start_time)} Uhr`}`
         : "—";
 
   return (

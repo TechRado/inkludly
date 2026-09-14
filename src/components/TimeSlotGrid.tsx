@@ -1,8 +1,9 @@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Clock } from "lucide-react";
+import { TIME_SLOTS, formatSlotTimes, type TimeSlotType } from "@/lib/timeSlots";
 
-export type TimeSlotType = "vormittags" | "nachmittags" | "abends";
+export type { TimeSlotType };
 
 export interface TimeSlotEntry {
   day_of_week: number;
@@ -17,12 +18,6 @@ const DAYS = [
   { value: 4, label: "Fr" },
   { value: 5, label: "Sa" },
   { value: 6, label: "So" },
-];
-
-const SLOTS: { value: TimeSlotType; label: string; time: string }[] = [
-  { value: "vormittags", label: "Vormittags", time: "07:00–12:00" },
-  { value: "nachmittags", label: "Nachmittags", time: "12:00–17:00" },
-  { value: "abends", label: "Abends", time: "17:00–23:00" },
 ];
 
 interface TimeSlotGridProps {
@@ -67,12 +62,12 @@ const TimeSlotGrid = ({ selected, onChange, compact = false, title, readOnly = f
             </tr>
           </thead>
           <tbody>
-            {SLOTS.map((slot) => (
+            {TIME_SLOTS.map((slot) => (
               <tr key={slot.value}>
                 <td className="text-xs text-muted-foreground p-1 whitespace-nowrap text-center align-middle">
                   <div className="flex flex-col items-center leading-tight">
                     <span className="font-medium">{slot.label}</span>
-                    <span className="text-xs text-muted-foreground/60">{slot.time}</span>
+                    <span className="text-xs text-muted-foreground/60">{formatSlotTimes(slot)}</span>
                   </div>
                 </td>
                 {DAYS.map((day) => (
@@ -110,4 +105,4 @@ const TimeSlotGrid = ({ selected, onChange, compact = false, title, readOnly = f
 };
 
 export default TimeSlotGrid;
-export { DAYS, SLOTS };
+export { DAYS };

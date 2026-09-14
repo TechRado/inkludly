@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { formatTimeRange } from "@/lib/timeRange";
 import { format } from "date-fns";
 import { Search, Loader2, Clock, CheckCircle2, XCircle, AlertCircle, ClipboardList, Undo2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -24,6 +25,7 @@ interface Tracking {
   date: string;
   start_time: string;
   end_time: string;
+  ends_next_day?: boolean;
   created_by: string;
   status: string;
   parent_confirmed_at: string | null;
@@ -181,7 +183,7 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
       toast.error("Fehler: " + error.message);
     } else {
       const dateStr = format(new Date(t.date), "dd.MM.yyyy");
-      const timeStr = `${fmt(t.start_time)}–${fmt(t.end_time)}`;
+      const timeStr = `${formatTimeRange(t.start_time, t.end_time, t.ends_next_day)}`;
       if (otherConfirmed) {
         await notifyPartner(
           t,
@@ -214,7 +216,7 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
       toast.error("Fehler: " + error.message);
     } else {
       const dateStr = format(new Date(t.date), "dd.MM.yyyy");
-      const timeStr = `${fmt(t.start_time)}–${fmt(t.end_time)}`;
+      const timeStr = `${formatTimeRange(t.start_time, t.end_time, t.ends_next_day)}`;
       await notifyPartner(
         t,
         "Einsatz abgelehnt",
@@ -252,7 +254,6 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
     [trackings],
   );
 
-  const fmt = (s: string) => s.slice(0, 5);
 
   if (loading) {
     return (
@@ -337,7 +338,7 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-bold text-slate-700 truncate">{t.partner_name}</p>
                       <p className="text-xs text-slate-500 font-bold mt-0.5">
-                        {format(new Date(t.date), "dd.MM.yyyy")} · {fmt(t.start_time)}–{fmt(t.end_time)}
+                        {format(new Date(t.date), "dd.MM.yyyy")} · {formatTimeRange(t.start_time, t.end_time, t.ends_next_day)}
                       </p>
                       {t.notes && (
                         <p className="text-xs text-slate-500 italic mt-1 line-clamp-2">"{t.notes}"</p>
@@ -424,7 +425,7 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
                 <>
                   Du lehnst den Einsatz mit <strong>{rejectTarget.partner_name}</strong> am{" "}
                   <strong>{format(new Date(rejectTarget.date), "dd.MM.yyyy")}</strong> (
-                  {fmt(rejectTarget.start_time)}–{fmt(rejectTarget.end_time)}) ab. Dieser Schritt kann nicht
+                  {formatTimeRange(rejectTarget.start_time, rejectTarget.end_time, rejectTarget.ends_next_day)}) ab. Dieser Schritt kann nicht
                   rückgängig gemacht werden.
                 </>
               )}
