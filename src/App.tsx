@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
@@ -7,7 +7,9 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/hooks/useAuth";
 import RouteSkeleton from "@/components/layout/RouteSkeleton";
+import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
 import { ProtectedRoute } from "./components/ProtectedRoute";
+
 
 // Eager: the two entry points a first-time visitor hits. Loading these
 // lazily would only add a spinner to the very first paint.
