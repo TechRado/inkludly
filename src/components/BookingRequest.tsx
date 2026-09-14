@@ -16,6 +16,7 @@ interface Slot {
   day_of_week: number;
   start_time: string;
   end_time: string;
+  ends_next_day: boolean;
 }
 
 interface BookingRequestProps {
@@ -56,7 +57,7 @@ const BookingRequest = ({ sitterProfileId, sitterName, sitterUserId }: BookingRe
   const fetchSlots = async () => {
     const { data } = await supabase
       .from("availability_slots")
-      .select("id, day_of_week, start_time, end_time")
+      .select("id, day_of_week, start_time, end_time, ends_next_day")
       .eq("sitter_profile_id", sitterProfileId)
       .order("day_of_week");
     setSlots(data ?? []);
@@ -82,6 +83,7 @@ const BookingRequest = ({ sitterProfileId, sitterName, sitterUserId }: BookingRe
       day_of_week: selectedSlot.day_of_week,
       start_time: selectedSlot.start_time,
       end_time: selectedSlot.end_time,
+      ends_next_day: selectedSlot.ends_next_day,
       message,
     });
     if (error) {
@@ -110,7 +112,7 @@ const BookingRequest = ({ sitterProfileId, sitterName, sitterUserId }: BookingRe
 
         if (conversationId) {
           const dayName = DAYS[selectedSlot.day_of_week];
-          const timeRange = `${fmt(selectedSlot.start_time)} – ${fmt(selectedSlot.end_time)}`;
+          const timeRange = `${fmt(selectedSlot.start_time)} – ${fmt(selectedSlot.end_time)}${selectedSlot.ends_next_day ? " (bis Folgetag)" : ""}`;
           const msgText = `📅 Neue Buchungsanfrage: ${dayName}, ${timeRange}${message ? `\n\nNachricht: ${message}` : ""}`;
           const { error: msgError } = await supabase.from("messages").insert({
             conversation_id: conversationId,
@@ -173,7 +175,7 @@ const BookingRequest = ({ sitterProfileId, sitterName, sitterUserId }: BookingRe
               <span className="flex items-center gap-2">
                 <span className="font-medium text-foreground w-6">{DAYS[slot.day_of_week]}</span>
                 <Clock className="w-3.5 h-3.5 text-muted-foreground" />
-                <span className="text-muted-foreground">{fmt(slot.start_time)} – {fmt(slot.end_time)}</span>
+                <span className="text-muted-foreground">{fmt(slot.start_time)} – {fmt(slot.end_time)}{slot.ends_next_day && " (+1 Tag)"}</span>
               </span>
               {hasPending ? (
                 <span className="text-xs text-yellow-600">Angefragt</span>
