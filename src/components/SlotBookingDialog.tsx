@@ -40,6 +40,13 @@ const SlotBookingDialog = ({
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  const toMinutes = (t: string) => {
+    const [h, m] = t.split(":").map(Number);
+    return h * 60 + m;
+  };
+  const durationHours =
+    (toMinutes(endTime) + (bounds.overnight ? 24 * 60 : 0) - toMinutes(startTime)) / 60;
+
   const isValid = bounds.overnight
     ? startTime >= bounds.min && endTime <= bounds.max // end liegt am Folgetag
     : startTime >= bounds.min && endTime <= bounds.max && startTime < endTime;
