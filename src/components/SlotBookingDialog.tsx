@@ -183,6 +183,13 @@ const SlotBookingDialog = ({
             </p>
           )}
 
+          {isValid && (
+            <p className="text-xs text-muted-foreground">
+              Dauer: {durationHours.toFixed(2).replace(".", ",")} Std.
+              {bounds.overnight && " (Ende am Folgetag)"}
+            </p>
+          )}
+
           <div>
             <Label className="text-xs text-muted-foreground">Nachricht an {sitterName} (optional)</Label>
             <Textarea
