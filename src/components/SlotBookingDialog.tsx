@@ -40,6 +40,13 @@ const SlotBookingDialog = ({
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  const toMinutes = (t: string) => {
+    const [h, m] = t.split(":").map(Number);
+    return h * 60 + m;
+  };
+  const durationHours =
+    (toMinutes(endTime) + (bounds.overnight ? 24 * 60 : 0) - toMinutes(startTime)) / 60;
+
   const isValid = bounds.overnight
     ? startTime >= bounds.min && endTime <= bounds.max // end liegt am Folgetag
     : startTime >= bounds.min && endTime <= bounds.max && startTime < endTime;
@@ -173,6 +180,13 @@ const SlotBookingDialog = ({
           {!isValid && startTime && endTime && (
             <p className="text-xs text-destructive">
               Bitte wähle Zeiten zwischen {bounds.min} und {bounds.max} Uhr (Start vor Ende).
+            </p>
+          )}
+
+          {isValid && (
+            <p className="text-xs text-muted-foreground">
+              Dauer: {durationHours.toFixed(2).replace(".", ",")} Std.
+              {bounds.overnight && " (Ende am Folgetag)"}
             </p>
           )}
 
