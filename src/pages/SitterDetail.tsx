@@ -336,12 +336,12 @@ const SitterDetail = () => {
                 ))}
               </div>
             )}
-            {verifications.filter((v: any) => v.verification_source === "referenz" && v.status !== "rejected").length > 0 && (
+            {verifications.filter((v: any) => v.verification_source === "referenz" && v.status === "admin_confirmed").length > 0 && (
               <div className="space-y-1.5 mt-2">
                 <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Durch Referenz verifiziert</p>
                 <div className="flex flex-wrap gap-1.5">
                   {verifications
-                    .filter((v: any) => v.verification_source === "referenz" && v.status !== "rejected")
+                    .filter((v: any) => v.verification_source === "referenz" && v.status === "admin_confirmed")
                     .map((v: any, i: number) => (
                       <Badge key={i} className="text-xs rounded-lg bg-rose-50 text-rose-600 border-rose-200">
                         ❤️ {v.skills_summary ? v.skills_summary.split(",")[0].trim() : v.qualification_type || "Praxiserfahrung"}

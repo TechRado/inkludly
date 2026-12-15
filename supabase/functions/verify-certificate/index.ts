@@ -1,5 +1,13 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import {
+  SIGNED_URL_TTL_SECONDS,
+  aiSuggestionDecision,
+  callerMayAccessDocument,
+  isUuid,
+  nextDocumentStatus,
+  routeDocument,
+} from "../_shared/certificateVerification.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -60,20 +68,6 @@ Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und 
 - 0-49: Kaum lesbar oder verdächtig`;
   }
 
-  if (documentType === "fuehrungszeugnis") {
-    return `Du bist ein Experte für die Prüfung von erweiterten Führungszeugnissen.
-Prüfe nur:
-- Ob das Dokument ein gültiges erweitertes Führungszeugnis ist
-- Ausstellungsdatum und Gültigkeit
-- Name der Person
-Setze document_category auf "formal". skills_summary kann leer bleiben.
-Kein Skills-Matching nötig. Fokus auf Gültigkeit.
-Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und lesbar ist:
-- 80-100: Klar lesbar, sieht authentisch aus
-- 50-79: Teilweise lesbar oder unsicher
-- 0-49: Kaum lesbar oder verdächtig`;
-  }
-
   return `Du bist ein Experte für die Verifizierung von Qualifikationsdokumenten im Bereich Kinderbetreuung und Pflege.
 Analysiere das hochgeladene Dokument und extrahiere die relevanten Informationen.
 
@@ -87,13 +81,14 @@ Bei formalen Dokumenten: skills_summary kann leer bleiben oder die Fachrichtung 
 Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und lesbar ist:
 - 80-100: Klar lesbar, sieht authentisch aus
 - 50-79: Teilweise lesbar oder unsicher
-- 0-49: Kaum lesbar oder verdächtig`;
+- 0-49: Kaum lesbar oder verdächtig
+
+Das Ergebnis ist ein Vorschlag für die manuelle Prüfung. Setze niemanden als verifiziert.`;
 }
 
 function getUserPrompt(documentType: string, educationLabel?: string): string {
   const typeLabels: Record<string, string> = {
     arbeitszeugnis: "Arbeitszeugnis / Referenz",
-    fuehrungszeugnis: "Erweitertes Führungszeugnis",
     erste_hilfe_kind: "Erste Hilfe am Kind",
     spezial_zertifikat: "Spezial-Zertifikat",
     qualification: "Qualifikationsdokument",
@@ -112,20 +107,6 @@ Fokus:
 5. Setze document_category auf "informal".
 6. KI-Empfehlung: Für welche konkreten Betreuungsszenarien ist diese Fachkraft besonders geeignet?
 7. education_match: true (bei Arbeitszeugnissen immer true).
-
-Rufe die Funktion "extract_certificate_data" mit den extrahierten Daten auf.`;
-  }
-
-  if (documentType === "fuehrungszeugnis") {
-    return `Analysiere dieses erweiterte Führungszeugnis.
-
-1. Prüfe ob es sich um ein gültiges erweitertes Führungszeugnis handelt.
-2. Extrahiere Name, Ausstellungsdatum, ausstellende Behörde.
-3. confidence_score: Bewerte die Lesbarkeit und Echtheit.
-4. skills_summary: leer lassen.
-5. ai_recommendation: Kurze Angabe zur Gültigkeit.
-6. education_match: true.
-7. document_category: "formal".
 
 Rufe die Funktion "extract_certificate_data" mit den extrahierten Daten auf.`;
   }
@@ -153,11 +134,18 @@ ${educationLabel ? `WICHTIG: Der/die Fachkraft gibt an, dieses Dokument belege d
 
 4. Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und lesbar ist (0-100).
 
-5. KI-Empfehlung: Basierend auf Qualifikation UND erkannten Fachkompetenzen, formuliere eine kurze Empfehlung (1-2 Sätze).
+5. KI-Empfehlung: Basierend auf Qualifikation UND erkannten Fachkompetenzen, formuliere eine kurze Empfehlung (1-2 Sätze). Das bleibt ein Vorschlag zur manuellen Prüfung.
 
 6. education_match: Stimmt der Dokumentinhalt mit der angegebenen Ausbildung "${educationLabel || "nicht angegeben"}" überein? true/false.
 
 Rufe die Funktion "extract_certificate_data" mit den extrahierten Daten auf.`;
+}
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
 }
 
 serve(async (req) => {
@@ -166,13 +154,9 @@ serve(async (req) => {
   }
 
   try {
-    // --- Auth: verify JWT and bind userId to the token's subject ---
     const authHeader = req.headers.get("Authorization");
     if (!authHeader?.startsWith("Bearer ")) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return json({ error: "Unauthorized" }, 401);
     }
     const token = authHeader.slice("Bearer ".length);
 
@@ -184,67 +168,112 @@ serve(async (req) => {
 
     const { data: userData, error: authError } = await authClient.auth.getUser(token);
     if (authError || !userData?.user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return json({ error: "Unauthorized" }, 401);
     }
     const authUserId = userData.user.id;
 
-    const { document_id, file_path, sitter_profile_id, education_label, document_type } = await req.json();
-
-    if (!document_id || !file_path || !sitter_profile_id) {
-      return new Response(JSON.stringify({ error: "Missing required fields" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    let body: { document_id?: unknown };
+    try {
+      body = await req.json();
+    } catch {
+      return json({ error: "Invalid JSON" }, 400);
     }
 
-    const docType = document_type || "qualification";
-
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
+    // file_path, sitter_profile_id, document_type and education_label from the
+    // client are ignored. They are taken from the document row after the
+    // ownership check below.
+    const documentId = body?.document_id;
+    if (!isUuid(documentId)) {
+      return json({ error: "document_id is required" }, 400);
+    }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, serviceRoleKey);
 
-    // --- Authorization: ensure sitter_profile_id belongs to authenticated user ---
-    const { data: ownerCheck, error: ownerErr } = await supabase
-      .from("sitter_profiles")
-      .select("id, profiles:profile_id(user_id)")
-      .eq("id", sitter_profile_id)
+    const { data: doc, error: docErr } = await supabase
+      .from("sitter_documents")
+      .select("id, file_path, document_type, education_label, sitter_profile_id, validation_status")
+      .eq("id", documentId)
       .maybeSingle();
 
-    if (ownerErr || !ownerCheck || (ownerCheck as any).profiles?.user_id !== authUserId) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), {
-        status: 403,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+    if (docErr) {
+      console.error("verify-certificate document lookup failed");
+      return json({ error: "Document lookup failed" }, 500);
+    }
+    if (!doc) {
+      return json({ error: "Forbidden" }, 403);
+    }
+
+    const { data: sitter, error: sitterErr } = await supabase
+      .from("sitter_profiles")
+      .select("id, profile_id")
+      .eq("id", doc.sitter_profile_id)
+      .maybeSingle();
+
+    if (sitterErr) {
+      console.error("verify-certificate profile lookup failed");
+      return json({ error: "Document lookup failed" }, 500);
+    }
+    if (!sitter) {
+      return json({ error: "Forbidden" }, 403);
+    }
+
+    const { data: profile, error: profileErr } = await supabase
+      .from("profiles")
+      .select("user_id")
+      .eq("id", sitter.profile_id)
+      .maybeSingle();
+
+    if (profileErr) {
+      console.error("verify-certificate owner lookup failed");
+      return json({ error: "Document lookup failed" }, 500);
+    }
+
+    const filePath = doc.file_path;
+    if (!callerMayAccessDocument({
+      authUserId,
+      ownerUserId: profile?.user_id,
+      filePath,
+    })) {
+      return json({ error: "Forbidden" }, 403);
+    }
+
+    const docType = doc.document_type || "qualification";
+    const educationLabel = doc.education_label || undefined;
+
+    // Erweiterte Führungszeugnisse stay in the admin queue (status pending).
+    // They are not signed, not fetched, and not sent to the AI gateway.
+    if (routeDocument({ documentType: docType, educationLabel }) === "manual_review") {
+      return json({
+        success: true,
+        manual_review: true,
+        suggestion_only: false,
+        message: "Erweiterte Führungszeugnisse werden manuell geprüft und nicht an die KI übermittelt.",
       });
     }
 
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
-    // Get signed URL for the document
     const { data: signedUrlData, error: urlError } = await supabase.storage
       .from("sitter-documents")
-      .createSignedUrl(file_path, 600);
+      .createSignedUrl(filePath, SIGNED_URL_TTL_SECONDS);
 
-    if (urlError || !signedUrlData) {
-      throw new Error("Could not create signed URL: " + urlError?.message);
+    if (urlError || !signedUrlData?.signedUrl) {
+      console.error("verify-certificate signed url failed");
+      throw new Error("Could not create signed URL");
     }
 
     const fileUrl = signedUrlData.signedUrl;
-
-    // Determine if it's an image or PDF
-    const ext = file_path.split(".").pop()?.toLowerCase() || "";
+    const ext = filePath.split(".").pop()?.toLowerCase() || "";
     const isImage = ["jpg", "jpeg", "png", "webp", "gif"].includes(ext);
     const isPdf = ext === "pdf";
 
-    // Build the message content
-    const userContent: any[] = [
+    const userContent: unknown[] = [
       {
         type: "text",
-        text: getUserPrompt(docType, education_label),
+        text: getUserPrompt(docType, educationLabel),
       },
     ];
 
@@ -265,7 +294,6 @@ serve(async (req) => {
       });
     }
 
-    // Call Lovable AI with tool calling for structured output
     const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -353,166 +381,109 @@ serve(async (req) => {
 
     if (!aiResponse.ok) {
       if (aiResponse.status === 429) {
-        return new Response(JSON.stringify({ error: "Rate limit erreicht, bitte später erneut versuchen." }), {
-          status: 429,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return json({ error: "Rate limit erreicht, bitte später erneut versuchen." }, 429);
       }
       if (aiResponse.status === 402) {
-        return new Response(JSON.stringify({ error: "Guthaben aufgebraucht." }), {
-          status: 402,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return json({ error: "Guthaben aufgebraucht." }, 402);
       }
-      const errText = await aiResponse.text();
-      console.error("AI gateway error:", aiResponse.status, errText);
-      throw new Error("AI gateway error: " + aiResponse.status);
+      console.error("AI gateway error:", aiResponse.status);
+      throw new Error("AI gateway error");
     }
 
     const aiData = await aiResponse.json();
-
-    // Extract tool call result
     const toolCall = aiData.choices?.[0]?.message?.tool_calls?.[0];
     if (!toolCall?.function?.arguments) {
       throw new Error("No structured data returned from AI");
     }
 
     const extracted = JSON.parse(toolCall.function.arguments);
+    const decision = aiSuggestionDecision({
+      confidenceScore: extracted.confidence_score,
+      educationMatch: extracted.education_match,
+      educationLabel,
+      documentType: docType,
+    });
 
-    // Determine status based on confidence score + education match
-    let confidenceScore = extracted.confidence_score ?? 0;
-    const educationMatch = extracted.education_match !== false;
-
-    // Penalize mismatch: lower confidence by 20 points (only for qualification docs)
-    if (!educationMatch && education_label && docType === "qualification") {
-      confidenceScore = Math.max(0, confidenceScore - 20);
-    }
-
-    let verificationStatus = "ai_checked";
-    let documentStatus: string = "ai_checked";
-
-    if (confidenceScore >= 90 && educationMatch) {
-      verificationStatus = "verified";
-      documentStatus = "validated";
-    } else if (confidenceScore < 80) {
-      verificationStatus = "rejected";
-      documentStatus = "rejected";
-    }
-
-    // Determine verification_source based on document type
-    const verificationSource = docType === "arbeitszeugnis" ? "referenz" : "formal";
-
-    // Save to sitter_verifications
     const { error: insertError } = await supabase.from("sitter_verifications").insert({
-      sitter_profile_id,
-      document_id,
+      sitter_profile_id: doc.sitter_profile_id,
+      document_id: doc.id,
       full_name: extracted.full_name || null,
       qualification_type: extracted.qualification_type || null,
       issue_date: extracted.issue_date || null,
       issuing_institution: extracted.issuing_institution || null,
-      confidence_score: confidenceScore,
+      confidence_score: decision.confidenceScore,
       document_category: extracted.document_category || "formal",
       skills_summary: extracted.skills_summary || null,
       ai_recommendation: extracted.ai_recommendation || null,
-      education_match: educationMatch,
-      status: verificationStatus,
-      verification_source: verificationSource,
+      education_match: decision.educationMatch,
+      status: decision.verificationStatus,
+      verification_source: decision.verificationSource,
     });
 
     if (insertError) {
-      console.error("Insert error:", insertError);
-      throw new Error("Failed to save verification: " + insertError.message);
+      console.error("verify-certificate insert failed");
+      throw new Error("Failed to save verification");
     }
 
-    // Update document status
-    await supabase
-      .from("sitter_documents")
-      .update({ validation_status: documentStatus })
-      .eq("id", document_id);
+    if (decision.profileUpdate !== null) {
+      throw new Error("AI suggestion must not update the sitter profile");
+    }
 
-    // KI-Vorprüfung: setze verification_status auf 'ai_pre_verified' (manuelle Freigabe folgt durch Admin)
-    if (verificationStatus === "verified") {
-      await supabase
-        .from("sitter_profiles")
-        .update({
-          is_verified: true,
-          verification_status: "ai_pre_verified",
-        })
-        .eq("id", sitter_profile_id);
-    } else if (documentStatus === "ai_checked") {
-      // Auch Teil-Treffer als KI-vorgeprüft markieren (sofern nicht schon manual_approved)
-      const { data: spRow } = await supabase
-        .from("sitter_profiles")
-        .select("verification_status")
-        .eq("id", sitter_profile_id)
-        .maybeSingle();
-      if (spRow?.verification_status !== "manual_approved") {
-        await supabase
-          .from("sitter_profiles")
-          .update({ verification_status: "ai_pre_verified" })
-          .eq("id", sitter_profile_id);
+    const documentStatus = nextDocumentStatus(doc.validation_status);
+    if (documentStatus) {
+      const { error: statusError } = await supabase
+        .from("sitter_documents")
+        .update({ validation_status: documentStatus })
+        .eq("id", doc.id)
+        .eq("sitter_profile_id", doc.sitter_profile_id)
+        .in("validation_status", ["pending", "ai_checked"]);
+      if (statusError) {
+        console.error("verify-certificate document status update failed");
+        throw new Error("Failed to save verification");
       }
     }
 
-    // --- Skill suggestion logic ---
     const suggestedCompetencies = mapSkillsToCompetencies(extracted.skills_summary || "");
-
+    let newSuggestions: string[] = [];
     if (suggestedCompetencies.length > 0) {
-      // Check which competencies the sitter already has
       const { data: existingComps } = await supabase
         .from("sitter_care_competencies")
-        .select("care_need_type, is_ai_verified")
-        .eq("sitter_profile_id", sitter_profile_id);
+        .select("care_need_type")
+        .eq("sitter_profile_id", doc.sitter_profile_id);
 
-      const existingTypes = new Set((existingComps || []).map((c: any) => c.care_need_type));
-      const needsUpgrade = (existingComps || [])
-        .filter((c: any) => suggestedCompetencies.includes(c.care_need_type) && !c.is_ai_verified)
-        .map((c: any) => c.care_need_type);
-
-      // Upgrade existing competencies to ai_verified
-      for (const ct of needsUpgrade) {
-        await supabase
-          .from("sitter_care_competencies")
-          .update({ is_ai_verified: true })
-          .eq("sitter_profile_id", sitter_profile_id)
-          .eq("care_need_type", ct);
-      }
-
-      // Create suggestions for competencies the sitter doesn't have yet
-      const newSuggestions = suggestedCompetencies.filter((ct) => !existingTypes.has(ct));
-      if (newSuggestions.length > 0) {
-        for (const ct of newSuggestions) {
-          await supabase.from("ai_skill_suggestions").upsert(
-            {
-              sitter_profile_id,
-              care_need_type: ct,
-              source_document_id: document_id,
-              accepted: false,
-            },
-            { onConflict: "sitter_profile_id,care_need_type" }
-          );
-        }
+      const existingTypes = new Set((existingComps || []).map((c: { care_need_type: string }) => c.care_need_type));
+      newSuggestions = suggestedCompetencies.filter((ct) => !existingTypes.has(ct));
+      for (const ct of newSuggestions) {
+        await supabase.from("ai_skill_suggestions").upsert(
+          {
+            sitter_profile_id: doc.sitter_profile_id,
+            care_need_type: ct,
+            source_document_id: doc.id,
+            accepted: false,
+          },
+          { onConflict: "sitter_profile_id,care_need_type" },
+        );
       }
     }
 
-    return new Response(
-      JSON.stringify({
-        success: true,
-        data: extracted,
-        suggested_competencies: suggestedCompetencies,
-      }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
-    );
+    return json({
+      success: true,
+      manual_review: false,
+      suggestion_only: true,
+      data: {
+        qualification_type: extracted.qualification_type || null,
+        confidence_score: decision.confidenceScore,
+        education_match: decision.educationMatch,
+        document_category: extracted.document_category || "formal",
+        ai_recommendation: extracted.ai_recommendation || null,
+      },
+      suggested_competencies: newSuggestions,
+    });
   } catch (e) {
-    console.error("verify-certificate error:", e);
-    return new Response(
-      JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
+    console.error("verify-certificate error:", e instanceof Error ? e.message : "unknown");
+    return json(
+      { error: e instanceof Error ? e.message : "Unknown error" },
+      500,
     );
   }
 });
