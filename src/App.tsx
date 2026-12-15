@@ -16,9 +16,8 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import Index from "./pages/Index.tsx";
 import Auth from "./pages/Auth.tsx";
 
-// Lazy: everything reachable only after navigation. Keeps the heavy PDF
-// pages (BillingAssistant, the two Antrag views) and the admin tools out
-// of the initial bundle.
+// Lazy: everything reachable only after navigation. Keeps the admin tools
+// out of the initial bundle.
 const Dashboard = lazy(() => import("./pages/Dashboard.tsx"));
 const SitterProfile = lazy(() => import("./pages/SitterProfile.tsx"));
 const ElternProfile = lazy(() => import("./pages/ElternProfile.tsx"));
@@ -32,9 +31,6 @@ const AGB = lazy(() => import("./pages/AGB.tsx"));
 const Admin = lazy(() => import("./pages/Admin.tsx"));
 const AdminAuditLog = lazy(() => import("./pages/AdminAuditLog.tsx"));
 const AdminBetaCodes = lazy(() => import("./pages/AdminBetaCodes.tsx"));
-const AntragVerhinderungspflege = lazy(() => import("./pages/AntragVerhinderungspflege.tsx"));
-const PensionApplicationView = lazy(() => import("./pages/PensionApplicationView.tsx"));
-const BillingAssistant = lazy(() => import("./pages/BillingAssistant.tsx"));
 const PasswortZuruecksetzen = lazy(() => import("./pages/PasswortZuruecksetzen.tsx"));
 const KindDetail = lazy(() => import("./pages/KindDetail.tsx"));
 const Buchungen = lazy(() => import("./pages/Buchungen.tsx"));
@@ -67,9 +63,6 @@ const AnimatedRoutes = () => {
           <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
           <Route path="/admin/audit-log" element={<ProtectedRoute><AdminAuditLog /></ProtectedRoute>} />
           <Route path="/admin/beta-codes" element={<ProtectedRoute><AdminBetaCodes /></ProtectedRoute>} />
-          <Route path="/antrag-verhinderungspflege" element={<AntragVerhinderungspflege />} />
-          <Route path="/antrag-rentenversicherung" element={<PensionApplicationView />} />
-          <Route path="/abrechnung" element={<ProtectedRoute><BillingAssistant /></ProtectedRoute>} />
           <Route path="/passwort-zuruecksetzen" element={<PasswortZuruecksetzen />} />
           <Route path="/kind/:id" element={<ProtectedRoute><KindDetail /></ProtectedRoute>} />
           <Route path="/buchungen" element={<ProtectedRoute><Buchungen /></ProtectedRoute>} />

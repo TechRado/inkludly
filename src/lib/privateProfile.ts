@@ -1,33 +1,19 @@
 import { supabase } from "@/integrations/supabase/client";
 
 export interface ProfilePrivate {
-  iban: string | null;
   signature_data: string | null;
-  rv_number: string | null;
-  insurance_number: string | null;
   street: string | null;
   house_number: string | null;
-  preferred_insurance_key: string | null;
-  child_name_for_billing: string | null;
-  care_start_date: string | null;
-  pension_application_generated_at: string | null;
 }
 
 export const EMPTY_PRIVATE: ProfilePrivate = {
-  iban: "",
   signature_data: null,
-  rv_number: "",
-  insurance_number: "",
   street: "",
   house_number: "",
-  preferred_insurance_key: null,
-  child_name_for_billing: "",
-  care_start_date: null,
-  pension_application_generated_at: null,
 };
 
 /**
- * Lädt private Profilfelder (IBAN, Signatur, RV-Nr, Adresse, …).
+ * Lädt private Profilfelder (Signatur, Straße, Hausnummer).
  * Nur sichtbar für den Eigentümer (RLS).
  */
 export async function loadProfilePrivate(userId: string): Promise<ProfilePrivate> {

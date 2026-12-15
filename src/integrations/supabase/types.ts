@@ -1622,18 +1622,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      calculate_booking_price: {
-        Args: {
-          _duration_hours: number
-          _hourly_rate: number
-          _service_fee?: number
-        }
-        Returns: {
-          platform_fee: number
-          sitter_earnings: number
-          total_price: number
-        }[]
-      }
       calculate_distance_km: {
         Args: { lat1: number; lat2: number; lon1: number; lon2: number }
         Returns: number
@@ -1800,20 +1788,6 @@ export type Database = {
           today: number
           total: number
           yesterday: number
-        }[]
-      }
-      get_sitter_billing_info: {
-        Args: { _sitter_profile_ids: string[] }
-        Returns: {
-          address: string
-          city: string
-          house_number: string
-          postal_code: string
-          qualification_category: string
-          qualification_description: string
-          sitter_profile_id: string
-          street: string
-          tax_id: string
         }[]
       }
       has_role: {

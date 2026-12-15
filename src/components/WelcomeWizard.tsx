@@ -276,7 +276,8 @@ const WelcomeWizard = () => {
                     <Sparkles className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
                     <p className="text-xs text-emerald-800 leading-snug">
                       Ob ein Sitter darüber erstattet werden kann, hängt davon ab, ob er in deinem Bundesland als
-                      Angebot zur Unterstützung im Alltag anerkannt ist. Frag deine Pflegekasse.
+                      Angebot zur Unterstützung im Alltag anerkannt ist. Frag deine Pflegekasse. inkludly reicht
+                      den Betrag nicht ein.
                     </p>
                   </div>
                 </div>
