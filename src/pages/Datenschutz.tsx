@@ -151,10 +151,6 @@ const Datenschutz = () => {
                 <td className="py-1 text-muted-foreground">10 Jahre nach letztem Kontakt</td>
               </tr>
               <tr className="border-b border-slate-200">
-                <td className="py-1 text-muted-foreground">Rechnungen & Zahlungen</td>
-                <td className="py-1 text-muted-foreground">10 Jahre (Steuerpflicht)</td>
-              </tr>
-              <tr className="border-b border-slate-200">
                 <td className="py-1 text-muted-foreground">Support-Tickets</td>
                 <td className="py-1 text-muted-foreground">3 Jahre</td>
               </tr>
@@ -195,8 +191,10 @@ const Datenschutz = () => {
             <div>
               <p className="font-semibold text-foreground">🗑️ Löschungsrecht (Art. 17 – „Recht auf Vergessen")</p>
               <p className="text-muted-foreground text-xs">
-                Klick auf „Konto löschen" → 30 Tage Bedenkzeit → automatische Löschung. 
-                Ausnahme: Zahlungshistorie (10 Jahre wegen Steuern).
+                Ein Konto löscht nur eine Admin-Person, und zwar sofort: Die Funktion
+                delete-user entfernt Profil, privates Profil, Rollen und den Auth-Account.
+                Es gibt keinen Button „Konto löschen“ und keine Frist von 30 Tagen.
+                Eine Zahlungshistorie speichert die App nicht.
               </p>
             </div>
             <div>
@@ -262,16 +260,38 @@ const Datenschutz = () => {
               <p className="text-slate-500">✅ DPA unterzeichnet</p>
             </div>
             <div className="border-l-4 border-sky-500 pl-3">
-              <p className="font-semibold text-foreground">Stripe (Zahlungen, USA)</p>
-              <p className="text-muted-foreground">Verarbeitet Zahlungen – erhält NUR Transaktions-ID & Rechnungsadresse</p>
-              <p className="text-slate-500">✅ DPA vorhanden | SCCs eingerichtet</p>
-              <p className="text-slate-500">Grundlage der Übermittlung: EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO)</p>
+              <p className="font-semibold text-foreground">Auth-E-Mail (Warteschlange in diesem Projekt)</p>
+              <p className="text-muted-foreground">
+                Die Funktion auth-email-hook erzeugt Mails zur Registrierung, Einladung,
+                zum Login-Link, zum Passwort, zum E-Mail-Wechsel und zur erneuten Anmeldung.
+                Absender ist noreply@notify.inkludly.de. Empfängeradresse, Vorlagenname und
+                Status landen in email_send_log; der Inhalt geht in die Queue auth_emails.
+                Buchungsbestätigungen verschickt diese Funktion nicht. Welcher Dienst die
+                Queue zustellt, steht in diesem Repository nicht.
+              </p>
             </div>
             <div className="border-l-4 border-violet-500 pl-3">
-              <p className="font-semibold text-foreground">SendGrid/Email (E-Mail, USA)</p>
-              <p className="text-muted-foreground">Sendet Buchungsbestätigungen – erhält NUR Name & E-Mail, KEINE Gesundheitsdaten</p>
-              <p className="text-slate-500">✅ DPA vorhanden</p>
-              <p className="text-slate-500">Grundlage der Übermittlung: EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO)</p>
+              <p className="font-semibold text-foreground">Lovable AI Gateway (Dokumentprüfung)</p>
+              <p className="text-muted-foreground">
+                Lädt eine Fachkraft ein Zeugnis, Zertifikat oder Führungszeugnis hoch, schickt
+                verify-certificate das Dokument an https://ai.gateway.lovable.dev
+                (Modell google/gemini-2.5-flash). Bei Bildern geht eine signierte URL als Bild
+                mit, bei PDF und anderen Dateien steht die URL im Text. Die URL gilt 600 Sekunden.
+                Mitgeschickt werden Dokumenttyp und die angegebene Ausbildung.
+              </p>
+              <p className="text-muted-foreground mt-1">
+                Zweck: Lesbarkeit und Übereinstimmung mit der angegebenen Ausbildung prüfen
+                und Betreuungskompetenzen vorschlagen. Gespeichert werden die gelesenen Angaben
+                (Name, Qualifikation, Datum, Stelle, Confidence, Kompetenzen, Empfehlung) in
+                sitter_verifications, dazu der Dokumentstatus. Ab Confidence 90 und passender
+                Ausbildung setzt die Funktion das Profil auf ai_pre_verified und is_verified.
+              </p>
+              {/* TODO(Alex): Rechtsgrundlage für die Übermittlung von Qualifikationsdokumenten
+                  und Führungszeugnissen an das Lovable AI Gateway (Modell google/gemini-2.5-flash)
+                  festlegen. Im Code steht keine. */}
+              <p className="text-slate-500">
+                Rechtsgrundlage: im Code nicht festgelegt.
+              </p>
             </div>
           </div>
 
@@ -315,86 +335,47 @@ const Datenschutz = () => {
     },
     {
       id: "9b-signaturen",
-      title: "9b. Digitale Signaturen & Abrechnungs-PDFs",
+      title: "9b. Unterschrift bei der Einsatzbestätigung",
       content: (
         <div className="space-y-3 text-sm text-slate-700">
           <p className="text-muted-foreground">
-            Für Verhinderungspflege- und Sitter-Abrechnungen erfassen wir digitale Signaturen
-            (Eltern und Sitter:in) und erzeugen daraus PDFs für die Pflegekasse.
+            Die App erzeugt keine Abrechnungs-PDFs und schickt keine Unterschrift an eine
+            Pflegekasse oder die Rentenversicherung.
           </p>
 
           <div>
-            <p className="font-semibold text-foreground mb-1">Was wird gespeichert</p>
+            <p className="font-semibold text-foreground mb-1">Was der Code speichert</p>
             <ul className="space-y-1 ml-3 text-muted-foreground text-xs list-disc">
-              <li>Signatur als PNG (in <code>profiles_private.signature_data</code> bzw. pro Buchung in <code>bookings.sitter_signature_confirmed_at</code>)</li>
-              <li>Audit-Eintrag mit User-ID, Zeitstempel, IP-Adresse, User-Agent, App-Version</li>
-              <li>SHA-256-Hash jedes erzeugten PDFs (Manipulations­schutz)</li>
-              <li>Bestätigungs-Log (<code>confirmation_logs</code>) mit Klartextname und Pfad zur archivierten PDF</li>
+              <li>Speichern Sie im Elternprofil eine Unterschrift, liegt das Bild in <code>profiles_private.signature_data</code>. Dort können Sie es wieder löschen.</li>
+              <li>Schließt eine Fachkraft einen Einsatz ab, speichert der Dialog den Zeitpunkt in <code>bookings.sitter_signature_confirmed_at</code> und schreibt ein gezeichnetes Bild nach <code>profiles.signature_data</code>.</li>
+              <li>Beim Speichern der Eltern-Unterschrift entsteht ein Audit-Eintrag mit Nutzer-ID, Zeitpunkt, Rolle, User-Agent und App-Version. Eine IP-Adresse übergibt dieser Aufruf nicht.</li>
             </ul>
           </div>
 
+          <div>
+            <p className="font-semibold text-foreground mb-1">Zweck</p>
+            <p className="text-muted-foreground text-xs">
+              Die Fachkraft bestätigt im Abschlussdialog, dass der Einsatz stattgefunden hat.
+              Die Unterschrift im Elternprofil wird nur gespeichert, wenn Sie sie selbst ablegen.
+            </p>
+          </div>
+
+          {/* TODO(Alex): Rechtsgrundlage für Profil-Unterschrift und Einsatzbestätigung festlegen.
+              Der Audit-Grund beim Speichern lautet noch legal_signature_§39_SGB_XI, obwohl keine
+              Kassenabrechnung mehr erzeugt wird. */}
           <div>
             <p className="font-semibold text-foreground mb-1">Rechtsgrundlage</p>
-            <ul className="space-y-1 ml-3 text-muted-foreground text-xs list-disc">
-              <li>Art. 6 Abs. 1 lit. b DSGVO — Vertragserfüllung (Abrechnung mit Pflegekasse)</li>
-              <li>Art. 6 Abs. 1 lit. c DSGVO — rechtliche Verpflichtung nach §39 SGB XI</li>
-              <li>Art. 9 Abs. 2 lit. h DSGVO — Gesundheitsdaten zur Sozial­leistungs­erbringung</li>
-              <li>§126b BGB — Textform mit eindeutiger Zuordnung zum Erklärenden</li>
-            </ul>
-          </div>
-
-          <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3">
-            <p className="font-semibold text-emerald-900 mb-1">✅ Pflegekassen-Abrechnung (§39 SGB XI)</p>
-            <p className="text-emerald-800 text-xs">
-              Die digitale Bestätigung mit Audit-Trail und PDF-Hash ist hier rechtsgültig.
-              Pflegekassen akzeptieren elektronische Unterschriften, sofern sie eindeutig
-              zuzuordnen, mit Zeitstempel versehen und im Original abrufbar sind — alle vier
-              Bedingungen erfüllen wir.
-            </p>
-          </div>
-
-          <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
-            <p className="font-semibold text-amber-900 mb-1">⚠ DRV-Rentenantrag V0060</p>
-            <p className="text-amber-900 text-xs">
-              Für die Anerkennung von Pflege­zeiten als Renten­beiträge verlangt die Deutsche
-              Renten­versicherung nach §126a BGB eine <strong>handschriftliche</strong> Unterschrift
-              auf dem ausgedruckten Formular — oder eine qualifizierte elektronische Signatur
-              (QES) über das DRV-Online-Portal mit ELSTER bzw. AusweisApp. Unsere App-interne
-              digitale Bestätigung allein reicht hier nicht.
-            </p>
-          </div>
-
-          <div>
-            <p className="font-semibold text-foreground mb-1">Sicherheit (Art. 32 DSGVO)</p>
-            <ul className="space-y-1 ml-3 text-muted-foreground text-xs list-disc">
-              <li>Verschlüsselung at-rest: AES-256 in Lovable Cloud (PostgreSQL)</li>
-              <li>Transport: HTTPS / TLS 1.3</li>
-              <li>Zugriffs­kontrolle: Row-Level-Security — nur du siehst deine Signatur</li>
-              <li>Audit-Logs sind <em>append-only</em> (RLS verbietet UPDATE/DELETE)</li>
-            </ul>
-          </div>
-
-          <div>
-            <p className="font-semibold text-foreground mb-1">Empfänger</p>
             <p className="text-muted-foreground text-xs">
-              Signierte Abrechnungs-PDFs werden von dir als Versicherte:r an die zuständige
-              Pflegekasse übermittelt. inkludly leitet die Daten nicht eigenständig weiter.
+              Im Code nicht festgelegt.
             </p>
           </div>
 
           <div>
             <p className="font-semibold text-foreground mb-1">Speicherdauer</p>
             <p className="text-muted-foreground text-xs">
-              10 Jahre ab Erstellung (steuer- und sozial­rechtliche Aufbewahrungs­frist).
-              Danach werden Signatur und Audit-Eintrag gelöscht oder pseudonymisiert.
-              Solange Abrechnungen noch laufen, besteht kein Recht auf vorzeitige Löschung
-              (Art. 17 Abs. 3 lit. b DSGVO).
+              Bis Sie die Unterschrift im Profil löschen oder ein Admin das Konto über delete-user löscht.
+              Eine Aufbewahrung von 10 Jahren ist nicht implementiert.
             </p>
-          </div>
-
-          <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-700">
-            Du kannst jederzeit Auskunft (Art. 15) oder — nach Ablauf der Aufbewahrungsfrist
-            — Löschung (Art. 17) verlangen: <a href="mailto:datenschutz@inkludly.de" className="text-emerald-600 underline">datenschutz@inkludly.de</a>
           </div>
         </div>
       ),
