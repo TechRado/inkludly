@@ -23,6 +23,7 @@ export type Database = {
           sitter_profile_id: string
           source_document_id: string | null
         }
+        ComputedFields: never
         Insert: {
           accepted?: boolean
           care_need_type: Database["public"]["Enums"]["care_need_type"]
@@ -60,16 +61,17 @@ export type Database = {
         Row: {
           action: string
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           target_id: string | null
           target_type: string
           timestamp: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           target_id?: string | null
           target_type: string
           timestamp?: string
@@ -78,7 +80,7 @@ export type Database = {
         Update: {
           action?: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           target_id?: string | null
           target_type?: string
           timestamp?: string
@@ -98,6 +100,7 @@ export type Database = {
           start_time: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           day_of_week: number
@@ -138,6 +141,7 @@ export type Database = {
           redeemed_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           email?: string | null
           id?: string
@@ -174,6 +178,7 @@ export type Database = {
           note: string | null
           used_count: number
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -207,6 +212,7 @@ export type Database = {
           source_id: string
           source_type: string
         }
+        ComputedFields: never
         Insert: {
           cancelled_at?: string
           id?: string
@@ -241,6 +247,7 @@ export type Database = {
           submission_status: string
           total_amount: number
         }
+        ComputedFields: never
         Insert: {
           booking_count?: number
           child_id: string
@@ -292,6 +299,7 @@ export type Database = {
           source_id: string
           source_type: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           billing_history_id: string
@@ -351,6 +359,7 @@ export type Database = {
           total_price: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           actual_end?: string | null
           actual_start?: string | null
@@ -425,6 +434,7 @@ export type Database = {
           need_type: Database["public"]["Enums"]["care_need_type"]
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           category: Database["public"]["Enums"]["care_need_category"]
           id?: string
@@ -449,6 +459,7 @@ export type Database = {
           id: string
           severity: string | null
         }
+        ComputedFields: never
         Insert: {
           care_need_type: Database["public"]["Enums"]["care_need_type"]
           child_id: string
@@ -480,6 +491,7 @@ export type Database = {
           id: string
           qualification_key: string
         }
+        ComputedFields: never
         Insert: {
           child_id: string
           created_at?: string
@@ -509,6 +521,7 @@ export type Database = {
           id: string
           skill_key: string
         }
+        ComputedFields: never
         Insert: {
           child_id: string
           created_at?: string
@@ -554,6 +567,7 @@ export type Database = {
           smoke_sensitive: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           allergic_to_pets?: boolean
           avatar_url?: string | null
@@ -611,6 +625,7 @@ export type Database = {
           pdf_file_path: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           app_version?: string
           confirmed_at?: string
@@ -641,6 +656,7 @@ export type Database = {
           sitter_user_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -664,6 +680,7 @@ export type Database = {
           parent_id: string
           sitter_profile_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -695,6 +712,7 @@ export type Database = {
           user_id: string
           user_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -726,6 +744,7 @@ export type Database = {
           user_agent: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           child_id?: string | null
           consent_type?: string
@@ -777,6 +796,7 @@ export type Database = {
           start_time: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           confirmed_at?: string | null
           created_at?: string
@@ -828,6 +848,7 @@ export type Database = {
           read_at: string | null
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           conversation_id: string
@@ -864,6 +885,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -890,6 +912,7 @@ export type Database = {
           lon: number
           plz: string
         }
+        ComputedFields: never
         Insert: {
           lat: number
           lon: number
@@ -931,6 +954,7 @@ export type Database = {
           wizard_completed: boolean
           works_under_30h: boolean
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           billing_status?: string
@@ -1006,6 +1030,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           care_start_date?: string | null
           child_name_for_billing?: string | null
@@ -1051,6 +1076,7 @@ export type Database = {
           sitter_profile_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           booking_id: string
           comment?: string | null
@@ -1096,6 +1122,7 @@ export type Database = {
           id: string
           sitter_profile_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           day_date: string
@@ -1128,6 +1155,7 @@ export type Database = {
           is_ai_verified: boolean
           sitter_profile_id: string
         }
+        ComputedFields: never
         Insert: {
           care_need_type: Database["public"]["Enums"]["care_need_type"]
           created_at?: string
@@ -1166,6 +1194,7 @@ export type Database = {
           validation_status: Database["public"]["Enums"]["document_status"]
           validator_notes: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           document_type?: string
@@ -1217,6 +1246,7 @@ export type Database = {
           label: string
           sitter_profile_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           education_type: string
@@ -1248,6 +1278,7 @@ export type Database = {
           sitter_profile_id: string
           specialization: Database["public"]["Enums"]["specialization_type"]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1278,6 +1309,7 @@ export type Database = {
           viewer_session_id: string | null
           viewer_user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1315,6 +1347,7 @@ export type Database = {
           updated_at: string
           verification_status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           experience_years?: number | null
@@ -1383,6 +1416,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           birth_date?: string | null
@@ -1426,6 +1460,7 @@ export type Database = {
           sitter_profile_id: string
           skill_key: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1456,6 +1491,7 @@ export type Database = {
           sitter_profile_id: string
           time_slot: Database["public"]["Enums"]["time_slot_type"]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           day_of_week: number
@@ -1501,6 +1537,7 @@ export type Database = {
           verified_at: string | null
           verified_by: string | null
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string | null
           ai_recommendation?: string | null
@@ -1565,6 +1602,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1680,7 +1718,7 @@ export type Database = {
             }[]
           }
       get_my_profile: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           avatar_url: string | null
           billing_status: string
@@ -1787,7 +1825,7 @@ export type Database = {
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       list_profiles_for_admin: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           avatar_url: string | null
           billing_status: string
