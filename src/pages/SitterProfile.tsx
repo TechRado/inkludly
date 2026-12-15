@@ -683,10 +683,10 @@ const SitterProfile = () => {
                   )}
                 </button>
                 {/* Verified Badge */}
-                {sitterProfile?.is_verified && (
+                {sitterProfile?.verification_status === "manual_approved" && (
                   <div className="absolute -bottom-1 -right-1 z-10">
                     <VerifiedBadge
-                      isVerified={true}
+                      verificationStatus="manual_approved"
                       fullName={fullName}
                       experienceYears={experienceYears}
                       size="lg"

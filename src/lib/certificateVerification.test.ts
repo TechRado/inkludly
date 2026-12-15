@@ -162,5 +162,56 @@ describe("request contract", () => {
 
     const detail = readFileSync(resolve("src/pages/SitterDetail.tsx"), "utf8");
     expect(detail).toMatch(/verification_source === "referenz" && v\.status === "admin_confirmed"/);
+    expect(detail).not.toMatch(/is_ai_verified/);
+    expect(detail).not.toMatch(/KI-vorgeprüft/);
+
+    const badge = readFileSync(resolve("src/components/VerifiedBadge.tsx"), "utf8");
+    const card = readFileSync(resolve("src/components/SitterCard.tsx"), "utf8");
+    expect(badge).not.toMatch(/KI-vorgeprüft/);
+    expect(badge).toMatch(/verificationStatus !== "manual_approved"/);
+    expect(card).not.toMatch(/KI-vorgeprüft/);
+    expect(card).not.toMatch(/is_ai_verified/);
+    expect(card).toMatch(/verification_status === "manual_approved"/);
+
+    expect(source).toMatch(/authClient\s*\.from\("sitter_documents"\)/);
+    expect(source).toMatch(/error: "Internal error"/);
+    expect(source).not.toMatch(/Unknown error/);
+    expect(source).toMatch(/idempotent/);
+    const serviceRead = source.indexOf('createClient(supabaseUrl, serviceRoleKey)');
+    const docRead = source.indexOf('authClient\n      .from("sitter_documents")');
+    expect(docRead).toBeGreaterThan(-1);
+    expect(serviceRead).toBeGreaterThan(docRead);
+  });
+});
+
+describe("verification reset migration", () => {
+  const migration = readFileSync(
+    resolve("supabase/migrations/20261216000200_verify_certificate_no_auto_verify.sql"),
+    "utf8",
+  );
+  const rollback = readFileSync(
+    resolve("supabase/rollbacks/20261216000200_rollback.sql"),
+    "utf8",
+  );
+
+  it("backs rows up before it changes them", () => {
+    const backupAt = migration.indexOf("INSERT INTO public.verification_reset_backup_20261216");
+    const profileUpdate = migration.indexOf("UPDATE public.sitter_profiles");
+    const competencyUpdate = migration.indexOf("UPDATE public.sitter_care_competencies");
+    expect(backupAt).toBeGreaterThan(-1);
+    expect(backupAt).toBeLessThan(profileUpdate);
+    expect(backupAt).toBeLessThan(competencyUpdate);
+    expect(migration).toMatch(/ENABLE ROW LEVEL SECURITY/);
+    expect(migration.match(/SET search_path = pg_catalog, public/g)).toHaveLength(4);
+    expect(migration).toMatch(/ai_pre_verified/);
+    expect(migration).toMatch(/is_ai_verified = false/);
+    expect(migration).toMatch(/admin_confirmed/);
+  });
+
+  it("restores every backed-up table from the rollback script", () => {
+    expect(rollback).toMatch(/verification_reset_backup_20261216/);
+    expect(rollback).toMatch(/UPDATE public\.sitter_profiles/);
+    expect(rollback).toMatch(/UPDATE public\.sitter_documents/);
+    expect(rollback).toMatch(/UPDATE public\.sitter_care_competencies/);
   });
 });
