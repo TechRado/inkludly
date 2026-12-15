@@ -26,6 +26,8 @@ interface CompletedBooking {
   counterpart_city: string | null;
   child_name: string | null;
   sitter_profile_id: string;
+  parent_confirmed_at?: string | null;
+  sitter_confirmed_at?: string | null;
 }
 
 interface Review {
@@ -115,7 +117,7 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
         .from("bookings")
         .select(`
           id, day_of_week, start_time, end_time, total_price, hourly_rate_at_booking, created_at,
-          sitter_profile_id,
+          sitter_profile_id, parent_confirmed_at, sitter_confirmed_at,
           sitter_profiles!bookings_sitter_profile_id_fkey (
             profiles!sitter_profiles_profile_id_fkey ( full_name, city )
           )
@@ -146,6 +148,8 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
             counterpart_city: sitterProf?.city ?? null,
             child_name: childName,
             sitter_profile_id: b.sitter_profile_id,
+            parent_confirmed_at: b.parent_confirmed_at,
+            sitter_confirmed_at: b.sitter_confirmed_at,
           };
         });
         setBookings(mapped);
@@ -213,7 +217,7 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
           comment: pending.comment,
         });
       if (error) {
-        toast.error("Bewertung konnte nicht gespeichert werden.");
+        toast.error(error.message || "Bewertung konnte nicht gespeichert werden.");
       } else {
         toast.success("Bewertung gespeichert!");
         setReviews((prev) => new Map(prev).set(booking.id, { booking_id: booking.id, rating: pending.rating, comment: pending.comment }));
@@ -337,6 +341,8 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
               const { rating, comment, hasExisting, hasPending } = getPendingOrReview(b.id);
               const isParent = role === "parent";
               const wasCancelled = role === "sitter" && cancelledBookingIds.has(b.id);
+              const bothConfirmed = Boolean(b.parent_confirmed_at && b.sitter_confirmed_at);
+              const reviewLocked = isParent && !hasExisting && !bothConfirmed;
 
               return (
                 <BookingCard
@@ -386,61 +392,69 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
                     </div>
 
                     <div className="pt-2 border-t border-border space-y-2">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm text-muted-foreground">Bewertung:</span>
-                        <StarRating
-                          value={rating}
-                          readonly={!isParent}
-                          size="sm"
-                          onChange={(r) => {
-                            setPendingRatings((prev) => {
-                              const n = new Map(prev);
-                              n.set(b.id, {
-                                rating: r,
-                                comment: prev.get(b.id)?.comment ?? reviews.get(b.id)?.comment ?? "",
-                              });
-                              return n;
-                            });
-                          }}
-                        />
-                        {!isParent && hasExisting && (
-                          <span className="text-xs text-muted-foreground">({rating}/5)</span>
-                        )}
-                        {!isParent && !hasExisting && (
-                          <span className="text-xs text-muted-foreground italic">Noch nicht bewertet</span>
-                        )}
-                      </div>
-                      {isParent && (
+                      {reviewLocked ? (
+                        <p className="text-xs text-muted-foreground">
+                          Bewertung ist möglich, sobald Familie und Fachkraft die Zeiten bestätigt haben.
+                        </p>
+                      ) : (
                         <>
-                          <Textarea
-                            placeholder="Optionaler Kommentar…"
-                            value={comment}
-                            onChange={(e) => {
-                              setPendingRatings((prev) => {
-                                const n = new Map(prev);
-                                n.set(b.id, {
-                                  rating: prev.get(b.id)?.rating ?? reviews.get(b.id)?.rating ?? 0,
-                                  comment: e.target.value,
-                                });
-                                return n;
-                              });
-                            }}
-                            className="text-sm min-h-[60px]"
-                          />
-                          {hasPending && (
-                            <Button
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-sm text-muted-foreground">Bewertung:</span>
+                            <StarRating
+                              value={rating}
+                              readonly={!isParent}
                               size="sm"
-                              onClick={() => handleSaveReview(b)}
-                              disabled={savingReview === b.id || (pendingRatings.get(b.id)?.rating ?? 0) === 0}
-                            >
-                              {savingReview === b.id && <Loader2 className="w-3 h-3 animate-spin mr-1" />}
-                              {hasExisting ? "Bewertung aktualisieren" : "Bewertung speichern"}
-                            </Button>
+                              onChange={(r) => {
+                                setPendingRatings((prev) => {
+                                  const n = new Map(prev);
+                                  n.set(b.id, {
+                                    rating: r,
+                                    comment: prev.get(b.id)?.comment ?? reviews.get(b.id)?.comment ?? "",
+                                  });
+                                  return n;
+                                });
+                              }}
+                            />
+                            {!isParent && hasExisting && (
+                              <span className="text-xs text-muted-foreground">({rating}/5)</span>
+                            )}
+                            {!isParent && !hasExisting && (
+                              <span className="text-xs text-muted-foreground italic">Noch nicht bewertet</span>
+                            )}
+                          </div>
+                          {isParent && (
+                            <>
+                              <Textarea
+                                placeholder="Optionaler Kommentar…"
+                                value={comment}
+                                onChange={(e) => {
+                                  setPendingRatings((prev) => {
+                                    const n = new Map(prev);
+                                    n.set(b.id, {
+                                      rating: prev.get(b.id)?.rating ?? reviews.get(b.id)?.rating ?? 0,
+                                      comment: e.target.value,
+                                    });
+                                    return n;
+                                  });
+                                }}
+                                className="text-sm min-h-[60px]"
+                              />
+                              {hasPending && (
+                                <Button
+                                  size="sm"
+                                  onClick={() => handleSaveReview(b)}
+                                  disabled={savingReview === b.id || (pendingRatings.get(b.id)?.rating ?? 0) === 0}
+                                >
+                                  {savingReview === b.id && <Loader2 className="w-3 h-3 animate-spin mr-1" />}
+                                  {hasExisting ? "Bewertung aktualisieren" : "Bewertung speichern"}
+                                </Button>
+                              )}
+                            </>
+                          )}
+                          {!isParent && hasExisting && comment && (
+                            <p className="text-sm text-muted-foreground italic">„{comment}"</p>
                           )}
                         </>
-                      )}
-                      {!isParent && hasExisting && comment && (
-                        <p className="text-sm text-muted-foreground italic">„{comment}"</p>
                       )}
                     </div>
 

@@ -191,24 +191,12 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
     setUpdating(true);
     const booking = completeDialogBooking;
 
-    const { data: sitterProfile } = await supabase
-      .from("sitter_profiles")
-      .select("hourly_rate")
-      .eq("id", sitterProfileId)
-      .single();
-
-    const rate = sitterProfile?.hourly_rate ?? 0;
-    const [sh, sm] = booking.start_time.split(":").map(Number);
-    const [eh, em] = booking.end_time.split(":").map(Number);
-    const hours = Math.max(0, (eh * 60 + em - (sh * 60 + sm)) / 60);
-    const total = hours * rate;
-
+    // Preise setzt nur der Server. Der Abschluss aus einem bestätigten Termin
+    // ist erlaubt, wenn gleichzeitig die Unterschrift gespeichert wird.
     const { error } = await supabase
       .from("bookings")
       .update({
         status: "completed" as any,
-        hourly_rate_at_booking: rate,
-        total_price: Math.round(total * 100) / 100,
         sitter_signature_confirmed_at: new Date().toISOString(),
       } as any)
       .eq("id", booking.id);
