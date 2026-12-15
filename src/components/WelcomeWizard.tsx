@@ -230,8 +230,8 @@ const WelcomeWizard = () => {
                   </div>
                   <p className="text-sm text-slate-600 leading-relaxed">
                     Die Pflegekasse zahlt dir <strong className="text-slate-800">125 € pro Monat</strong> — das sind{" "}
-                    <strong className="text-emerald-700">1.500 € pro Jahr</strong>. Kein Antrag nötig, einfach
-                    abrechnen.
+                    <strong className="text-emerald-700">1.500 € pro Jahr</strong>. Dafür ist kein vorheriger
+                    Antrag bei der Pflegekasse nötig.
                   </p>
 
                   <div className="mt-4 space-y-2">
@@ -248,7 +248,7 @@ const WelcomeWizard = () => {
                         {
                           icon: <Baby className="w-4 h-4 text-emerald-500" />,
                           label: "Sitter / Betreuung",
-                          hint: "Auch für inkludly!",
+                          hint: "Betreuung zu Hause",
                         },
                         {
                           icon: <Leaf className="w-4 h-4 text-emerald-500" />,
@@ -277,8 +277,8 @@ const WelcomeWizard = () => {
                   <div className="mt-4 p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200 flex items-start gap-2">
                     <Sparkles className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
                     <p className="text-xs text-emerald-800 leading-snug">
-                      <strong>inkludly-Tipp:</strong> Du kannst den Entlastungsbetrag direkt für deinen Sitter über
-                      inkludly abrechnen — zusätzlich zum Verhinderungspflege-Budget!
+                      <strong>inkludly-Tipp:</strong> Der Entlastungsbetrag ist ein eigener Topf, zusätzlich zum
+                      Budget für Verhinderungs- und Kurzzeitpflege. inkludly rechnet ihn nicht ab.
                     </p>
                   </div>
                 </div>

@@ -5,7 +5,6 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   Loader2,
   ChevronRight,
-  Receipt,
   Sparkles,
   X,
   MessageCircle,
@@ -443,21 +442,6 @@ const Dashboard = () => {
             })
           )}
         </motion.div>
-
-        {/* CTA to billing */}
-        <motion.button
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.15 }}
-          onClick={() => navigate("/abrechnung")}
-          className="w-full flex items-center justify-between p-5 bg-emerald-600 text-white rounded-pill font-bold text-sm hover:bg-emerald-700 transition-all hover:scale-[1.01] active:scale-[0.99]"
-        >
-          <div className="flex items-center gap-3">
-            <Receipt className="w-5 h-5" />
-            <span>Abrechnungs-Center öffnen</span>
-          </div>
-          <ChevronRight className="w-5 h-5" />
-        </motion.button>
 
         {/* Feedback CTA */}
         <motion.button

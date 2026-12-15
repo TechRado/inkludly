@@ -46,7 +46,7 @@ const steps: OnboardingStep[] = [
     iconBg: "from-blue-200 to-indigo-200",
     title: "Alles abgesichert.",
     subtitle: "Bis zu 1.612 € pro Jahr von der Pflegekasse.",
-    body: "Mit der Verhinderungspflege (§ 39 SGB XI) übernimmt die Pflegekasse die Kosten. Wir helfen dir beim Antrag und bei der Abrechnung – damit du dich auf das Wichtige konzentrieren kannst: eure Familie.",
+    body: "Über die Verhinderungspflege (§ 39 SGB XI) kann die Pflegekasse Kosten übernehmen. inkludly vermittelt nur die Betreuung — Antrag und Vergütung bleiben zwischen euch und der Betreuungsperson.",
     accent: "hsl(var(--rainbow-blue))",
   },
   {
