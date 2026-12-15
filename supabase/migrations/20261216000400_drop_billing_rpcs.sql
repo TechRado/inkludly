@@ -1,11 +1,13 @@
 -- K3 / H6: inkludly ist kostenlose reine Vermittlung.
--- get_sitter_billing_info (SECURITY DEFINER) lieferte Straße, Steuer-ID und
--- Qualifikation eines Sitters an jede eingeloggte Person, sobald irgendeine
--- Buchung oder ein manuelles Tracking existierte.
--- calculate_booking_price kodiert eine Plattformgebühr (Default 2,50 €) und
--- hat im Repo keinen Aufrufer, Trigger oder View.
--- Idempotent: Live-DB kann von Lovable abweichen (andere Signatur, Policy
--- erneut angelegt). Es werden keine Tabellen und keine Storage-Objekte gelöscht.
+-- Lovable kann diese Migration ausspielen, bevor das neue Frontend publiziert ist.
+-- Deshalb hier kein DROP FUNCTION: der noch laufende alte Client darf bei der
+-- Abrechnung nur einen Fehler sehen, nicht Straße oder Steuer-ID.
+-- Das endgültige DROP liegt in supabase/pending/ und wird nach dem
+-- Frontend-Publish als neue Migration eingespielt.
+--
+-- PUBLIC wird mit entzogen. Ein Grant an PUBLIC gilt auch für anon und
+-- authenticated; REVOKE nur von diesen Rollen ließe das Leck sonst offen.
+-- service_role behält ein direktes Grant, falls eines existiert.
 
 DO $$
 BEGIN
@@ -17,6 +19,7 @@ END $$;
 DO $$
 DECLARE
   fn regprocedure;
+  role_name text;
 BEGIN
   FOR fn IN
     SELECT p.oid::regprocedure
@@ -25,6 +28,12 @@ BEGIN
     WHERE n.nspname = 'public'
       AND p.proname IN ('get_sitter_billing_info', 'calculate_booking_price')
   LOOP
-    EXECUTE format('DROP FUNCTION IF EXISTS %s', fn);
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', fn);
+    FOREACH role_name IN ARRAY ARRAY['anon', 'authenticated']
+    LOOP
+      IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = role_name) THEN
+        EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM %I', fn, role_name);
+      END IF;
+    END LOOP;
   END LOOP;
 END $$;
