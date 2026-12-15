@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+// Callers: this page's handleParentStart/End. Existing page file.
+// User: "Okay, mach bitte, die nächsten Action Points … und setz sie als Codebase auch um, bitte."
+import { startBookingSession, endBookingSession } from "@/lib/bookingActions";
 import {
   Loader2,
   ChevronRight,
@@ -179,59 +182,20 @@ const Dashboard = () => {
   const handleParentStart = async (bookingId: string) => {
     if (!user) return;
     setStartingId(bookingId);
-    const booking = upcomingBookings.find((b) => b.id === bookingId);
-    const sitterAlreadyStarted = !!booking?.sitter_started_at;
-
-    const updateData: any = { parent_started_at: new Date().toISOString() };
-    if (sitterAlreadyStarted) {
-      updateData.status = "active";
-      updateData.actual_start = new Date().toISOString();
-    }
-
-    const { error } = await supabase.from("bookings").update(updateData).eq("id", bookingId).eq("parent_id", user.id);
-
-    if (error) {
-      toast.error("Fehler: " + error.message);
-    } else {
-      if (sitterAlreadyStarted) {
-        toast.success("Einsatz gestartet! ⏱️ Beide Seiten haben bestätigt.");
-      } else {
-        toast.success("Start bestätigt ✓ — Warte auf Bestätigung der Fachkraft.");
-      }
-      fetchUpcoming();
-    }
+    const result = await startBookingSession(bookingId, "parent");
+    if (!result.ok) toast.error("Fehler: " + result.message);
+    else toast.success(result.message ?? "Start bestätigt.");
+    fetchUpcoming();
     setStartingId(null);
   };
 
   const handleParentEnd = async (bookingId: string) => {
     if (!user) return;
     setEndingSession(true);
-    const { data: freshBooking } = await supabase
-      .from("bookings")
-      .select("sitter_ended_at")
-      .eq("id", bookingId)
-      .eq("parent_id", user.id)
-      .single();
-
-    const sitterAlreadyEnded = !!(freshBooking as any)?.sitter_ended_at;
-    const updateData: any = { parent_ended_at: new Date().toISOString() };
-    if (sitterAlreadyEnded) {
-      updateData.status = "completed";
-      updateData.actual_end = new Date().toISOString();
-    }
-
-    const { error } = await supabase.from("bookings").update(updateData).eq("id", bookingId).eq("parent_id", user.id);
-
-    if (error) {
-      toast.error("Fehler: " + error.message);
-    } else {
-      if (sitterAlreadyEnded) {
-        toast.success("Einsatz abgeschlossen! ✅ Bereit zur Abrechnung.");
-      } else {
-        toast.success("Ende bestätigt ✓ — Warte auf Bestätigung der Fachkraft.");
-      }
-      fetchUpcoming();
-    }
+    const result = await endBookingSession(bookingId, "parent");
+    if (!result.ok) toast.error("Fehler: " + result.message);
+    else toast.success(result.message ?? "Ende bestätigt.");
+    fetchUpcoming();
     setEndingSession(false);
   };
 

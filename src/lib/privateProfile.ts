@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { encryptField, decryptField, isEncrypted } from "@/lib/encryption";
 
 export interface ProfilePrivate {
   iban: string | null;
@@ -105,16 +106,50 @@ export const EMPTY_SITTER_PRIVATE: SitterPrivate = {
   qualification_description: "",
 };
 
+/** Art. 9 / PII — at-rest encryption. Address lines stay plaintext for Pflegekassen-PDF
+ *  via get_sitter_billing_info until a billing-side decrypt path exists. */
+const SITTER_ENCRYPT_FIELDS = ["tax_id", "phone", "email", "birth_date"] as const;
+
+async function decryptSitterField(
+  value: string | null | undefined,
+  userId: string,
+): Promise<string | null> {
+  if (value == null || value === "") return value ?? null;
+  if (!isEncrypted(value)) return value;
+  try {
+    return (await decryptField(value, userId)) ?? null;
+  } catch (err) {
+    console.error("[privateProfile] decrypt failed", err);
+    return null;
+  }
+}
+
 export async function loadSitterPrivate(userId: string): Promise<SitterPrivate> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("sitter_profiles_private")
-    .select("tax_id, address, birth_date, phone, street, house_number, postal_code, city, email, qualification_category, qualification_description")
+    .select(
+      "tax_id, address, birth_date, phone, street, house_number, postal_code, city, email, qualification_category, qualification_description",
+    )
     .eq("user_id", userId)
     .maybeSingle();
+  if (error) {
+    console.error("[privateProfile] loadSitterPrivate failed", error);
+    throw error;
+  }
   const row = (data ?? {}) as Partial<SitterPrivate>;
+  const [tax_id, phone, email, birth_date] = await Promise.all([
+    decryptSitterField(row.tax_id, userId),
+    decryptSitterField(row.phone, userId),
+    decryptSitterField(row.email, userId),
+    decryptSitterField(row.birth_date, userId),
+  ]);
   return {
     ...EMPTY_SITTER_PRIVATE,
     ...row,
+    tax_id: tax_id ?? "",
+    phone: phone ?? "",
+    email: email ?? "",
+    birth_date,
     qualification_category: (row.qualification_category as SitterQualificationCategory) ?? "",
   };
 }
@@ -124,10 +159,23 @@ export async function saveSitterPrivate(
   sitterProfileId: string,
   patch: Partial<SitterPrivate>,
 ) {
+  const encrypted: Partial<SitterPrivate> = { ...patch };
+  for (const key of SITTER_ENCRYPT_FIELDS) {
+    const raw = patch[key];
+    if (typeof raw === "string" && raw.length > 0) {
+      encrypted[key] = await encryptField(raw, userId);
+    }
+  }
   return supabase
     .from("sitter_profiles_private")
     .upsert(
-      { user_id: userId, sitter_profile_id: sitterProfileId, ...patch },
+      { user_id: userId, sitter_profile_id: sitterProfileId, ...encrypted },
       { onConflict: "sitter_profile_id" },
     );
+}
+
+/** Never print ciphertext on Pflegekassen PDFs. */
+export function plaintextOrEmpty(value: string | null | undefined): string {
+  if (!value) return "";
+  return isEncrypted(value) ? "" : value;
 }

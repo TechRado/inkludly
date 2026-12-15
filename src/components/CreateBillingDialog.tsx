@@ -12,12 +12,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { decryptField } from "@/lib/encryption";
-import { loadProfilePrivate, SITTER_QUALIFICATION_LABEL, type SitterQualificationCategory } from "@/lib/privateProfile";
+import { loadProfilePrivate, SITTER_QUALIFICATION_LABEL, plaintextOrEmpty, type SitterQualificationCategory } from "@/lib/privateProfile";
 import { findInsuranceContact } from "@/lib/insuranceContacts";
 import { generateSitterBillingPdf, type SitterBillingEntry } from "@/lib/generateSitterBillingPdf";
 import SignatureLegalHint from "@/components/SignatureLegalHint";
 import { validateBillingReadiness, type BillingMissingField } from "@/lib/billingValidation";
 import { composeStreetLine, composePlzCity, composeAddressOneLine } from "@/lib/addressFormat";
+import { formatBerlinDateISO, formatBerlinHHMM } from "@/lib/dateUtils";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
@@ -85,7 +86,7 @@ interface Props {
   initialChildId?: string;
 }
 
-const KRANKENKASSEN_FALLBACK = "Alexander Radowski ";
+const KRANKENKASSEN_FALLBACK = "[Krankenkasse]";
 
 const toHHMM = (t: string) => (t?.length >= 5 ? t.slice(0, 5) : t);
 
@@ -407,13 +408,12 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
       if (b.actual_start && b.actual_end) {
         const s = new Date(b.actual_start);
         const e = new Date(b.actual_end);
-        dateISO = s.toISOString().slice(0, 10);
-        startStr = `${String(s.getHours()).padStart(2, "0")}:${String(s.getMinutes()).padStart(2, "0")}`;
-        endStr = `${String(e.getHours()).padStart(2, "0")}:${String(e.getMinutes()).padStart(2, "0")}`;
+        dateISO = formatBerlinDateISO(s);
+        startStr = formatBerlinHHMM(s);
+        endStr = formatBerlinHHMM(e);
         hours = Math.max(0, (e.getTime() - s.getTime()) / 3600000);
       } else {
-        const s = new Date(b.created_at);
-        dateISO = s.toISOString().slice(0, 10);
+        dateISO = formatBerlinDateISO(b.created_at);
         startStr = toHHMM(b.start_time);
         endStr = toHHMM(b.end_time);
         hours = diffHours(startStr, endStr, (b as { ends_next_day?: boolean }).ends_next_day === true);
@@ -634,10 +634,10 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
           plz: selectedSitter.postal_code || selectedSitter.plz,
           city: selectedSitter.city_priv || selectedSitter.city,
           hourlyRate: selectedSitter.hourly_rate,
-          taxId: selectedSitter.tax_id || undefined,
-          birthDate: selectedSitter.birth_date,
-          phone: selectedSitter.phone || undefined,
-          email: selectedSitter.email || undefined,
+          taxId: plaintextOrEmpty(selectedSitter.tax_id) || undefined,
+          birthDate: plaintextOrEmpty(selectedSitter.birth_date) || undefined,
+          phone: plaintextOrEmpty(selectedSitter.phone) || undefined,
+          email: plaintextOrEmpty(selectedSitter.email) || undefined,
           qualificationLabel: selectedSitter.qualification_label || undefined,
           qualificationDescription: selectedSitter.qualification_description || undefined,
         },
@@ -693,24 +693,48 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
     setConfirmOpen(true);
   };
 
-  /* ─── Submit (PDF + storage + DB) — runs only after confirmation_logs row exists ─── */
+  /* ─── Submit: server-side amounts first, then PDF ─── */
   const handleSubmit = async (log: ConfirmationLog) => {
     if (!user || !selectedChild || !selectedSitter || selectedEntries.length === 0) return;
     setSubmitting(true);
     try {
-      const sortedDates = [...selectedEntries].map((e) => e.date).sort();
-      const periodStart = sortedDates[0];
-      const periodEnd = sortedDates[sortedDates.length - 1];
       const healthInsurance = selectedChild.health_insurance || KRANKENKASSEN_FALLBACK;
 
-      const pdfEntries: SitterBillingEntry[] = selectedEntries.map((e) => ({
+      const { data: rpcRows, error: rpcErr } = await supabase.rpc("submit_billing" as never, {
+        _child_id: selectedChild.id,
+        _health_insurance: healthInsurance,
+        _entries: selectedEntries.map((e) => ({
+          source_type: e.source_type,
+          source_id: e.source_id,
+        })),
+      } as never);
+
+      if (rpcErr) throw rpcErr;
+      const rpcRow = Array.isArray(rpcRows) ? (rpcRows as any[])[0] : (rpcRows as any);
+      if (!rpcRow?.billing_history_id) throw new Error("submit_billing returned no id");
+
+      const billingId = rpcRow.billing_history_id as string;
+      const periodStart = String(rpcRow.period_start);
+      const periodEnd = String(rpcRow.period_end);
+      const computed = (rpcRow.computed_entries ?? []) as Array<{
+        source_type: "booking" | "manual_tracking";
+        source_id: string;
+        date: string;
+        start_time: string;
+        end_time: string;
+        ends_next_day?: boolean;
+        hours: number;
+        amount: number;
+      }>;
+
+      const pdfEntries: SitterBillingEntry[] = (computed.length > 0 ? computed : selectedEntries).map((e: any) => ({
         date: e.date,
-        startTime: e.start_time,
-        endTime: e.end_time,
-        endsNextDay: e.ends_next_day,
-        hours: e.hours,
-        amount: e.amount,
-        source: e.source_type,
+        startTime: e.start_time ?? e.startTime,
+        endTime: e.end_time ?? e.endTime,
+        endsNextDay: e.ends_next_day ?? e.endsNextDay,
+        hours: Number(e.hours),
+        amount: Number(e.amount),
+        source: e.source_type ?? e.source,
       }));
 
       const { blob, filename } = generateSitterBillingPdf({
@@ -735,10 +759,10 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
           plz: selectedSitter.postal_code || selectedSitter.plz,
           city: selectedSitter.city_priv || selectedSitter.city,
           hourlyRate: selectedSitter.hourly_rate,
-          taxId: selectedSitter.tax_id || undefined,
-          birthDate: selectedSitter.birth_date,
-          phone: selectedSitter.phone || undefined,
-          email: selectedSitter.email || undefined,
+          taxId: plaintextOrEmpty(selectedSitter.tax_id) || undefined,
+          birthDate: plaintextOrEmpty(selectedSitter.birth_date) || undefined,
+          phone: plaintextOrEmpty(selectedSitter.phone) || undefined,
+          email: plaintextOrEmpty(selectedSitter.email) || undefined,
           qualificationLabel: selectedSitter.qualification_label || undefined,
           qualificationDescription: selectedSitter.qualification_description || undefined,
         },
@@ -762,43 +786,26 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         sitterSignaturePng: selectedSitter.signature_data ?? null,
       });
 
-      // Insert billing_history first
-      const { data: billingRow, error: billingErr } = await supabase
-        .from("billing_history")
-        .insert({
-          parent_id: user.id,
-          child_id: selectedChild.id,
-          health_insurance: healthInsurance,
-          total_amount: totalAmount,
-          booking_count: selectedEntries.length,
-          period_start: periodStart,
-          period_end: periodEnd,
-          pdf_file_path: null,
-        })
-        .select("id")
-        .single();
-
-      if (billingErr || !billingRow) throw billingErr ?? new Error("billing_history insert failed");
-
-      // Upload PDF
-      const path = `${user.id}/${billingRow.id}.pdf`;
+      const pathPdf = `${user.id}/${billingId}.pdf`;
       const { error: upErr } = await supabase.storage
         .from("billing-pdfs")
-        .upload(path, blob, { contentType: "application/pdf", upsert: true });
+        .upload(pathPdf, blob, { contentType: "application/pdf", upsert: true });
       if (upErr) throw upErr;
 
-      // Update billing_history with pdf path
-      await supabase
+      const { error: pathErr } = await supabase
         .from("billing_history")
-        .update({ pdf_file_path: path })
-        .eq("id", billingRow.id);
+        .update({ pdf_file_path: pathPdf })
+        .eq("id", billingId);
+      if (pathErr) {
+        console.error("[CreateBillingDialog] pdf_file_path update failed", pathErr);
+        toast.error("Antrag gespeichert, PDF-Pfad konnte nicht verknüpft werden.");
+      }
 
-      // DSGVO Art. 5 Abs. 2 — PDF-Generierung mit Gesundheitsdaten protokollieren
       const pdfHash = await sha256Hex(blob);
-      logAccess("generate_billing_pdf", "billing", billingRow.id, {
+      logAccess("generate_billing_pdf", "billing", billingId, {
         child_id: selectedChild.id,
         sitter_profile_id: selectedSitter.sitter_profile_id,
-        entries_count: selectedEntries.length,
+        entries_count: pdfEntries.length,
         period_start: periodStart,
         period_end: periodEnd,
         documentType: "sitter_billing",
@@ -808,43 +815,9 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
         signatureMode: parentSignature && selectedSitter.signature_data
           ? "digital_audit_trail+embedded_signatures"
           : "digital_audit_trail",
+        server_total_amount: rpcRow.total_amount,
       });
 
-      // Insert billing_submissions
-      const submissionRows = selectedEntries.map((e) => ({
-        billing_history_id: billingRow.id,
-        source_type: e.source_type,
-        source_id: e.source_id,
-        sitter_profile_id: e.sitter_profile_id,
-        hours: e.hours,
-        amount: e.amount,
-      }));
-      const { error: subErr } = await supabase
-        .from("billing_submissions" as never)
-        .insert(submissionRows as never);
-      if (subErr) throw subErr;
-
-      // Clear any prior cancellations for these entries so the sitter's
-      // "Wieder offen — Storno durch Eltern" badge disappears automatically.
-      const cancellationDeletes = selectedEntries.map((e) =>
-        supabase
-          .from("billing_cancellations" as never)
-          .delete()
-          .eq("source_type", e.source_type)
-          .eq("source_id", e.source_id)
-      );
-      const cancellationResults = await Promise.all(cancellationDeletes);
-      cancellationResults.forEach((r, i) => {
-        if (r.error) {
-          console.error(
-            "[CreateBillingDialog] cancellation cleanup failed",
-            selectedEntries[i],
-            r.error
-          );
-        }
-      });
-
-      // Trigger download for the user
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;

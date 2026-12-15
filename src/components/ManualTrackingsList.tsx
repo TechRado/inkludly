@@ -170,12 +170,9 @@ const ManualTrackingsList = ({ reloadKey, onUpdate }: Props) => {
     const now = new Date().toISOString();
     const iAmParent = t.parent_id === user.id;
 
+    // Status/confirmed_at setzt der DB-Trigger guard_manual_tracking_update.
     const updateData: any = iAmParent ? { parent_confirmed_at: now } : { sitter_confirmed_at: now };
     const otherConfirmed = iAmParent ? !!t.sitter_confirmed_at : !!t.parent_confirmed_at;
-    if (otherConfirmed) {
-      updateData.status = "confirmed";
-      updateData.confirmed_at = now;
-    }
 
     const { error } = await supabase.from("manual_trackings").update(updateData).eq("id", t.id);
     if (error) {

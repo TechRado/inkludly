@@ -81,8 +81,9 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
     // Get billing_history with their submissions to derive sitter_profile_id
     const { data: historyRaw, error } = await supabase
       .from("billing_history")
-      .select("id, created_at, total_amount, booking_count, period_start, period_end, pdf_file_path, submission_status")
+      .select("id, created_at, total_amount, booking_count, period_start, period_end, pdf_file_path, submission_status, cancelled_at")
       .eq("parent_id", user.id)
+      .is("cancelled_at", null)
       .order("created_at", { ascending: false });
     const history = historyRaw as unknown as Array<Record<string, unknown>> | null;
 
@@ -173,83 +174,22 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
     if (!user) return;
     setCancellingId(row.id);
     try {
-      // 1. Look up ALL submissions (source_type, source_id, sitter_profile_id) BEFORE deleting
-      const { data: subs } = await supabase
-        .from("billing_submissions" as never)
-        .select("source_type, source_id, sitter_profile_id")
-        .eq("billing_history_id", row.id);
+      const { data, error } = await supabase.rpc("cancel_billing" as never, {
+        _billing_history_id: row.id,
+        _reason: "parent_storno",
+      } as never);
+      if (error) throw error;
 
-      const submissions = (subs ?? []) as Array<{
-        source_type: string;
-        source_id: string;
-        sitter_profile_id: string;
-      }>;
-
-      const sitterProfileIds = [...new Set(submissions.map((s) => s.sitter_profile_id))];
-
-      // 2. Resolve sitter user_ids via sitter_profiles → profiles
-      let sitterUserIds: string[] = [];
-      if (sitterProfileIds.length > 0) {
-        const { data: sitterRows } = await supabase
-          .from("sitter_profiles")
-          .select("id, profiles!inner(user_id)")
-          .in("id", sitterProfileIds);
-
-        sitterUserIds = (sitterRows ?? [])
-          .map((s: { profiles: { user_id: string } | { user_id: string }[] }) => {
-            const p = Array.isArray(s.profiles) ? s.profiles[0] : s.profiles;
-            return p?.user_id;
-          })
-          .filter((uid): uid is string => Boolean(uid));
+      const result = data as { pdf_file_path?: string | null; already_cancelled?: boolean } | null;
+      if (result?.pdf_file_path) {
+        await supabase.storage.from("billing-pdfs").remove([result.pdf_file_path]);
       }
 
-      // 3. Delete PDF (best-effort)
-      if (row.pdf_file_path) {
-        await supabase.storage.from("billing-pdfs").remove([row.pdf_file_path]);
-      }
-
-      // 4. Delete submissions then billing_history
-      const { error: subErr } = await supabase
-        .from("billing_submissions" as never)
-        .delete()
-        .eq("billing_history_id", row.id);
-      if (subErr) throw subErr;
-
-      const { error: histErr } = await supabase
-        .from("billing_history")
-        .delete()
-        .eq("id", row.id);
-      if (histErr) throw histErr;
-
-      // 5. Record cancellations so sitters can see "Wieder offen" badge per entry
-      if (submissions.length > 0) {
-        const cancellations = submissions.map((s) => ({
-          source_type: s.source_type,
-          source_id: s.source_id,
-          sitter_profile_id: s.sitter_profile_id,
-          parent_id: user.id,
-        }));
-        const { error: cancelErr } = await supabase
-          .from("billing_cancellations" as never)
-          .insert(cancellations as never);
-        if (cancelErr) console.error("[cancelSubmission] cancellations failed", cancelErr);
-      }
-
-      // 6. Send notifications to affected sitters (best-effort)
-      if (sitterUserIds.length > 0) {
-        const monthLabel = fmtMonth(row.period_start);
-        const amountLabel = `${row.total_amount.toFixed(2).replace(".", ",")} €`;
-        const notifs = sitterUserIds.map((uid) => ({
-          user_id: uid,
-          title: "Abrechnung storniert",
-          body: `Eine Abrechnung über ${row.booking_count} Einsätze (${amountLabel}, ${monthLabel}) wurde von den Eltern zurückgenommen. Deine Stunden sind wieder als „offen" markiert.`,
-          link: "/buchungen",
-        }));
-        const { error: notifErr } = await supabase.from("notifications").insert(notifs);
-        if (notifErr) console.error("[cancelSubmission] notify failed", notifErr);
-      }
-
-      toast.success("Antrag storniert. Einsätze sind wieder offen.");
+      toast.success(
+        result?.already_cancelled
+          ? "Antrag war bereits storniert."
+          : "Antrag storniert. Einsätze sind wieder offen.",
+      );
       setRows((prev) => prev.filter((x) => x.id !== row.id));
     } catch (e) {
       console.error("[cancelSubmission]", e);

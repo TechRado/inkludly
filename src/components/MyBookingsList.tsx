@@ -1,11 +1,14 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { startBookingSession, endBookingSession } from "@/lib/bookingActions";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { CalendarDays, Loader2, Ban, AlertTriangle, Play, Square, CheckCircle2 } from "lucide-react";
 import BookingCard from "@/components/booking/BookingCard";
 import type { BookingStatus } from "@/lib/bookingStatus";
+// Existing file. Callers: parent booking list UI. Writes bookings.*_started_at / *_ended_at (ISO).
+// User: "Okay, mach bitte, die nächsten Action Points … und setz sie als Codebase auch um, bitte."
 import {
   AlertDialog,
   AlertDialogAction,
@@ -140,29 +143,11 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
 
   const handleStartSession = async (bookingId: string) => {
     setUpdating(true);
-    // Get current booking state
-    const booking = bookings.find((b) => b.id === bookingId);
-    const sitterAlreadyStarted = !!booking?.sitter_started_at;
-
-    const updateData: any = { parent_started_at: new Date().toISOString() };
-    if (sitterAlreadyStarted) {
-      updateData.status = "active";
-      updateData.actual_start = new Date().toISOString();
-    }
-
-    const { error } = await supabase
-      .from("bookings")
-      .update(updateData)
-      .eq("id", bookingId);
-
-    if (error) {
-      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+    const result = await startBookingSession(bookingId, "parent");
+    if (!result.ok) {
+      toast({ title: "Fehler", description: result.message, variant: "destructive" });
     } else {
-      if (sitterAlreadyStarted) {
-        toast({ title: "Einsatz gestartet! ⏱️", description: "Beide Seiten haben bestätigt – die Zeit wird erfasst." });
-      } else {
-        toast({ title: "Start bestätigt ✓", description: "Warte auf Bestätigung der Fachkraft." });
-      }
+      toast({ title: result.message ?? "Start bestätigt." });
       fetchBookings();
     }
     setUpdating(false);
@@ -170,28 +155,11 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
 
   const handleEndSession = async (bookingId: string) => {
     setUpdating(true);
-    const booking = bookings.find((b) => b.id === bookingId);
-    const sitterAlreadyEnded = !!booking?.sitter_ended_at;
-
-    const updateData: any = { parent_ended_at: new Date().toISOString() };
-    if (sitterAlreadyEnded) {
-      updateData.status = "completed";
-      updateData.actual_end = new Date().toISOString();
-    }
-
-    const { error } = await supabase
-      .from("bookings")
-      .update(updateData)
-      .eq("id", bookingId);
-
-    if (error) {
-      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+    const result = await endBookingSession(bookingId, "parent");
+    if (!result.ok) {
+      toast({ title: "Fehler", description: result.message, variant: "destructive" });
     } else {
-      if (sitterAlreadyEnded) {
-        toast({ title: "Einsatz beendet ✅", description: "Bitte abschließend die Zeiten gegenzeichnen." });
-      } else {
-        toast({ title: "Ende bestätigt ✓", description: "Warte auf Bestätigung der Fachkraft." });
-      }
+      toast({ title: result.message ?? "Ende bestätigt." });
       fetchBookings();
     }
     setUpdating(false);

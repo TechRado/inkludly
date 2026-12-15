@@ -22,8 +22,11 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import AppShell from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
+import { startBookingSession, endBookingSession } from "@/lib/bookingActions";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+// Existing file. Callers: sitter dashboard Start/Ende buttons.
+// User: "Okay, mach bitte, die nächsten Action Points … und setz sie als Codebase auch um, bitte."
 import FeedbackDialog from "@/components/FeedbackDialog";
 import { DAYS_SHORT as DAYS, toIsoWeekday } from "@/lib/dateUtils";
 import { Mascot } from "@/components/Mascot";
@@ -313,29 +316,10 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
   const handleStartSession = async (bookingId: string) => {
     if (!sitterProfileId) return;
     setUpdating(true);
-    const { data: freshBooking } = await supabase
-      .from("bookings")
-      .select("parent_started_at")
-      .eq("id", bookingId)
-      .single();
-
-    const parentAlreadyStarted = !!(freshBooking as any)?.parent_started_at;
-    const updateData: any = { sitter_started_at: new Date().toISOString() };
-    if (parentAlreadyStarted) {
-      updateData.status = "active";
-      updateData.actual_start = new Date().toISOString();
-    }
-
-    const { error } = await supabase.from("bookings").update(updateData).eq("id", bookingId);
-
-    if (error) {
-      toast.error("Fehler: " + error.message);
-    } else {
-      toast.success(
-        parentAlreadyStarted
-          ? "Einsatz gestartet! ⏱️ Beide Seiten haben bestätigt."
-          : "Start bestätigt ✓ — Warte auf Bestätigung der Eltern.",
-      );
+    const result = await startBookingSession(bookingId, "sitter");
+    if (!result.ok) toast.error("Fehler: " + result.message);
+    else {
+      toast.success(result.message ?? "Start bestätigt.");
       fetchBookings();
     }
     setUpdating(false);
@@ -344,29 +328,10 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
   const handleEndSession = async (bookingId: string) => {
     if (!sitterProfileId) return;
     setUpdating(true);
-    const { data: freshBooking } = await supabase
-      .from("bookings")
-      .select("parent_ended_at")
-      .eq("id", bookingId)
-      .single();
-
-    const parentAlreadyEnded = !!(freshBooking as any)?.parent_ended_at;
-    const updateData: any = { sitter_ended_at: new Date().toISOString() };
-    if (parentAlreadyEnded) {
-      updateData.status = "completed";
-      updateData.actual_end = new Date().toISOString();
-    }
-
-    const { error } = await supabase.from("bookings").update(updateData).eq("id", bookingId);
-
-    if (error) {
-      toast.error("Fehler: " + error.message);
-    } else {
-      toast.success(
-        parentAlreadyEnded
-          ? "Einsatz abgeschlossen! ✅ Bereit zur Abrechnung."
-          : "Ende bestätigt ✓ — Warte auf Bestätigung der Eltern.",
-      );
+    const result = await endBookingSession(bookingId, "sitter");
+    if (!result.ok) toast.error("Fehler: " + result.message);
+    else {
+      toast.success(result.message ?? "Ende bestätigt.");
       fetchBookings();
     }
     setUpdating(false);

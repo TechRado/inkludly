@@ -529,7 +529,7 @@ const SitterProfile = () => {
         .update({ full_name: fullName, last_name: lastName || null, bio, city, postal_code: postalCode })
         .eq("user_id", user.id);
 
-      await saveSitterPrivate(user.id, sitterProfile.id, {
+      const { error: privateErr } = await saveSitterPrivate(user.id, sitterProfile.id, {
         street: billingStreet || null,
         house_number: billingHouseNumber || null,
         postal_code: billingPostalCode || null,
@@ -541,6 +541,7 @@ const SitterProfile = () => {
         qualification_category: billingQualCategory,
         qualification_description: billingQualDescription || null,
       });
+      if (privateErr) throw privateErr;
 
       const updateData: any = {
         experience_years: experienceYears,

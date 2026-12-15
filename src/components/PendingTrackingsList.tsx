@@ -116,15 +116,10 @@ const PendingTrackingsList = ({ onUpdate }: PendingTrackingsListProps) => {
       ? { parent_confirmed_at: now }
       : { sitter_confirmed_at: now };
 
-    // Check if the other side already confirmed
+    // Status/confirmed_at setzt der DB-Trigger guard_manual_tracking_update.
     const otherConfirmed = iAmParent
       ? tracking.sitter_confirmed_at !== null
       : tracking.parent_confirmed_at !== null;
-
-    if (otherConfirmed) {
-      updateData.status = "confirmed";
-      updateData.confirmed_at = now;
-    }
 
     const { error } = await supabase
       .from("manual_trackings")

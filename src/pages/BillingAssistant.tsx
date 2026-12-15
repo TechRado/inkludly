@@ -112,6 +112,7 @@ const calcHours = (start: string, end: string, endsNextDay = false) => {
 
 const formatDate = (dateStr: string) =>
   new Date(dateStr).toLocaleDateString("de-DE", {
+    timeZone: "Europe/Berlin",
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -391,7 +392,8 @@ function SitterView() {
               const dates = exportBookings.map((b) => new Date(b.created_at));
               const min = new Date(Math.min(...dates.map((d) => d.getTime())));
               const max = new Date(Math.max(...dates.map((d) => d.getTime())));
-              return `${min.toLocaleDateString("de-DE")} – ${max.toLocaleDateString("de-DE")}`;
+              const opts: Intl.DateTimeFormatOptions = { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric" };
+              return `${min.toLocaleDateString("de-DE", opts)} – ${max.toLocaleDateString("de-DE", opts)}`;
             })()
           : "–",
       ],

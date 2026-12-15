@@ -234,6 +234,8 @@ export type Database = {
       billing_history: {
         Row: {
           booking_count: number
+          cancel_reason: string | null
+          cancelled_at: string | null
           child_id: string
           created_at: string
           health_insurance: string
@@ -250,6 +252,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           booking_count?: number
+          cancel_reason?: string | null
+          cancelled_at?: string | null
           child_id: string
           created_at?: string
           health_insurance?: string
@@ -265,6 +269,8 @@ export type Database = {
         }
         Update: {
           booking_count?: number
+          cancel_reason?: string | null
+          cancelled_at?: string | null
           child_id?: string
           created_at?: string
           health_insurance?: string
@@ -1800,6 +1806,25 @@ export type Database = {
           today: number
           total: number
           yesterday: number
+        }[]
+      }
+      cancel_billing: {
+        Args: { _billing_history_id: string; _reason?: string }
+        Returns: Json
+      }
+      submit_billing: {
+        Args: {
+          _child_id: string
+          _health_insurance: string
+          _entries: Json
+        }
+        Returns: {
+          billing_history_id: string
+          total_amount: number
+          booking_count: number
+          period_start: string
+          period_end: string
+          computed_entries: Json
         }[]
       }
       get_sitter_billing_info: {
