@@ -3,15 +3,22 @@
 -- Idempotent: CREATE OR REPLACE, DROP TRIGGER/POLICY IF EXISTS.
 --
 -- verify-certificate laeuft mit service_role. service_role umgeht RLS, aber nicht
--- Trigger. is_trusted_db_actor() laesst service_role und Admins (is_admin/has_role)
--- sowie privilegierte SQL-Rollen ohne JWT (Dashboard, Migrationen) durch.
+-- Trigger. is_trusted_db_actor() laesst durch:
+--   1. JWT-Rolle service_role (Edge Functions mit SUPABASE_SERVICE_ROLE_KEY)
+--   2. eingeloggte Admins (public.is_admin / has_role admin)
+--   3. kein JWT und session_user in (postgres, supabase_admin, supabase_auth_admin)
+--      (SQL-Editor, Migrationen, Signup-Trigger; so schreibt Lovable die DB direkt)
+-- Normale JWT-Rollen authenticated und anon sind nicht vertrauenswuerdig.
+-- Alle Funktionen dieser Migration setzen search_path = pg_catalog, public.
+--
+-- Rollback (nicht automatisch): supabase/rollbacks/20261216000100_rollback.sql
 
 CREATE OR REPLACE FUNCTION public.is_trusted_db_actor()
 RETURNS boolean
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
 DECLARE
   jwt_role text := '';
@@ -66,7 +73,7 @@ CREATE OR REPLACE FUNCTION public.protect_sitter_profile_columns()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
 BEGIN
   IF public.is_trusted_db_actor() THEN
@@ -122,23 +129,26 @@ CREATE OR REPLACE FUNCTION public.protect_sitter_competency_ai_flag()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
 BEGIN
   IF public.is_trusted_db_actor() THEN
     RETURN NEW;
   END IF;
 
+  -- true ist der verifizierte Wert. Nutzer-Inserts speichern immer false,
+  -- auch wenn das live Frontend is_ai_verified = true mitschickt.
   IF TG_OP = 'INSERT' THEN
     NEW.is_ai_verified := false;
     RETURN NEW;
   END IF;
 
-  IF NEW.is_ai_verified IS DISTINCT FROM OLD.is_ai_verified
-     OR NEW.sitter_profile_id IS DISTINCT FROM OLD.sitter_profile_id
+  NEW.is_ai_verified := OLD.is_ai_verified;
+
+  IF NEW.sitter_profile_id IS DISTINCT FROM OLD.sitter_profile_id
      OR NEW.id IS DISTINCT FROM OLD.id
   THEN
-    RAISE EXCEPTION 'is_ai_verified darf nur von Admins oder dem Server gesetzt werden'
+    RAISE EXCEPTION 'sitter_profile_id einer Kompetenz ist unveraenderlich'
       USING ERRCODE = 'check_violation';
   END IF;
 
@@ -160,11 +170,19 @@ CREATE OR REPLACE FUNCTION public.protect_sitter_verification_write()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
 BEGIN
   IF public.is_trusted_db_actor() THEN
     RETURN NEW;
+  END IF;
+
+  -- Verifizierte/bestaetigte Statuswerte: verified, admin_confirmed, ai_checked.
+  -- INSERT und UPDATE sind fuer normale Nutzer ganz gesperrt, weil jede Zeile
+  -- einen Status traegt (Default ai_checked).
+  IF TG_OP = 'INSERT' OR NEW.status IS DISTINCT FROM OLD.status THEN
+    RAISE EXCEPTION 'Verifizierungsstatus darf nur von Admins oder dem Server gesetzt werden'
+      USING ERRCODE = 'check_violation';
   END IF;
 
   RAISE EXCEPTION 'Verifizierungen duerfen nur von Admins oder dem Server geschrieben werden'
@@ -198,7 +216,7 @@ CREATE OR REPLACE FUNCTION public.protect_profile_admin_columns()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
 BEGIN
   IF public.is_trusted_db_actor() THEN
@@ -206,6 +224,8 @@ BEGIN
   END IF;
 
   IF TG_OP = 'INSERT' THEN
+    -- billing_status bleibt bestehen. Vor einem DROP zuerst diese Zuweisung
+    -- und den Vergleich im UPDATE-Zweig entfernen.
     NEW.is_blocked := false;
     NEW.is_pioneer := true;
     NEW.pioneer_status := 'Pionier der ersten Stunde';
@@ -261,7 +281,7 @@ CREATE OR REPLACE FUNCTION public.enforce_booking_write()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
 DECLARE
   is_parent boolean;
@@ -269,6 +289,12 @@ DECLARE
 BEGIN
   IF public.is_trusted_db_actor() THEN
     RETURN NEW;
+  END IF;
+
+  -- Gesperrte Konten duerfen Buchungen weder anlegen noch fortschreiben.
+  IF public.actor_is_blocked() THEN
+    RAISE EXCEPTION 'Gesperrte Konten koennen keine Buchungen anlegen oder aendern'
+      USING ERRCODE = 'check_violation';
   END IF;
 
   IF TG_OP = 'INSERT' THEN
@@ -287,11 +313,15 @@ BEGIN
         USING ERRCODE = 'check_violation';
     END IF;
 
-    IF NEW.hourly_rate_at_booking IS NOT NULL
-       OR NEW.total_price IS NOT NULL
-       OR NEW.platform_fee IS NOT NULL
-       OR NEW.sitter_earnings IS NOT NULL
-       OR NEW.parent_confirmed_at IS NOT NULL
+    -- Preis-Spalten bleiben bestehen (hourly_rate_at_booking, total_price,
+    -- platform_fee, sitter_earnings). Vor einem DROP zuerst diese Zuweisungen
+    -- entfernen. Vom Client geschickte Werte werden verworfen.
+    NEW.hourly_rate_at_booking := NULL;
+    NEW.total_price := NULL;
+    NEW.platform_fee := NULL;
+    NEW.sitter_earnings := NULL;
+
+    IF NEW.parent_confirmed_at IS NOT NULL
        OR NEW.sitter_confirmed_at IS NOT NULL
        OR NEW.parent_started_at IS NOT NULL
        OR NEW.sitter_started_at IS NOT NULL
@@ -328,14 +358,15 @@ BEGIN
       USING ERRCODE = 'check_violation';
   END IF;
 
-  IF NEW.hourly_rate_at_booking IS DISTINCT FROM OLD.hourly_rate_at_booking
-     OR NEW.total_price IS DISTINCT FROM OLD.total_price
-     OR NEW.platform_fee IS DISTINCT FROM OLD.platform_fee
-     OR NEW.sitter_earnings IS DISTINCT FROM OLD.sitter_earnings
-  THEN
-    RAISE EXCEPTION 'Preisfelder koennen nicht geaendert werden'
-      USING ERRCODE = 'check_violation';
-  END IF;
+  -- Billing-Spalten bleiben bestehen: hourly_rate_at_booking, total_price,
+  -- platform_fee, sitter_earnings, billing_type. Vor einem DROP dieser Spalten
+  -- zuerst die Referenzen in enforce_booking_write entfernen.
+  -- Das live Frontend schickt beim Abschluss hourly_rate_at_booking und
+  -- total_price mit. Die Werte werden verworfen, der Abschluss laeuft weiter.
+  NEW.hourly_rate_at_booking := OLD.hourly_rate_at_booking;
+  NEW.total_price := OLD.total_price;
+  NEW.platform_fee := OLD.platform_fee;
+  NEW.sitter_earnings := OLD.sitter_earnings;
 
   IF NEW.day_of_week IS DISTINCT FROM OLD.day_of_week
      OR NEW.start_time IS DISTINCT FROM OLD.start_time
@@ -605,7 +636,7 @@ CREATE OR REPLACE FUNCTION public.enforce_review_integrity()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
 BEGIN
   IF TG_OP = 'UPDATE' AND public.is_trusted_db_actor() THEN
@@ -690,6 +721,135 @@ CREATE POLICY "Parents can update own reviews"
   USING (auth.uid() = parent_id)
   WITH CHECK (auth.uid() = parent_id);
 
+-- ---------------------------------------------------------------------------
+-- Dokumentstatus: validated / ai_checked nur Admin oder service_role.
+-- Normaler Upload schickt keinen Status (Default pending) und bleibt gueltig.
+-- ---------------------------------------------------------------------------
+
+CREATE OR REPLACE FUNCTION public.protect_sitter_document_status()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+BEGIN
+  IF public.is_trusted_db_actor() THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.validation_status::text IN ('validated', 'ai_checked') THEN
+      NEW.validation_status := 'pending'::public.document_status;
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  IF NEW.validation_status::text IN ('validated', 'ai_checked')
+     AND NEW.validation_status IS DISTINCT FROM OLD.validation_status
+  THEN
+    NEW.validation_status := OLD.validation_status;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_protect_sitter_document_status ON public.sitter_documents;
+CREATE TRIGGER trg_protect_sitter_document_status
+  BEFORE INSERT OR UPDATE ON public.sitter_documents
+  FOR EACH ROW
+  EXECUTE FUNCTION public.protect_sitter_document_status();
+
+DROP POLICY IF EXISTS "Sitters can upload docs" ON public.sitter_documents;
+CREATE POLICY "Sitters can upload docs"
+  ON public.sitter_documents
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    sitter_profile_id = public.get_own_sitter_profile_id(auth.uid())
+    AND validation_status::text NOT IN ('validated', 'ai_checked')
+  );
+
+-- is_ai_verified: Insert mit true wird vom Trigger auf false gesetzt, danach
+-- greift WITH CHECK. Updates duerfen ein bereits gesetztes Flag nicht aendern;
+-- der Vergleich liest den gespeicherten Wert.
+DROP POLICY IF EXISTS "Sitters can insert own competencies" ON public.sitter_care_competencies;
+CREATE POLICY "Sitters can insert own competencies"
+  ON public.sitter_care_competencies
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    sitter_profile_id = public.get_own_sitter_profile_id(auth.uid())
+    AND is_ai_verified = false
+  );
+
+DROP POLICY IF EXISTS "Competencies can be updated by own sitter" ON public.sitter_care_competencies;
+CREATE POLICY "Competencies can be updated by own sitter"
+  ON public.sitter_care_competencies
+  FOR UPDATE
+  TO authenticated
+  USING (sitter_profile_id = public.get_own_sitter_profile_id(auth.uid()))
+  WITH CHECK (
+    sitter_profile_id = public.get_own_sitter_profile_id(auth.uid())
+    AND (
+      is_ai_verified = false
+      OR is_ai_verified IS NOT DISTINCT FROM (
+        SELECT c.is_ai_verified
+        FROM public.sitter_care_competencies c
+        WHERE c.id = sitter_care_competencies.id
+      )
+    )
+  );
+
+-- ---------------------------------------------------------------------------
+-- is_blocked: keine Buchungen und keine Nachrichten
+-- ---------------------------------------------------------------------------
+
+CREATE OR REPLACE FUNCTION public.actor_is_blocked()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+  SELECT COALESCE(
+    (SELECT p.is_blocked FROM public.profiles p WHERE p.user_id = auth.uid()),
+    false
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.reject_message_when_blocked()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+BEGIN
+  IF public.is_trusted_db_actor() THEN
+    RETURN NEW;
+  END IF;
+
+  IF public.actor_is_blocked() THEN
+    RAISE EXCEPTION 'Gesperrte Konten koennen keine Nachrichten senden'
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_reject_message_when_blocked ON public.messages;
+CREATE TRIGGER trg_reject_message_when_blocked
+  BEFORE INSERT ON public.messages
+  FOR EACH ROW
+  EXECUTE FUNCTION public.reject_message_when_blocked();
+
+DROP TRIGGER IF EXISTS trg_reject_conversation_when_blocked ON public.conversations;
+CREATE TRIGGER trg_reject_conversation_when_blocked
+  BEFORE INSERT ON public.conversations
+  FOR EACH ROW
+  EXECUTE FUNCTION public.reject_message_when_blocked();
+
 -- Nicht per RPC aufrufbar. Trigger laufen als Owner (SECURITY DEFINER).
 REVOKE ALL ON FUNCTION public.is_trusted_db_actor() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.protect_sitter_profile_columns() FROM PUBLIC, anon, authenticated;
@@ -698,3 +858,6 @@ REVOKE ALL ON FUNCTION public.protect_sitter_verification_write() FROM PUBLIC, a
 REVOKE ALL ON FUNCTION public.protect_profile_admin_columns() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.enforce_booking_write() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.enforce_review_integrity() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.protect_sitter_document_status() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.actor_is_blocked() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.reject_message_when_blocked() FROM PUBLIC, anon, authenticated;

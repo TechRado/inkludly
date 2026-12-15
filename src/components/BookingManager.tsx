@@ -191,8 +191,10 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
     setUpdating(true);
     const booking = completeDialogBooking;
 
-    // Preise setzt nur der Server. Der Abschluss aus einem bestätigten Termin
-    // ist erlaubt, wenn gleichzeitig die Unterschrift gespeichert wird.
+    // Abschluss aus einem bestätigten Termin, zusammen mit der Unterschrift.
+    // Dieses Frontend schickt hourly_rate_at_booking und total_price nicht mehr.
+    // Ein älteres Frontend darf sie noch mitsenden: der Trigger behält die
+    // gespeicherten Werte und lehnt den Abschluss deswegen nicht ab.
     const { error } = await supabase
       .from("bookings")
       .update({
