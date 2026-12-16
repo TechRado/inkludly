@@ -460,6 +460,7 @@ function SitterView() {
     return (
       <AppShell bgClassName="bg-[#FBF9F3]" backTo="/sitter/profil" title="Einnahmen">
         <div className="flex items-center justify-center pt-32">
+          <h1 className="sr-only">Einnahmen</h1>
           <Loader2 className="w-8 h-8 animate-spin text-emerald-500" />
         </div>
       </AppShell>
@@ -940,6 +941,7 @@ function ParentView() {
     return (
       <AppShell bgClassName="bg-[#FBF9F3]" title="Abrechnung">
         <div className="flex items-center justify-center pt-32">
+          <h1 className="sr-only">Abrechnung</h1>
           <Loader2 className="w-8 h-8 animate-spin text-emerald-500" />
         </div>
       </AppShell>
@@ -1376,6 +1378,7 @@ const BillingAssistant = () => {
     return (
       <AppShell bgClassName="bg-[#FBF9F3]" title="Abrechnung">
         <div className="flex items-center justify-center pt-32">
+          <h1 className="sr-only">Abrechnung</h1>
           <Loader2 className="w-8 h-8 animate-spin text-emerald-500" />
         </div>
       </AppShell>

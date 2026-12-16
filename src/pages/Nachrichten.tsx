@@ -406,9 +406,9 @@ const Nachrichten = () => {
   if (activeConv && activeConversation) {
     return (
       <AppShell hideTabs bgClassName="bg-[#FBF9F3]">
-        <div className="flex flex-col h-[calc(100dvh-56px)] bg-gradient-to-b from-rose-50/30 via-background to-background">
-          {/* Chat header */}
-          <div className="px-3 py-2.5 border-b border-border/60 flex items-center gap-3 bg-card/95 backdrop-blur-md sticky top-0 z-10">
+        <div className="flex h-[calc(100dvh-var(--header-height))] flex-col bg-gradient-to-b from-rose-50/30 via-background to-background">
+          {/* Chat header: unter dem sticky Shell-Header, nicht mehr unter einem fixed Header mit pt-16 */}
+          <div className="sticky top-header z-10 flex items-center gap-3 border-b border-border/60 bg-card/95 px-3 py-2.5 backdrop-blur-md">
             <button
               onClick={() => setActiveConv(null)}
               className="w-9 h-9 -ml-1 rounded-full flex items-center justify-center text-muted-foreground hover:bg-muted/60 active:scale-95 transition-all"

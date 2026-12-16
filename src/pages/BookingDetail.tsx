@@ -135,6 +135,7 @@ const BookingDetailPage = () => {
     return (
       <AppShell bgClassName="bg-[#FBF9F3]" backTo="/buchungen" title="Buchung">
         <div className="flex items-center justify-center min-h-[60vh]">
+          <h1 className="sr-only">Buchung</h1>
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
         </div>
       </AppShell>
@@ -148,6 +149,7 @@ const BookingDetailPage = () => {
           <SectionCard>
             <div className="flex flex-col items-center text-center py-8 gap-3">
               <AlertCircle className="w-10 h-10 text-destructive" />
+              <h1 className="font-display text-h2 text-foreground">Buchung</h1>
               <h2 className="font-semibold text-lg">Zugriff verweigert</h2>
               <p className="text-sm text-muted-foreground max-w-sm">
                 Du hast keine Berechtigung, diese Buchung zu sehen.
@@ -167,6 +169,7 @@ const BookingDetailPage = () => {
           <SectionCard>
             <div className="flex flex-col items-center text-center py-8 gap-3">
               <AlertCircle className="w-10 h-10 text-muted-foreground" />
+              <h1 className="font-display text-h2 text-foreground">Buchung</h1>
               <h2 className="font-semibold text-lg">Buchung nicht gefunden</h2>
               <p className="text-sm text-muted-foreground">
                 Diese Buchung existiert nicht oder wurde gelöscht.
