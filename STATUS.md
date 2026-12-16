@@ -20,7 +20,7 @@ Ja, eine Sache: Go-live Teil 2 abschließen, also Datei 04, Datei 07, Publish un
 
 | Termin | Was | Wer |
 | --- | --- | --- |
-| nächster freie Abend | Go-live Teil 2: Datei 04, Datei 07, Publish, Klick-Test | Alex, Claude begleitet |
+| nächster freier Abend | Go-live Teil 2: Datei 04, Datei 07, Publish, Klick-Test | Alex, Claude begleitet |
 | Tag nach Teil 2 | Supabase Security Advisor, Screenshot an Claude | Alex |
 | 19.12. bis 30.12. | RLS-Prüfung aller Tabellen, Optionen-Papier Gesundheitsdaten, Rechner-Kern 2027 | Claude, Alex frei |
 | 19.12. | Bundesratsbeschluss vom 18.12. gegen Rechnerwerte prüfen | Claude |
