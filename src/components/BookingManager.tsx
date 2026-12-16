@@ -27,6 +27,8 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import SignaturePad from "@/components/SignaturePad";
 import { useAuth } from "@/hooks/useAuth";
+import { bookingWriteError } from "@/lib/bookingWriteError";
+import { bookingEndReached } from "@/lib/bookingSlot";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 
@@ -38,6 +40,7 @@ interface Booking {
   day_of_week: number;
   start_time: string;
   end_time: string;
+  ends_next_day?: boolean | null;
   status: BookingStatus;
   message: string | null;
   response_note: string | null;
@@ -107,7 +110,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
       .eq("id", bookingId);
 
     if (error) {
-      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+      toast({ title: "Fehler", description: bookingWriteError(error), variant: "destructive" });
     } else {
       toast({ title: status === "confirmed" ? "Termin bestätigt! ✨" : "Anfrage abgelehnt." });
       setRespondingId(null);
@@ -134,7 +137,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
       .eq("id", bookingId);
 
     if (error) {
-      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+      toast({ title: "Fehler", description: bookingWriteError(error), variant: "destructive" });
     } else {
       if (parentAlreadyStarted) {
         toast({ title: "Einsatz gestartet! ⏱️", description: "Beide Seiten haben bestätigt." });
@@ -163,7 +166,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
       .eq("id", bookingId);
 
     if (error) {
-      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+      toast({ title: "Fehler", description: bookingWriteError(error), variant: "destructive" });
     } else {
       if (parentAlreadyEnded) {
         toast({ title: "Einsatz beendet! ✅", description: "Beide Seiten bestätigt – Einsatz ist abrechnungsfähig." });
@@ -204,9 +207,9 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
       .eq("id", booking.id);
 
     if (error) {
-      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+      toast({ title: "Fehler", description: bookingWriteError(error), variant: "destructive" });
     } else {
-      toast({ title: "Einsatz abgeschlossen! 💰", description: "Der Leistungsnachweis wurde generiert." });
+      toast({ title: "Einsatz abgeschlossen." });
       setCompleteDialogBooking(null);
       fetchBookings();
     }
@@ -222,7 +225,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
       .eq("id", bookingId);
 
     if (error) {
-      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+      toast({ title: "Fehler", description: bookingWriteError(error), variant: "destructive" });
     } else {
       toast({ title: "Zeit bestätigt! ✅", description: "Die Zeiten sind bestätigt." });
       if (user && booking) {
@@ -456,13 +459,17 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
                         <Play className="w-3.5 h-3.5 mr-1" /> Einsatz starten
                       </Button>
                     )}
-                    <Button
-                      size="sm"
-                      onClick={() => openCompleteDialog(b)}
-                      className="bg-emerald-50 hover:bg-emerald-500 text-emerald-600 hover:text-white border-emerald-100 font-bold rounded-xl transition-all text-xs"
-                    >
-                      Einsatz abschließen
-                    </Button>
+                    {bookingEndReached(b) ? (
+                      <Button
+                        size="sm"
+                        onClick={() => openCompleteDialog(b)}
+                        className="bg-emerald-50 hover:bg-emerald-500 text-emerald-600 hover:text-white border-emerald-100 font-bold rounded-xl transition-all text-xs"
+                      >
+                        Einsatz abschließen
+                      </Button>
+                    ) : (
+                      <p className="text-xs text-slate-500 font-medium">Abschluss ist erst nach Terminende möglich</p>
+                    )}
                     <button
                       onClick={() =>
                         toast({ title: "Stornierung", description: "Bitte kontaktiere die Familie direkt im Chat." })

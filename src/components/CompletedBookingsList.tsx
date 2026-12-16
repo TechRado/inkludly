@@ -11,6 +11,7 @@ import { MapPin, Baby, Loader2, CheckCircle2, Search, Filter, Undo2 } from "luci
 import StarRating from "@/components/StarRating";
 import BookingCard from "@/components/booking/BookingCard";
 import { toast } from "sonner";
+import { bookingWriteError } from "@/lib/bookingWriteError";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 
@@ -28,6 +29,7 @@ interface CompletedBooking {
   sitter_profile_id: string;
   parent_confirmed_at?: string | null;
   sitter_confirmed_at?: string | null;
+  parent_completion_confirmed_at?: string | null;
 }
 
 interface Review {
@@ -117,7 +119,7 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
         .from("bookings")
         .select(`
           id, day_of_week, start_time, end_time, total_price, hourly_rate_at_booking, created_at,
-          sitter_profile_id, parent_confirmed_at, sitter_confirmed_at,
+          sitter_profile_id, parent_confirmed_at, sitter_confirmed_at, parent_completion_confirmed_at,
           sitter_profiles!bookings_sitter_profile_id_fkey (
             profiles!sitter_profiles_profile_id_fkey ( full_name, city )
           )
@@ -150,6 +152,7 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
             sitter_profile_id: b.sitter_profile_id,
             parent_confirmed_at: b.parent_confirmed_at,
             sitter_confirmed_at: b.sitter_confirmed_at,
+            parent_completion_confirmed_at: b.parent_completion_confirmed_at,
           };
         });
         setBookings(mapped);
@@ -217,7 +220,7 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
           comment: pending.comment,
         });
       if (error) {
-        toast.error(error.message || "Bewertung konnte nicht gespeichert werden.");
+        toast.error(bookingWriteError(error));
       } else {
         toast.success("Bewertung gespeichert!");
         setReviews((prev) => new Map(prev).set(booking.id, { booking_id: booking.id, rating: pending.rating, comment: pending.comment }));
@@ -341,8 +344,11 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
               const { rating, comment, hasExisting, hasPending } = getPendingOrReview(b.id);
               const isParent = role === "parent";
               const wasCancelled = role === "sitter" && cancelledBookingIds.has(b.id);
-              const bothConfirmed = Boolean(b.parent_confirmed_at && b.sitter_confirmed_at);
-              const reviewLocked = isParent && !hasExisting && !bothConfirmed;
+              const missingConfirmations: string[] = [];
+              if (!b.parent_confirmed_at) missingConfirmations.push("Die Familie muss noch die Zeiten bestätigen.");
+              if (!b.sitter_confirmed_at) missingConfirmations.push("Die Fachkraft muss noch die Zeiten bestätigen.");
+              if (!b.parent_completion_confirmed_at) missingConfirmations.push("Die Familie muss den Abschluss noch bestätigen.");
+              const reviewLocked = isParent && !hasExisting && missingConfirmations.length > 0;
 
               return (
                 <BookingCard
@@ -393,9 +399,27 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
 
                     <div className="pt-2 border-t border-border space-y-2">
                       {reviewLocked ? (
-                        <p className="text-xs text-muted-foreground">
-                          Bewertung ist möglich, sobald Familie und Fachkraft die Zeiten bestätigt haben.
-                        </p>
+                        <div className="space-y-2">
+                          {missingConfirmations.map((line) => (
+                            <p key={line} className="text-xs text-muted-foreground">{line}</p>
+                          ))}
+                          {!b.parent_completion_confirmed_at && (
+                            <Button
+                              size="sm"
+                              onClick={async (event) => {
+                                event.stopPropagation();
+                                const { error } = await supabase
+                                  .from("bookings")
+                                  .update({ parent_completion_confirmed_at: new Date().toISOString() })
+                                  .eq("id", b.id);
+                                if (error) toast.error(bookingWriteError(error));
+                                else fetchCompleted();
+                              }}
+                            >
+                              Abschluss bestätigen
+                            </Button>
+                          )}
+                        </div>
                       ) : (
                         <>
                           <div className="flex items-center gap-2 flex-wrap">

@@ -356,6 +356,7 @@ export type Database = {
           hourly_rate_at_booking: number | null
           id: string
           message: string | null
+          parent_completion_confirmed_at: string | null
           parent_confirmed_at: string | null
           parent_ended_at: string | null
           parent_id: string
@@ -385,6 +386,7 @@ export type Database = {
           hourly_rate_at_booking?: number | null
           id?: string
           message?: string | null
+          parent_completion_confirmed_at?: string | null
           parent_confirmed_at?: string | null
           parent_ended_at?: string | null
           parent_id: string
@@ -413,6 +415,7 @@ export type Database = {
           hourly_rate_at_booking?: number | null
           id?: string
           message?: string | null
+          parent_completion_confirmed_at?: string | null
           parent_confirmed_at?: string | null
           parent_ended_at?: string | null
           parent_id?: string

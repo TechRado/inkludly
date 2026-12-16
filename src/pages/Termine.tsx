@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { bookingWriteError } from "@/lib/bookingWriteError";
 import { useAuth } from "@/hooks/useAuth";
 import AppShell from "@/components/AppShell";
 import { Loader2, Clock, CheckCircle2, CalendarDays, Ban } from "lucide-react";
@@ -53,7 +54,7 @@ const Termine = () => {
   const handleCancel = async (bookingId: string) => {
     setUpdating(true);
     const { error } = await supabase.from("bookings").update({ status: "cancelled" as any }).eq("id", bookingId);
-    if (error) { toast({ title: "Fehler", description: error.message, variant: "destructive" }); }
+    if (error) { toast({ title: "Fehler", description: bookingWriteError(error), variant: "destructive" }); }
     else { toast({ title: "Buchung storniert." }); fetchTermine(); }
     setUpdating(false);
   };

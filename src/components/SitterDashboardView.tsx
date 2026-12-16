@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import AppShell from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
+import { bookingWriteError } from "@/lib/bookingWriteError";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import FeedbackDialog from "@/components/FeedbackDialog";
@@ -249,7 +250,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
       .eq("id", bookingId);
 
     if (error) {
-      toast.error("Fehler: " + error.message);
+      toast.error(bookingWriteError(error));
     } else {
       toast.success(status === "confirmed" ? "Termin bestätigt! ✨" : "Anfrage abgelehnt.");
 
@@ -329,7 +330,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
     const { error } = await supabase.from("bookings").update(updateData).eq("id", bookingId);
 
     if (error) {
-      toast.error("Fehler: " + error.message);
+      toast.error(bookingWriteError(error));
     } else {
       toast.success(
         parentAlreadyStarted
@@ -360,7 +361,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
     const { error } = await supabase.from("bookings").update(updateData).eq("id", bookingId);
 
     if (error) {
-      toast.error("Fehler: " + error.message);
+      toast.error(bookingWriteError(error));
     } else {
       toast.success(
         parentAlreadyEnded
