@@ -24,6 +24,8 @@ import {
 } from "@/lib/careBudgets2026";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { isFeatureEnabled } from "@/lib/featureFlags";
+import { BudgetRulesPendingNotice } from "@/components/BudgetRulesPendingNotice";
 
 interface Props {
   profile:
@@ -119,6 +121,26 @@ export default function BudgetBoosterCard({ profile }: Props) {
   const displayTotal = useCountUp(breakdown.total);
   const isOptimized = breakdown.total >= breakdown.optimizedThreshold;
   const vpPct = breakdown.vp > 0 ? Math.min(breakdown.vpSpent / breakdown.vp, 1) : 0;
+
+  if (!isFeatureEnabled("calculatorRules2027Approved")) {
+    return (
+      <div
+        data-testid="budget-booster-card"
+        className="w-full p-5 rounded-pill bg-white border border-slate-200 text-left"
+      >
+        <BudgetRulesPendingNotice />
+        {!profile?.wizard_completed && (
+          <button
+            type="button"
+            onClick={() => navigate("/budget-wizard")}
+            className="mt-4 text-sm font-bold text-slate-700 underline"
+          >
+            Budget-Check starten
+          </button>
+        )}
+      </div>
+    );
+  }
 
   // ── WIZARD CTA (nicht ausgefüllt) ──
   if (!profile || !profile.wizard_completed) {

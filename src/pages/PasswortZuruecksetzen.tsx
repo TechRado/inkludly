@@ -100,9 +100,9 @@ const PasswortZuruecksetzen = () => {
             <ArrowLeft className="w-4 h-4" />
             Zurück zum Login
           </Link>
-          <div className="bg-card rounded-2xl p-8 border border-border card-elevated text-center">
+          <div className="bg-card rounded-2xl p-8 border border-border shadow-none text-center">
             <div className="flex items-center gap-2 mb-6 justify-center">
-              <div className="w-9 h-9 rounded-lg hero-gradient flex items-center justify-center">
+              <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center">
                 <Shield className="w-5 h-5 text-primary-foreground" />
               </div>
               <span className="font-heading font-bold text-lg text-foreground">inkludly</span>
@@ -128,9 +128,9 @@ const PasswortZuruecksetzen = () => {
           Zurück zum Login
         </Link>
 
-        <div className="bg-card rounded-2xl p-8 border border-border card-elevated">
+        <div className="bg-card rounded-2xl p-8 border border-border shadow-none">
           <div className="flex items-center gap-2 mb-6">
-            <div className="w-9 h-9 rounded-lg hero-gradient flex items-center justify-center">
+            <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center">
               <Shield className="w-5 h-5 text-primary-foreground" />
             </div>
             <span className="font-heading font-bold text-lg text-foreground">inkludly</span>

@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { dismissBetaWelcome, expectEuro, login, logout, prepareAccounts, readRoles, signUp } from "./support";
+import { dismissBetaWelcome, login, logout, prepareAccounts, readRoles, signUp } from "./support";
 
 const hasDatabase = Boolean(
   process.env.STAGING_SUPABASE_URL &&
@@ -91,15 +91,16 @@ test("sendet eine Buchungsanfrage und der Sitter nimmt sie an", async () => {
 
 test("lädt den Budget-Rechner und rechnet", async () => {
   await parentPage.goto("/budget-wizard");
-  await expectEuro(parentPage, "5.111");
 
   await parentPage.getByRole("button", { name: /PG 3/ }).click();
   await expect(parentPage.getByRole("heading", { name: "Dein Entlastungsbetrag" })).toBeVisible();
-  await expect(parentPage.getByText("Bis zu 131 € pro Monat für anerkannte Entlastungsangebote, Erstattung über deine Pflegekasse.")).toBeVisible();
+  await expect(
+    parentPage.getByText("Bis zu 131 € pro Monat für anerkannte Entlastungsangebote, Erstattung über deine Pflegekasse."),
+  ).toHaveCount(0);
   await parentPage.getByRole("button", { name: /Noch gar nicht/ }).click();
   await expect(
     parentPage.getByText(
-      "Ob dein Sitter darüber erstattet werden kann, hängt davon ab, ob er in deinem Bundesland als Angebot zur Unterstützung im Alltag anerkannt ist. Frag deine Pflegekasse.",
+      "Über die Verhinderungspflege kann die Pflegekasse die Kosten für einen Sitter erstatten. Wie viel 2027 möglich ist, zeigen wir dir, sobald die neuen Regeln feststehen.",
     ),
   ).toBeVisible();
   await expect(parentPage.getByRole("heading", { name: /Sitter-Budget/ })).toBeVisible();
@@ -107,9 +108,6 @@ test("lädt den Budget-Rechner und rechnet", async () => {
   await expect(parentPage.getByRole("heading", { name: /weniger als 30 h/ })).toBeVisible();
   await parentPage.getByRole("button", { name: "Nein", exact: true }).click();
 
-  await expect(parentPage.getByText("Dein voraussichtliches Jahres-Potenzial")).toBeVisible();
-  await expectEuro(parentPage, "5.111");
-  await expectEuro(parentPage, "1.572");
-  await expectEuro(parentPage, "3.539");
+  await expect(parentPage.getByText("Der Rechner für 2027 wird gerade aktualisiert.")).toBeVisible();
   await expect(parentPage.getByRole("button", { name: /Speichern & zum Dashboard/ })).toBeVisible();
 });

@@ -49,6 +49,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "ai_skill_suggestions_sitter_profile_id_fkey"
+            columns: ["sitter_profile_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_verification_effective"
+            referencedColumns: ["sitter_profile_id"]
+          },
+          {
             foreignKeyName: "ai_skill_suggestions_source_document_id_fkey"
             columns: ["source_document_id"]
             isOneToOne: false
@@ -130,6 +137,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "sitter_profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "availability_slots_sitter_profile_id_fkey"
+            columns: ["sitter_profile_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_verification_effective"
+            referencedColumns: ["sitter_profile_id"]
           },
         ]
       }
@@ -424,6 +438,13 @@ export type Database = {
             referencedRelation: "sitter_profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "bookings_sitter_profile_id_fkey"
+            columns: ["sitter_profile_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_verification_effective"
+            referencedColumns: ["sitter_profile_id"]
+          },
         ]
       }
       care_needs_catalog: {
@@ -448,6 +469,25 @@ export type Database = {
           label?: string
           need_type?: Database["public"]["Enums"]["care_need_type"]
           sort_order?: number
+        }
+        Relationships: []
+      }
+      certificate_review_attempts: {
+        Row: {
+          created_at: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -701,6 +741,13 @@ export type Database = {
             referencedRelation: "sitter_profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "favorites_sitter_profile_id_fkey"
+            columns: ["sitter_profile_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_verification_effective"
+            referencedColumns: ["sitter_profile_id"]
+          },
         ]
       }
       feedback: {
@@ -730,6 +777,59 @@ export type Database = {
           user_name?: string
         }
         Relationships: []
+      }
+      fuehrungszeugnis_sightings: {
+        Row: {
+          created_at: string
+          document_id: string | null
+          id: string
+          recorded_by: string | null
+          sitter_profile_id: string
+          valid_until: string
+          viewed_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          document_id?: string | null
+          id?: string
+          recorded_by?: string | null
+          sitter_profile_id: string
+          valid_until: string
+          viewed_at: string
+        }
+        Update: {
+          created_at?: string
+          document_id?: string | null
+          id?: string
+          recorded_by?: string | null
+          sitter_profile_id?: string
+          valid_until?: string
+          viewed_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fuehrungszeugnis_sightings_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fuehrungszeugnis_sightings_sitter_profile_id_fkey"
+            columns: ["sitter_profile_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fuehrungszeugnis_sightings_sitter_profile_id_fkey"
+            columns: ["sitter_profile_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_verification_effective"
+            referencedColumns: ["sitter_profile_id"]
+          },
+        ]
       }
       health_data_consents: {
         Row: {
@@ -836,6 +936,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "sitter_profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manual_trackings_sitter_profile_id_fkey"
+            columns: ["sitter_profile_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_verification_effective"
+            referencedColumns: ["sitter_profile_id"]
           },
         ]
       }
@@ -1112,6 +1219,13 @@ export type Database = {
             referencedRelation: "sitter_profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "reviews_sitter_profile_id_fkey"
+            columns: ["sitter_profile_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_verification_effective"
+            referencedColumns: ["sitter_profile_id"]
+          },
         ]
       }
       sitter_availability_slots: {
@@ -1144,6 +1258,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "sitter_profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sitter_availability_slots_sitter_profile_id_fkey"
+            columns: ["sitter_profile_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_verification_effective"
+            referencedColumns: ["sitter_profile_id"]
           },
         ]
       }
@@ -1178,10 +1299,18 @@ export type Database = {
             referencedRelation: "sitter_profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "sitter_care_competencies_sitter_profile_id_fkey"
+            columns: ["sitter_profile_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_verification_effective"
+            referencedColumns: ["sitter_profile_id"]
+          },
         ]
       }
       sitter_documents: {
         Row: {
+          copy_purged_at: string | null
           created_at: string
           document_type: string
           education_id: string | null
@@ -1196,6 +1325,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          copy_purged_at?: string | null
           created_at?: string
           document_type?: string
           education_id?: string | null
@@ -1209,6 +1339,7 @@ export type Database = {
           validator_notes?: string | null
         }
         Update: {
+          copy_purged_at?: string | null
           created_at?: string
           document_type?: string
           education_id?: string | null
@@ -1235,6 +1366,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "sitter_profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sitter_documents_sitter_profile_id_fkey"
+            columns: ["sitter_profile_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_verification_effective"
+            referencedColumns: ["sitter_profile_id"]
           },
         ]
       }
@@ -1269,6 +1407,13 @@ export type Database = {
             referencedRelation: "sitter_profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "sitter_educations_sitter_profile_id_fkey"
+            columns: ["sitter_profile_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_verification_effective"
+            referencedColumns: ["sitter_profile_id"]
+          },
         ]
       }
       sitter_profile_specializations: {
@@ -1298,6 +1443,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "sitter_profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sitter_profile_specializations_sitter_profile_id_fkey"
+            columns: ["sitter_profile_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_verification_effective"
+            referencedColumns: ["sitter_profile_id"]
           },
         ]
       }
@@ -1481,6 +1633,13 @@ export type Database = {
             referencedRelation: "sitter_profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "sitter_special_skills_sitter_profile_id_fkey"
+            columns: ["sitter_profile_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_verification_effective"
+            referencedColumns: ["sitter_profile_id"]
+          },
         ]
       }
       sitter_time_slots: {
@@ -1513,6 +1672,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "sitter_profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sitter_time_slots_sitter_profile_id_fkey"
+            columns: ["sitter_profile_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_verification_effective"
+            referencedColumns: ["sitter_profile_id"]
           },
         ]
       }
@@ -1593,6 +1759,13 @@ export type Database = {
             referencedRelation: "sitter_profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "sitter_verifications_sitter_profile_id_fkey"
+            columns: ["sitter_profile_id"]
+            isOneToOne: false
+            referencedRelation: "sitter_verification_effective"
+            referencedColumns: ["sitter_profile_id"]
+          },
         ]
       }
       user_roles: {
@@ -1617,19 +1790,92 @@ export type Database = {
         }
         Relationships: []
       }
+      verification_reset_backup_20261216: {
+        Row: {
+          backed_up_at: string
+          id: string
+          old_is_verified: boolean | null
+          old_status: string | null
+          row_id: string
+          table_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          backed_up_at?: string
+          id?: string
+          old_is_verified?: boolean | null
+          old_status?: string | null
+          row_id: string
+          table_name: string
+        }
+        Update: {
+          backed_up_at?: string
+          id?: string
+          old_is_verified?: boolean | null
+          old_status?: string | null
+          row_id?: string
+          table_name?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
-      [_ in never]: never
+      sitter_verification_effective: {
+        Row: {
+          is_verified: boolean | null
+          ranking_points: number | null
+          sitter_profile_id: string | null
+          verification_status: string | null
+          viewed_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          is_verified?: never
+          ranking_points?: never
+          sitter_profile_id?: string | null
+          verification_status?: never
+          viewed_at?: never
+        }
+        Update: {
+          is_verified?: never
+          ranking_points?: never
+          sitter_profile_id?: string | null
+          verification_status?: never
+          viewed_at?: never
+        }
+        Relationships: []
+      }
     }
     Functions: {
+      actor_is_blocked: { Args: Record<PropertyKey, never>; Returns: boolean }
+      calculate_booking_price: {
+        Args: {
+          _duration_hours: number
+          _hourly_rate: number
+          _service_fee?: number
+        }
+        Returns: {
+          platform_fee: number
+          sitter_earnings: number
+          total_price: number
+        }[]
+      }
       calculate_distance_km: {
         Args: { lat1: number; lat2: number; lon1: number; lon2: number }
         Returns: number
       }
       can_notify_user: { Args: { _target_user: string }; Returns: boolean }
+      consume_certificate_review_attempt: {
+        Args: { _user_id: string }
+        Returns: boolean
+      }
       expand_sitter_competencies: {
         Args: { _comps: string[] }
         Returns: string[]
+      }
+      fuehrungszeugnis_unprocessed_retention_days: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       get_matching_sitters:
         | {
@@ -1790,6 +2036,20 @@ export type Database = {
           yesterday: number
         }[]
       }
+      get_sitter_billing_info: {
+        Args: { _sitter_profile_ids: string[] }
+        Returns: {
+          address: string
+          city: string
+          house_number: string
+          postal_code: string
+          qualification_category: string
+          qualification_description: string
+          sitter_profile_id: string
+          street: string
+          tax_id: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1798,6 +2058,14 @@ export type Database = {
         Returns: boolean
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
+      is_db_migration_actor: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      is_trusted_db_actor: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       list_profiles_for_admin: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1845,6 +2113,22 @@ export type Database = {
         Returns: undefined
       }
       redeem_beta_code: { Args: { _code: string }; Returns: boolean }
+      role_from_signup_metadata: {
+        Args: { _raw: string }
+        Returns: Database["public"]["Enums"]["app_role"]
+      }
+      sitter_fuehrungszeugnis_current: {
+        Args: { _sitter_profile_id: string }
+        Returns: boolean
+      }
+      sitter_verification_ranking_points: {
+        Args: { _sitter_profile_id: string }
+        Returns: number
+      }
+      user_role_write_is_authorized: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       validate_beta_code: { Args: { _code: string }; Returns: boolean }
     }
     Enums: {

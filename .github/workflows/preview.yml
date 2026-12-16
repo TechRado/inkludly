@@ -12,16 +12,12 @@ permissions:
   contents: read
 
 jobs:
-  preview:
-    name: preview
+  preview-secrets:
+    name: preview-secrets
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
     outputs:
-      skip: ${{ steps.gate.outputs.skip }}
+      ready: ${{ steps.gate.outputs.ready }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
       - name: Check preview secrets
         id: gate
         env:
@@ -38,21 +34,30 @@ jobs:
           [ -z "$STAGING_SUPABASE_URL" ] && missing+=("STAGING_SUPABASE_URL")
           [ -z "$STAGING_SUPABASE_ANON_KEY" ] && missing+=("STAGING_SUPABASE_ANON_KEY")
           if [ "${#missing[@]}" -gt 0 ]; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Preview übersprungen, keine Prüfung. Nicht gesetzt: ${missing[*]}"
             echo "### Preview übersprungen" >> "$GITHUB_STEP_SUMMARY"
-            echo "Nicht gesetzt: ${missing[*]}" >> "$GITHUB_STEP_SUMMARY"
+            echo "Nicht gesetzt: ${missing[*]}. Der Job preview ist skipped und nicht required." >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
+
+  preview:
+    name: preview
+    needs: [preview-secrets]
+    if: needs.preview-secrets.outputs.ready == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Refuse live project
-        if: steps.gate.outputs.skip != 'true'
         env:
           STAGING_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
         run: bash .github/scripts/refuse-live-supabase.sh compare
       - uses: ./.github/actions/setup-bun
-        if: steps.gate.outputs.skip != 'true'
       - name: Build preview
-        if: steps.gate.outputs.skip != 'true'
         env:
           VITE_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY }}
@@ -62,7 +67,6 @@ jobs:
           bunx vite build
           bash .github/scripts/refuse-live-supabase.sh scan-dist .env.ci-live
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: steps.gate.outputs.skip != 'true'
         with:
           name: preview-dist
           path: dist
@@ -71,7 +75,7 @@ jobs:
   preview-deploy:
     name: preview-deploy
     needs: [preview]
-    if: needs.preview.result == 'success' && needs.preview.outputs.skip == 'false'
+    if: needs.preview.result == 'success'
     runs-on: ubuntu-24.04
     outputs:
       url: ${{ steps.deploy.outputs.url }}

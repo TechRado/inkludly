@@ -1,13 +1,12 @@
 ---
-name: Service-Gebühr Preismodell
-description: 2,50€/Std Service-Gebühr pro Buchung, kein Gratis-Modell mehr, Stripe-Payment geplant
+name: Preismodell (Stand 16.12.2026)
+description: inkludly ist für Familien und Sitter kostenlos. Keine Service-Gebühr, kein Stripe, keine Kassenabrechnung in Q1 2027.
 type: feature
 ---
-- Geschäftsmodell: Service-Gebühr von 2,50€ pro Betreuungsstunde
-- Endpreis = (Sitter hourly_rate + 2,50€) × Stunden
-- DB: bookings hat sitter_earnings + platform_fee Spalten
-- DB-Funktion: calculate_booking_price(_hourly_rate, _duration_hours, _service_fee DEFAULT 2.50)
-- Wording: Kein "kostenlos" mehr. Stattdessen "unverbindlich", "ohne Grundgebühr", "inklusive"
-- Preis-Darstellung: Endpreis mit Info-Tooltip in SitterSuche + SitterDetail
-- Stripe-Integration: Geplant (Phase 5), noch nicht implementiert
-- Barzahlung-Option: 5€ Pauschale pro Termin für PDF-Freischaltung (geplant)
+- inkludly vermittelt nur und ist nicht Arbeitgeber. Die Familie bezahlt die Betreuungsperson direkt.
+- Keine Service-Gebühr. Die frühere Gebühr von 2,50 €/Std gilt nicht mehr. Nicht wieder einbauen.
+- Kein Stripe, keine Zahlungsabwicklung, keine Kassenabrechnung (kein § 35b) in Q1 2027.
+- Wording: "kostenlos" ist richtig. Keine Preise, kein "Premium", kein Abo sichtbar.
+- Premium frühestens ab Q2 2027 nach eigener Entscheidung von Alex. Nie eine Sperre vor dem Kontakt.
+- Sitter-Boost oder Servicegebühr nur mit schriftlichem Ja vom Anwalt.
+- DB-Spalten total_price/platform_fee werden per Trigger auf NULL gesetzt. calculate_booking_price nicht verwenden.

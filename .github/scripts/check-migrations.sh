@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Bestehende Dateien unter supabase/migrations dürfen nicht geändert,
 # gelöscht oder umbenannt werden. Neue Dateien sind erlaubt.
+# Außerhalb von main zählt der Merge-Base mit origin/main, nicht der vorherige Push.
+# Auf main selbst bleibt github.event.before die Basis.
 set -euo pipefail
 
 SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}"
@@ -10,7 +12,10 @@ if [ -n "${MIGRATION_NAME_STATUS+x}" ]; then
 else
   BASE_SHA="${BASE_SHA:-}"
   HEAD_SHA="${HEAD_SHA:-HEAD}"
-  if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
+  if [ "${ON_MAIN:-}" != "true" ]; then
+    git fetch --no-tags origin main
+    BASE_SHA="$(git merge-base HEAD origin/main)"
+  elif [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
     git fetch --no-tags origin main
     BASE_SHA="$(git merge-base HEAD origin/main)"
   fi
