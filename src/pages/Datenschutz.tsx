@@ -261,12 +261,6 @@ const Datenschutz = () => {
               <p className="text-muted-foreground">Speichert alle Ihre Daten mit Verschlüsselung & Backups</p>
               <p className="text-slate-500">✅ DPA unterzeichnet</p>
             </div>
-            <div className="border-l-4 border-sky-500 pl-3">
-              <p className="font-semibold text-foreground">Stripe (Zahlungen, USA)</p>
-              <p className="text-muted-foreground">Verarbeitet Zahlungen – erhält NUR Transaktions-ID & Rechnungsadresse</p>
-              <p className="text-slate-500">✅ DPA vorhanden | SCCs eingerichtet</p>
-              <p className="text-slate-500">Grundlage der Übermittlung: EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO)</p>
-            </div>
             <div className="border-l-4 border-violet-500 pl-3">
               <p className="font-semibold text-foreground">SendGrid/Email (E-Mail, USA)</p>
               <p className="text-muted-foreground">Sendet Buchungsbestätigungen – erhält NUR Name & E-Mail, KEINE Gesundheitsdaten</p>
