@@ -1,0 +1,132 @@
+-- Datei 00b. Nur lesen. Für die spätere Rollen-Änderung (#8, Datei 0300).
+-- 0300 nicht ausführen. Diese Datei ändert nichts.
+-- Eine Tabelle mit den Spalten abschnitt, name, detail.
+-- Das Ergebnis enthält E-Mail-Adressen. Nur an die Prüfung schicken.
+-- Nicht in GitHub schreiben. Nicht in den Lovable-Chat kleben.
+-- Bei einer Fehlermeldung: STOPP. Nicht noch einmal ausführen. Den Text schicken.
+
+WITH trigger_zeilen AS (
+  SELECT
+    'trigger'::text AS abschnitt,
+    (n.nspname || '.' || c.relname || ' / ' || t.tgname) AS name,
+    (
+      CASE
+        WHEN (t.tgtype::int & 64) = 64 THEN 'INSTEAD OF'
+        WHEN (t.tgtype::int & 2) = 2 THEN 'BEFORE'
+        ELSE 'AFTER'
+      END
+      || ' '
+      || concat_ws(
+        '+',
+        CASE WHEN (t.tgtype::int & 4) = 4 THEN 'INSERT' END,
+        CASE WHEN (t.tgtype::int & 16) = 16 THEN 'UPDATE' END,
+        CASE WHEN (t.tgtype::int & 8) = 8 THEN 'DELETE' END,
+        CASE WHEN (t.tgtype::int & 32) = 32 THEN 'TRUNCATE' END
+      )
+      || ' -> '
+      || pn.nspname || '.' || p.proname
+    ) AS detail
+  FROM pg_trigger t
+  JOIN pg_class c ON c.oid = t.tgrelid
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  JOIN pg_proc p ON p.oid = t.tgfoid
+  JOIN pg_namespace pn ON pn.oid = p.pronamespace
+  WHERE NOT t.tgisinternal
+    AND (
+      (n.nspname = 'public' AND c.relname = 'user_roles')
+      OR (n.nspname = 'auth' AND c.relname = 'users')
+    )
+),
+funktion_zeilen AS (
+  SELECT
+    'funktion_schreibt_rollen'::text AS abschnitt,
+    (n.nspname || '.' || p.proname) AS name,
+    'schreibt user_roles per insert oder update'::text AS detail
+  FROM pg_proc p
+  JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE p.prokind IN ('f', 'p')
+    AND p.prosrc ~* 'user_roles'
+    AND (
+      p.prosrc ~* 'insert[[:space:]]+into[[:space:]]+(public[[:space:]]*\.)?user_roles'
+      OR p.prosrc ~* 'update[[:space:]]+(only[[:space:]]+)?(public[[:space:]]*\.)?user_roles'
+    )
+),
+rule_zeilen AS (
+  SELECT
+    'rule'::text AS abschnitt,
+    (schemaname || '.' || tablename || ' / ' || rulename) AS name,
+    left(definition, 180) AS detail
+  FROM pg_rules
+  WHERE schemaname = 'public'
+    AND tablename = 'user_roles'
+),
+view_zeilen AS (
+  SELECT
+    'view'::text AS abschnitt,
+    (view_schema || '.' || view_name) AS name,
+    'Sicht, die user_roles benutzt'::text AS detail
+  FROM information_schema.view_table_usage
+  WHERE table_schema = 'public'
+    AND table_name = 'user_roles'
+),
+admin_zeilen AS (
+  SELECT
+    'admin'::text AS abschnitt,
+    coalesce(u.email, '(ohne E-Mail)') AS name,
+    (
+      ur.user_id::text
+      || ' | Rolle seit '
+      || ur.created_at::text
+      || ' | Konto seit '
+      || u.created_at::text
+    ) AS detail
+  FROM public.user_roles ur
+  JOIN auth.users u ON u.id = ur.user_id
+  WHERE ur.role = 'admin'::public.app_role
+),
+mehrere_zeilen AS (
+  SELECT
+    'mehrere_rollen'::text AS abschnitt,
+    coalesce(u.email, '(ohne E-Mail)') AS name,
+    (
+      ur.user_id::text
+      || ' | '
+      || string_agg(ur.role::text, ', ' ORDER BY ur.role::text)
+      || ' | Anzahl '
+      || count(*)::text
+    ) AS detail
+  FROM public.user_roles ur
+  JOIN auth.users u ON u.id = ur.user_id
+  GROUP BY ur.user_id, u.email
+  HAVING count(*) > 1
+)
+SELECT abschnitt, name, detail FROM trigger_zeilen
+UNION ALL
+SELECT 'trigger', 'keine', 'kein Trigger auf public.user_roles oder auth.users'
+WHERE NOT EXISTS (SELECT 1 FROM trigger_zeilen)
+UNION ALL
+SELECT abschnitt, name, detail FROM funktion_zeilen
+UNION ALL
+SELECT 'funktion_schreibt_rollen', 'keine', 'keine Funktion mit insert oder update auf user_roles'
+WHERE NOT EXISTS (SELECT 1 FROM funktion_zeilen)
+UNION ALL
+SELECT abschnitt, name, detail FROM rule_zeilen
+UNION ALL
+SELECT 'rule', 'keine', 'keine Rule auf user_roles'
+WHERE NOT EXISTS (SELECT 1 FROM rule_zeilen)
+UNION ALL
+SELECT abschnitt, name, detail FROM view_zeilen
+UNION ALL
+SELECT 'view', 'keine', 'keine Sicht auf user_roles'
+WHERE NOT EXISTS (SELECT 1 FROM view_zeilen)
+UNION ALL
+SELECT abschnitt, name, detail FROM admin_zeilen
+UNION ALL
+SELECT 'admin', 'keine', 'kein Konto mit Rolle admin'
+WHERE NOT EXISTS (SELECT 1 FROM admin_zeilen)
+UNION ALL
+SELECT abschnitt, name, detail FROM mehrere_zeilen
+UNION ALL
+SELECT 'mehrere_rollen', 'keine', 'kein Konto mit mehr als einer Rolle'
+WHERE NOT EXISTS (SELECT 1 FROM mehrere_zeilen)
+ORDER BY 1, 2;

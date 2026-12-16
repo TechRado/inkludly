@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Lesender Smoke: verify-certificate mit fremder document_id muss 403 liefern.
+# verify-certificate mit fremder document_id. Erwartung: HTTP 403.
+# Bei HTTP 200 kann die Function einen Vorschlag schreiben. Das ist kein reiner Leseaufruf.
 # Schickt nur document_id. Zugangsdaten kommen aus der Umgebung, nicht aus dem Repo.
 set -euo pipefail
 
