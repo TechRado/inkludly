@@ -176,7 +176,9 @@ export async function revokeChildHealthConsent(
       health_insurance: null,
       insurance_number: null,
       notes: null,
-      diagnoses: null,
+      // NOT NULL in der DB: leeres Array statt null, sonst schlägt das Leeren fehl
+      diagnoses: [],
+      care_level: null,
     })
     .eq("id", childId)
     .eq("parent_id", userId);
