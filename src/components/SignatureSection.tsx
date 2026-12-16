@@ -95,7 +95,7 @@ export default function SignatureSection({ role = "eltern" }: Props) {
         <ul className="space-y-1.5 text-sm text-emerald-900 mb-4">
           <li className="flex gap-2"><Zap className="w-4 h-4 mt-0.5 shrink-0" />Schneller & sofort erledigt</li>
           <li className="flex gap-2"><CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />Wird in deinem Profil gespeichert</li>
-          <li className="flex gap-2"><Shield className="w-4 h-4 mt-0.5 shrink-0" />Bleibt im Profil und geht nicht an eine Pflegekasse</li>
+          <li className="flex gap-2"><Shield className="w-4 h-4 mt-0.5 shrink-0" />Audit-Log: Zeitstempel und App-Version, ohne IP und ohne PDF-Hash</li>
           <li className="flex gap-2"><PenTool className="w-4 h-4 mt-0.5 shrink-0" />Einmal zeichnen und im Profil speichern</li>
         </ul>
 
@@ -147,7 +147,8 @@ export default function SignatureSection({ role = "eltern" }: Props) {
         </h5>
         <p className="text-sm text-sky-900">
           inkludly reicht die Unterschrift nicht ein und sagt nicht zu, dass eine Pflegekasse sie akzeptiert.{" "}
-          Gespeichert werden Zeitstempel und App-Version im Audit-Log, die IP-Adresse bei der Bestätigung und ein SHA-256-Hash beim PDF.{" "}
+          Gespeichert werden Zeitstempel und App-Version im Audit-Log. Eine IP-Adresse und ein
+          SHA-256-Hash eines PDFs werden nicht erfasst.{" "}
           <Link to="/datenschutz" className="underline font-semibold">
             Datenschutzerklärung
           </Link>

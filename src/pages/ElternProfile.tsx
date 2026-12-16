@@ -143,8 +143,8 @@ const ElternProfile = () => {
     if (children.length === 0) return "👶 Füge dein Kind hinzu um Fachkräfte zu finden.";
     if (!children[0]?.care_level) return "📋 Trage den Pflegegrad ein — er ist für das Matching nötig.";
     if (!profile?.postal_code) return "📍 PLZ fehlt — ohne sie finden wir keine Fachkräfte in deiner Nähe.";
-    if (!editLastName) return "✍️ Nachname fehlt — wird für den Verhinderungspflege-Antrag benötigt.";
-    if (!editStreet || !editHouseNumber) return "🏠 Straße & Hausnummer fehlen — werden für den Antrag benötigt.";
+    if (!editLastName) return "✍️ Nachname fehlt.";
+    if (!editStreet || !editHouseNumber) return "🏠 Straße und Hausnummer fehlen.";
     return "Vervollständige dein Profil für bessere Matches.";
   }, [profile, children, editLastName, editStreet, editHouseNumber]);
 
@@ -423,7 +423,7 @@ const ElternProfile = () => {
             </div>
 
             <div className="text-xs leading-relaxed text-sky-700 bg-sky-50 border border-sky-100 rounded-xl p-2.5">
-              ℹ️ Diese Daten werden für jeden Verhinderungspflege-Antrag (§ 39 SGB XI) automatisch eingefügt — du musst sie nur einmal pflegen.
+              ℹ️ Straße und Hausnummer gehören zu deinem Profil und sind nur für dich sichtbar.
             </div>
 
             <div className="flex gap-3">
