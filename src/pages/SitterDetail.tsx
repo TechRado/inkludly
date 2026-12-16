@@ -17,6 +17,7 @@ import { motion } from "framer-motion";
 
 import { CARE_NEED_LABELS } from "@/lib/careNeedLabels";
 import { showVerifiedBadge } from "@/lib/fuehrungszeugnisSighting";
+import { fromPending } from "@/lib/pendingTables";
 
 const SitterDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -86,8 +87,7 @@ const SitterDetail = () => {
         .eq("id", id!)
         .single();
       if (sitterErr) throw sitterErr;
-      const { data: release } = await supabase
-        .from("sitter_verification_effective")
+      const { data: release } = await fromPending("sitter_verification_effective")
         .select("is_verified, verification_status, ranking_points, viewed_at")
         .eq("sitter_profile_id", id!)
         .maybeSingle();
