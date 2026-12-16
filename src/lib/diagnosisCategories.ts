@@ -16,8 +16,6 @@ export interface DiagnoseItem {
 export interface DiagnosisCategory {
   id: string;
   label: string;
-  icon: string;
-  color: "blue" | "yellow" | "purple" | "red";
   items: DiagnoseItem[];
 }
 
@@ -25,8 +23,6 @@ export const DIAGNOSIS_CATEGORIES: DiagnosisCategory[] = [
   {
     id: "neurodivergence",
     label: "Neurodivergenz & Entwicklung",
-    icon: "🧠",
-    color: "blue",
     items: [
       {
         id: "autismus_spektrum",
@@ -106,8 +102,6 @@ export const DIAGNOSIS_CATEGORIES: DiagnosisCategory[] = [
   {
     id: "physical",
     label: "Körper & Mobilität",
-    icon: "♿",
-    color: "yellow",
     items: [
       {
         id: "cerebralparese",
@@ -160,8 +154,6 @@ export const DIAGNOSIS_CATEGORIES: DiagnosisCategory[] = [
   {
     id: "senses",
     label: "Sinne & Kommunikation",
-    icon: "👁️",
-    color: "purple",
     items: [
       {
         id: "hoerschaedigung_gehoerlosigkeit",
@@ -199,8 +191,6 @@ export const DIAGNOSIS_CATEGORIES: DiagnosisCategory[] = [
   {
     id: "medical",
     label: "Medizinisch & Komplex",
-    icon: "❤️",
-    color: "red",
     items: [
       {
         id: "epilepsie",

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { ChevronDown, X, AlertTriangle, Check } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { ChevronDown, X, AlertTriangle } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   DIAGNOSIS_CATEGORIES,
   CRITICAL_DIAGNOSES,
@@ -9,6 +9,9 @@ import {
   type CareNeedType,
 } from "@/lib/diagnosisCategories";
 import { getCareNeedLabel } from "@/lib/diagnosisHelpers";
+import { CARE_GROUPS, groupForCareNeed, type CareGroupId } from "@/lib/careCategories";
+import { CategoryChip } from "@/components/CategoryChip";
+import { CategoryTag } from "@/components/CategoryTag";
 
 export type Severity = "mild" | "moderate" | "intensive" | null;
 
@@ -19,40 +22,6 @@ interface DiagnosisSelectorProps {
   onSeverityChange: (id: CareNeedType, severity: Severity) => void;
   disabled?: boolean;
 }
-
-const COLOR_STYLES: Record<
-  DiagnosisCategory["color"],
-  { headerOpen: string; headerClosed: string; text: string; chip: string; chipSelected: string }
-> = {
-  blue: {
-    headerOpen: "border-sky-300 bg-sky-50",
-    headerClosed: "border-slate-200 bg-white hover:border-sky-200",
-    text: "text-sky-700",
-    chip: "bg-sky-100 text-sky-700",
-    chipSelected: "bg-sky-500 text-white",
-  },
-  yellow: {
-    headerOpen: "border-amber-300 bg-amber-50",
-    headerClosed: "border-slate-200 bg-white hover:border-amber-200",
-    text: "text-amber-700",
-    chip: "bg-amber-100 text-amber-700",
-    chipSelected: "bg-amber-500 text-white",
-  },
-  purple: {
-    headerOpen: "border-violet-300 bg-violet-50",
-    headerClosed: "border-slate-200 bg-white hover:border-violet-200",
-    text: "text-violet-700",
-    chip: "bg-violet-100 text-violet-700",
-    chipSelected: "bg-violet-500 text-white",
-  },
-  red: {
-    headerOpen: "border-rose-300 bg-rose-50",
-    headerClosed: "border-slate-200 bg-white hover:border-rose-200",
-    text: "text-rose-700",
-    chip: "bg-rose-100 text-rose-700",
-    chipSelected: "bg-rose-500 text-white",
-  },
-};
 
 const SEVERITY_OPTIONS: { value: Exclude<Severity, null>; label: string }[] = [
   { value: "mild", label: "Mild" },
@@ -95,42 +64,24 @@ export default function DiagnosisSelector({
 
   const hasCritical = selected.some((id) => CRITICAL_DIAGNOSES.includes(id));
 
-  const renderItem = (item: DiagnoseItem, color: DiagnosisCategory["color"], depth = 0) => {
+  const renderItem = (item: DiagnoseItem, groupId: CareGroupId, depth = 0) => {
     const hasChildren = !!item.children && item.children.length > 0;
     const selectedHere = isSelected(item.id);
-    const styles = COLOR_STYLES[color];
 
     return (
-      <div key={item.id} className={depth > 0 ? "ml-5 pl-3 border-l-2 border-slate-100" : ""}>
-        <button
-          type="button"
-          onClick={() => toggle(item)}
-          disabled={disabled}
-          className={`w-full flex items-start gap-2.5 text-left px-2.5 py-2 rounded-xl transition-colors ${
-            disabled ? "opacity-60 cursor-not-allowed" : "hover:bg-slate-50"
-          }`}
-        >
-          <div
-            className={`mt-0.5 w-4 h-4 rounded border-2 flex items-center justify-center shrink-0 transition-colors ${
-              selectedHere
-                ? `${styles.chipSelected} border-transparent`
-                : "border-slate-300 bg-white"
-            }`}
-          >
-            {selectedHere && <Check className="w-3 h-3" strokeWidth={3} />}
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className={`text-sm font-semibold leading-snug ${selectedHere ? styles.text : "text-slate-700"}`}>
-              {item.label}
-            </p>
-            {item.description && depth === 0 && (
-              <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">{item.description}</p>
-            )}
-          </div>
-        </button>
+      <div key={item.id} className={depth > 0 ? "ml-5 border-l border-border pl-3" : ""}>
+        <CategoryChip
+          group={groupId}
+          selected={selectedHere}
+          onToggle={() => toggle(item)}
+          label={item.label}
+        />
+        {item.description && depth === 0 && (
+          <p className="mt-1 text-body-s text-muted-foreground">{item.description}</p>
+        )}
         {hasChildren && (
           <div className="mt-1 space-y-0.5">
-            {item.children!.map((child) => renderItem(child, color, depth + 1))}
+            {item.children!.map((child) => renderItem(child, groupId, depth + 1))}
           </div>
         )}
       </div>
@@ -144,7 +95,8 @@ export default function DiagnosisSelector({
         {DIAGNOSIS_CATEGORIES.map((category) => {
           const isOpen = openCategory === category.id;
           const count = countSelected(category);
-          const styles = COLOR_STYLES[category.color];
+          const group = CARE_GROUPS[category.id as CareGroupId];
+          const Icon = group.icon;
 
           return (
             <div key={category.id} className="overflow-hidden">
@@ -152,23 +104,19 @@ export default function DiagnosisSelector({
                 type="button"
                 onClick={() => !disabled && setOpenCategory(isOpen ? null : category.id)}
                 disabled={disabled}
-                className={`w-full flex items-center justify-between p-3 rounded-2xl border-2 transition-all ${
-                  isOpen ? styles.headerOpen : styles.headerClosed
-                } ${disabled ? "opacity-60 cursor-not-allowed" : ""}`}
+                className={`flex min-h-11 w-full items-center justify-between rounded-lg border px-3 py-2 ${group.cls.border} ${group.cls.subtle} ${disabled ? "cursor-not-allowed opacity-60" : ""}`}
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="text-xl shrink-0">{category.icon}</span>
-                  <div className="text-left min-w-0">
-                    <p className="text-sm font-bold text-slate-800 leading-tight truncate">
-                      {category.label}
-                    </p>
-                    <p className={`text-[11px] font-semibold ${count > 0 ? styles.text : "text-slate-500"}`}>
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <Icon className={`h-5 w-5 shrink-0 ${group.cls.text}`} aria-hidden="true" />
+                  <div className="min-w-0 text-left">
+                    <p className={`truncate text-body font-semibold ${group.cls.text}`}>{category.label}</p>
+                    <p className="text-body-s text-muted-foreground">
                       {count === 0 ? "Auswählen" : `${count} ausgewählt`}
                     </p>
                   </div>
                 </div>
                 <motion.div animate={{ rotate: isOpen ? 180 : 0 }} transition={{ duration: 0.2 }}>
-                  <ChevronDown className="w-4 h-4 text-slate-500" />
+                  <ChevronDown className="h-5 w-5 text-foreground" aria-hidden="true" />
                 </motion.div>
               </button>
 
@@ -181,8 +129,8 @@ export default function DiagnosisSelector({
                     transition={{ duration: 0.2 }}
                     className="overflow-hidden"
                   >
-                    <div className="mt-1.5 p-2 bg-white border border-slate-100 rounded-2xl space-y-1">
-                      {category.items.map((item) => renderItem(item, category.color))}
+                    <div className="mt-2 space-y-2 rounded-lg border border-border bg-card p-3">
+                      {category.items.map((item) => renderItem(item, category.id as CareGroupId))}
                     </div>
                   </motion.div>
                 )}
@@ -212,7 +160,11 @@ export default function DiagnosisSelector({
                   className="flex items-start gap-2 p-2.5 rounded-xl bg-white border border-emerald-100"
                 >
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold text-slate-800 leading-tight">{label}</p>
+                    {groupForCareNeed(id) ? (
+                      <CategoryTag group={groupForCareNeed(id)!} label={label} size="sm" />
+                    ) : (
+                      <p className="text-body font-semibold text-foreground">{label}</p>
+                    )}
                     {!disabled && (
                       <select
                         value={severity ?? ""}
