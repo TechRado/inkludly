@@ -2,6 +2,14 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  isFuehrungszeugnis,
+  latestValidUntil,
+  profileReleasePatch,
+  sightingInsert,
+  sightingIsRecordable,
+  utcToday,
+} from "@/lib/fuehrungszeugnisSighting";
 import AppShell from "@/components/AppShell";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -54,6 +62,15 @@ interface DocRow {
   education_id: string | null;
   education_label: string | null;
   validated_at: string | null;
+  copy_purged_at?: string | null;
+}
+
+interface SightingRow {
+  id: string;
+  sitter_profile_id: string;
+  document_id: string | null;
+  viewed_at: string;
+  valid_until: string;
 }
 
 interface VerificationRow {
@@ -111,6 +128,7 @@ const Admin = () => {
   const [docs, setDocs] = useState<DocRow[]>([]);
   const [users, setUsers] = useState<UserRow[]>([]);
   const [verifications, setVerifications] = useState<VerificationRow[]>([]);
+  const [sightings, setSightings] = useState<SightingRow[]>([]);
   const [feedback, setFeedback] = useState<FeedbackRow[]>([]);
   const [loadingData, setLoadingData] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -124,6 +142,9 @@ const Admin = () => {
   // Document dialog
   const [docDialog, setDocDialog] = useState<{ doc: DocRow; action: "validate" | "reject" } | null>(null);
   const [docNotes, setDocNotes] = useState("");
+  const [sightingDoc, setSightingDoc] = useState<DocRow | null>(null);
+  const [sightingViewedOn, setSightingViewedOn] = useState("");
+  const [sightingValidUntil, setSightingValidUntil] = useState("");
 
   // Verification detail dialog
   const [verDetail, setVerDetail] = useState<VerificationRow | null>(null);
@@ -147,17 +168,19 @@ const Admin = () => {
 
   const fetchData = async () => {
     setLoadingData(true);
-    const [docsRes, profilesRes, rolesRes, sitterProfilesRes, verificationsRes, feedbackRes] = await Promise.all([
+    const [docsRes, profilesRes, rolesRes, sitterProfilesRes, verificationsRes, feedbackRes, sightingsRes] = await Promise.all([
       supabase.from("sitter_documents").select("*"),
       supabase.rpc("list_profiles_for_admin"),
       supabase.from("user_roles").select("user_id, role"),
       supabase.from("sitter_profiles").select("id, profile_id, is_verified"),
       supabase.from("sitter_verifications").select("*").order("created_at", { ascending: false }),
       supabase.from("feedback").select("*").order("created_at", { ascending: false }),
+      supabase.from("fuehrungszeugnis_sightings").select("id, sitter_profile_id, document_id, viewed_at, valid_until"),
     ]);
 
     const docsList = (docsRes.data || []) as unknown as DocRow[];
     setDocs(docsList);
+    setSightings((sightingsRes.data || []) as SightingRow[]);
     setVerifications((verificationsRes.data || []) as unknown as VerificationRow[]);
 
     const profilesList = profilesRes.data || [];
@@ -391,10 +414,19 @@ const Admin = () => {
     if (error) {
       toast.error("Fehler: " + error.message);
     } else {
-      // Sitter-Profil auf manuell freigegeben setzen
+      const release = profileReleasePatch(
+        latestValidUntil(sightings, v.sitter_profile_id),
+        utcToday(),
+      );
+      if (!release) {
+        toast.error("Eintrag bestätigt. Sitter nicht freigegeben: kein Führungszeugnis mit gültig bis heute oder später.");
+        fetchData();
+        setSubmitting(false);
+        return;
+      }
       await supabase
         .from("sitter_profiles")
-        .update({ is_verified: true, verification_status: "manual_approved" })
+        .update(release)
         .eq("id", v.sitter_profile_id);
 
       // Audit-Log: Admin hat Sitter manuell freigegeben
@@ -411,6 +443,67 @@ const Admin = () => {
       toast.success("Sitter manuell freigegeben");
       fetchData();
     }
+    setSubmitting(false);
+  };
+
+  const openSighting = (doc: DocRow) => {
+    setSightingDoc(doc);
+    setSightingViewedOn(utcToday());
+    setSightingValidUntil("");
+  };
+
+  const handleFuehrungszeugnisSighting = async () => {
+    if (!sightingDoc) return;
+    const check = sightingIsRecordable({
+      viewedOn: sightingViewedOn,
+      validUntil: sightingValidUntil,
+    });
+    if (!check.ok) {
+      toast.error(check.reason === "valid_before_viewed"
+        ? "Gültig bis liegt vor dem Datum der Einsicht."
+        : "Bitte eingesehen am und gültig bis angeben.");
+      return;
+    }
+    const insert = sightingInsert({
+      sitterProfileId: sightingDoc.sitter_profile_id,
+      documentId: sightingDoc.id,
+      viewedOn: sightingViewedOn,
+      validUntil: sightingValidUntil,
+      recordedBy: user?.id || null,
+    });
+    setSubmitting(true);
+    const { error } = await supabase.from(insert.table).insert(insert.row);
+    if (error) {
+      toast.error("Fehler: " + error.message);
+      setSubmitting(false);
+      return;
+    }
+    const release = profileReleasePatch(sightingValidUntil, utcToday());
+    if (!release) {
+      toast.success("Führungszeugnis erfasst. Sitter nicht freigegeben: gültig bis liegt vor heute.");
+    } else {
+      const { error: profileError } = await supabase
+        .from("sitter_profiles")
+        .update(release)
+        .eq("id", sightingDoc.sitter_profile_id);
+      if (profileError) {
+        toast.error("Erfasst, Freigabe abgelehnt: " + profileError.message);
+      } else {
+        try {
+          const { logAccess } = await import("@/lib/auditLog");
+          await logAccess("approve_sitter_document", "sitter_profile", sightingDoc.sitter_profile_id, {
+            document_id: sightingDoc.id,
+            viewed_at: sightingViewedOn,
+            valid_until: sightingValidUntil,
+          });
+        } catch {
+          /* Audit-Log darf die Freigabe nicht blockieren */
+        }
+        toast.success("Führungszeugnis erfasst. Sitter freigegeben.");
+      }
+    }
+    setSightingDoc(null);
+    fetchData();
     setSubmitting(false);
   };
 
@@ -620,18 +713,28 @@ const Admin = () => {
                             {new Date(d.created_at).toLocaleDateString("de-DE")}
                           </TableCell>
                           <TableCell className="text-right space-x-1">
-                            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openSitterDoc(d)}>
-                              <Eye className="w-4 h-4" />
-                            </Button>
-                            {d.validation_status !== "validated" && (
-                              <Button size="icon" variant="ghost" className="h-8 w-8 text-emerald-600" onClick={() => { setDocDialog({ doc: d, action: "validate" }); setDocNotes(""); }}>
-                                <FileCheck className="w-4 h-4" />
+                            {!d.copy_purged_at && (
+                              <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openSitterDoc(d)}>
+                                <Eye className="w-4 h-4" />
                               </Button>
                             )}
-                            {d.validation_status !== "rejected" && (
-                              <Button size="icon" variant="ghost" className="h-8 w-8 text-rose-600" onClick={() => { setDocDialog({ doc: d, action: "reject" }); setDocNotes(""); }}>
-                                <FileX className="w-4 h-4" />
+                            {isFuehrungszeugnis(d.document_type, d.education_label, d.file_path) ? (
+                              <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => openSighting(d)}>
+                                Eingesehen
                               </Button>
+                            ) : (
+                              <>
+                                {d.validation_status !== "validated" && (
+                                  <Button size="icon" variant="ghost" className="h-8 w-8 text-emerald-600" onClick={() => { setDocDialog({ doc: d, action: "validate" }); setDocNotes(""); }}>
+                                    <FileCheck className="w-4 h-4" />
+                                  </Button>
+                                )}
+                                {d.validation_status !== "rejected" && (
+                                  <Button size="icon" variant="ghost" className="h-8 w-8 text-rose-600" onClick={() => { setDocDialog({ doc: d, action: "reject" }); setDocNotes(""); }}>
+                                    <FileX className="w-4 h-4" />
+                                  </Button>
+                                )}
+                              </>
                             )}
                           </TableCell>
                         </TableRow>
@@ -891,6 +994,42 @@ const Admin = () => {
             >
               {submitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               {docDialog?.action === "validate" ? "Validieren" : "Ablehnen"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!sightingDoc} onOpenChange={() => setSightingDoc(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Führungszeugnis eingesehen</DialogTitle>
+            <DialogDescription>
+              {sightingDoc && `${sitterNameMap[sightingDoc.sitter_profile_id] || "Sitter"}. Eine bestehende KI-Zeile ist nicht nötig. Die Freigabe setzt gültig bis heute oder später voraus.`}
+            </DialogDescription>
+          </DialogHeader>
+          <label className="block text-sm">
+            Eingesehen am
+            <input
+              type="date"
+              value={sightingViewedOn}
+              onChange={(e) => setSightingViewedOn(e.target.value)}
+              className="mt-1 w-full px-3 py-2 text-sm border border-border rounded-lg bg-background"
+            />
+          </label>
+          <label className="block text-sm">
+            Gültig bis
+            <input
+              type="date"
+              value={sightingValidUntil}
+              onChange={(e) => setSightingValidUntil(e.target.value)}
+              className="mt-1 w-full px-3 py-2 text-sm border border-border rounded-lg bg-background"
+            />
+          </label>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSightingDoc(null)}>Abbrechen</Button>
+            <Button onClick={handleFuehrungszeugnisSighting} disabled={submitting}>
+              {submitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              Erfassen
             </Button>
           </DialogFooter>
         </DialogContent>

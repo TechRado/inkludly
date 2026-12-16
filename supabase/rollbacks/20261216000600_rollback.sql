@@ -1,0 +1,59 @@
+-- Rollback fuer 20261216000600_fuehrungszeugnis_sighting.sql.
+-- Stellt block_function_profile_verification aus 20261216000200 wieder her.
+-- Im SQL-Editor als postgres ausfuehren, nicht mit einem User-JWT.
+-- Geloeschte Dateien im Bucket kommen damit nicht zurueck.
+
+CREATE OR REPLACE FUNCTION public.block_function_profile_verification()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+DECLARE
+  becoming_verified boolean;
+BEGIN
+  IF public.is_db_migration_actor() THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'INSERT' THEN
+    becoming_verified :=
+      coalesce(NEW.is_verified, false)
+      OR NEW.verification_status IN ('ai_pre_verified', 'manual_approved');
+  ELSE
+    becoming_verified :=
+      (coalesce(NEW.is_verified, false) AND NEW.is_verified IS DISTINCT FROM OLD.is_verified)
+      OR (
+        NEW.verification_status IS DISTINCT FROM OLD.verification_status
+        AND NEW.verification_status IN ('ai_pre_verified', 'manual_approved')
+      );
+  END IF;
+
+  IF NOT becoming_verified THEN
+    RETURN NEW;
+  END IF;
+
+  IF auth.uid() IS NOT NULL
+     AND public.is_admin(auth.uid())
+     AND NEW.verification_status IS DISTINCT FROM 'ai_pre_verified'
+     AND EXISTS (
+       SELECT 1
+       FROM public.sitter_verifications v
+       WHERE v.sitter_profile_id = NEW.id
+         AND v.status = 'admin_confirmed'
+     )
+  THEN
+    RETURN NEW;
+  END IF;
+
+  RAISE EXCEPTION 'Verifizierung ist nur nach Admin-Bestaetigung moeglich'
+    USING ERRCODE = 'check_violation';
+END;
+$$;
+
+DROP POLICY IF EXISTS "Admins can read fuehrungszeugnis sightings"
+  ON public.fuehrungszeugnis_sightings;
+DROP POLICY IF EXISTS "Admins can insert fuehrungszeugnis sightings"
+  ON public.fuehrungszeugnis_sightings;
+
+DROP TABLE IF EXISTS public.fuehrungszeugnis_sightings;

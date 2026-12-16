@@ -731,6 +731,37 @@ export type Database = {
         }
         Relationships: []
       }
+      fuehrungszeugnis_sightings: {
+        Row: {
+          created_at: string
+          document_id: string | null
+          id: string
+          recorded_by: string | null
+          sitter_profile_id: string
+          valid_until: string
+          viewed_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          document_id?: string | null
+          id?: string
+          recorded_by?: string | null
+          sitter_profile_id: string
+          valid_until: string
+          viewed_at: string
+        }
+        Update: {
+          created_at?: string
+          document_id?: string | null
+          id?: string
+          recorded_by?: string | null
+          sitter_profile_id?: string
+          valid_until?: string
+          viewed_at?: string
+        }
+        Relationships: []
+      }
       health_data_consents: {
         Row: {
           child_id: string | null
