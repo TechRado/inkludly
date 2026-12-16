@@ -1,0 +1,269 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - name: Lint
+        run: bun run lint
+
+  typecheck:
+    name: typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - name: Typecheck
+        run: |
+          bunx tsc --noEmit -p tsconfig.app.json
+          bunx tsc --noEmit -p tsconfig.node.json
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - name: Test
+        run: bun run test
+
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - name: Build
+        run: |
+          if [ -f .env ]; then mv .env .env.ci-live; fi
+          if [ -f .env.development ]; then mv .env.development .env.development.ci-live; fi
+          bunx vite build
+          if [ -f .env.ci-live ]; then
+            bash .github/scripts/refuse-live-supabase.sh scan-dist .env.ci-live
+          fi
+
+  migrations:
+    name: migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Migrations are append-only
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: bash .github/scripts/check-migrations.sh
+
+  sensitive:
+    name: sensitive
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Summarize sensitive paths
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 .github/scripts/sensitive-guard.py
+
+  sensitive-apply:
+    name: sensitive-apply
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Label and comment from the GitHub API
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REF: ${{ github.ref }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.error, urllib.parse, urllib.request
+          token = os.environ.get("GH_TOKEN", "")
+          repo = os.environ["REPO"]
+          event = os.environ.get("EVENT_NAME", "")
+          pr = os.environ.get("PR_NUMBER", "")
+          head_repo = os.environ.get("HEAD_REPO") or repo
+          sha = os.environ.get("HEAD_SHA", "")
+          base = os.environ.get("BASE_SHA", "")
+          ref = os.environ.get("REF", "")
+          run_url = os.environ.get("RUN_URL", "")
+          server = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
+          exact = {
+              "supabase/config.toml", "src/pages/Auth.tsx", "src/pages/Datenschutz.tsx",
+              "src/pages/AGB.tsx", "src/pages/Impressum.tsx", "src/pages/PasswortZuruecksetzen.tsx",
+              "src/hooks/useAuth.tsx", "src/components/ProtectedRoute.tsx",
+          }
+          prefixes = ("supabase/migrations/", "supabase/functions/", "src/integrations/supabase/", ".github/workflows/")
+
+          def api(method, path, payload=None):
+              data = None if payload is None else json.dumps(payload).encode()
+              req = urllib.request.Request(
+                  "https://api.github.com" + path, data=data, method=method,
+                  headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
+                           "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "inkludly-ci"},
+              )
+              try:
+                  with urllib.request.urlopen(req) as res:
+                      raw = res.read().decode()
+                      return res.status, json.loads(raw) if raw else None
+              except urllib.error.HTTPError as exc:
+                  return exc.code, exc.read().decode()[:200]
+
+          def files():
+              if event == "pull_request" and pr:
+                  code, payload = api("GET", f"/repos/{repo}/pulls/{pr}/files?per_page=100")
+                  if code != 200 or not isinstance(payload, list):
+                      return []
+                  return [item.get("filename", "") for item in payload]
+              if not sha or not base or base == "0" * 40:
+                  return []
+              code, payload = api("GET", f"/repos/{repo}/compare/{base}...{sha}")
+              if code != 200 or not isinstance(payload, dict):
+                  return []
+              return [item.get("filename", "") for item in payload.get("files") or []]
+
+          paths = [path for path in files() if path in exact or path.startswith(prefixes)]
+          sensitive = bool(paths)
+          print("sensitive" if sensitive else "safe")
+          if event == "pull_request" and pr and token and head_repo == repo:
+              for name, color, desc in (
+                  ("sensitive", "FBCA04", "Blockiert den Merge nicht. QC prüft nach dem Merge."),
+                  ("safe-to-merge", "0E8A16", "Keine sensiblen Pfade."),
+              ):
+                  api("POST", f"/repos/{repo}/labels", {"name": name, "color": color, "description": desc})
+              keep, drop = ("sensitive", "safe-to-merge") if sensitive else ("safe-to-merge", "sensitive")
+              api("POST", f"/repos/{repo}/issues/{pr}/labels", {"labels": [keep]})
+              api("DELETE", f"/repos/{repo}/issues/{pr}/labels/{urllib.parse.quote(drop)}")
+              marker = "<!-- inkludly-sensitive -->"
+              listed = "\n".join(f"- `{path}`" for path in paths) or "- keine"
+              body = f"{marker}\nSensibel – Qualitätskontrolle prüft nach dem Merge.\n\nDas Label blockiert nichts.\n\nPfade:\n{listed}\n\nLauf: {run_url}\n" if sensitive else ""
+              code, comments = api("GET", f"/repos/{repo}/issues/{pr}/comments?per_page=100")
+              existing = None
+              if code == 200 and isinstance(comments, list):
+                  existing = next((c for c in comments if marker in (c.get("body") or "")), None)
+              if sensitive:
+                  path = f"/repos/{repo}/issues/comments/{existing['id']}" if existing else f"/repos/{repo}/issues/{pr}/comments"
+                  api("PATCH" if existing else "POST", path, {"body": body})
+              elif existing:
+                  api("PATCH", f"/repos/{repo}/issues/comments/{existing['id']}", {"body": f"{marker}\nKeine sensiblen Pfade mehr. Label: `safe-to-merge`.\n"})
+          if event == "push" and ref == "refs/heads/main" and sensitive and token and sha:
+              query = urllib.parse.quote(f"repo:{repo} {sha} in:body")
+              code, found = api("GET", f"/search/issues?q={query}&per_page=1")
+              if code == 200 and isinstance(found, dict) and int(found.get("total_count") or 0) == 0:
+                  listed = "\n".join(f"- `{path}`" for path in paths)
+                  api("POST", f"/repos/{repo}/issues", {
+                      "title": f"QC-Prüfung nötig ({sha[:7]})",
+                      "body": f"Sensibel – Qualitätskontrolle prüft nach dem Merge.\n\nCommit: {server}/{repo}/commit/{sha}\n\nPfade:\n{listed}\n\nLauf: {run_url}\n\nSHA: {sha}\n",
+                      "labels": ["sensitive"],
+                  })
+          PY
+
+  ci-status:
+    name: ci-status
+    needs: [lint, typecheck, test, build, migrations]
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Comment from job results
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          LINT: ${{ needs.lint.result }}
+          TYPECHECK: ${{ needs.typecheck.result }}
+          TEST: ${{ needs.test.result }}
+          BUILD: ${{ needs.build.result }}
+          MIGRATIONS: ${{ needs.migrations.result }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.error, urllib.request
+          repo = os.environ["REPO"]
+          pr = os.environ.get("PR_NUMBER", "")
+          head = os.environ.get("HEAD_REPO") or repo
+          token = os.environ.get("GH_TOKEN", "")
+          marker = "<!-- inkludly-ci-status -->"
+          run_url = os.environ.get("RUN_URL", "")
+          results = {name: os.environ.get(name.upper(), "") for name in ("lint", "typecheck", "test", "build", "migrations")}
+          if not pr or not token or head != repo:
+              print("Kommentar übersprungen.")
+              raise SystemExit(0)
+          failed = [name for name, value in results.items() if value != "success"]
+          if failed:
+              body = marker + "\nCI ist rot.\n\nNicht erfolgreich: " + ", ".join(f"`{name}`" for name in failed) + f"\n\nLauf: {run_url}\n"
+          else:
+              body = f"{marker}\nCI ist grün.\n\nLauf: {run_url}\n"
+
+          def api(method, path, payload=None):
+              data = None if payload is None else json.dumps(payload).encode()
+              req = urllib.request.Request("https://api.github.com" + path, data=data, method=method, headers={
+                  "Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
+                  "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "inkludly-ci"})
+              try:
+                  with urllib.request.urlopen(req) as res:
+                      raw = res.read().decode()
+                      return res.status, json.loads(raw) if raw else None
+              except urllib.error.HTTPError as exc:
+                  return exc.code, None
+
+          status, comments = api("GET", f"/repos/{repo}/issues/{pr}/comments?per_page=100")
+          if status != 200 or not isinstance(comments, list):
+              raise SystemExit(0)
+          existing = next((c for c in comments if marker in (c.get("body") or "")), None)
+          if not failed and not existing:
+              print("CI ist grün, kein vorheriger Kommentar.")
+              raise SystemExit(0)
+          path = f"/repos/{repo}/issues/comments/{existing['id']}" if existing else f"/repos/{repo}/issues/{pr}/comments"
+          api("PATCH" if existing else "POST", path, {"body": body})
+          PY

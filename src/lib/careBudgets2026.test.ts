@@ -66,6 +66,18 @@ describe("calculateBudget", () => {
       const result = calculateBudget({ uses_entlastungsbetrag: "no" });
       expect(result.entlastung).toBe(ENTLASTUNGSBETRAG_MONTHLY * 12);
     });
+
+    it("uses the 2026 Entlastungsbetrag of 131 EUR per month", () => {
+      expect(ENTLASTUNGSBETRAG_MONTHLY).toBe(131);
+      expect(calculateBudget({ uses_entlastungsbetrag: "no" }).entlastung).toBe(1572);
+    });
+
+    it("matches the 2026 Pflegegeld and Sachleistung amounts", () => {
+      expect(CARE_BUDGETS_2026[2]).toMatchObject({ pflegegeld: 347, sachleistung: 796 });
+      expect(CARE_BUDGETS_2026[3]).toMatchObject({ pflegegeld: 599, sachleistung: 1497 });
+      expect(CARE_BUDGETS_2026[4]).toMatchObject({ pflegegeld: 800, sachleistung: 1859 });
+      expect(CARE_BUDGETS_2026[5]).toMatchObject({ pflegegeld: 990, sachleistung: 2299 });
+    });
   });
 
   describe("Verhinderungspflege / § 42a Gemeinsamer Jahresbetrag", () => {

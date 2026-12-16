@@ -1,0 +1,27 @@
+name: Supabase DB Lint
+
+# Bewusst nur manuell. `supabase start` zieht eine lokale Shadow-Datenbank
+# und ist auf dem Runner weder schnell noch stabil genug für den PR-Pfad.
+# Es gibt keine Secrets und keinen Kontakt zur Live-Datenbank.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  db-lint:
+    name: db-lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.6.0
+      - name: Lint migrations against a local shadow database
+        run: |
+          supabase start
+          supabase db lint

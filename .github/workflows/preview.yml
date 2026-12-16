@@ -1,0 +1,158 @@
+name: Preview
+
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    name: preview
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      skip: ${{ steps.gate.outputs.skip }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check preview secrets
+        id: gate
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          STAGING_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          STAGING_SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY }}
+        run: |
+          missing=()
+          [ -z "$CLOUDFLARE_API_TOKEN" ] && missing+=("CLOUDFLARE_API_TOKEN")
+          [ -z "$CLOUDFLARE_ACCOUNT_ID" ] && missing+=("CLOUDFLARE_ACCOUNT_ID")
+          [ -z "$CLOUDFLARE_PAGES_PROJECT" ] && missing+=("CLOUDFLARE_PAGES_PROJECT")
+          [ -z "$STAGING_SUPABASE_URL" ] && missing+=("STAGING_SUPABASE_URL")
+          [ -z "$STAGING_SUPABASE_ANON_KEY" ] && missing+=("STAGING_SUPABASE_ANON_KEY")
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "### Preview übersprungen" >> "$GITHUB_STEP_SUMMARY"
+            echo "Nicht gesetzt: ${missing[*]}" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Refuse live project
+        if: steps.gate.outputs.skip != 'true'
+        env:
+          STAGING_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+        run: bash .github/scripts/refuse-live-supabase.sh compare
+      - uses: ./.github/actions/setup-bun
+        if: steps.gate.outputs.skip != 'true'
+      - name: Build preview
+        if: steps.gate.outputs.skip != 'true'
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY }}
+        run: |
+          mv .env .env.ci-live
+          if [ -f .env.development ]; then mv .env.development .env.development.ci-live; fi
+          bunx vite build
+          bash .github/scripts/refuse-live-supabase.sh scan-dist .env.ci-live
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.gate.outputs.skip != 'true'
+        with:
+          name: preview-dist
+          path: dist
+          retention-days: 1
+
+  preview-deploy:
+    name: preview-deploy
+    needs: [preview]
+    if: needs.preview.result == 'success' && needs.preview.outputs.skip == 'false'
+    runs-on: ubuntu-24.04
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: preview-dist
+          path: dist
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: "1.4.5"
+      - name: Deploy to Cloudflare Pages
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -o pipefail
+          bunx wrangler@3 pages deploy dist \
+            --project-name="$CLOUDFLARE_PAGES_PROJECT" \
+            --branch="pr-${PR_NUMBER}" \
+            --commit-dirty=true > /tmp/wrangler-preview.txt 2>&1 || { cat /tmp/wrangler-preview.txt; exit 1; }
+          cat /tmp/wrangler-preview.txt
+          python3 - <<'PY'
+          import os, pathlib, re
+          text = pathlib.Path("/tmp/wrangler-preview.txt").read_text()
+          urls = re.findall(r"https://[A-Za-z0-9._-]+\.pages\.dev", text)
+          if not urls:
+              raise SystemExit("Wrangler hat keine pages.dev-URL ausgegeben.")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
+              handle.write(f"url={urls[-1]}\n")
+          PY
+
+  preview-comment:
+    name: preview-comment
+    needs: [preview-deploy]
+    if: needs.preview-deploy.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Comment the preview link
+        env:
+          PREVIEW_URL: ${{ needs.preview-deploy.outputs.url }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.error, urllib.request
+          repo = os.environ["REPO"]
+          pr = os.environ.get("PR_NUMBER", "")
+          head = os.environ.get("HEAD_REPO") or repo
+          token = os.environ.get("GH_TOKEN", "")
+          url = os.environ.get("PREVIEW_URL", "")
+          marker = "<!-- inkludly-preview -->"
+          if not pr or not token or not url or head != repo:
+              print("Kommentar übersprungen.")
+              raise SystemExit(0)
+          body = f"{marker}\nPreview: {url}\n\nGebaut mit dem Staging-Projekt, nicht mit der Live-Datenbank.\n"
+
+          def api(method, path, payload=None):
+              data = None if payload is None else json.dumps(payload).encode()
+              req = urllib.request.Request("https://api.github.com" + path, data=data, method=method, headers={
+                  "Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
+                  "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "inkludly-ci"})
+              try:
+                  with urllib.request.urlopen(req) as res:
+                      raw = res.read().decode()
+                      return res.status, json.loads(raw) if raw else None
+              except urllib.error.HTTPError:
+                  return 0, None
+
+          status, comments = api("GET", f"/repos/{repo}/issues/{pr}/comments?per_page=100")
+          existing = None
+          if status == 200 and isinstance(comments, list):
+              existing = next((c for c in comments if marker in (c.get("body") or "")), None)
+          path = f"/repos/{repo}/issues/comments/{existing['id']}" if existing else f"/repos/{repo}/issues/{pr}/comments"
+          api("PATCH" if existing else "POST", path, {"body": body})
+          PY

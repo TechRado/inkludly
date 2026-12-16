@@ -9,7 +9,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-const YEARLY_ENTLASTUNGSBETRAG = 1500; // 125 € × 12
+const YEARLY_ENTLASTUNGSBETRAG = 1572; // 131 € × 12, § 45b SGB XI
 
 export default function EntlastungsbetragGuard() {
   const { user, profile } = useAuth();
@@ -79,7 +79,7 @@ export default function EntlastungsbetragGuard() {
                   </button>
                 </TooltipTrigger>
                 <TooltipContent className="max-w-xs text-xs">
-                  Schätzung auf Basis deiner Vorjahres-Anträge (1.500 € Jahresbudget). Bitte mit deiner Kasse abgleichen.
+                  Schätzung auf Basis deiner Vorjahres-Anträge (1.572 € Jahresbudget). Bitte mit deiner Kasse abgleichen.
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>

@@ -1,0 +1,82 @@
+name: Live Smoke
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: live-smoke-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  live-smoke:
+    name: live-smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - name: Install Playwright
+        run: bunx playwright install --with-deps chromium
+      - name: Read-only smoke against the live site
+        env:
+          LIVE_URL: ${{ vars.LIVE_URL != '' && vars.LIVE_URL || 'https://inkludly.de' }}
+        run: bun run test:live
+
+  live-smoke-issue:
+    name: live-smoke-issue
+    needs: [live-smoke]
+    if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Open an issue
+        env:
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.error, urllib.parse, urllib.request
+          repo = os.environ["REPO"]
+          sha = os.environ["HEAD_SHA"]
+          token = os.environ.get("GH_TOKEN", "")
+          run_url = os.environ.get("RUN_URL", "")
+          server = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
+          if not token:
+              raise SystemExit(0)
+
+          def api(method, path, payload=None):
+              data = None if payload is None else json.dumps(payload).encode()
+              req = urllib.request.Request("https://api.github.com" + path, data=data, method=method, headers={
+                  "Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
+                  "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "inkludly-ci"})
+              try:
+                  with urllib.request.urlopen(req) as res:
+                      raw = res.read().decode()
+                      return res.status, json.loads(raw) if raw else None
+              except urllib.error.HTTPError as exc:
+                  print(exc.read().decode()[:200])
+                  return exc.code, None
+
+          query = urllib.parse.quote(f"repo:{repo} {sha} in:body")
+          code, found = api("GET", f"/search/issues?q={query}&per_page=1")
+          if code == 200 and isinstance(found, dict) and int(found.get("total_count") or 0) > 0:
+              raise SystemExit(0)
+          status, _ = api("POST", f"/repos/{repo}/issues", {
+              "title": f"Live-Smoke-Test rot ({sha[:7]})",
+              "body": f"Live-Smoke-Test rot.\n\nCommit: {server}/{repo}/commit/{sha}\nLauf: {run_url}\n\nSHA: {sha}\n",
+          })
+          if status not in (200, 201):
+              raise SystemExit(1)
+          PY

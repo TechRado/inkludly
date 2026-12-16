@@ -114,7 +114,7 @@ export default function SubmittedBillingsList({ reloadKey = 0 }: Props) {
 
     // Resolve sitter names
     const sitterIds = [...new Set(sitterByBilling.values())];
-    let nameMap = new Map<string, string>();
+    const nameMap = new Map<string, string>();
     if (sitterIds.length > 0) {
       const { data: sitters } = await supabase
         .from("sitter_profiles")

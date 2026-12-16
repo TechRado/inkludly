@@ -25,3 +25,11 @@ dist-ssr
 
 # Claude brainstorming companion mockups
 .superpowers/
+
+# CI / local Supabase
+.supabase/
+supabase/.temp/
+test-results/
+playwright-report/
+__pycache__/
+*.pyc
