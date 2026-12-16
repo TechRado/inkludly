@@ -57,6 +57,17 @@ class RequiredJobsTest(unittest.TestCase):
         self.assertIn("python3 .github/scripts/ci-status-comment.py", job)
         self.assertNotIn("python3 - <<'PY'", job)
 
+    def test_required_check_names_stay_put(self) -> None:
+        text = (ROOT / ".github/workflows/ci.yml").read_text()
+        for name in ("lint", "typecheck", "test", "build", "migrations"):
+            self.assertIn(f"name: {name}\n", text)
+        e2e = (ROOT / ".github/workflows/e2e.yml").read_text()
+        self.assertIn("name: e2e\n", e2e)
+        self.assertIn("name: Label setzen\n", text)
+        self.assertIn("name: Label prüfen\n", text)
+        self.assertNotIn("name: sensitive\n", text)
+        self.assertNotIn("name: sensitive-apply\n", text)
+
     def test_sensitive_runs_when_apply_is_cancelled(self) -> None:
         text = (ROOT / ".github/workflows/ci.yml").read_text()
         job = text[text.index("  sensitive:\n"): text.index("  sensitive-apply:")]

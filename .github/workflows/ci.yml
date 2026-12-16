@@ -103,10 +103,10 @@ jobs:
           HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
         run: bash .github/scripts/check-migrations.sh
 
-  # Läuft auch nach einem abgebrochenen sensitive-apply und endet dann mit Exit 1.
-  # Ein Push auf main hat kein PR-Label; der Label-Check bleibt dort grün.
+  # Prüft nur, ob das Label schon gesetzt ist. Keine Sicherheitsprüfung und keine QK-Freigabe.
+  # Ist Label setzen abgebrochen, läuft dieser Job trotzdem und endet mit Exit 1.
   sensitive:
-    name: sensitive
+    name: Label prüfen
     needs: [sensitive-apply]
     if: always()
     runs-on: ubuntu-latest
@@ -136,7 +136,7 @@ jobs:
         run: python3 .github/scripts/sensitive-guard.py
 
   sensitive-apply:
-    name: sensitive-apply
+    name: Label setzen
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -247,7 +247,7 @@ jobs:
                           break
           if pr_number and token and head_repo == repo and (event == "pull_request" or sensitive):
               for name, color, desc in (
-                  ("sensitive", "FBCA04", "QC prüft nach dem Merge. Fehlt das Label, ist der Job sensitive rot."),
+                  ("sensitive", "FBCA04", "Markiert sensible Pfade. Keine Sicherheitsprüfung und keine QK-Freigabe."),
                   ("safe-to-merge", "0E8A16", "Keine sensiblen Pfade."),
               ):
                   api("POST", f"/repos/{repo}/labels", {"name": name, "color": color, "description": desc})
@@ -257,7 +257,7 @@ jobs:
               if event == "pull_request":
                   marker = "<!-- inkludly-sensitive -->"
                   listed = "\n".join(f"- `{path}`" for path in paths) or "- keine"
-                  body = f"{marker}\nSensibel – Qualitätskontrolle prüft nach dem Merge.\n\nOhne Label `sensitive` ist der Job sensitive rot.\n\nPfade:\n{listed}\n\nLauf: {run_url}\n" if sensitive else ""
+                  body = f"{marker}\nLabel `sensitive` wurde gesetzt.\n\nDas ist keine Sicherheitsprüfung und keine QK-Freigabe.\n\nPfade:\n{listed}\n\nLauf: {run_url}\n" if sensitive else ""
                   code, comments = paged(f"/repos/{repo}/issues/{pr_number}/comments")
                   existing = None
                   if code == 200 and isinstance(comments, list):
