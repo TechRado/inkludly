@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { decryptField } from "@/lib/encryption";
 import { fromPending } from "@/lib/pendingTables";
+import { roundedDistanceKm } from "@/lib/sitterSearch";
 
 interface ChildWithNeeds {
   id: string;
@@ -19,11 +20,10 @@ interface ChildWithNeeds {
 
 export interface MatchedSitter {
   sitter: any;
-  score: number;
   matchedNeeds: string[];
-  radiusOk: boolean;
-  skillsOk: boolean;
-  isFullMatch: boolean;
+  // PLZ-Mittelpunkt zu PLZ-Mittelpunkt, ganze km. Der Server liefert nur
+  // Sitter, die alle Bedarfe abdecken und höchstens 50 km entfernt sind.
+  distanceKm: number | null;
   languageMatch: {
     sharedLanguages: string[];
     sharedNative: string[];
@@ -171,7 +171,8 @@ export function useChildMatching() {
       });
 
       if (rpcError) {
-        console.error("Matching RPC error:", rpcError);
+        // Nur der Fehlercode, keine Parameter: Bedarfe sind Gesundheitsdaten.
+        console.error("Matching RPC error:", rpcError.code ?? "unknown");
         setMatchedSitters([]);
         setLoading(false);
         return;
@@ -260,11 +261,8 @@ export function useChildMatching() {
             sitter_educations: eduBySitter[r.sitter_profile_id] || [],
             sitter_care_competencies: compBySitter[r.sitter_profile_id] || [],
           },
-          score: r.match_score,
           matchedNeeds: r.matched_needs || [],
-          radiusOk: r.radius_ok,
-          skillsOk: r.skills_ok,
-          isFullMatch: r.is_full_match,
+          distanceKm: roundedDistanceKm(r.distance_km),
           languageMatch: {
             sharedLanguages: [...new Set(sharedLanguages)],
             sharedNative: [...new Set(sharedNative)],

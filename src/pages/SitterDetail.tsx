@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { motion } from "framer-motion";
 
 import { CARE_NEED_LABELS } from "@/lib/careNeedLabels";
+import { distanceLabel } from "@/lib/sitterSearch";
 import { showVerifiedBadge } from "@/lib/fuehrungszeugnisSighting";
 import { referenceSeenLabel } from "@/lib/verificationCopy";
 import { fromPending } from "@/lib/pendingTables";
@@ -230,14 +231,6 @@ const SitterDetail = () => {
                   Match für {selectedChild.first_name}
                 </span>
               </div>
-              <span className={`text-sm font-extrabold px-2.5 py-1 rounded-xl ${
-                currentMatch.score >= 90 ? "bg-emerald-500 text-white" :
-                currentMatch.score >= 75 ? "bg-sky-500 text-white" :
-                currentMatch.score >= 50 ? "bg-amber-500 text-white" :
-                "bg-muted text-muted-foreground"
-              }`}>
-                {currentMatch.score >= 90 ? "🔥 " : ""}{currentMatch.score}% Match
-              </span>
             </div>
 
             {/* Why it matches */}
@@ -270,7 +263,7 @@ const SitterDetail = () => {
                 <p className="text-xs text-foreground">
                   <span className="font-semibold">Standort:</span>{" "}
                   {sitter.profiles?.city || "Unbekannt"}
-                  {currentMatch.radiusOk ? " – ✓ In deinem Umkreis" : " – ✗ Außerhalb des Radius"}
+                  {distanceLabel(currentMatch.distanceKm) ? ` – ${distanceLabel(currentMatch.distanceKm)}` : ""}
                 </p>
               </div>
 
