@@ -154,14 +154,14 @@ describe("approval trigger migration", () => {
     );
     expect(fn).toMatch(/sightingInsert/);
     expect(fn).toMatch(/profileReleasePatch/);
-    expect(fn).toMatch(/storage\.from\("sitter-documents"\)\.remove/);
+    expect(fn).toMatch(/saveSightingThenRemoveCopy/);
+    expect(fn).not.toMatch(/storage\.from\("sitter-documents"\)\.remove/);
     expect(fn).not.toMatch(/sitter_verifications/);
   });
 
-  it("deletes the bucket object on sighting and keeps old AI extracts", () => {
+  it("does not delete storage rows in SQL and keeps old AI extracts", () => {
     expect(migration).toMatch(/SELECT 30/);
-    expect(migration).toMatch(/purge_fuehrungszeugnis_copy_on_sighting/);
-    expect(migration).toMatch(/DELETE FROM storage\.objects/);
+    expect(migration).not.toMatch(/DELETE FROM storage\.objects/);
     expect(migration).not.toMatch(/DELETE FROM public\.sitter_verifications/);
   });
 });

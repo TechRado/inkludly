@@ -1858,10 +1858,6 @@ export type Database = {
         Returns: boolean
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
-      purge_unprocessed_fuehrungszeugnis_copies: {
-        Args: Record<PropertyKey, never>
-        Returns: number
-      }
       list_profiles_for_admin: {
         Args: Record<PropertyKey, never>
         Returns: {

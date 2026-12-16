@@ -10,6 +10,7 @@ import {
   sightingIsRecordable,
   utcToday,
 } from "@/lib/fuehrungszeugnisSighting";
+import { saveSightingThenRemoveCopy } from "../../supabase/functions/_shared/fuehrungszeugnisCopy";
 import AppShell from "@/components/AppShell";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -168,10 +169,6 @@ const Admin = () => {
 
   const fetchData = async () => {
     setLoadingData(true);
-    const { error: purgeError } = await supabase.rpc("purge_unprocessed_fuehrungszeugnis_copies");
-    if (purgeError) {
-      console.error("Führungszeugnis-Kopien", purgeError.message);
-    }
     const [docsRes, profilesRes, rolesRes, sitterProfilesRes, verificationsRes, feedbackRes, sightingsRes] = await Promise.all([
       supabase.from("sitter_documents").select("*"),
       supabase.rpc("list_profiles_for_admin"),
@@ -476,14 +473,26 @@ const Admin = () => {
       recordedBy: user?.id || null,
     });
     setSubmitting(true);
-    const { error } = await supabase.from(insert.table).insert(insert.row);
-    if (error) {
-      toast.error("Fehler: " + error.message);
+    const doc = sightingDoc;
+    const outcome = await saveSightingThenRemoveCopy({
+      save: async () => {
+        const { error } = await supabase.from(insert.table).insert(insert.row);
+        if (error) return { ok: false, error: error.message };
+        return { ok: true };
+      },
+      removeCopy: async () => {
+        const { data, error } = await supabase.functions.invoke("purge-fuehrungszeugnis-copies", {
+          body: { mode: "sighting", document_id: doc.id },
+        });
+        if (error) return { ok: false, error: error.message };
+        if (!data?.file_deleted) return { ok: false, error: data?.error || "delete_failed" };
+        return { ok: true };
+      },
+    });
+    if (!outcome.saved) {
+      toast.error("Fehler: " + (outcome.saveError || "Speichern fehlgeschlagen"));
       setSubmitting(false);
       return;
-    }
-    if (sightingDoc.file_path) {
-      await supabase.storage.from("sitter-documents").remove([sightingDoc.file_path]);
     }
     const release = profileReleasePatch(sightingValidUntil, utcToday());
     if (!release) {
@@ -508,6 +517,11 @@ const Admin = () => {
         }
         toast.success("Führungszeugnis erfasst. Sitter freigegeben.");
       }
+    }
+    if (outcome.fileDeleted) {
+      toast.success("Die Kopie wurde aus dem Speicher gelöscht.");
+    } else {
+      toast.error("Sichtvermerk gespeichert. Die Datei konnte nicht gelöscht werden: " + (outcome.deleteError || "unbekannt"));
     }
     setSightingDoc(null);
     fetchData();
