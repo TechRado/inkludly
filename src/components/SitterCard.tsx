@@ -24,11 +24,13 @@ interface SitterCardProps {
 }
 
 import { CARE_NEED_LABELS } from "@/lib/careNeedLabels";
+import { showVerifiedBadge, verificationRankingPoints } from "@/lib/fuehrungszeugnisSighting";
+import { REFERENCE_SEEN_LABEL, TRUST_SCORE_HINT, fuehrungszeugnisPublicBadgeLabel } from "@/lib/verificationCopy";
 
 function calcTrustScore(sitter: any): number {
   return Math.min(
     100,
-    (sitter.is_verified ? 50 : 0) +
+    (verificationRankingPoints(sitter)) +
       Math.min((sitter.experience_years || 0) * 5, 30) +
       (sitter.hourly_rate ? 10 : 0) +
       (sitter.has_pets !== null ? 5 : 0) +
@@ -88,7 +90,7 @@ export default function SitterCard({
   const trustScore = calcTrustScore(sitter);
   const educations: { label: string; education_type: string }[] = sitter.sitter_educations || [];
   const validEducations = educations.filter((e) => e.label);
-  const isManualApproved = sitter.verification_status === "manual_approved";
+  const isManualApproved = showVerifiedBadge(sitter);
   const isCareerChanger = sitter.is_career_changer === true;
   const expYears = sitter.experience_years || 0;
   const isDemo = (sitter.profiles?.full_name as string | undefined)?.startsWith("[DEMO]") ?? false;
@@ -174,7 +176,7 @@ export default function SitterCard({
                   </span>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">
-                  <p className="text-xs">Manuell verifiziert</p>
+                  <p className="text-xs">{fuehrungszeugnisPublicBadgeLabel(sitter.fuehrungszeugnis_viewed_at)}</p>
                 </TooltipContent>
               </Tooltip>
             )}
@@ -216,7 +218,7 @@ export default function SitterCard({
                   </span>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">
-                  <p className="text-xs">Vertrauensscore aus Verifizierung + Erfahrung</p>
+                  <p className="text-xs">{TRUST_SCORE_HINT}</p>
                 </TooltipContent>
               </Tooltip>
             </div>
@@ -267,7 +269,7 @@ export default function SitterCard({
             flex items-center gap-1"
             >
               <Heart className="w-3 h-3 fill-rose-400" />
-              Durch Referenz verifiziert
+              {REFERENCE_SEEN_LABEL}
             </Badge>
           )}
         </div>

@@ -5,7 +5,6 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { loadProfilePrivate, saveProfilePrivate, loadSitterPrivate, saveSitterPrivate, SITTER_QUALIFICATION_LABEL, type SitterQualificationCategory } from "@/lib/privateProfile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,7 +33,6 @@ import {
   Award,
   CalendarCheck,
   LogOut,
-  ClipboardList,
   Heart,
   Info,
   Check,
@@ -50,7 +48,6 @@ import {
   Euro,
   ChevronRight,
   Archive,
-  Pen,
   ShieldCheck,
 } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -58,16 +55,30 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { Database } from "@/integrations/supabase/types";
 import BookingManager from "@/components/BookingManager";
-import SignatureSectionSitter from "@/components/SignatureSectionSitter";
 import CompletedBookingsList from "@/components/CompletedBookingsList";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import AiSkillSuggestions from "@/components/AiSkillSuggestions";
+import { aiVerificationEnabled } from "@/config/flags";
+import {
+  FUEHRUNGSZEUGNIS_HEADING,
+  FUEHRUNGSZEUGNIS_HINT,
+  FUEHRUNGSZEUGNIS_STATUS_NONE,
+  FUEHRUNGSZEUGNIS_STATUS_WAITING,
+  FUEHRUNGSZEUGNIS_UPLOAD,
+  MANUAL_REVIEW_LABEL,
+  AI_COMPETENCE_RELEASE_HINT,
+  AI_NOT_YET_SEEN,
+  AI_SUGGESTION_RELEASE_HINT,
+  CHECKLIST_DOCUMENT_SEEN,
+  DOCUMENT_DELETE_HINT,
+  documentStatusLabel,
+  fuehrungszeugnisSitterStatusLabel,
+} from "@/lib/verificationCopy";
 import LanguagePicker from "@/components/LanguagePicker";
-import ManualTrackingDialog from "@/components/ManualTrackingDialog";
-import PendingTrackingsList from "@/components/PendingTrackingsList";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
+import { fromPending } from "@/lib/pendingTables";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -82,7 +93,6 @@ import { resizeImage } from "@/lib/imageResize";
 import {
   validateBasics,
   validateAvailability,
-  validateBilling,
   firstTabWithError,
   FIELD_TO_TAB,
 } from "@/lib/sitterProfileValidation";
@@ -172,6 +182,9 @@ const SitterProfile = () => {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   const [sitterProfile, setSitterProfile] = useState<any>(null);
+  const [fuehrungszeugnisCurrent, setFuehrungszeugnisCurrent] = useState(false);
+  const [fuehrungszeugnisViewedOn, setFuehrungszeugnisViewedOn] = useState<string | null>(null);
+  const fzFileRef = useRef<HTMLInputElement>(null);
   const [documents, setDocuments] = useState<any[]>([]);
   const [careCompetencies, setCareCompetencies] = useState<CareNeedType[]>([]);
   const [verifiedCompetencies, setVerifiedCompetencies] = useState<Set<string>>(new Set());
@@ -193,35 +206,20 @@ const SitterProfile = () => {
   const [saving, setSaving] = useState(false);
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const [showTrackingDialog, setShowTrackingDialog] = useState(false);
-  const [trackingKey, setTrackingKey] = useState(0);
 
   const [fullName, setFullName] = useState("");
-  const [lastName, setLastName] = useState("");
   const [bio, setBio] = useState("");
   const [city, setCity] = useState("");
   const [postalCode, setPostalCode] = useState("");
   const [experienceYears, setExperienceYears] = useState(0);
   const [hourlyRate, setHourlyRate] = useState("");
   const [maxRadius, setMaxRadius] = useState(10);
-  const [signatureData, setSignatureData] = useState<string | null>(null);
-
-  // Daten für Pflegekassen-Abrechnung (sitter_profiles_private)
-  const [billingStreet, setBillingStreet] = useState("");
-  const [billingHouseNumber, setBillingHouseNumber] = useState("");
-  const [billingPostalCode, setBillingPostalCode] = useState("");
-  const [billingCity, setBillingCity] = useState("");
-  const [billingPhone, setBillingPhone] = useState("");
-  const [billingEmail, setBillingEmail] = useState("");
-  const [billingBirthDate, setBillingBirthDate] = useState<string>("");
-  const [billingTaxId, setBillingTaxId] = useState("");
-  const [billingQualCategory, setBillingQualCategory] = useState<SitterQualificationCategory>("");
-  const [billingQualDescription, setBillingQualDescription] = useState("");
 
   // Tabs / validation / completion / dirty tracking
   const [activeTab, setActiveTab] = useState<string>(() => {
     if (typeof window === "undefined") return "profil";
-    return localStorage.getItem("sitter-profile-tab") || "profil";
+    const stored = localStorage.getItem("sitter-profile-tab") || "profil";
+    return stored === "abrechnung" ? "profil" : stored;
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
@@ -237,11 +235,9 @@ const SitterProfile = () => {
     if (!initialLoadDone.current) return;
     setDirty(true);
   }, [
-    fullName, lastName, bio, city, postalCode, experienceYears, hourlyRate, maxRadius,
+    fullName, bio, city, postalCode, experienceYears, hourlyRate, maxRadius,
     selectedLanguages, selectedNativeLanguages, settingPreference, isSmoker, isPetFriendly,
     isCareerChanger, timeSlots, careCompetencies,
-    billingStreet, billingHouseNumber, billingPostalCode, billingCity, billingPhone,
-    billingEmail, billingBirthDate, billingTaxId, billingQualCategory, billingQualDescription,
   ]);
 
   // Warn before leaving with unsaved changes.
@@ -254,23 +250,6 @@ const SitterProfile = () => {
     window.addEventListener("beforeunload", handler);
     return () => window.removeEventListener("beforeunload", handler);
   }, [dirty]);
-
-  useEffect(() => {
-    if (!user) return;
-    loadProfilePrivate(user.id).then((p) => setSignatureData(p.signature_data));
-    loadSitterPrivate(user.id).then((sp) => {
-      setBillingStreet(sp.street ?? "");
-      setBillingHouseNumber(sp.house_number ?? "");
-      setBillingPostalCode(sp.postal_code ?? "");
-      setBillingCity(sp.city ?? "");
-      setBillingPhone(sp.phone ?? "");
-      setBillingEmail(sp.email ?? "");
-      setBillingBirthDate(sp.birth_date ?? "");
-      setBillingTaxId(sp.tax_id ?? "");
-      setBillingQualCategory(sp.qualification_category ?? "");
-      setBillingQualDescription(sp.qualification_description ?? "");
-    });
-  }, [user]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -290,6 +269,12 @@ const SitterProfile = () => {
     if (sp) {
       const sitterData = sp as any;
       setSitterProfile(sitterData);
+      const { data: release } = await fromPending("sitter_verification_effective")
+        .select("is_verified, viewed_at")
+        .eq("sitter_profile_id", sp.id)
+        .maybeSingle();
+      setFuehrungszeugnisCurrent(release?.is_verified === true);
+      setFuehrungszeugnisViewedOn(release?.viewed_at ?? null);
       setExperienceYears(sitterData.experience_years ?? 0);
       setHourlyRate(sitterData.hourly_rate?.toString() ?? "");
       setMaxRadius(sitterData.max_radius_km ?? 10);
@@ -333,7 +318,6 @@ const SitterProfile = () => {
     }
 
     setFullName(profile.full_name || "");
-    setLastName((profile as any).last_name || "");
     setBio(profile.bio || "");
     setCity(profile.city || "");
     setPostalCode(profile.postal_code || "");
@@ -358,15 +342,16 @@ const SitterProfile = () => {
     { value: "arbeitszeugnis", label: "Arbeitszeugnis / Referenz" },
   ];
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, forcedType?: string) => {
+    const uploadType = forcedType || selectedUploadEducation;
     if (!e.target.files?.[0] || !user || !sitterProfile) return;
-    if (!selectedUploadEducation) {
+    if (!uploadType) {
       toast({ title: "Bitte wähle zuerst einen Dokumenttyp aus", variant: "destructive" });
       return;
     }
 
-    const selectedEdu = educations.find((ed) => ed.id === selectedUploadEducation);
-    const selectedExtra = EXTRA_DOC_TYPES.find((d) => d.value === selectedUploadEducation);
+    const selectedEdu = forcedType ? undefined : educations.find((ed) => ed.id === uploadType);
+    const selectedExtra = EXTRA_DOC_TYPES.find((d) => d.value === uploadType);
 
     if (!selectedEdu && !selectedExtra) return;
 
@@ -396,37 +381,40 @@ const SitterProfile = () => {
       .single();
 
     if (docData) {
-      const expectsManualReview = docType === "fuehrungszeugnis";
-      toast({
-        title: expectsManualReview ? "Zur manuellen Prüfung eingereicht" : "KI-Vorschlag wird erstellt…",
-        description: expectsManualReview
-          ? "Erweiterte Führungszeugnisse werden nicht an die KI gesendet. Das inkludly-Team prüft das Dokument."
-          : "Das Ergebnis ist nur ein Vorschlag. Verifiziert wird das Profil erst nach Freigabe durch das Team.",
-      });
-      // The function loads file_path, document type and owner from the database.
+      const manual = !aiVerificationEnabled || docType === "fuehrungszeugnis";
+      if (manual) {
+        toast({
+          title: docType === "fuehrungszeugnis" ? FUEHRUNGSZEUGNIS_STATUS_WAITING : MANUAL_REVIEW_LABEL,
+        });
+      } else {
+        toast({
+          title: "KI-Vorschlag wird erstellt…",
+          description: AI_SUGGESTION_RELEASE_HINT,
+        });
+      }
       supabase.functions.invoke("verify-certificate", {
         body: { document_id: docData.id },
       }).then(({ data, error }) => {
+        if (!aiVerificationEnabled || data?.manual_review || docType === "fuehrungszeugnis") {
+          fetchData();
+          return;
+        }
         if (error) {
           console.error("AI verification error:", error);
           toast({ title: "Prüfung fehlgeschlagen", variant: "destructive" });
-        } else if (data?.manual_review) {
-          toast({
-            title: "Manuelle Prüfung",
-            description: "Dieses Dokument wird vom inkludly-Team geprüft und nicht an die KI übermittelt.",
-          });
-          fetchData();
-        } else if (data?.success) {
+          return;
+        }
+        if (data?.success) {
           const sugCount = data.suggested_competencies?.length || 0;
           if (sugCount > 0) {
             toast({
               title: "Mögliche Kompetenzen erkannt",
-              description: `${sugCount} Kompetenz${sugCount !== 1 ? "en" : ""} als Vorschlag erkannt. Eine Verifizierung erfolgt erst durch das inkludly-Team.`,
+              description: `${sugCount} Kompetenz${sugCount !== 1 ? "en" : ""} als Vorschlag erkannt. ${AI_COMPETENCE_RELEASE_HINT}`,
             });
           } else {
             toast({
               title: "KI-Vorschlag gespeichert",
-              description: `Qualifikation: ${data.data?.qualification_type || "–"} (Confidence: ${data.data?.confidence_score || 0}%). Noch nicht verifiziert.`,
+              description: `Qualifikation: ${data.data?.qualification_type || "–"} (Confidence: ${data.data?.confidence_score || 0}%). ${AI_NOT_YET_SEEN}`,
             });
           }
           fetchData();
@@ -440,7 +428,7 @@ const SitterProfile = () => {
   };
 
   const handleAcceptSuggestion = async (skill: CareNeedType) => {
-    if (!sitterProfile) return;
+    if (!aiVerificationEnabled || !sitterProfile) return;
     if (!careCompetencies.includes(skill)) {
       setCareCompetencies([...careCompetencies, skill]);
     }
@@ -450,7 +438,7 @@ const SitterProfile = () => {
   };
 
   const handleAcceptAllSuggestions = async () => {
-    if (!sitterProfile) return;
+    if (!aiVerificationEnabled || !sitterProfile) return;
     const newComps = [...careCompetencies];
     for (const skill of aiSuggestions) {
       if (!newComps.includes(skill)) newComps.push(skill);
@@ -517,33 +505,15 @@ const SitterProfile = () => {
     // Always save — validation only marks fields visually + shows a soft hint.
     const basics = validateBasics({ fullName, city, bio, avatarUrl });
     const availability = validateAvailability(timeSlots);
-    const billing = validateBilling({
-      street: billingStreet, houseNumber: billingHouseNumber, postalCode: billingPostalCode,
-      city: billingCity, phone: billingPhone, email: billingEmail,
-      birthDate: billingBirthDate, taxId: billingTaxId, qualCategory: billingQualCategory,
-    });
-    const merged = { ...basics.errors, ...availability.errors, ...billing.errors };
+    const merged = { ...basics.errors, ...availability.errors };
     setErrors(merged);
 
     setSaving(true);
     try {
       await supabase
         .from("profiles")
-        .update({ full_name: fullName, last_name: lastName || null, bio, city, postal_code: postalCode })
+        .update({ full_name: fullName, bio, city, postal_code: postalCode })
         .eq("user_id", user.id);
-
-      await saveSitterPrivate(user.id, sitterProfile.id, {
-        street: billingStreet || null,
-        house_number: billingHouseNumber || null,
-        postal_code: billingPostalCode || null,
-        city: billingCity || null,
-        phone: billingPhone || null,
-        email: billingEmail || null,
-        birth_date: billingBirthDate || null,
-        tax_id: billingTaxId || null,
-        qualification_category: billingQualCategory,
-        qualification_description: billingQualDescription || null,
-      });
 
       const updateData: any = {
         experience_years: experienceYears,
@@ -683,10 +653,11 @@ const SitterProfile = () => {
                   )}
                 </button>
                 {/* Verified Badge */}
-                {sitterProfile?.verification_status === "manual_approved" && (
+                {fuehrungszeugnisCurrent && (
                   <div className="absolute -bottom-1 -right-1 z-10">
                     <VerifiedBadge
                       verificationStatus="manual_approved"
+                      viewedOn={fuehrungszeugnisViewedOn}
                       fullName={fullName}
                       experienceYears={experienceYears}
                       size="lg"
@@ -723,29 +694,12 @@ const SitterProfile = () => {
                 >
                   <CompletedBookingsList role="sitter" id={sitterProfile?.id} />
                 </SectionCollapsible>
-
-                <SectionCollapsible
-                  icon={<ClipboardList className="w-5 h-5 text-violet-600" />}
-                  iconBg="bg-violet-100"
-                  sectionBg="bg-violet-50/40"
-                  title="Einsatz-Nacherfassungen"
-                >
-                  <PendingTrackingsList key={trackingKey} onUpdate={() => setTrackingKey((k) => k + 1)} />
-                  <Button
-                    variant="outline"
-                    onClick={() => setShowTrackingDialog(true)}
-                    className="w-full mt-4 rounded-2xl font-bold border-border"
-                  >
-                    <ClipboardList className="w-4 h-4 mr-2" />
-                    Einsatz manuell nacherfassen
-                  </Button>
-                </SectionCollapsible>
               </div>
             </div>
 
             {/* ─── PROFIL TABS ─── */}
             {(() => {
-              // Completion calculation: 8 required signals.
+              // Completion calculation: public profile signals only.
               const checks = [
                 !!avatarUrl,
                 !!fullName,
@@ -754,7 +708,6 @@ const SitterProfile = () => {
                 !!hourlyRate && parseFloat(hourlyRate) > 0,
                 timeSlots.length > 0,
                 careCompetencies.length > 0,
-                !!(billingStreet && billingPostalCode && billingCity && billingPhone && billingEmail && billingBirthDate && billingQualCategory && lastName),
               ];
               const completion = Math.round((checks.filter(Boolean).length / checks.length) * 100);
               const errorTabs = new Set(Object.keys(errors).map((k) => FIELD_TO_TAB[k]).filter(Boolean));
@@ -781,7 +734,6 @@ const SitterProfile = () => {
                   <TabsTrigger value="profil" className="rounded-xl">Profil<TabDot tab="profil" /></TabsTrigger>
                   <TabsTrigger value="verfuegbarkeit" className="rounded-xl">Verfügbarkeit<TabDot tab="verfuegbarkeit" /></TabsTrigger>
                   <TabsTrigger value="erfahrungen" className="rounded-xl">Erfahrungen</TabsTrigger>
-                  <TabsTrigger value="abrechnung" className="rounded-xl">Abrechnung<TabDot tab="abrechnung" /></TabsTrigger>
                   <TabsTrigger value="dokumente" className="rounded-xl">Dokumente</TabsTrigger>
                 </TabsList>
 
@@ -965,114 +917,6 @@ const SitterProfile = () => {
               </SectionCollapsible>
               </TabsContent>
 
-              {/* Daten für Pflegekassen-Abrechnung */}
-              <TabsContent value="abrechnung" className="mt-4 space-y-4">
-              <SectionCollapsible
-                icon={<FileBadge className="w-5 h-5 text-white" />}
-                iconBg="bg-rose-500"
-                sectionBg="bg-rose-50/40"
-                title="Daten für Pflegekassen-Abrechnung"
-                subtitle="§ 39 SGB XI – Verhinderungspflege"
-                defaultOpen
-              >
-                <div className="space-y-5">
-                  <div className="rounded-xl bg-white/70 p-3 text-xs text-slate-600 leading-relaxed">
-                    Diese Angaben werden auf jedem Leistungsnachweis aufgeführt, den Eltern bei
-                    ihrer Pflegekasse einreichen. Sie sind nur für dich, die jeweilige Familie
-                    während eines aktiven Auftrags und Admins sichtbar.
-                  </div>
-
-                  <div className="grid sm:grid-cols-2 gap-5">
-                    <div className="space-y-2">
-                      <Label>Nachname *</Label>
-                      <Input value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="z. B. Müller" className="rounded-xl bg-white/70" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Geburtsdatum *</Label>
-                      <Input type="date" value={billingBirthDate} onChange={(e) => setBillingBirthDate(e.target.value)} className={errCls("billingBirthDate")} />
-                      <ErrText k="billingBirthDate" />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-3">
-                    <div className="col-span-2 space-y-2">
-                      <Label>Straße *</Label>
-                      <Input value={billingStreet} onChange={(e) => setBillingStreet(e.target.value)} className={errCls("billingStreet")} />
-                      <ErrText k="billingStreet" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Nr. *</Label>
-                      <Input value={billingHouseNumber} onChange={(e) => setBillingHouseNumber(e.target.value)} className={errCls("billingHouseNumber")} />
-                      <ErrText k="billingHouseNumber" />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-3">
-                    <div className="space-y-2">
-                      <Label>PLZ *</Label>
-                      <Input value={billingPostalCode} onChange={(e) => setBillingPostalCode(e.target.value)} className={errCls("billingPostalCode")} />
-                      <ErrText k="billingPostalCode" />
-                    </div>
-                    <div className="col-span-2 space-y-2">
-                      <Label>Ort *</Label>
-                      <Input value={billingCity} onChange={(e) => setBillingCity(e.target.value)} className={errCls("billingCity")} />
-                      <ErrText k="billingCity" />
-                    </div>
-                  </div>
-
-                  <div className="grid sm:grid-cols-2 gap-5">
-                    <div className="space-y-2">
-                      <Label>Telefon *</Label>
-                      <Input type="tel" value={billingPhone} onChange={(e) => setBillingPhone(e.target.value)} placeholder="+49 …" className={errCls("billingPhone")} />
-                      <ErrText k="billingPhone" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>E-Mail *</Label>
-                      <Input type="email" value={billingEmail} onChange={(e) => setBillingEmail(e.target.value)} className={errCls("billingEmail")} />
-                      <ErrText k="billingEmail" />
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Steuer-ID (optional)</Label>
-                    <Input value={billingTaxId} onChange={(e) => setBillingTaxId(e.target.value)} placeholder="11-stellig" className={errCls("billingTaxId")} />
-                    <ErrText k="billingTaxId" />
-                    <p className="text-xs text-slate-500">Wird für die steuerliche Zuordnung deiner Honorare benötigt.</p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Qualifikations-Kategorie *</Label>
-                    <Select value={billingQualCategory || undefined} onValueChange={(v) => setBillingQualCategory(v as SitterQualificationCategory)}>
-                      <SelectTrigger className={errCls("billingQualCategory")}><SelectValue placeholder="Bitte auswählen" /></SelectTrigger>
-                      <SelectContent className="rounded-xl">
-                        {Object.entries(SITTER_QUALIFICATION_LABEL).map(([k, label]) => (
-                          <SelectItem key={k} value={k}>{label}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <ErrText k="billingQualCategory" />
-                    <p className="text-xs text-slate-500">Entscheidet, welcher Stundensatz von der Pflegekasse als plausibel akzeptiert wird.</p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Kurzbeschreibung deiner Qualifikation</Label>
-                    <Textarea value={billingQualDescription} onChange={(e) => setBillingQualDescription(e.target.value)} rows={3} placeholder="z. B. Examinierte Pflegefachkraft mit 5 Jahren Erfahrung in der Kinderpflege." className="rounded-xl bg-white/70 resize-none leading-relaxed" />
-                  </div>
-                </div>
-              </SectionCollapsible>
-
-              {/* Digitale Unterschrift (gehört thematisch zur Abrechnung) */}
-              <SectionCollapsible
-                icon={<Pen className="w-5 h-5 text-white" />}
-                iconBg="bg-violet-500"
-                sectionBg="bg-violet-50/40"
-                title="Digitale Unterschrift"
-                defaultOpen
-              >
-                <SignatureSectionSitter />
-              </SectionCollapsible>
-              </TabsContent>
-
               {/* Erfahrungen + Ausbildung */}
               <TabsContent value="erfahrungen" className="mt-4 space-y-4">
               <SectionCollapsible
@@ -1084,7 +928,7 @@ const SitterProfile = () => {
               >
                 <div className="space-y-4">
                   <AnimatePresence>
-                    {aiSuggestions.length > 0 && (
+                    {aiVerificationEnabled && aiSuggestions.length > 0 && (
                       <AiSkillSuggestions
                         suggestions={aiSuggestions}
                         onAccept={handleAcceptSuggestion}
@@ -1182,8 +1026,42 @@ const SitterProfile = () => {
               </SectionCollapsible>
               </TabsContent>
 
-              {/* Dokumente: Zertifikate + Digitale Unterschrift */}
+              {/* Dokumente: Zertifikate */}
               <TabsContent value="dokumente" className="mt-4 space-y-4">
+              <section className="rounded-2xl border border-slate-200 bg-white/80 p-5 space-y-3">
+                <h2 className="text-lg font-bold text-slate-800">{FUEHRUNGSZEUGNIS_HEADING}</h2>
+                <p id="fuehrungszeugnis-hint" className="text-sm text-slate-600">
+                  {FUEHRUNGSZEUGNIS_HINT}
+                </p>
+                <p className="text-sm font-semibold text-slate-800" aria-live="polite">
+                  {(() => {
+                    const submitted = documents.some((doc) =>
+                      doc.document_type === "fuehrungszeugnis"
+                      || String(doc.education_label || "").toLowerCase().includes("führungszeugnis")
+                      || String(doc.education_label || "").toLowerCase().includes("fuehrungszeugnis"),
+                    );
+                    if (!submitted) return FUEHRUNGSZEUGNIS_STATUS_NONE;
+                    if (fuehrungszeugnisViewedOn) return fuehrungszeugnisSitterStatusLabel(fuehrungszeugnisViewedOn);
+                    return FUEHRUNGSZEUGNIS_STATUS_WAITING;
+                  })()}
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  aria-describedby="fuehrungszeugnis-hint"
+                  disabled={uploadingDoc}
+                  onClick={() => fzFileRef.current?.click()}
+                >
+                  {FUEHRUNGSZEUGNIS_UPLOAD}
+                </Button>
+                <input
+                  ref={fzFileRef}
+                  type="file"
+                  accept="application/pdf,image/jpeg,image/png"
+                  className="hidden"
+                  onChange={(e) => handleFileUpload(e, "fuehrungszeugnis")}
+                />
+              </section>
               {/* Zertifikate */}
               <SectionCollapsible
                 icon={<FileBadge className="w-5 h-5 text-white" />}
@@ -1208,7 +1086,7 @@ const SitterProfile = () => {
                         <span
                           className={`text-xs font-bold px-3 py-1.5 rounded-full ${doc.validation_status === "validated" ? "bg-emerald-100 text-emerald-700" : doc.validation_status === "rejected" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"}`}
                         >
-                          {doc.validation_status === "validated" ? "Geprüft ✓" : doc.validation_status === "rejected" ? "Abgelehnt" : "In Prüfung"}
+                          {documentStatusLabel(doc.validation_status)}
                         </span>
                         <button
                           onClick={() => setDeleteDocId(doc.id)}
@@ -1237,7 +1115,6 @@ const SitterProfile = () => {
                       <SelectItem value="__header_extra" disabled className="text-xs font-bold text-slate-500 uppercase tracking-widest mt-2">Weitere Dokumente</SelectItem>
                       <SelectItem value="erste_hilfe_kind">Erste Hilfe am Kind</SelectItem>
                       <SelectItem value="spezial_zertifikat">Spezial-Zertifikat (PEG, UK, Autismus)</SelectItem>
-                      <SelectItem value="fuehrungszeugnis">Erweitertes Führungszeugnis</SelectItem>
                       <SelectItem value="arbeitszeugnis">Arbeitszeugnis / Referenz</SelectItem>
                     </SelectContent>
                   </Select>
@@ -1288,7 +1165,7 @@ const SitterProfile = () => {
                         { label: "Name", points: 10, done: hasName },
                         { label: "Profilbild", points: 10, done: hasAvatar },
                         { label: "Bio (>20 Zeichen)", points: 20, done: hasBio },
-                        { label: "Dokument geprüft", points: 40, done: hasDocs },
+                        { label: CHECKLIST_DOCUMENT_SEEN, points: 40, done: hasDocs },
                         { label: "Erfahrung", points: 20, done: experienceYears > 0 },
                       ].map((item) => (
                         <div
@@ -1328,17 +1205,12 @@ const SitterProfile = () => {
           </Button>
         </div>
       </div>
-      <ManualTrackingDialog
-        open={showTrackingDialog}
-        onOpenChange={setShowTrackingDialog}
-        onCreated={() => setTrackingKey((k) => k + 1)}
-      />
       <AlertDialog open={!!deleteDocId} onOpenChange={(o) => !o && setDeleteDocId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Zertifikat wirklich löschen?</AlertDialogTitle>
             <AlertDialogDescription>
-              Das Dokument wird dauerhaft entfernt. Eltern sehen es nicht mehr und die KI-Verifizierung geht verloren.
+              {DOCUMENT_DELETE_HINT}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

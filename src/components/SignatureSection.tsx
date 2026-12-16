@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { CheckCircle2, Zap, Shield, PenTool, FileText, Mail, AlertCircle, Trash2 } from "lucide-react";
+import { CheckCircle2, Zap, Shield, PenTool, FileText, Mail, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { loadProfilePrivate, saveProfilePrivate } from "@/lib/privateProfile";
@@ -26,7 +26,7 @@ interface Props {
 /**
  * Klare Zwei-Wege-Darstellung der Unterschrift.
  * - Digital (im Profil gespeichert, keine Einreichung bei der Pflegekasse)
- * - Handschriftlich (optional, nötig für DRV V0060 §126a BGB)
+ * - Handschriftlich (optional)
  */
 export default function SignatureSection({ role = "eltern" }: Props) {
   const { user, profile } = useAuth();
@@ -95,7 +95,7 @@ export default function SignatureSection({ role = "eltern" }: Props) {
         <ul className="space-y-1.5 text-sm text-emerald-900 mb-4">
           <li className="flex gap-2"><Zap className="w-4 h-4 mt-0.5 shrink-0" />Schneller & sofort erledigt</li>
           <li className="flex gap-2"><CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />Wird in deinem Profil gespeichert</li>
-          <li className="flex gap-2"><Shield className="w-4 h-4 mt-0.5 shrink-0" />Bleibt im Profil und geht nicht an eine Pflegekasse</li>
+          <li className="flex gap-2"><Shield className="w-4 h-4 mt-0.5 shrink-0" />Audit-Log: Zeitstempel und App-Version, ohne IP und ohne PDF-Hash</li>
           <li className="flex gap-2"><PenTool className="w-4 h-4 mt-0.5 shrink-0" />Einmal zeichnen und im Profil speichern</li>
         </ul>
 
@@ -136,7 +136,6 @@ export default function SignatureSection({ role = "eltern" }: Props) {
         <ul className="space-y-1.5 text-sm text-slate-700">
           <li className="flex gap-2"><FileText className="w-4 h-4 mt-0.5 shrink-0" />Nur wenn du Papier-Kopien für dein Archiv brauchst</li>
           <li className="flex gap-2"><Mail className="w-4 h-4 mt-0.5 shrink-0" />Aufwändiger (ausdrucken + Post)</li>
-          <li className="flex gap-2"><AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />Pflicht für DRV-Rentenantrag V0060 (§126a BGB)</li>
         </ul>
       </div>
 
@@ -147,24 +146,12 @@ export default function SignatureSection({ role = "eltern" }: Props) {
         </h5>
         <p className="text-sm text-sky-900">
           inkludly reicht die Unterschrift nicht ein und sagt nicht zu, dass eine Pflegekasse sie akzeptiert.{" "}
-          Gespeichert werden Zeitstempel und App-Version im Audit-Log, die IP-Adresse bei der Bestätigung und ein SHA-256-Hash beim PDF.{" "}
+          Gespeichert werden dein Unterschriftsbild und im Protokoll Zeitpunkt, App-Version und
+          Browser-Kennung (User-Agent). Eine IP-Adresse wird nicht erfasst.{" "}
           <Link to="/datenschutz" className="underline font-semibold">
             Datenschutzerklärung
           </Link>
         </p>
-      </div>
-
-      <div className="bg-amber-50 border-l-4 border-amber-500 rounded-r-xl p-4 space-y-2">
-        <h5 className="font-bold text-amber-900 flex items-center gap-2 text-sm">
-          <AlertCircle className="w-4 h-4" /> DRV-Rentenantrag V0060
-        </h5>
-        <p className="text-sm text-amber-900">
-          ❌ Digital reicht <span className="font-bold">nicht</span> — die DRV verlangt Papier (§126a BGB).
-        </p>
-        <div className="text-sm text-amber-900 space-y-1">
-          <p><span className="font-bold">Option A:</span> V0060 ausdrucken, handschriftlich unterschreiben, per Post.</p>
-          <p><span className="font-bold">Option B (empfohlen):</span> Online-Portal der DRV mit elektronischem Personalausweis (eID).</p>
-        </div>
       </div>
 
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>

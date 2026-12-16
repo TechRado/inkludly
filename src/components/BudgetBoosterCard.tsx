@@ -4,7 +4,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Sparkles,
   RefreshCw,
-  FileText,
   Info,
   HelpCircle,
   ChevronDown,
@@ -354,7 +353,7 @@ export default function BudgetBoosterCard({ profile }: Props) {
                       />
                       <PillarInfo
                         title="3. Rentenversicherung (§ 44 SGB XI)"
-                        desc="Wenn du unter 30h/Woche arbeitest, zahlt die Pflegekasse Rentenbeiträge für dich — so als hättest du einen Job."
+                        desc="Wenn du unter 30 Stunden pro Woche arbeitest, kann die Pflegekasse Rentenbeiträge für dich zahlen. Den Antrag stellst du selbst."
                         color="bg-violet-100 text-violet-700"
                       />
                     </div>
@@ -541,13 +540,11 @@ export default function BudgetBoosterCard({ profile }: Props) {
             </div>
           )}
 
-          {/* Renten-Button */}
+          {/* Renten-Hinweis: nur Information, kein Antrag über inkludly */}
           {breakdown.rente === 1 && (
-            <button
-              onClick={() => navigate("/antrag-rentenversicherung")}
+            <div
               className="w-full p-4 rounded-2xl bg-violet-50 
-              border-2 border-violet-100 hover:bg-violet-100 
-              transition-colors text-left flex items-center gap-3"
+              border-2 border-violet-100 text-left flex items-center gap-3"
             >
               <div
                 className="w-10 h-10 rounded-xl bg-violet-100 
@@ -558,10 +555,10 @@ export default function BudgetBoosterCard({ profile }: Props) {
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-bold text-violet-700">✓ Rentenversicherungsanspruch</p>
                 <p className="text-xs text-violet-600 leading-snug">
-                  Pflegekasse zahlt Rentenbeiträge für dich. Antrag stellen →
+                  Wenn du unter 30 Stunden pro Woche arbeitest, kann die Pflegekasse Rentenbeiträge für dich zahlen. Den Antrag stellst du selbst bei der Pflegekasse.
                 </p>
               </div>
-            </button>
+            </div>
           )}
 
 
@@ -583,7 +580,7 @@ export default function BudgetBoosterCard({ profile }: Props) {
               ) : (
                 <>
                   <ChevronDown className="w-4 h-4" />
-                  Anträge & Aktionen
+                  Budget anpassen
                 </>
               )}
             </button>
@@ -600,37 +597,15 @@ export default function BudgetBoosterCard({ profile }: Props) {
                 className="overflow-hidden"
               >
                 <div className="space-y-3 pt-1">
-                  {/* CTAs */}
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button
-                      onClick={() => navigate("/antrag-rentenversicherung")}
-                      variant="outline"
-                      className="rounded-2xl font-bold text-xs h-10 
-                      bg-white/70 border-emerald-200 hover:bg-white 
-                      transition-all shadow-sm relative"
-                    >
-                      <FileText className="w-3.5 h-3.5 mr-1" />
-                      Rentenantrag
-                      {(profile as any)?.pension_application_generated_at && (
-                        <span
-                          className="absolute -top-1.5 -right-1.5 
-                        w-5 h-5 rounded-full bg-emerald-500 flex 
-                        items-center justify-center shadow-md"
-                        >
-                          <Check className="w-3 h-3 text-white" strokeWidth={3} />
-                        </span>
-                      )}
-                    </Button>
-                    <Button
-                      onClick={() => navigate("/budget-wizard")}
-                      className="rounded-2xl font-bold text-xs h-10 
-                      bg-emerald-600 hover:bg-emerald-700 shadow-md 
-                      shadow-emerald-200"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5 mr-1" />
-                      Neu berechnen
-                    </Button>
-                  </div>
+                  <Button
+                    onClick={() => navigate("/budget-wizard")}
+                    className="w-full rounded-2xl font-bold text-xs h-10 
+                    bg-emerald-600 hover:bg-emerald-700 shadow-md 
+                    shadow-emerald-200"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5 mr-1" />
+                    Neu berechnen
+                  </Button>
                 </div>
               </motion.div>
             )}

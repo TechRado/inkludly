@@ -295,7 +295,9 @@ const WelcomeWizard = () => {
 
                   <div className="mt-4 p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200 flex items-start gap-2">
                     <Sparkles className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                    <p className="text-xs text-emerald-800 leading-snug">{SITTER_ANERKENNUNG_EIN}</p>
+                    <p className="text-xs text-emerald-800 leading-snug">
+                      {SITTER_ANERKENNUNG_EIN} inkludly reicht den Betrag nicht ein.
+                    </p>
                   </div>
                 </div>
 
@@ -411,7 +413,7 @@ const WelcomeWizard = () => {
             {currentStepId === "rente" && (
               <StepCard
                 title="Arbeitest du weniger als 30 h die Woche?"
-                subtitle="Dann zahlt die Pflegekasse Rentenbeiträge für dich — so als hättest du einen Job."
+                subtitle="Dann kann die Pflegekasse Rentenbeiträge für dich zahlen, wenn die Voraussetzungen erfüllt sind."
               >
                 <YesNo
                   selected={answers.works_under_30h}
@@ -423,8 +425,8 @@ const WelcomeWizard = () => {
                       b === true
                         ? {
                             icon: <Sparkles className="w-10 h-10 text-violet-500" />,
-                            title: "Rente wird mitbezahlt!",
-                            subtitle: "Eine Sorge weniger für später.",
+                            title: "Rentenbeiträge möglich",
+                            subtitle: "Den Antrag stellst du selbst bei der Pflegekasse.",
                           }
                         : undefined,
                     )
@@ -433,8 +435,8 @@ const WelcomeWizard = () => {
                 <div className="mt-4 p-3 rounded-2xl bg-violet-50 border border-violet-200 flex items-start gap-2">
                   <Info className="w-3.5 h-3.5 text-violet-500 shrink-0 mt-0.5" />
                   <p className="text-xs text-violet-800 leading-snug">
-                    Je nach Pflegegrad zahlt die Kasse <strong>139–736 € Rentenbeiträge pro Monat</strong> für dich. Das
-                    kann deine spätere Rente um mehrere Rentenpunkte erhöhen.
+                    Wie hoch die Beiträge sind, hängt vom Pflegegrad und vom Umfang der Pflege ab. Ob du Anspruch
+                    hast, entscheidet die Pflegekasse.
                   </p>
                 </div>
               </StepCard>
@@ -481,8 +483,8 @@ const WelcomeWizard = () => {
                   <div className="mt-3 p-2.5 rounded-xl bg-violet-50 border border-violet-200 text-xs text-violet-800 leading-snug flex items-center gap-2">
                     <Check className="w-3.5 h-3.5 text-violet-500 shrink-0" />
                     <span>
-                      <strong>Rentenversicherungsanspruch vorhanden.</strong> Die Pflegekasse zahlt Rentenbeiträge für
-                      dich.
+                      <strong>Rentenbeiträge möglich.</strong> Frag deine Pflegekasse, ob die Voraussetzungen erfüllt
+                      sind.
                     </span>
                   </div>
                 )}

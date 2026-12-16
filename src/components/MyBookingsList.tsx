@@ -337,7 +337,7 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
         });
         toast({
           title: "Bereits bestätigt ✓",
-          description: "Dieser Einsatz war schon gegengezeichnet — er ist abrechnungsfähig.",
+          description: "Dieser Einsatz war schon von beiden Seiten bestätigt.",
         });
       } else {
         setConflictInfo((prev) => {
@@ -345,7 +345,7 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
           n.delete(bookingId);
           return n;
         });
-        toast({ title: "Zeiten bestätigt ✅", description: "Einsatz ist jetzt abrechnungsfähig." });
+        toast({ title: "Zeiten bestätigt ✅", description: "Beide Seiten haben bestätigt." });
         setBillingDialogBookingId(bookingId);
       }
       fetchBookings();
@@ -518,7 +518,7 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
                 );
               })()}
               {b.status === "completed" && parentConfirmed && !conflictInfo.get(b.id) && (
-                <p className="text-xs text-success font-medium">✅ Zeiten bestätigt — abrechnungsfähig</p>
+                <p className="text-xs text-success font-medium">✅ Zeiten bestätigt</p>
               )}
               {b.response_note && b.status !== "pending" && (
                 <p className="text-xs text-muted-foreground pl-2 border-l-2 border-border">

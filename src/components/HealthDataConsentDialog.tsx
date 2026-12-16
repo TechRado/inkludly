@@ -73,15 +73,17 @@ const HealthDataConsentDialog = ({ open, userId, childId, onConsent, onCancel }:
                   <li>Besondere Betreuungshinweise</li>
                 </ul>
                 <p>
-                  Diese Daten werden <strong>AES-256 verschlüsselt</strong> auf Ihrem Gerät verschlüsselt,
-                  bevor sie unseren Server erreichen. Nur Sie können die Daten entschlüsseln.
+                  Krankenkasse, Versicherungsnummer und Betreuungshinweise werden auf unserem Server
+                  zusätzlich <strong>AES-256 verschlüsselt</strong>. Diagnosen, Förderbedarfe und Pflegegrad
+                  sind durch Zugriffsregeln geschützt, aber nicht zusätzlich verschlüsselt. Sehen können die
+                  Daten nur Sie selbst und die Administratoren von inkludly.
                 </p>
               </div>
 
               <div className="flex items-start gap-2 text-xs text-muted-foreground">
                 <FileText className="w-4 h-4 shrink-0 mt-0.5" />
                 <p>
-                  Sie können diese Einwilligung jederzeit in Ihrem Profil widerrufen.{" "}
+                  Sie können diese Einwilligung jederzeit auf der Seite Ihres Kindes widerrufen.{" "}
                   <Link to="/datenschutz" className="underline font-semibold hover:text-foreground inline-flex items-center gap-0.5">
                     Datenschutzerklärung <ExternalLink className="w-3 h-3" />
                   </Link>

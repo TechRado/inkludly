@@ -176,7 +176,11 @@ export async function revokeChildHealthConsent(
       health_insurance: null,
       insurance_number: null,
       notes: null,
-      diagnoses: null,
+      // NOT NULL in der DB: leeres Array statt null, sonst schlägt das Leeren fehl
+      diagnoses: [],
+      care_level: null,
+      mental_cognitive_needs: [],
+      physical_medical_needs: [],
     })
     .eq("id", childId)
     .eq("parent_id", userId);
@@ -203,6 +207,16 @@ export async function revokeChildHealthConsent(
       error: wipeError as unknown as Error,
       healthDataDeleted: false,
     };
+  }
+
+  // Förderbedarfe aus der Auswahl liegen in einer eigenen Tabelle.
+  const { error: needsError } = await supabase
+    .from("child_care_needs")
+    .delete()
+    .eq("child_id", childId);
+  if (needsError) {
+    console.error("[dsgvo] child_care_needs konnten nicht gelöscht werden.", { childId });
+    return { error: needsError as unknown as Error, healthDataDeleted: false };
   }
 
   void logAccess("consent_revoked", "health_data_consent", childId, {
