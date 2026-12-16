@@ -365,7 +365,7 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
                     {wasCancelled && (
                       <div
                         className="inline-flex items-center gap-1 rounded-md border border-warning/40 bg-warning-muted px-2 py-1 text-xs text-warning-foreground"
-                        title="Die Eltern haben die zuvor eingereichte Abrechnung storniert. Diese Stunden sind wieder offen und können neu abgerechnet werden."
+                        title="Die Eltern haben den Eintrag storniert. Diese Stunden sind wieder offen."
                       >
                         <Undo2 className="w-3 h-3" />
                         Wieder offen — Storno durch Eltern

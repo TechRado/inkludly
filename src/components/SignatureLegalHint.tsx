@@ -1,9 +1,9 @@
 import { ShieldCheck, AlertTriangle } from "lucide-react";
 
 /**
- * Einheitlicher Rechtshinweis zur Gültigkeit digitaler Signaturen.
- * - ✅ Pflegekasse §39 SGB XI: digitale Bestätigung mit Audit-Trail reicht
- * - ❌ DRV V0060: handschriftliche Unterschrift bzw. Online-Portal mit ELSTER/AusweisApp
+ * Hinweis zur gespeicherten Bestätigung.
+ * inkludly reicht nichts bei der Pflegekasse ein.
+ * DRV V0060: handschriftliche Unterschrift bzw. Online-Portal mit ELSTER/AusweisApp.
  */
 export default function SignatureLegalHint({
   variant = "compact",
@@ -19,9 +19,8 @@ export default function SignatureLegalHint({
       >
         <ShieldCheck className="w-4 h-4 text-sky-600 mt-0.5 shrink-0" />
         <p className="text-sky-900">
-          Deine digitale Bestätigung ist für{" "}
-          <span className="font-bold">Pflegekassen-Abrechnungen (§39 SGB XI)</span>{" "}
-          rechtsgültig — gespeichert mit Zeitstempel, IP und SHA-256-Hash.
+          Deine digitale Bestätigung wird gespeichert. inkludly reicht sie nicht
+          bei einer Pflegekasse ein und sagt nicht zu, dass eine Kasse sie akzeptiert.
         </p>
       </div>
     );
@@ -34,10 +33,8 @@ export default function SignatureLegalHint({
       <div className="flex items-start gap-2">
         <ShieldCheck className="w-4 h-4 text-sky-600 mt-0.5 shrink-0" />
         <p className="text-sky-900">
-          <span className="font-bold">Pflegekasse (§39 SGB XI):</span> Deine
-          digitale Bestätigung ist rechtsgültig. Sie wird mit Zeitstempel,
-          IP-Adresse, App-Version und SHA-256-Hash des PDFs revisionssicher
-          protokolliert (DSGVO Art. 5 Abs. 2).
+          <span className="font-bold">Pflegekasse:</span> inkludly reicht keine
+          Bestätigung ein und sagt nicht zu, dass eine Kasse sie akzeptiert.
         </p>
       </div>
       <div className="flex items-start gap-2">

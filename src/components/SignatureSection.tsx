@@ -24,7 +24,7 @@ interface Props {
 
 /**
  * Klare Zwei-Wege-Darstellung der Unterschrift.
- * - Digital (empfohlen, rechtsgültig für §39 SGB XI)
+ * - Digital (im Profil gespeichert, keine Einreichung bei der Pflegekasse)
  * - Handschriftlich (optional, nötig für DRV V0060 §126a BGB)
  */
 export default function SignatureSection({ role = "eltern" }: Props) {
@@ -83,7 +83,7 @@ export default function SignatureSection({ role = "eltern" }: Props) {
         </h3>
       </div>
       <p className="text-sm text-slate-700 leading-relaxed">
-        Für Pflegekassen-Abrechnungen brauchst du eine Unterschrift. Wähle einen Weg:
+        Du kannst eine Unterschrift hinterlegen. Wähle einen Weg:
       </p>
 
       {/* DIGITAL */}
@@ -93,9 +93,9 @@ export default function SignatureSection({ role = "eltern" }: Props) {
         </h4>
         <ul className="space-y-1.5 text-sm text-emerald-900 mb-4">
           <li className="flex gap-2"><Zap className="w-4 h-4 mt-0.5 shrink-0" />Schneller & sofort erledigt</li>
-          <li className="flex gap-2"><CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />Rechtsgültig — Pflegekasse akzeptiert das (§39 SGB XI)</li>
-          <li className="flex gap-2"><Shield className="w-4 h-4 mt-0.5 shrink-0" />Audit-Trail: Zeitstempel, IP, App-Version, PDF-Hash</li>
-          <li className="flex gap-2"><PenTool className="w-4 h-4 mt-0.5 shrink-0" />Einmal zeichnen → automatisch auf jeder Abrechnung</li>
+          <li className="flex gap-2"><CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />Wird in deinem Profil gespeichert</li>
+          <li className="flex gap-2"><Shield className="w-4 h-4 mt-0.5 shrink-0" />Bleibt im Profil und geht nicht an eine Pflegekasse</li>
+          <li className="flex gap-2"><PenTool className="w-4 h-4 mt-0.5 shrink-0" />Einmal zeichnen und im Profil speichern</li>
         </ul>
 
         {loading ? (
@@ -142,12 +142,10 @@ export default function SignatureSection({ role = "eltern" }: Props) {
       {/* INFO BOXEN */}
       <div className="bg-sky-50 border-l-4 border-sky-500 rounded-r-xl p-4">
         <h5 className="font-bold text-sky-900 flex items-center gap-2 mb-1 text-sm">
-          <Shield className="w-4 h-4" /> Pflegekasse (§39 SGB XI)
+          <Shield className="w-4 h-4" /> Pflegekasse
         </h5>
         <p className="text-sm text-sky-900">
-          ✅ Deine digitale Bestätigung ist rechtsgültig. TK, AOK, Barmer & Co. akzeptieren das
-          ohne zusätzliche handschriftliche Unterschrift. Alles wird mit Timestamp, IP und SHA-256-Hash
-          DSGVO-konform protokolliert (Art. 5 Abs. 2).
+          inkludly reicht die Unterschrift nicht ein und sagt nicht zu, dass eine Pflegekasse sie akzeptiert.
         </p>
       </div>
 
@@ -169,7 +167,7 @@ export default function SignatureSection({ role = "eltern" }: Props) {
           <AlertDialogHeader>
             <AlertDialogTitle>Unterschrift wirklich löschen?</AlertDialogTitle>
             <AlertDialogDescription>
-              Deine digitale Unterschrift wird dauerhaft entfernt. Sie muss neu gezeichnet werden, bevor du weitere Pflegekassen-Abrechnungen erstellen kannst.
+              Deine digitale Unterschrift wird dauerhaft entfernt. Sie muss neu gezeichnet werden, wenn du sie wieder im Profil hinterlegen willst.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
