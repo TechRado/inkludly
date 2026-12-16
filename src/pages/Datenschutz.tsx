@@ -60,6 +60,21 @@ const Datenschutz = () => {
               <li>✓ Krankenkasse, Versicherungsnummer, Betreuungshinweise (Notizen)</li>
             </ul>
           </div>
+          <div>
+            <p className="font-semibold text-foreground mb-2">Betreuungspersonen (Sitter):</p>
+            <ul className="space-y-1 ml-3 text-muted-foreground text-sm">
+              <li>✓ Profilangaben: Erfahrung, Qualifikationen (Selbstangabe), Sprachen, Umkreis, Stundensatz, Haustiere, Raucher</li>
+              <li>✓ Hochgeladene Nachweise und der Vermerk zur Einsicht ins Führungszeugnis</li>
+            </ul>
+          </div>
+          <div>
+            <p className="font-semibold text-foreground mb-2">Bei der Nutzung (alle):</p>
+            <ul className="space-y-1 ml-3 text-muted-foreground text-sm">
+              <li>✓ Nachrichten, Anfragen und Buchungen</li>
+              <li>✓ Bewertungen und Feedback</li>
+              <li>✓ Aufrufe von Sitter-Profilen: Zeitpunkt und, falls eingeloggt, wer das Profil angesehen hat</li>
+            </ul>
+          </div>
         </div>
       ),
     },
@@ -301,20 +316,15 @@ const Datenschutz = () => {
                 und der User-Agent. Die IP-Adresse wird bei diesem Speichervorgang nicht mitgeschrieben.
               </li>
               <li>
-                Bestätigung in <code>confirmation_logs</code>, wenn Sie eine Erklärung bestätigen:
-                Zeitpunkt (<code>confirmed_at</code>), App-Version (<code>app_version</code>),
-                IP-Adresse (<code>ip_address</code>, sofern sie ermittelt werden kann),
-                Name (<code>full_name</code>) und Art der Bestätigung (<code>document_type</code>).
-                Ein User-Agent steht in <code>confirmation_logs</code> nicht.
-                Liegt später eine PDF vor, kann der Speicherpfad (<code>pdf_file_path</code>) ergänzt werden.
-              </li>
-              <li>
-                Beim Erzeugen eines PDF ein SHA-256-Hash in den Metadaten des Audit-Eintrags.
+                Aus früheren Versionen der App können Bestätigungen in <code>confirmation_logs</code>
+                gespeichert sein (Name, Art der Bestätigung, Zeitpunkt, App-Version, PDF-Pfad). Die
+                IP-Adressen darin löschen wir. Neue Einträge entstehen nicht mehr.
               </li>
             </ul>
             <p className="text-muted-foreground text-xs mt-2">
-              Dieselben Angaben nennt der Hinweis an der Unterschrift: Unterschriftsbild, Zeitpunkt,
-              App-Version, User-Agent, IP-Adresse, Name, Art der Bestätigung und beim PDF ein SHA-256-Hash.
+              Dieselben Angaben nennt der Hinweis an der Unterschrift: Unterschriftsbild sowie im
+              Protokoll Zeitpunkt, App-Version und Browser-Kennung (User-Agent). Eine IP-Adresse wird
+              nicht erfasst.
             </p>
           </div>
 
@@ -323,16 +333,6 @@ const Datenschutz = () => {
             <p className="text-muted-foreground text-xs">
               Die Speicherung erfolgt zur Durchführung der Nutzung und zum Nachweis,
               dass die Bestätigung abgegeben wurde (Art. 6 Abs. 1 lit. b und lit. f DSGVO).
-            </p>
-          </div>
-
-          <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
-            <p className="font-semibold text-amber-900 mb-1">DRV-Rentenantrag V0060</p>
-            <p className="text-amber-900 text-xs">
-              Für den Rentenantrag V0060 verlangt die Deutsche Rentenversicherung eine
-              handschriftliche Unterschrift auf dem Ausdruck oder die Einreichung über das
-              DRV-Online-Portal mit ELSTER bzw. AusweisApp. Die in der App gespeicherte
-              Bestätigung ersetzt das nicht.
             </p>
           </div>
 
