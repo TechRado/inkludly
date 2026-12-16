@@ -14,6 +14,16 @@ describe("bookingSlotStart", () => {
     expect(start.toISOString()).toBe("2026-03-20T09:00:00.000Z");
   });
 
+  it("keeps Berlin wall time across the spring-forward Sunday", () => {
+    const start = bookingSlotStart(new Date("2026-03-28T14:00:00.000Z"), 0, "10:00");
+    expect(start.toISOString()).toBe("2026-03-29T08:00:00.000Z");
+  });
+
+  it("keeps Berlin wall time across the fall-back Sunday", () => {
+    const start = bookingSlotStart(new Date("2026-10-24T13:00:00.000Z"), 0, "10:00");
+    expect(start.toISOString()).toBe("2026-10-25T09:00:00.000Z");
+  });
+
   it("gives a later recurring booking its own next occurrence", () => {
     const first = bookingSlotStart(new Date("2026-03-10T14:00:00.000Z"), 5, "10:00");
     const again = bookingSlotStart(new Date("2026-03-17T11:00:00.000Z"), 5, "10:00");

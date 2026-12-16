@@ -65,6 +65,24 @@ BEGIN
   IF later_week = first_week THEN
     RAISE EXCEPTION 'Wiederkehrende Buchung faellt auf die erste Woche';
   END IF;
+
+  -- Sommerzeit 2026: 29.03. 02:00 CET -> 03:00 CEST. Slot Sonntag 10:00 bleibt 10:00 Ortszeit.
+  IF EXTRACT(DOW FROM timestamptz '2026-03-28 15:00:00+01' AT TIME ZONE 'Europe/Berlin')::int <> 6 THEN
+    RAISE EXCEPTION 'Sommer-Fixture ist kein Samstag';
+  END IF;
+  got := public.booking_slot_start(timestamptz '2026-03-28 15:00:00+01', 0, time '10:00');
+  IF got <> timestamptz '2026-03-29 10:00:00+02' THEN
+    RAISE EXCEPTION 'Sommerzeit falsch: %', got;
+  END IF;
+
+  -- Winterzeit 2026: 25.10. 03:00 CEST -> 02:00 CET. Slot Sonntag 10:00 bleibt 10:00 Ortszeit.
+  IF EXTRACT(DOW FROM timestamptz '2026-10-24 15:00:00+02' AT TIME ZONE 'Europe/Berlin')::int <> 6 THEN
+    RAISE EXCEPTION 'Winter-Fixture ist kein Samstag';
+  END IF;
+  got := public.booking_slot_start(timestamptz '2026-10-24 15:00:00+02', 0, time '10:00');
+  IF got <> timestamptz '2026-10-25 10:00:00+01' THEN
+    RAISE EXCEPTION 'Winterzeit falsch: %', got;
+  END IF;
 END $$;
 
 SELECT public.qk_clear_jwt();
