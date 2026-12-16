@@ -82,7 +82,7 @@ describe("accept_ai_skill_suggestion", () => {
     await db.exec("CREATE ROLE authenticated NOINHERIT;");
     await db.exec(bootstrap);
     await db.exec(readFileSync(
-      resolve("supabase/migrations/20261216000300_accept_ai_skill_suggestion.sql"),
+      resolve("supabase/migrations/20261216000500_accept_ai_skill_suggestion.sql"),
       "utf8",
     ));
     await db.exec(`

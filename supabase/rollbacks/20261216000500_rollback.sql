@@ -1,4 +1,4 @@
--- Rollback fuer 20261216000300_accept_ai_skill_suggestion.sql.
+-- Rollback fuer 20261216000500_accept_ai_skill_suggestion.sql.
 -- Stellt die Trigger-Funktionen aus 20261216000100 und 20261216000200 wieder her
 -- und die Insert-Policy fuer ai_skill_suggestions.
 -- Im SQL-Editor ausfuehren. Gemergt heisst nicht, dass dieser Rollback live ist.
