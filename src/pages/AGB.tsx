@@ -14,7 +14,7 @@ const AGB = () => (
         </div>
         <div>
           <h2 className="font-heading text-base font-semibold text-foreground mb-1">3. Registrierung</h2>
-          <p>Registrierung ohne Grundgebühr. Wahrheitsgemäße Angaben sind Pflicht.</p>
+          <p>Die Registrierung ist kostenlos. Wahrheitsgemäße Angaben sind Pflicht.</p>
         </div>
         <div>
           <h2 className="font-heading text-base font-semibold text-foreground mb-1">4. Haftungsausschluss</h2>
