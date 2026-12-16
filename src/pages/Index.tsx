@@ -17,7 +17,7 @@ const points = [
   {
     icon: ShieldCheck,
     title: "Vertrauen von Anfang an",
-    desc: "Qualifikationen werden geprüft. Erweiterte Führungszeugnisse möglich. Ihr entscheidet, wem ihr euer Kind anvertraut.",
+    desc: "Betreuer:innen laden Nachweise hoch. Ihr könnt das erweiterte Führungszeugnis beim Kennenlernen einsehen. Ihr entscheidet, wem ihr euer Kind anvertraut.",
   },
   {
     icon: MessageCircle,
