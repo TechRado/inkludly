@@ -3,7 +3,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * Interaktiver Filter- oder Auswahl-Chip.
- * `label` ist der konkrete Bedarf. Ohne Label steht der Gruppenname.
+ * `label` (optional, v1.3) ist der konkrete Bedarf und der zugängliche Name.
+ * Ohne Label steht der Gruppenname. Kein aria-label, Icon bleibt aria-hidden.
  */
 export function CategoryChip({
   group,
