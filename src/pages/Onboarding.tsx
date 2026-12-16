@@ -23,7 +23,7 @@ const steps: OnboardingStep[] = [
     title: "Hallo, ich bin Jan.",
     subtitle: "Vater eines wunderbaren Jungen.",
     body: "Mein Sohn ist non-verbaler Autist. Er lacht mit den Augen, liebt Züge über alles – und braucht Menschen, die ihn wirklich verstehen. Diese Plattform habe ich gebaut, weil ich weiß, wie es sich anfühlt, keinen passenden Babysitter zu finden.",
-    accent: "hsl(var(--rainbow-red))",
+    accent: "hsl(var(--info))",
   },
   {
     icon: Users,
@@ -31,7 +31,7 @@ const steps: OnboardingStep[] = [
     title: "Ihr seid nicht allein.",
     subtitle: "",
     body: "Jede Familie mit einem besonderen Kind kennt dieses Gefühl: Man möchte abends mal raus, aber wem vertraut man sein Kind an? Hier findest du Fachkräfte, die Erfahrung mit Autismus, Epilepsie, Trisomie 21 und vielen weiteren Besonderheiten haben.",
-    accent: "hsl(var(--rainbow-orange))",
+    accent: "hsl(var(--warning))",
   },
   {
     icon: Calendar,
@@ -39,7 +39,7 @@ const steps: OnboardingStep[] = [
     title: "Zeit als Paar gewinnen.",
     subtitle: "Denn auch ihr verdient eine Auszeit.",
     body: "Ob Date-Night, Arzttermin oder einfach mal durchatmen – ihr habt es verdient. Und euer Kind verdient jemanden, der nicht nur aufpasst, sondern versteht. Genau das vermitteln wir.",
-    accent: "hsl(var(--rainbow-green))",
+    accent: "hsl(var(--success))",
   },
   {
     icon: Star,
@@ -47,7 +47,7 @@ const steps: OnboardingStep[] = [
     title: "Verhinderungspflege",
     subtitle: "",
     body: "Über die Verhinderungspflege kann die Pflegekasse Kosten erstatten.",
-    accent: "hsl(var(--rainbow-blue))",
+    accent: "hsl(var(--info))",
   },
   {
     icon: Star,
@@ -55,7 +55,7 @@ const steps: OnboardingStep[] = [
     title: "Du bist Pionier!",
     subtitle: "Alles kostenlos — für immer als Danke.",
     body: "Wir starten gerade erst. Als Pionier-Nutzer ist inkludly für dich komplett kostenlos. Hilf uns mit deinem Feedback, die beste Plattform für besondere Familien zu bauen.",
-    accent: "hsl(var(--rainbow-orange))",
+    accent: "hsl(var(--warning))",
     showMascot: true,
   },
 ];

@@ -4,16 +4,13 @@ import {
   SIGNED_URL_TTL_SECONDS,
   aiSuggestionDecision,
   callerMayAccessDocument,
+  certificateAiReviewEnabled,
+  corsHeadersFor,
   isUuid,
   nextDocumentStatus,
-  routeDocument,
+  reviewRoute,
+  storedDocumentType,
 } from "../_shared/certificateVerification.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
 
 // Map of keywords to care_need_type values for automatic skill suggestion
 const SKILL_KEYWORD_MAP: Record<string, string[]> = {
@@ -57,11 +54,11 @@ function getSystemPrompt(documentType: string): string {
   if (documentType === "arbeitszeugnis") {
     return `Du bist ein Experte für die Analyse von Arbeitszeugnissen im Bereich Kinderbetreuung und Pflege.
 Fokussiere dich auf die Extraktion von:
-- Praxiserfahrungen mit spezifischen Behinderungsbildern
-- Dauer der Tätigkeit und genannte Diagnosen
-- Konkrete pflegerische/pädagogische Tätigkeiten
+- Dauer der Tätigkeit und den Zeitraum
+- Konkrete pflegerische oder pädagogische Tätigkeiten
+- Die ausstellende Stelle
 Setze document_category immer auf "informal".
-Bei Arbeitszeugnissen: Lies den gesamten Text sorgfältig und extrahiere ALLE erwähnten Fachkompetenzen, Behinderungsbilder und Praxiserfahrungen als kommagetrennte Stichpunkte für skills_summary.
+Bei Arbeitszeugnissen: Lies den gesamten Text und fasse Tätigkeiten, Dauer und fachliche Aufgaben als kommagetrennte Stichpunkte für skills_summary. Übernimm keine Gesundheitsdaten.
 Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und lesbar ist:
 - 80-100: Klar lesbar, sieht authentisch aus
 - 50-79: Teilweise lesbar oder unsicher
@@ -75,7 +72,7 @@ Dokumentkategorie:
 - "formal": Staatliche Urkunden, Diplome, IHK-Zertifikate, Berufsabschlüsse
 - "informal": Arbeitszeugnisse, Beurteilungen, Fortbildungsnachweise, Teilnahmebescheinigungen
 
-Bei informellen Dokumenten: Lies den gesamten Text sorgfältig und extrahiere ALLE erwähnten Fachkompetenzen, Behinderungsbilder und Praxiserfahrungen als kommagetrennte Stichpunkte für skills_summary.
+Bei informellen Dokumenten: Lies den gesamten Text und fasse fachliche Tätigkeiten und Fortbildungen als kommagetrennte Stichpunkte für skills_summary. Übernimm keine Gesundheitsdaten.
 Bei formalen Dokumenten: skills_summary kann leer bleiben oder die Fachrichtung enthalten.
 
 Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und lesbar ist:
@@ -101,11 +98,11 @@ function getUserPrompt(documentType: string, educationLabel?: string): string {
 
 Fokus:
 1. Extrahiere den Namen, die ausstellende Institution und das Datum.
-2. Analysiere die genannten Tätigkeiten und extrahiere alle Diagnosen/Behinderungsbilder, mit denen die Person gearbeitet hat.
+2. Fasse die genannten Tätigkeiten zusammen. Übernimm keine Gesundheitsdaten.
 3. Extrahiere die Tätigkeitsdauer und den Umfang der Erfahrung.
-4. Schreibe alle gefundenen Fachkompetenzen in skills_summary.
+4. Schreibe Tätigkeiten und Dauer in skills_summary, ohne Gesundheitsdaten.
 5. Setze document_category auf "informal".
-6. KI-Empfehlung: Für welche konkreten Betreuungsszenarien ist diese Fachkraft besonders geeignet?
+6. KI-Empfehlung: Für welche Betreuungssituationen ist die Fachkraft anhand von Tätigkeit und Dauer geeignet? Ohne Gesundheitsdaten.
 7. education_match: true (bei Arbeitszeugnissen immer true).
 
 Rufe die Funktion "extract_certificate_data" mit den extrahierten Daten auf.`;
@@ -121,7 +118,7 @@ ${educationLabel ? `WICHTIG: Der/die Fachkraft gibt an, dieses Dokument belege d
 
 2. Extrahiere die Basisdaten (Name, Qualifikation, Datum, Institution).
 
-3. Deep Analysis – Suche gezielt nach Praxiserfahrungen mit spezifischen Behinderungsbildern und Fachkompetenzen:
+3. Deep Analysis – Fasse fachliche Tätigkeiten und Fortbildungen zusammen, ohne Gesundheitsdaten:
    - Autismus-Spektrum, Down-Syndrom/Trisomie 21, ADHS/ADS
    - Cerebralparese, Epilepsie, Spina bifida
    - Magensonden-/PEG-Erfahrung, Tracheostoma-Versorgung
@@ -141,17 +138,17 @@ ${educationLabel ? `WICHTIG: Der/die Fachkraft gibt an, dieses Dokument belege d
 Rufe die Funktion "extract_certificate_data" mit den extrahierten Daten auf.`;
 }
 
-function json(body: unknown, status = 200): Response {
+function json(req: Request, body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...corsHeadersFor(req.headers.get("Origin")), "Content-Type": "application/json" },
   });
 }
 
-function internalError(logLabel: string, err?: unknown): Response {
+function internalError(req: Request, logLabel: string, err?: unknown): Response {
   const detail = err instanceof Error ? err.message : err ? String(err) : "";
   console.error(logLabel, detail);
-  return json({ error: "Internal error" }, 500);
+  return json(req, { error: "Internal error" }, 500);
 }
 
 type StoredSuggestion = {
@@ -181,13 +178,13 @@ function suggestionBody(row: StoredSuggestion, suggested: string[], idempotent: 
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
+    return new Response(null, { headers: corsHeadersFor(req.headers.get("Origin")) });
   }
 
   try {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader?.startsWith("Bearer ")) {
-      return json({ error: "Unauthorized" }, 401);
+      return json(req, { error: "Unauthorized" }, 401);
     }
     const token = authHeader.slice("Bearer ".length);
 
@@ -199,7 +196,7 @@ serve(async (req) => {
 
     const { data: userData, error: authError } = await authClient.auth.getUser(token);
     if (authError || !userData?.user) {
-      return json({ error: "Unauthorized" }, 401);
+      return json(req, { error: "Unauthorized" }, 401);
     }
     const authUserId = userData.user.id;
 
@@ -207,7 +204,7 @@ serve(async (req) => {
     try {
       body = await req.json();
     } catch {
-      return json({ error: "Invalid JSON" }, 400);
+      return json(req, { error: "Invalid JSON" }, 400);
     }
 
     // file_path, sitter_profile_id, document_type and education_label from the
@@ -215,7 +212,7 @@ serve(async (req) => {
     // ownership check below.
     const documentId = body?.document_id;
     if (!isUuid(documentId)) {
-      return json({ error: "document_id is required" }, 400);
+      return json(req, { error: "document_id is required" }, 400);
     }
 
     // Ownership is resolved with the caller's JWT so RLS hides other people's
@@ -228,10 +225,10 @@ serve(async (req) => {
       .maybeSingle();
 
     if (docErr) {
-      return internalError("verify-certificate document lookup failed", docErr.message);
+      return internalError(req, "verify-certificate document lookup failed", docErr.message);
     }
     if (!doc) {
-      return json({ error: "Forbidden" }, 403);
+      return json(req, { error: "Forbidden" }, 403);
     }
 
     const { data: sitter, error: sitterErr } = await authClient
@@ -241,10 +238,10 @@ serve(async (req) => {
       .maybeSingle();
 
     if (sitterErr) {
-      return internalError("verify-certificate profile lookup failed", sitterErr.message);
+      return internalError(req, "verify-certificate profile lookup failed", sitterErr.message);
     }
     if (!sitter) {
-      return json({ error: "Forbidden" }, 403);
+      return json(req, { error: "Forbidden" }, 403);
     }
 
     const { data: profile, error: profileErr } = await authClient
@@ -254,7 +251,7 @@ serve(async (req) => {
       .maybeSingle();
 
     if (profileErr) {
-      return internalError("verify-certificate owner lookup failed", profileErr.message);
+      return internalError(req, "verify-certificate owner lookup failed", profileErr.message);
     }
 
     const filePath = doc.file_path;
@@ -263,23 +260,51 @@ serve(async (req) => {
       ownerUserId: profile?.user_id,
       filePath,
     })) {
-      return json({ error: "Forbidden" }, 403);
+      return json(req, { error: "Forbidden" }, 403);
     }
 
-    const docType = doc.document_type || "qualification";
     const educationLabel = doc.education_label || undefined;
-
-    // Erweiterte Führungszeugnisse stay in the admin queue (status pending).
-    // They are not signed, not fetched, and not sent to the AI gateway.
-    if (routeDocument({ documentType: docType, educationLabel }) === "manual_review") {
-      return json({
+    const aiEnabled = certificateAiReviewEnabled(Deno.env.get("CERTIFICATE_AI_REVIEW_ENABLED"));
+    // Flag off blocks every document type. No rate-limit call and no gateway.
+    if (!aiEnabled || reviewRoute({
+      aiEnabled,
+      documentType: doc.document_type,
+      educationLabel,
+      filePath,
+    }) === "manual_review") {
+      return json(req, {
         success: true,
         manual_review: true,
         suggestion_only: false,
         idempotent: true,
-        message: "Erweiterte Führungszeugnisse werden manuell geprüft und nicht an die KI übermittelt.",
+        message: !aiEnabled
+          ? "Wird manuell geprüft."
+          : "Erweiterte Führungszeugnisse werden manuell geprüft und nicht an die KI übermittelt.",
       });
     }
+
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    if (!serviceRoleKey || !supabaseUrl) {
+      return internalError(req, "verify-certificate service credentials missing");
+    }
+    const supabase = createClient(supabaseUrl, serviceRoleKey);
+
+    const { data: allowed, error: rateError } = await supabase.rpc("consume_certificate_review_attempt", {
+      _user_id: authUserId,
+    });
+    if (rateError) {
+      return internalError(req, "verify-certificate rate limit failed", rateError.message);
+    }
+    if (allowed !== true) {
+      return json(req, { error: "Zu viele Prüfungen. Bitte später erneut versuchen." }, 429);
+    }
+
+    const docType = storedDocumentType({
+      documentType: doc.document_type,
+      educationLabel,
+      filePath,
+    });
 
     const { data: existingVerification, error: existingErr } = await authClient
       .from("sitter_verifications")
@@ -289,30 +314,23 @@ serve(async (req) => {
       .maybeSingle();
 
     if (existingErr) {
-      return internalError("verify-certificate existing verification lookup failed", existingErr.message);
+      return internalError(req, "verify-certificate existing verification lookup failed", existingErr.message);
     }
     if (existingVerification) {
-      return json(suggestionBody(existingVerification, [], true));
+      return json(req, suggestionBody(existingVerification, [], true));
     }
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) {
-      return internalError("verify-certificate AI key missing");
+      return internalError(req, "verify-certificate AI key missing");
     }
-
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    if (!serviceRoleKey || !supabaseUrl) {
-      return internalError("verify-certificate service credentials missing");
-    }
-    const supabase = createClient(supabaseUrl, serviceRoleKey);
 
     const { data: signedUrlData, error: urlError } = await authClient.storage
       .from("sitter-documents")
       .createSignedUrl(filePath, SIGNED_URL_TTL_SECONDS);
 
     if (urlError || !signedUrlData?.signedUrl) {
-      return internalError("verify-certificate signed url failed", urlError?.message);
+      return internalError(req, "verify-certificate signed url failed", urlError?.message);
     }
 
     const fileUrl = signedUrlData.signedUrl;
@@ -431,18 +449,18 @@ serve(async (req) => {
 
     if (!aiResponse.ok) {
       if (aiResponse.status === 429) {
-        return json({ error: "Rate limit erreicht, bitte später erneut versuchen." }, 429);
+        return json(req, { error: "Rate limit erreicht, bitte später erneut versuchen." }, 429);
       }
       if (aiResponse.status === 402) {
-        return json({ error: "Guthaben aufgebraucht." }, 402);
+        return json(req, { error: "Guthaben aufgebraucht." }, 402);
       }
-      return internalError("verify-certificate AI gateway error", String(aiResponse.status));
+      return internalError(req, "verify-certificate AI gateway error", String(aiResponse.status));
     }
 
     const aiData = await aiResponse.json();
     const toolCall = aiData.choices?.[0]?.message?.tool_calls?.[0];
     if (!toolCall?.function?.arguments) {
-      return internalError("verify-certificate AI returned no structured data");
+      return internalError(req, "verify-certificate AI returned no structured data");
     }
 
     const extracted = JSON.parse(toolCall.function.arguments);
@@ -478,10 +496,10 @@ serve(async (req) => {
           .limit(1)
           .maybeSingle();
         if (raced) {
-          return json(suggestionBody(raced, [], true));
+          return json(req, suggestionBody(raced, [], true));
         }
       }
-      return internalError("verify-certificate insert failed", insertError.message);
+      return internalError(req, "verify-certificate insert failed", insertError.message);
     }
 
     if (decision.profileUpdate !== null) {
@@ -497,7 +515,7 @@ serve(async (req) => {
         .eq("sitter_profile_id", doc.sitter_profile_id)
         .in("validation_status", ["pending", "ai_checked"]);
       if (statusError) {
-        return internalError("verify-certificate document status update failed", statusError.message);
+        return internalError(req, "verify-certificate document status update failed", statusError.message);
       }
     }
 
@@ -524,7 +542,7 @@ serve(async (req) => {
       }
     }
 
-    return json(suggestionBody({
+    return json(req, suggestionBody({
       qualification_type: extracted.qualification_type || null,
       confidence_score: decision.confidenceScore,
       education_match: decision.educationMatch,
@@ -532,6 +550,6 @@ serve(async (req) => {
       ai_recommendation: extracted.ai_recommendation || null,
     }, newSuggestions, false));
   } catch (e) {
-    return internalError("verify-certificate error", e);
+    return internalError(req, "verify-certificate error", e);
   }
 });

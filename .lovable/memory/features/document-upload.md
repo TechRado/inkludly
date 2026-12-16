@@ -13,10 +13,9 @@ Neben Ausbildungsnachweisen können Sitter jetzt auch hochladen:
 
 ## KI-Analyse
 
-Edge Function `verify-certificate` erhält `document_type` Parameter.
-- Arbeitszeugnisse → Skills-Extraktion, `verification_source = 'referenz'`
-- Führungszeugnisse → Nur Gültigkeitsprüfung
-- Andere → Standard-Zertifikatsanalyse
+Stand 16.12.2026: Die KI-Prüfung ist aus (`CERTIFICATE_AI_REVIEW_ENABLED` nicht gesetzt). Nichts wird automatisch als geprüft oder verifiziert markiert.
+- Führungszeugnis: Admin sieht es ein, speichert nur „eingesehen am / gültig bis“ (`fuehrungszeugnis_sightings`), die Datei wird danach gelöscht. Keine KI, keine Kopie.
+- Andere Nachweise: Status „In Prüfung“, Freigabe nur durch einen Menschen.
 
 ## Quereinsteiger
 
@@ -28,4 +27,4 @@ Edge Function `verify-certificate` erhält `document_type` Parameter.
 
 - Sekundärsortierung nach `experience_years` bei gleichem Match-Score
 - Badge "Hohe Praxiserfahrung" wenn `experience_years > 3` und passende Competencies
-- "Durch Referenz verifiziert" Badges in SitterDetail
+- Keine Badges mit „verifiziert“ oder „geprüft“ für Selbstangaben oder Referenzen (UWG). Nur Badges mit Datum wie „Führungszeugnis eingesehen am“.

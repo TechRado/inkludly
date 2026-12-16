@@ -1202,12 +1202,12 @@ Hinweise:
 - `xs`, `sm`, `base` in `fontSize` sind Standardnamen und schon bekannt.
 - Falls später tailwind-merge 3 installiert wird: Die Form `extend: { classGroups }` gilt dort genauso; vor dem Wechsel die Tests unten erneut laufen lassen.
 
-**Test (Node-Skript, Node ≥ 22.18 bzw. 24 wie hier; lädt TypeScript direkt, keine neue Abhängigkeit). Das Skript importiert die echte Datei `src/lib/utils.ts`, deshalb prüft es genau den Code, der ausgeliefert wird:**
+**Test (`src/lib/utils.test.ts`, Aufruf `bun run test`). Der Test importiert die echte Datei `src/lib/utils.ts`, deshalb prüft er genau den Code, der ausgeliefert wird:**
 
 ```js
-// scripts/check-cn.mjs – Aufruf im Repo-Root: node scripts/check-cn.mjs
+// src/lib/utils.test.ts – Aufruf im Repo-Root: bun run test
 import { twMerge as defaultTwMerge } from "tailwind-merge";
-import { cn } from "../src/lib/utils.ts";
+import { cn } from "./utils";
 
 const expect = [
   ["border-control border-ink", "border-control border-ink"],
@@ -1781,7 +1781,7 @@ Je ein PR pro Schritt, in dieser Reihenfolge. Alex merged. Nach jedem PR muss di
 1. `public/fonts/` anlegen (6 woff2 + 2 Lizenzdateien, Abschnitt 2.1).
 2. `src/index.css` vollständig durch 9.1 ersetzen (entfernt Google-Fonts-Import, `.hero-gradient`, `.card-elevated`, `.badge-trust/sage/warm`, `.rainbow-*`, `.font-handwritten`).
 3. `tailwind.config.ts` vollständig durch 9.2 ersetzen.
-3a. `src/lib/utils.ts` vollständig durch 9.2.1 ersetzen (`cn()` mit `extendTailwindMerge`) und `node scripts/check-cn.mjs` ausführen (alle Prüfungen OK). Gehört zwingend zu PR 1, weil sonst ab PR 2 Ränder und Schriftgrößen verschwinden.
+3a. `src/lib/utils.ts` vollständig durch 9.2.1 ersetzen (`cn()` mit `extendTailwindMerge`) und `bun run test` ausführen (`src/lib/utils.test.ts`, alle Prüfungen OK). Gehört zwingend zu PR 1, weil sonst ab PR 2 Ränder und Schriftgrößen verschwinden.
 4. `index.html`: Preloads + `theme-color` (2.1).
 5. `src/App.tsx`: `MotionConfig reducedMotion="user"` (9.7).
 6. `src/components/ui/sonner.tsx`: `theme="light"` fest.
@@ -1866,7 +1866,7 @@ Amber-Pille → Gründerzeile (6.6). Glow-Blobs (`rose-200/40 … blur-3xl`) lö
 - [ ] `.dark`-Block vorhanden, nicht aktiv. Smoke-Test aus Abschnitt 8 bestanden. `rg "dark:" src` → 0 Treffer. Sonner fest auf `light`.
 
 **cn() / tailwind-merge (v1.3)**
-- [ ] `src/lib/utils.ts` nutzt `extendTailwindMerge`. `node scripts/check-cn.mjs` (9.2.1): alle Prüfungen OK.
+- [ ] `src/lib/utils.ts` nutzt `extendTailwindMerge`. `bun run test` (`src/lib/utils.test.ts`, 9.2.1): alle Prüfungen OK.
 - [ ] Im Browser: Input, Textarea, Select, Checkbox und Buttons haben sichtbar ihren Rand (1,5 px); ungültige Felder zeigen roten Rand **und** 2 px Breite.
 - [ ] `<Button asChild onClick={…}><a …></a></Button>`: Klick löst `onClick` aus.
 

@@ -14,8 +14,6 @@ const entries: SitemapEntry[] = [
   { path: "/impressum", changefreq: "monthly", priority: "0.3" },
   { path: "/datenschutz", changefreq: "monthly", priority: "0.3" },
   { path: "/agb", changefreq: "monthly", priority: "0.3" },
-  { path: "/antrag-verhinderungspflege", changefreq: "monthly", priority: "0.5" },
-  { path: "/antrag-rentenversicherung", changefreq: "monthly", priority: "0.5" },
 ];
 
 function generateSitemap(entries: SitemapEntry[]) {
