@@ -95,6 +95,7 @@ test("lädt den Budget-Rechner und rechnet", async () => {
 
   await parentPage.getByRole("button", { name: /PG 3/ }).click();
   await expect(parentPage.getByRole("heading", { name: "Dein Entlastungsbetrag" })).toBeVisible();
+  await expect(parentPage.getByText("Bis zu 131 € pro Monat für anerkannte Entlastungsangebote, Erstattung über deine Pflegekasse.")).toBeVisible();
   await parentPage.getByRole("button", { name: /Noch gar nicht/ }).click();
   await expect(parentPage.getByRole("heading", { name: /Sitter-Budget/ })).toBeVisible();
   await parentPage.getByRole("button", { name: "Noch nicht", exact: true }).click();
