@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Home, Search, MessageSquare, User, LayoutDashboard, ArrowLeft, Shield, LogOut, Star } from "lucide-react";
+import { Home, Search, MessageSquare, User, LayoutDashboard, ArrowLeft, Shield, LogOut } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useUnreadCount } from "@/hooks/useUnreadCount";
 import { cn } from "@/lib/utils";
@@ -88,8 +88,7 @@ const AppShell = ({ children, backTo, title, hideTabs = false, bgClassName = "bg
 
         <div className="flex shrink-0 items-center gap-2">
           {!title && user && (
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-label text-foreground">
-              <Star className="h-4 w-4" aria-hidden="true" />
+            <span className="inline-flex items-center rounded-md border border-border bg-card px-3 py-1.5 text-label text-foreground">
               Pionier · Kostenlos
             </span>
           )}
