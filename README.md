@@ -46,7 +46,7 @@ Die Repository-Einstellung **Workflow permissions: Read and write** ist nicht n�
 4. **Environment `production`:** Deployment branches nur `main`, Required Reviewer Alex (Owner-Einstellung). Der Functions-Deploy wartet darauf. Solange die Secrets fehlen, startet dieser Job nicht. Fork-PRs und Pull-Request-CI lösen ihn nicht aus.
 5. **Seed nie gegen Live:** kein `supabase db reset --linked` und kein `--include-seed` auf dem verknüpften Projekt. `supabase/seed.sql` enthält keine Beta-Codes. Der CI-Lauf legt pro Durchgang zufällige Codes nur in der lokalen Datenbank an.
 
-Preview-Deploys laufen über Cloudflare Pages ([`.github/workflows/preview.yml`](.github/workflows/preview.yml)). Build und Deploy sind getrennte Jobs. Ohne Secrets bleibt der Check grün und es wird nichts deployed.
+Preview-Deploys laufen über Cloudflare Pages ([`.github/workflows/preview.yml`](.github/workflows/preview.yml)). Build und Deploy sind getrennte Jobs. Ohne Secrets ist der Job `preview` skipped, mit `::warning`, und nicht required. Es wird nichts deployed.
 
 Playwright ([`.github/workflows/e2e.yml`](.github/workflows/e2e.yml), Check `e2e`, Ubuntu 24.04) deckt Registrierung, Login/Logout, Suche, Buchung und den Rechner `/budget-wizard` ab. Der Rechner rechnet mit 131 € monatlich (1.572 € im Jahr, § 45b SGB XI) plus 3.539 € gemeinsamem Jahresbetrag. `handle_new_user` setzt auf `main` keine Rolle; die Rollen-Assertion ist `test.fixme` bis #8. Kind, Sitter-Profil, Slot und Buchung legt eine `service_role`-Fixture nur auf dem lokalen Stack an, nicht der Nutzer-Client. Die Suche (`/suche`) ist ein `ProtectedRoute` und ruft `get_matching_sitters` erst nach dem Login auf.
 

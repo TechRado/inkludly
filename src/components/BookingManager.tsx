@@ -224,7 +224,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
     if (error) {
       toast({ title: "Fehler", description: error.message, variant: "destructive" });
     } else {
-      toast({ title: "Zeit bestätigt! ✅", description: "Der Einsatz ist jetzt für die Abrechnung freigegeben." });
+      toast({ title: "Zeit bestätigt! ✅", description: "Die Zeiten sind bestätigt." });
       if (user && booking) {
         try {
           const { data: existing } = await supabase
@@ -250,7 +250,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
             await supabase.from("messages").insert({
               conversation_id: convId,
               sender_id: user.id,
-              content: `✅ Ich habe die Zeit für den Einsatz am ${day} (${time}) bestätigt. Der Einsatz ist jetzt für deine Abrechnung freigegeben.`,
+              content: `✅ Ich habe die Zeit für den Einsatz am ${day} (${time}) bestätigt.`,
             });
           }
         } catch (e) {

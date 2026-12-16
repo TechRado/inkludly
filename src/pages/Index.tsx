@@ -166,7 +166,7 @@ const Index = () => {
             {
               icon: ShieldCheck,
               title: "Vertrauen von Anfang an",
-              desc: "Qualifikationen werden geprüft. Erweiterte Führungszeugnisse möglich. Ihr entscheidet, wem ihr euer Kind anvertraut.",
+              desc: "Sitter geben ihre Erfahrung selbst an. Das erweiterte Führungszeugnis sehen wir ein und vermerken nur Datum und Gültigkeit. Ihr entscheidet, wem ihr euer Kind anvertraut.",
               gradient: "from-amber-100 to-amber-50",
               iconColor: "text-amber-700",
             },

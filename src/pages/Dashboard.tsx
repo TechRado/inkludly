@@ -5,7 +5,6 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   Loader2,
   ChevronRight,
-  Receipt,
   Sparkles,
   X,
   MessageCircle,
@@ -23,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import LiveTimer from "@/components/LiveTimer";
 import BudgetBoosterCard from "@/components/BudgetBoosterCard";
+import { isFeatureEnabled } from "@/lib/featureFlags";
 import { FounderNote } from "@/components/FounderNote";
 import BetaWelcomeModal from "@/components/BetaWelcomeModal";
 import { DAYS_SHORT, toIsoWeekday } from "@/lib/dateUtils";
@@ -276,11 +276,13 @@ const Dashboard = () => {
           <HoverCardContent align="start" className="w-80 rounded-2xl border-border shadow-xl">
             <div className="space-y-2">
               <h4 className="text-sm font-bold text-foreground">Verhinderungs- und Kurzzeitpflege zusammengeführt</h4>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Seit 01.07.2025 gibt es einen gemeinsamen Jahresbetrag von{" "}
-                <span className="font-bold text-sky-700">3.539 €</span> (§ 42a SGB XI). Du kannst frei wählen, wie du
-                diesen Topf für Sitter, Ersatzpflege oder Kurzzeitpflege einsetzt — kein Transfer mehr nötig.
-              </p>
+              {isFeatureEnabled("calculatorRules2027Approved") && (
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Seit 01.07.2025 gibt es einen gemeinsamen Jahresbetrag von{" "}
+                  <span className="font-bold text-sky-700">3.539 €</span> (§ 42a SGB XI). Du kannst frei wählen, wie du
+                  diesen Topf für Sitter, Ersatzpflege oder Kurzzeitpflege einsetzt — kein Transfer mehr nötig.
+                </p>
+              )}
               <p className="text-xs text-muted-foreground italic pt-1 border-t border-border">
                 Unverbindliche Information. inkludly bietet keine Rechtsberatung.
               </p>
@@ -443,21 +445,6 @@ const Dashboard = () => {
             })
           )}
         </motion.div>
-
-        {/* CTA to billing */}
-        <motion.button
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.15 }}
-          onClick={() => navigate("/abrechnung")}
-          className="w-full flex items-center justify-between p-5 bg-emerald-600 text-white rounded-pill font-bold text-sm hover:bg-emerald-700 transition-all hover:scale-[1.01] active:scale-[0.99]"
-        >
-          <div className="flex items-center gap-3">
-            <Receipt className="w-5 h-5" />
-            <span>Abrechnungs-Center öffnen</span>
-          </div>
-          <ChevronRight className="w-5 h-5" />
-        </motion.button>
 
         {/* Feedback CTA */}
         <motion.button

@@ -23,15 +23,15 @@ const steps: OnboardingStep[] = [
     title: "Hallo, ich bin Jan.",
     subtitle: "Vater eines wunderbaren Jungen.",
     body: "Mein Sohn ist non-verbaler Autist. Er lacht mit den Augen, liebt Züge über alles – und braucht Menschen, die ihn wirklich verstehen. Diese Plattform habe ich gebaut, weil ich weiß, wie es sich anfühlt, keinen passenden Babysitter zu finden.",
-    accent: "hsl(var(--rainbow-red))",
+    accent: "hsl(var(--info))",
   },
   {
     icon: Users,
     iconBg: "from-orange-200 to-amber-200",
     title: "Ihr seid nicht allein.",
-    subtitle: "Hunderte Familien suchen das Gleiche.",
+    subtitle: "",
     body: "Jede Familie mit einem besonderen Kind kennt dieses Gefühl: Man möchte abends mal raus, aber wem vertraut man sein Kind an? Hier findest du Fachkräfte, die Erfahrung mit Autismus, Epilepsie, Trisomie 21 und vielen weiteren Besonderheiten haben.",
-    accent: "hsl(var(--rainbow-orange))",
+    accent: "hsl(var(--warning))",
   },
   {
     icon: Calendar,
@@ -39,15 +39,15 @@ const steps: OnboardingStep[] = [
     title: "Zeit als Paar gewinnen.",
     subtitle: "Denn auch ihr verdient eine Auszeit.",
     body: "Ob Date-Night, Arzttermin oder einfach mal durchatmen – ihr habt es verdient. Und euer Kind verdient jemanden, der nicht nur aufpasst, sondern versteht. Genau das vermitteln wir.",
-    accent: "hsl(var(--rainbow-green))",
+    accent: "hsl(var(--success))",
   },
   {
     icon: Star,
     iconBg: "from-blue-200 to-indigo-200",
-    title: "Alles abgesichert.",
-    subtitle: "Bis zu 1.612 € pro Jahr von der Pflegekasse.",
-    body: "Mit der Verhinderungspflege (§ 39 SGB XI) übernimmt die Pflegekasse die Kosten. Wir helfen dir beim Antrag und bei der Abrechnung – damit du dich auf das Wichtige konzentrieren kannst: eure Familie.",
-    accent: "hsl(var(--rainbow-blue))",
+    title: "Verhinderungspflege",
+    subtitle: "",
+    body: "Über die Verhinderungspflege kann die Pflegekasse Kosten erstatten.",
+    accent: "hsl(var(--info))",
   },
   {
     icon: Star,
@@ -55,7 +55,7 @@ const steps: OnboardingStep[] = [
     title: "Du bist Pionier!",
     subtitle: "Alles kostenlos — für immer als Danke.",
     body: "Wir starten gerade erst. Als Pionier-Nutzer ist inkludly für dich komplett kostenlos. Hilf uns mit deinem Feedback, die beste Plattform für besondere Familien zu bauen.",
-    accent: "hsl(var(--rainbow-orange))",
+    accent: "hsl(var(--warning))",
     showMascot: true,
   },
 ];
@@ -124,12 +124,14 @@ const Onboarding = () => {
             </div>
 
             {/* Text */}
-            <h1 className="font-heading text-2xl font-bold text-foreground text-center mb-1">
+            <h1 className={`font-heading text-2xl font-bold text-foreground text-center ${step.subtitle ? "mb-1" : "mb-4"}`}>
               {step.title}
             </h1>
-            <p className="text-sm font-medium text-center mb-4" style={{ color: step.accent }}>
-              {step.subtitle}
-            </p>
+            {step.subtitle ? (
+              <p className="text-sm font-medium text-center mb-4" style={{ color: step.accent }}>
+                {step.subtitle}
+              </p>
+            ) : null}
             <p className="text-sm text-muted-foreground leading-relaxed text-center">
               {step.body}
             </p>

@@ -662,16 +662,14 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
 
         {/* STATS */}
         <div className="grid grid-cols-2 gap-3">
-          <Link to="/abrechnung" className="block">
-            <div className="rounded-2xl bg-white border-2 border-slate-100 p-4 hover:border-emerald-200 hover:shadow-sm transition-all h-full">
-              <div className="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center mb-2">
-                <Euro className="w-4 h-4 text-emerald-600" />
-              </div>
-              <p className="text-xs font-bold uppercase text-slate-500 tracking-widest">Verdient</p>
-              <p className="text-2xl font-bold text-slate-800 mt-0.5">{monthlyEarnings.toFixed(0)} €</p>
-              <p className="text-xs text-slate-500 mt-0.5">Diesen Monat</p>
+          <div className="rounded-2xl bg-white border-2 border-slate-100 p-4 h-full">
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center mb-2">
+              <Euro className="w-4 h-4 text-emerald-600" />
             </div>
-          </Link>
+            <p className="text-xs font-bold uppercase text-slate-500 tracking-widest">Verdient</p>
+            <p className="text-2xl font-bold text-slate-800 mt-0.5">{monthlyEarnings.toFixed(0)} €</p>
+            <p className="text-xs text-slate-500 mt-0.5">Diesen Monat</p>
+          </div>
           <Link to="/buchungen" className="block">
             <div className="rounded-2xl bg-white border-2 border-slate-100 p-4 hover:border-sky-200 hover:shadow-sm transition-all h-full">
               <div className="w-9 h-9 rounded-xl bg-sky-50 flex items-center justify-center mb-2">

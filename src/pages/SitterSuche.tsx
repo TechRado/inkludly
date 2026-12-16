@@ -12,6 +12,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Skeleton } from "@/components/ui/skeleton";
 import SitterSearchFilters, { type SitterFilters, INITIAL_FILTERS } from "@/components/SitterSearchFilters";
 import SitterCard from "@/components/SitterCard";
+import { verificationRankingPoints } from "@/lib/fuehrungszeugnisSighting";
 
 type SortOption = "match" | "price_asc" | "price_desc" | "trust";
 
@@ -84,13 +85,13 @@ const SitterSearch = () => {
           return (b.sitter.hourly_rate ?? 0) - (a.sitter.hourly_rate ?? 0);
         case "trust": {
           const tA =
-            (a.sitter.is_verified ? 50 : 0) +
+            (verificationRankingPoints(a.sitter)) +
             Math.min((a.sitter.experience_years || 0) * 5, 30) +
             (a.sitter.hourly_rate ? 10 : 0) +
             (a.sitter.has_pets !== null ? 5 : 0) +
             (a.sitter.is_smoker === false ? 5 : 0);
           const tB =
-            (b.sitter.is_verified ? 50 : 0) +
+            (verificationRankingPoints(b.sitter)) +
             Math.min((b.sitter.experience_years || 0) * 5, 30) +
             (b.sitter.hourly_rate ? 10 : 0) +
             (b.sitter.has_pets !== null ? 5 : 0) +
