@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, ShieldCheck, MessageCircle, HandHeart } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import AppShell from "@/components/AppShell";
 import Footer from "@/components/Footer";
@@ -10,17 +10,14 @@ import { useAuth } from "@/hooks/useAuth";
 
 const points = [
   {
-    icon: HandHeart,
     title: "Betreuer, die zuhören",
     desc: "Erfahrung mit Autismus, ADHS, Down-Syndrom, körperlichen Behinderungen und mehr. Kein Kind ist gleich – wir matchen passend.",
   },
   {
-    icon: ShieldCheck,
     title: "Vertrauen von Anfang an",
     desc: "Betreuer:innen laden Nachweise hoch. Ihr könnt das erweiterte Führungszeugnis beim Kennenlernen einsehen. Ihr entscheidet, wem ihr euer Kind anvertraut.",
   },
   {
-    icon: MessageCircle,
     title: "Erst kennenlernen",
     desc: "Schreibt euch in Ruhe in der App. Ohne Druck. Ohne Verpflichtung.",
   },
