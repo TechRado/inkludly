@@ -1,11 +1,13 @@
-# inkludly Design-Tokens v1.1 – Spec für inkludly-IT-HEAD
+# inkludly Design-Tokens v1.3 – Spec für inkludly-IT-HEAD
 
-**Stand:** 16.12.2026 · **Version:** 1.1 · **Autor:** inkludly-Design · **Freigabe der Richtung:** Alex, 16.12.2026
+**Stand:** 16.12.2026 · **Version:** 1.3 · **Autor:** inkludly-Design · **Freigabe der Richtung:** Alex, 16.12.2026
 
 ### Änderungslog
 | Version | Datum | Änderung |
 |---|---|---|
-| 1.1 | 16.12.2026 | **Bedarfsgruppen statt Bedarfskategorien (Entscheidung Alex):** Die vier Farben werden 1:1 den vier DB-Gruppen aus `DIAGNOSIS_CATEGORIES` zugeordnet. Token-Namen folgen den Gruppen-Keys: `--cat-neurodivergence-*` (Violett `#5B4BC4`), `--cat-physical-*` (Beere `#A31F5A`), `--cat-senses-*` (Kupfer `#9C4A10`), `--cat-medical-*` (Petrol `#0B6E75`). Die Kategorien Autismus, Nonverbal/AAC, Mobilität, Sensorik und das neutrale „Weitere Bedarfe“ entfallen. Die Übergangslösung „Gruppe → weitere bzw. nur `autismus_*` → Autismus“ ist damit ersetzt. Neue Icons: `Brain`, `Accessibility`, `Ear`, `HeartPulse`. Helper in `src/lib/careCategories.ts` leiten die Gruppe direkt aus `DIAGNOSIS_CATEGORIES` ab. Farben, Varianten und Kontrastwerte bleiben unverändert. |
+| 1.3 | 16.12.2026 | **QC-Befunde zu PR #14:** (1) Neu 9.2.1: `cn()` in `src/lib/utils.ts` mit `extendTailwindMerge` (tailwind-merge 2.6.0, `extend: { classGroups }`). `border-w` (+ Seiten-Gruppen) um `control`, `rule`; `font-size` um alle eigenen Text-Tokens (`display`, `h1`–`h4`, `body-l`, `body`, `body-s`, `label`, `caption`). Zusätzlich aufgenommen, weil sonst Überschreiben nicht greift: `rounded-*` (`card`, `pill`, `chip`, `item`), `shadow-popover`, `duration-*`, `ease-standard`, `z-*`, `animate-pop-in`, Abstände (`gutter`, `section`, `header`, `bottom-nav`), `max-w-layout`/`max-w-measure`. Test mit der echten Datei ausgeführt. (2) 9.3 Button: `asChild` reicht jetzt `onClick`, `aria-busy` und `aria-disabled` an `Slot` weiter (Press-Animation steckt in `className`, ging schon mit). (3) 9.4 `CategoryChip`: optionales `label?: string` ist erlaubt (Entscheidung inkludly-Design), Default = Gruppenlabel aus `careCategories`, sichtbar und zugänglicher Name, Icon bleibt `aria-hidden`. `utils.ts` in Migrationsplan PR 1 (Schritt 3a) und Akzeptanzkriterien ergänzt. |
+| 1.2 | 16.12.2026 | Alex hat bestätigt: Icon Neurodivergenz = lucide `Infinity` (Import-Alias `InfinityIcon`). Randfall-Zuordnung bestätigt: `sozial_emotionale_stoerungen` und `lernbehinderungen` → neurodivergence, `fehlbildungen_dysmelien` → physical. |
+| 1.1 | 16.12.2026 | **Bedarfsgruppen statt Bedarfskategorien (Entscheidung Alex):** Die vier Farben werden 1:1 den vier DB-Gruppen aus `DIAGNOSIS_CATEGORIES` zugeordnet. Token-Namen folgen den Gruppen-Keys: `--cat-neurodivergence-*` (Violett `#5B4BC4`), `--cat-physical-*` (Beere `#A31F5A`), `--cat-senses-*` (Kupfer `#9C4A10`), `--cat-medical-*` (Petrol `#0B6E75`). Die Kategorien Autismus, Nonverbal/AAC, Mobilität, Sensorik und das neutrale „Weitere Bedarfe“ entfallen. Die Übergangslösung „Gruppe → weitere bzw. nur `autismus_*` → Autismus“ ist damit ersetzt. Neue Icons: `Infinity` (v1.2, vorher `Brain`), `Accessibility`, `Ear`, `HeartPulse`. Helper in `src/lib/careCategories.ts` leiten die Gruppe direkt aus `DIAGNOSIS_CATEGORIES` ab. Farben, Varianten und Kontrastwerte bleiben unverändert. |
 | 1.0 | 16.12.2026 | Erste Fassung (Richtung B „Papier“). |
 **Repo-Basis (nur gelesen):** TechRado/inkludly, `main` @ `7f95a8b` (15.12.2026) · Vite 5, React 18, Tailwind 3.4, shadcn (style "default", cssVariables), lucide-react 1.8, framer-motion 12.38, canvas-confetti 1.9.4
 **Ziel:** Neue Designsprache "Papier" als Token-Schicht einführen, sodass alle shadcn-Komponenten und die App-Shell sie ohne Einzel-Styling übernehmen. Dark Mode wird vorbereitet, aber **nicht** aktiviert.
@@ -163,7 +165,7 @@ Zusätzlich bleiben bis PR 7 als **DEPRECATED-Aliase** bestehen (Bestandsnutzung
 ### 1.3 Bedarfsgruppen (DB-Gruppen aus `src/lib/diagnosisCategories.ts`)
 | DB-Gruppen-Key | Label (wie im Repo) | Farbe hell | Fläche hell | Farbe dark | Icon (lucide-react 1.8) | Form-Marker |
 |---|---|---|---|---|---|---|
-| `neurodivergence` | Neurodivergenz & Entwicklung | #5B4BC4 | #E3DEE7 | #ADA2FF | `Brain` | Kreis |
+| `neurodivergence` | Neurodivergenz & Entwicklung | #5B4BC4 | #E3DEE7 | #ADA2FF | `Infinity` | Kreis |
 | `physical` | Körper & Mobilität | #A31F5A | #EBD9DA | #F48BB5 | `Accessibility` | Raute |
 | `senses` | Sinne & Kommunikation | #9C4A10 | #EADED2 | #F0A46A | `Ear` | Dreieck |
 | `medical` | Medizinisch & Komplex | #0B6E75 | #D9E2DE | #4FC6CE | `HeartPulse` | Quadrat |
@@ -515,7 +517,7 @@ Label immer sichtbar über dem Feld (kein Placeholder-als-Label). Placeholder nu
 | Hover | `accent`-Fläche | – |
 | Selected | Fläche Gruppe (`solid`), Text `cat-*-foreground`, Icon wird zum Häkchen | – |
 | Focus-visible | Ring 3 px | – |
-| Inhalt | Icon + Label (+ optional Anzahl in Klammern) | Icon + Label |
+| Inhalt | Icon + Label (+ optional Anzahl in Klammern). `label?: string` optional (v1.3), Default = Gruppenlabel | Icon + Label; `label?: string` optional, Default = Gruppenlabel |
 
 Einsatz: Filter in `SitterSearchFilters.tsx`, Auswahl in `CareNeedsSelector.tsx` / `DiagnosisSelector.tsx` (Gruppenkopf), Anzeige in Profilen (`SitterDetail.tsx`, `SitterProfile.tsx`, `ElternProfile.tsx`, `KindDetail.tsx`) und Suchergebnissen (`SitterCard.tsx`). `SpecializationBadge.tsx` verwendet künftig `Badge variant="outline"` mit Icon statt `badge-trust/sage/warm`.
 
@@ -1132,6 +1134,118 @@ export default {
 } satisfies Config;
 ```
 
+### 9.2.1 `src/lib/utils.ts` – `cn()` an die eigenen Tokens anpassen (v1.3, vollständig ersetzen)
+
+**Warum:** `tailwind-merge` (im Repo `^2.6.0`, installiert 2.6.0) kennt nur die Standard-Tokens von Tailwind. Eigene Tokens mit mehrdeutigem Präfix ordnet es falsch zu: `border-control`/`border-rule` landen in der Gruppe *Rahmenfarbe*, `text-body`/`text-h2`/`text-label` … in der Gruppe *Textfarbe*. Steht danach eine Farbklasse, wird der eigene Token gelöscht. Beispiel aus PR #14: `cn("… border-control border-input …")` ergibt `"… border-input …"`, Felder, Checkboxen und Buttons verlieren ihren 1,5-px-Rand (Verstoß gegen WCAG 1.4.11). Andere eigene Tokens (Radien, Schatten, Dauer, z-index, Abstände) werden gar nicht erkannt, dann bleiben beim Überschreiben beide Klassen stehen und die CSS-Reihenfolge entscheidet.
+
+**Regel:** `cn()` wird mit `extendTailwindMerge` erweitert. In v2 lautet die API `extend: { classGroups: { … } }` (nicht `classGroups` direkt auf oberster Ebene, das ist die Form zum kompletten Ersetzen). Keine neue Abhängigkeit, keine Lockfile-Änderung.
+
+```ts
+// src/lib/utils.ts – vollständig ersetzen
+import { clsx, type ClassValue } from "clsx";
+import { extendTailwindMerge } from "tailwind-merge";
+
+// Eigene Tokens aus tailwind.config.ts (Abschnitt 9.2), die tailwind-merge sonst
+// falsch zuordnet oder nicht kennt.
+const BORDER_WIDTHS = ["control", "rule"];                       // borderWidth
+const FONT_SIZES = [                                            // fontSize (semantische Stufen)
+  "display", "h1", "h2", "h3", "h4", "body-l", "body", "body-s", "label", "caption",
+];
+const RADII = ["card", "pill", "chip", "item"];                  // borderRadius (deprecated Bestand)
+const SPACING = ["gutter", "section", "header", "bottom-nav"];   // spacing
+const ROUNDED_SIDES = ["s", "e", "t", "r", "b", "l", "ss", "se", "ee", "es", "tl", "tr", "br", "bl"];
+const SPACING_GROUPS = [
+  "p", "px", "py", "pt", "pr", "pb", "pl", "ps", "pe",
+  "m", "mx", "my", "mt", "mr", "mb", "ml", "ms", "me",
+  "gap", "gap-x", "gap-y", "space-x", "space-y",
+  "w", "h", "size", "min-w", "min-h", "max-w", "max-h",
+  "inset", "inset-x", "inset-y", "top", "right", "bottom", "left", "start", "end", "basis",
+];
+
+const twMerge = extendTailwindMerge({
+  extend: {
+    classGroups: {
+      // Rahmenbreiten: sonst als Rahmenfarbe gelesen → Rand verschwindet
+      "border-w": [{ border: BORDER_WIDTHS }],
+      "border-w-x": [{ "border-x": BORDER_WIDTHS }],
+      "border-w-y": [{ "border-y": BORDER_WIDTHS }],
+      "border-w-t": [{ "border-t": BORDER_WIDTHS }],
+      "border-w-r": [{ "border-r": BORDER_WIDTHS }],
+      "border-w-b": [{ "border-b": BORDER_WIDTHS }],
+      "border-w-l": [{ "border-l": BORDER_WIDTHS }],
+      "border-w-s": [{ "border-s": BORDER_WIDTHS }],
+      "border-w-e": [{ "border-e": BORDER_WIDTHS }],
+      // Schriftgrößen: sonst als Textfarbe gelesen → Größe verschwindet
+      "font-size": [{ text: FONT_SIZES }],
+      // Nicht erkannte eigene Tokens: Überschreiben funktioniert wieder
+      rounded: [{ rounded: RADII }],
+      ...Object.fromEntries(ROUNDED_SIDES.map((s) => [`rounded-${s}`, [{ [`rounded-${s}`]: RADII }]])),
+      shadow: [{ shadow: ["popover"] }],
+      duration: [{ duration: ["instant", "fast", "base", "reveal"] }],
+      ease: [{ ease: ["standard"] }], // ease-in / ease-out kennt tailwind-merge schon
+      z: [{ z: ["header", "bottom-nav", "overlay", "modal", "popover", "toast", "skip"] }],
+      animate: [{ animate: ["pop-in"] }],
+      ...Object.fromEntries(SPACING_GROUPS.map((g) => [g, [{ [g]: SPACING }]])),
+      "max-w": [{ "max-w": [...SPACING, "layout", "measure"] }],
+    },
+  },
+});
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+```
+
+Hinweise:
+- `fontFamily` (`font-display`, `font-heading`, `font-body`) braucht keine Ergänzung: tailwind-merge behandelt unbekannte `font-*` bereits als Schriftfamilie (`cn("font-display", "font-sans")` → `"font-sans"`, geprüft).
+- Farb-Tokens (`text-link`, `bg-surface-raised`, `text-cat-*`, `border-input` …) werden korrekt als Farben erkannt, keine Ergänzung nötig.
+- `xs`, `sm`, `base` in `fontSize` sind Standardnamen und schon bekannt.
+- Falls später tailwind-merge 3 installiert wird: Die Form `extend: { classGroups }` gilt dort genauso; vor dem Wechsel die Tests unten erneut laufen lassen.
+
+**Test (Node-Skript, Node ≥ 22.18 bzw. 24 wie hier; lädt TypeScript direkt, keine neue Abhängigkeit). Das Skript importiert die echte Datei `src/lib/utils.ts`, deshalb prüft es genau den Code, der ausgeliefert wird:**
+
+```js
+// scripts/check-cn.mjs – Aufruf im Repo-Root: node scripts/check-cn.mjs
+import { twMerge as defaultTwMerge } from "tailwind-merge";
+import { cn } from "../src/lib/utils.ts";
+
+const expect = [
+  ["border-control border-ink", "border-control border-ink"],
+  ["border-rule border-foreground", "border-rule border-foreground"],
+  ["border-control border-input aria-[invalid=true]:border-destructive aria-[invalid=true]:border-rule",
+   "border-control border-input aria-[invalid=true]:border-destructive aria-[invalid=true]:border-rule"],
+  ["border-control border-2", "border-2"],
+  ["border-x-control border-x-ink", "border-x-control border-x-ink"],
+  ["text-body text-foreground", "text-body text-foreground"],
+  ["text-label text-muted-foreground", "text-label text-muted-foreground"],
+  ["text-body text-h2", "text-h2"],
+  ["text-h2 text-body", "text-body"],
+  ["text-link text-body", "text-link text-body"],
+  ["rounded-card rounded-md", "rounded-md"],
+  ["shadow-popover shadow-none", "shadow-none"],
+  ["duration-fast duration-200", "duration-200"],
+  ["ease-standard ease-out", "ease-out"],
+  ["z-popover z-50", "z-50"],
+  ["p-gutter p-4", "p-4"],
+  ["max-w-layout max-w-2xl", "max-w-2xl"],
+];
+let failed = 0;
+for (const [input, want] of expect) {
+  const got = cn(input);
+  const ok = got === want;
+  if (!ok) failed++;
+  console.log(ok ? "OK  " : "FAIL", JSON.stringify(input), "=>", JSON.stringify(got),
+    ok ? "" : "(erwartet " + JSON.stringify(want) + ")");
+}
+// Gegenprobe: ohne Erweiterung gehen Rand und Größe verloren
+console.log("vorher (Standard-twMerge):", defaultTwMerge("border-control border-ink"), "|",
+  defaultTwMerge("text-body text-foreground"));
+console.log(failed ? failed + " Fehler" : "alle " + expect.length + " Prüfungen bestanden");
+process.exit(failed ? 1 : 0);
+```
+
+**Ergebnis der Prüfung durch inkludly-Design am 16.12.2026** (Kopie von PR #14 `e067f16`, tailwind-merge 2.6.0, Node 24): alle 17 Prüfungen bestanden. Gegenprobe mit dem bisherigen `cn()`: `border-control border-ink` → `border-ink`, `text-body text-foreground` → `text-foreground`. `npx tsc -p tsconfig.app.json --noEmit` ohne Fehler, `npx vitest run` 91/91 grün.
+
 ### 9.3 `src/components/ui/button.tsx` – vollständig ersetzen
 ```tsx
 import * as React from "react";
@@ -1188,7 +1302,20 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, loading = false, loadingLabel, children, onClick, type, ...props }, ref) => {
     const classes = cn(buttonVariants({ variant, size, className }), loading && "cursor-progress");
     if (asChild) {
-      return <Slot className={classes} ref={ref} {...props}>{children}</Slot>;
+      // onClick wird oben herausgelöst und muss hier ausdrücklich an Slot (→ Kind-Element) gehen.
+      // Press-Animation (active:scale) und Fokus-Ring stecken in classes und gehen über className mit.
+      return (
+        <Slot
+          className={classes}
+          ref={ref}
+          onClick={loading ? undefined : onClick}
+          aria-busy={loading || undefined}
+          aria-disabled={loading || undefined}
+          {...props}
+        >
+          {children}
+        </Slot>
+      );
     }
     return (
       <button
@@ -1341,7 +1468,7 @@ Tabs, Card, Badge, Dialog-Familie:
 // src/lib/careCategories.ts  (NEU)
 // Quelle der Gruppen: DIAGNOSIS_CATEGORIES in src/lib/diagnosisCategories.ts
 //   id: "neurodivergence" | "physical" | "senses" | "medical" (Zeilen 26, 107, 161, 200)
-import { Brain, Accessibility, Ear, HeartPulse, type LucideIcon } from "lucide-react";
+import { Infinity as InfinityIcon, Accessibility, Ear, HeartPulse, type LucideIcon } from "lucide-react";
 import { DIAGNOSIS_CATEGORIES, type DiagnoseItem, type CareNeedType } from "@/lib/diagnosisCategories";
 
 /** = Diagnosegruppe. Keys exakt wie DIAGNOSIS_CATEGORIES[].id */
@@ -1357,7 +1484,7 @@ export interface CareGroup {
 }
 
 export const CARE_GROUPS: Record<CareGroupId, CareGroup> = {
-  neurodivergence: { id: "neurodivergence", label: "Neurodivergenz & Entwicklung", icon: Brain,         shape: "kreis",
+  neurodivergence: { id: "neurodivergence", label: "Neurodivergenz & Entwicklung", icon: InfinityIcon,  shape: "kreis",
     cls: { text: "text-cat-neurodivergence", subtle: "bg-cat-neurodivergence-subtle", border: "border-cat-neurodivergence-border", solid: "bg-cat-neurodivergence text-cat-neurodivergence-foreground" } },
   physical:        { id: "physical",        label: "Körper & Mobilität",           icon: Accessibility, shape: "raute",
     cls: { text: "text-cat-physical",        subtle: "bg-cat-physical-subtle",        border: "border-cat-physical-border",        solid: "bg-cat-physical text-cat-physical-foreground" } },
@@ -1434,8 +1561,13 @@ export function CategoryTag({ group, size = "md", label }: { group: CareGroupId;
 }
 
 // src/components/CategoryChip.tsx  (NEU, interaktiver Filter-/Auswahl-Chip)
-export function CategoryChip({ group, selected, onToggle, count }:
-  { group: CareGroupId; selected: boolean; onToggle: () => void; count?: number }) {
+// group = DB-Gruppen-Key (bestimmt Farbe, Icon, Default-Label).
+// label?: string (optional, v1.3) = konkreter Bedarf (z. B. "Rollstuhl"). Default: Gruppenlabel
+//   CARE_GROUPS[group].label aus src/lib/careCategories.ts.
+//   label ist der sichtbare Text UND der zugängliche Name des Buttons (kein aria-label setzen,
+//   das den sichtbaren Text überschreiben würde). Icon bzw. Häkchen bleiben aria-hidden="true".
+export function CategoryChip({ group, selected, onToggle, count, label }:
+  { group: CareGroupId; selected: boolean; onToggle: () => void; count?: number; label?: string }) {
   const c = CARE_GROUPS[group];
   const Icon = c.icon;
   return (
@@ -1450,7 +1582,7 @@ export function CategoryChip({ group, selected, onToggle, count }:
       {selected
         ? <svg viewBox="0 0 24 24" className="check-draw h-4 w-4" fill="none" stroke="currentColor" strokeWidth={3} aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
         : <Icon className="h-4 w-4" aria-hidden="true" />}
-      <span>{c.label}</span>
+      <span>{label ?? c.label}</span>
       {typeof count === "number" && <span className="tabular-nums font-medium">({count})</span>}
     </button>
   );
@@ -1649,6 +1781,7 @@ Je ein PR pro Schritt, in dieser Reihenfolge. Alex merged. Nach jedem PR muss di
 1. `public/fonts/` anlegen (6 woff2 + 2 Lizenzdateien, Abschnitt 2.1).
 2. `src/index.css` vollständig durch 9.1 ersetzen (entfernt Google-Fonts-Import, `.hero-gradient`, `.card-elevated`, `.badge-trust/sage/warm`, `.rainbow-*`, `.font-handwritten`).
 3. `tailwind.config.ts` vollständig durch 9.2 ersetzen.
+3a. `src/lib/utils.ts` vollständig durch 9.2.1 ersetzen (`cn()` mit `extendTailwindMerge`) und `node scripts/check-cn.mjs` ausführen (alle Prüfungen OK). Gehört zwingend zu PR 1, weil sonst ab PR 2 Ränder und Schriftgrößen verschwinden.
 4. `index.html`: Preloads + `theme-color` (2.1).
 5. `src/App.tsx`: `MotionConfig reducedMotion="user"` (9.7).
 6. `src/components/ui/sonner.tsx`: `theme="light"` fest.
@@ -1732,6 +1865,11 @@ Amber-Pille → Gründerzeile (6.6). Glow-Blobs (`rose-200/40 … blur-3xl`) lö
 **Dark-Vorbereitung**
 - [ ] `.dark`-Block vorhanden, nicht aktiv. Smoke-Test aus Abschnitt 8 bestanden. `rg "dark:" src` → 0 Treffer. Sonner fest auf `light`.
 
+**cn() / tailwind-merge (v1.3)**
+- [ ] `src/lib/utils.ts` nutzt `extendTailwindMerge`. `node scripts/check-cn.mjs` (9.2.1): alle Prüfungen OK.
+- [ ] Im Browser: Input, Textarea, Select, Checkbox und Buttons haben sichtbar ihren Rand (1,5 px); ungültige Felder zeigen roten Rand **und** 2 px Breite.
+- [ ] `<Button asChild onClick={…}><a …></a></Button>`: Klick löst `onClick` aus.
+
 **Regression**
 - [ ] `npx vite build` und `npm run lint` ohne neue Fehler. Bestehende Tests (`npx vitest run`) grün.
 - [ ] Screenshots vorher/nachher (390 px und 1440 px) von Startseite, Auth, Dashboard, Suche, Sitter-Detail im PR.
@@ -1781,7 +1919,7 @@ rg -n "\bh-(6|7|8|9|10)\b.*(onClick|<button|<Button)|size=\"sm\"" src --glob '*.
 2. **Gruppen-Farben** (Zuordnung von Alex, v1.1), nicht 1:1 aus dem Stilbrett B: Terrakotta und Wald würden mit Fehler-Rot und Erfolgs-Grün verwechselt. Deshalb Neurodivergenz Violett `#5B4BC4`, Körper Beere `#A31F5A`, Sinne Kupfer `#9C4A10`, Medizinisch & Komplex Petrol `#0B6E75`. Kupfer liegt farblich nah am Fehler-Rot. Die Trennung sichern Icon und Label sowie die Regel, dass Status nie Kategorie-Farben nutzt.
 3. **ENTSCHIEDEN (Alex, v1.1):** Die vier Farben werden 1:1 den vier DB-Gruppen zugeordnet: `neurodivergence` Violett, `physical` Beere, `senses` Kupfer, `medical` Petrol. Es gibt keine Kategorien Autismus/AAC/Mobilität/Sensorik und kein neutrales „Weitere Bedarfe“ mehr. Die in v1.0 beschriebene Übergangslösung (Gruppe → „weitere“, nur `autismus_*` → Autismus) und das Mapping in `GROUP_TO_CATEGORY`/`categoriesForCareNeed` sind **ersetzt** durch `groupForCareNeed` in `src/lib/careCategories.ts`. Reine Darstellung, keine DB-Änderung.
    - *Offener Randfall (Annahme von mir):* Drei Enum-Werte stehen in keiner Gruppe von `DIAGNOSIS_CATEGORIES`: `sozial_emotionale_stoerungen` (→ `neurodivergence`), `fehlbildungen_dysmelien` (→ `physical`) und das veraltete `lernbehinderungen` (→ `neurodivergence`). Die Zuordnung folgt den Abschnitten in `src/lib/careNeedLabels.ts` und steht in `UNGROUPED_FALLBACK`.
-4. **Icons (v1.1):** lucide `Brain` (neurodivergence), `Accessibility` (physical), `Ear` (senses), `HeartPulse` (medical). Alle vier existieren in der installierten lucide-react 1.8.0 (geprüft am 16.12.2026). `Brain` entspricht dem bisherigen Emoji 🧠 der Gruppe Neurodivergenz; wer ein Gehirn-Symbol für diese Gruppe vermeiden will, kann `Brain` durch ein anderes lucide-Icon ersetzen, ohne Tokens zu ändern.
+4. **Icons (v1.2, entschieden von Alex):** lucide `Infinity` (neurodivergence; als `InfinityIcon` importieren, weil `Infinity` ein JS-Global ist), `Accessibility` (physical), `Ear` (senses), `HeartPulse` (medical). Alle vier existieren in der installierten lucide-react 1.8.0 (geprüft am 16.12.2026). Das bisherige Emoji 🧠 der Gruppe Neurodivergenz entfällt ersatzlos.
 5. **"Antrag" = Buchungsanfrage.** Im Repo gibt es keinen Sitter-"Antrag". Für Sitter gilt als Moment die erste **bestätigte** Buchungsanfrage. `AntragVerhinderungspflege.tsx` (Abrechnungsthema) bekommt kein Konfetti.
 6. **Nur ein Konfetti-Moment:** Das bestehende Konfetti im `WelcomeWizard` wird entfernt.
 7. **Primärbutton mit Tinte-Rand 1,5 px**, damit die Buttonform auch ohne den schwachen Gelb-Papier-Kontrast (1,38 : 1) erkennbar ist.
