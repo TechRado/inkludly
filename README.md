@@ -43,7 +43,7 @@ Die Repository-Einstellung **Workflow permissions: Read and write** ist nicht n�
    - `CLOUDFLARE_API_TOKEN` (Account, Cloudflare Pages, Edit), `CLOUDFLARE_ACCOUNT_ID`
    - `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF` als Secrets des Environments `production`
 3. **Variablen:** `CLOUDFLARE_PAGES_PROJECT`. `LIVE_URL` optional, Standard `https://inkludly.de`.
-4. **Environment `production`:** Required Reviewer ist Alex. Der Functions-Deploy wartet darauf. Solange die Secrets fehlen, startet dieser Job nicht.
+4. **Environment `production`:** Deployment branches nur `main`, Required Reviewer Alex (Owner-Einstellung). Der Functions-Deploy wartet darauf. Solange die Secrets fehlen, startet dieser Job nicht. Fork-PRs und Pull-Request-CI lösen ihn nicht aus.
 5. **Seed nie gegen Live:** kein `supabase db reset --linked` und kein `--include-seed` auf dem verknüpften Projekt. `supabase/seed.sql` enthält keine Beta-Codes. Der CI-Lauf legt pro Durchgang zufällige Codes nur in der lokalen Datenbank an.
 
 Preview-Deploys laufen über Cloudflare Pages ([`.github/workflows/preview.yml`](.github/workflows/preview.yml)). Build und Deploy sind getrennte Jobs. Ohne Secrets bleibt der Check grün und es wird nichts deployed.
@@ -52,6 +52,6 @@ Playwright ([`.github/workflows/e2e.yml`](.github/workflows/e2e.yml), Check `e2e
 
 Nach jedem Push auf `main` prüft [`.github/workflows/live-smoke.yml`](.github/workflows/live-smoke.yml) nur lesend Startseite, Login und die Rechner-Route. Bei Rot entsteht ein Issue `Live-Smoke-Test rot`.
 
-[`.github/workflows/functions-deploy.yml`](.github/workflows/functions-deploy.yml) startet nach erfolgreicher CI auf `main` (`workflow_run`), nur wenn `supabase/functions` geändert wurde und nicht gleichzeitig Migrationen. CLI-Version ist 3.6.0. `supabase db push` kommt nicht vor. Das Environment `production` verlangt Alex als Reviewer.
+[`.github/workflows/functions-deploy.yml`](.github/workflows/functions-deploy.yml) startet nur nach einem erfolgreichen CI-**Push** auf `main` in diesem Repository (`workflow_run.event == push` und `head_repository` ist TechRado/inkludly). Ein Fork-PR, auch mit Branch-Namen `main`, deployt nicht. `workflow_dispatch` gilt nur auf `refs/heads/main`. CLI-Version ist 3.6.0. `supabase db push` kommt nicht vor. Environment `production`: Deployment branches nur `main`, Required Reviewer Alex.
 
 SQL-Lint bleibt [`.github/workflows/db-lint.yml`](.github/workflows/db-lint.yml) und startet nur manuell (`workflow_dispatch`). Der E2E-Job startet den lokalen Stack bereits für die Browser-Tests. Ein zusätzliches `supabase db lint` liegt nicht auf dem Weg zum Auto-Merge.
