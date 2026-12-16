@@ -1,11 +1,10 @@
 import { ReactNode, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Home, Search, MessageSquare, User, LayoutDashboard, ArrowLeft, Sparkles, Shield, LogOut, Star } from "lucide-react";
-import { motion } from "framer-motion";
+import { Home, Search, MessageSquare, User, LayoutDashboard, ArrowLeft, Shield, LogOut, Star } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useUnreadCount } from "@/hooks/useUnreadCount";
 import { cn } from "@/lib/utils";
-
+import { Button } from "@/components/ui/button";
 import RouteSkeleton from "@/components/layout/RouteSkeleton";
 
 interface AppShellProps {
@@ -25,24 +24,14 @@ const AppShell = ({ children, backTo, title, hideTabs = false, bgClassName = "bg
   const navigate = useNavigate();
   const { user, roles, signOut } = useAuth();
   const unreadCount = useUnreadCount();
-  const [scrolled, setScrolled] = useState(false);
   const [isRouteSwitching, setIsRouteSwitching] = useState(false);
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 10);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  // Show skeleton briefly on route change to smooth out content mount jank
   useEffect(() => {
     setIsRouteSwitching(true);
     const t = window.setTimeout(() => setIsRouteSwitching(false), 250);
     return () => window.clearTimeout(t);
   }, [location.pathname]);
 
-  const isEltern = roles.includes("eltern");
   const isFachkraft = roles.includes("fachkraft");
   const isAdmin = roles.includes("admin");
 
@@ -72,98 +61,55 @@ const AppShell = ({ children, backTo, title, hideTabs = false, bgClassName = "bg
         { label: "Anmelden", href: "/auth", icon: User },
       ];
 
+  const showSpectrum = location.pathname === "/";
+
   return (
     <div className={cn("min-h-screen flex flex-col", bgClassName)}>
-      {/* Top Bar */}
-      <motion.header
-        initial={typeof window !== "undefined" && sessionStorage.getItem("headerAnimated") ? false : { y: -64, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-        onAnimationComplete={() => {
-          if (typeof window !== "undefined") sessionStorage.setItem("headerAnimated", "true");
-        }}
-        className={cn(
-          "fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-emerald-600 to-sky-500 px-5 py-3 h-16 flex items-center justify-between transition-all duration-300 safe-area-pt",
-          scrolled
-            ? "shadow-xl shadow-emerald-500/20 backdrop-blur-sm"
-            : "shadow-lg shadow-emerald-500/20"
-        )}
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-skip focus:bg-primary focus:px-4 focus:py-3 focus:text-primary-foreground"
       >
-        {/* Left: Logo or Back */}
-        <div className="flex items-center gap-2 flex-1 min-w-0">
+        Zum Inhalt springen
+      </a>
+
+      <header className="sticky top-0 z-header flex h-header items-center justify-between border-b border-border bg-background/95 px-5">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           {backTo ? (
-            <button
-              onClick={() => navigate(backTo)}
-              className="flex items-center gap-1.5 text-white/90 hover:text-white transition-colors min-h-11 min-w-11 p-2"
-            >
-              <ArrowLeft className="w-5 h-5" />
-              {title && <span className="text-sm font-medium">Zurück</span>}
-            </button>
+            <Button variant="ghost" size="icon" onClick={() => navigate(backTo)} aria-label="Zurück">
+              <ArrowLeft />
+            </Button>
           ) : (
-            <Link to={user ? "/dashboard" : "/"} className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center flex-shrink-0">
-                <Sparkles className="w-5 h-5 text-white" strokeWidth={2} />
-              </div>
-              <span className="text-white font-bold text-xl tracking-tight leading-none">
-                inkludly
-              </span>
+            <Link to={user ? "/dashboard" : "/"} className="font-display text-[1.75rem] leading-none text-foreground">
+              inkludly
             </Link>
           )}
+          {title && <p className="truncate font-sans text-body font-semibold text-foreground">{title}</p>}
         </div>
 
-        {/* Center: Title or Pionier badge */}
-        <div className="flex-shrink-0">
-          {title ? (
-            <h1 className="font-heading font-bold text-white text-base truncate max-w-[160px]">
-              {title}
-            </h1>
-          ) : (
-            user && (
-              <div className="px-3 py-1.5 rounded-full bg-white/15 backdrop-blur-sm border border-white/30 flex items-center gap-1.5 transition-all duration-200 hover:bg-white/25 hover:scale-[1.02]">
-                <Star className="w-3 h-3 text-violet-200 fill-violet-200" />
-                <span className="text-white font-bold text-xs tracking-wide whitespace-nowrap">
-                  Pionier · Kostenlos
-                </span>
-              </div>
-            )
+        <div className="flex shrink-0 items-center gap-2">
+          {!title && user && (
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-label text-foreground">
+              <Star className="h-4 w-4" aria-hidden="true" />
+              Pionier · Kostenlos
+            </span>
           )}
-        </div>
-
-        {/* Right: Action */}
-        <div className="flex justify-end flex-1">
           {user && (
-            <button
-              onClick={signOut}
-              className="min-h-11 min-w-11 p-2 rounded-xl bg-white/10 backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition-colors"
-              title="Abmelden"
-              aria-label="Abmelden"
-            >
-              <LogOut className="w-4 h-4 text-white/80" />
-            </button>
+            <Button variant="ghost" size="icon" onClick={signOut} aria-label="Abmelden">
+              <LogOut />
+            </Button>
           )}
         </div>
-      </motion.header>
+      </header>
 
-      {/* Rainbow accent stripe directly under the header */}
-      <div className="fixed top-16 left-0 right-0 z-40 h-[3px] w-full bg-gradient-to-r from-rose-400 via-amber-300 via-emerald-400 via-sky-400 to-violet-400" />
+      {showSpectrum && <div className="spectrum-rule" aria-hidden="true" />}
 
-      {/* Main Content */}
-      <main className={cn("flex-1 pt-16", !hideTabs && "pb-20")}>
-        <motion.div
-          key={location.pathname}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25, ease: "easeOut" }}
-        >
-          {isRouteSwitching ? <RouteSkeleton /> : children}
-        </motion.div>
-        
+      <main id="main" className={cn("flex-1", !hideTabs && "pb-bottom-nav")}>
+        {isRouteSwitching ? <RouteSkeleton /> : children}
       </main>
 
-      {/* Bottom Tab Bar */}
       {!hideTabs && (
-        <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-slate-100 shadow-[0_-4px_24px_rgba(0,0,0,0.08)] safe-area-pb">
-          <div className="flex items-center justify-around h-[72px] max-w-lg mx-auto px-2">
+        <nav className="fixed bottom-0 left-0 right-0 z-bottom-nav border-t border-border bg-card pb-[env(safe-area-inset-bottom)]">
+          <div className="mx-auto flex h-bottom-nav max-w-lg items-center justify-around px-2">
             {tabs.map((tab) => {
               const path = location.pathname;
               const isHome = tab.href === "/dashboard" || tab.href === "/";
@@ -175,38 +121,21 @@ const AppShell = ({ children, backTo, title, hideTabs = false, bgClassName = "bg
                 <Link
                   key={tab.href}
                   to={tab.href}
-                  className="relative flex items-center justify-center min-w-[60px]"
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "relative flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 active:scale-[0.97] motion-reduce:transform-none",
+                    active ? "font-semibold text-foreground" : "text-muted-foreground",
+                  )}
                 >
-                  <motion.div
-                    whileTap={{ scale: 0.92 }}
-                    animate={active ? { scale: 1.05 } : { scale: 1 }}
-                    transition={{ type: "spring", stiffness: 400, damping: 25 }}
-                    className={cn(
-                      "relative flex flex-col items-center gap-1",
-                      active &&
-                        "px-4 py-2 rounded-2xl bg-emerald-500 shadow-lg shadow-emerald-500/30 text-white"
-                    )}
-                  >
-                    <tab.icon
-                      className={cn(
-                        "w-5 h-5",
-                        active ? "text-white" : "text-slate-500"
-                      )}
-                    />
-                    <span
-                      className={cn(
-                        "text-xs uppercase tracking-widest",
-                        active
-                          ? "text-white font-bold"
-                          : "text-slate-500 font-medium"
-                      )}
-                    >
-                      {tab.label}
-                    </span>
-                    {showDot && (
-                      <span className="absolute top-1 right-3 w-2 h-2 bg-rose-500 rounded-full" />
-                    )}
-                  </motion.div>
+                  {active && <span className="absolute inset-x-2 top-0 h-[3px] bg-foreground" aria-hidden="true" />}
+                  <tab.icon className="h-6 w-6" aria-hidden="true" />
+                  <span className="text-label">{tab.label}</span>
+                  {showDot && (
+                    <>
+                      <span className="absolute right-3 top-2 h-2 w-2 rounded-full bg-destructive" aria-hidden="true" />
+                      <span className="sr-only">, ungelesene Nachrichten</span>
+                    </>
+                  )}
                 </Link>
               );
             })}
