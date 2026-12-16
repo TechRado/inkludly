@@ -1,6 +1,6 @@
 # inkludly Status
 
-Stand: 16.12.2026, 17:30. Zuletzt geändert von: Claude.
+Stand: 16.12.2026, 18:10. Zuletzt geändert von: Claude.
 
 Diese Datei ist die eine Wahrheit zum Projektstand. Claude und Grok lesen sie zu Beginn jeder Sitzung und aktualisieren sie nach jedem Merge. Das Dashboard in Claude zeigt denselben Inhalt.
 
@@ -14,8 +14,6 @@ Ja, eine Sache: Go-live Teil 2 abschließen, also Datei 04, Datei 07, Publish un
 | --- | --- | --- |
 | Go-live Teil 1 (01, 02, 0300, 0600, Server-Funktionen) | Alex | laut Anleitung am 16.12. live |
 | Go-live Teil 2 (04, 07, Publish, Klick-Test) | Alex mit Claude | offen |
-| Status-Datei und Dashboard | Claude | dieser PR |
-| #64 Specs: Selbstangaben "eingesehen" statt "geprüft" | Coder | PR #65 offen, wartet auf QK |
 
 ## Als Nächstes
 
@@ -42,7 +40,6 @@ Ja, eine Sache: Go-live Teil 2 abschließen, also Datei 04, Datei 07, Publish un
 | #35 | CI: Label-Check, Seiten, Status-Skript | QK |
 | #37 | Ungenutzten EntlastungsbetragGuard entfernen | QK |
 | #39 | Spec: cn-Import | QK |
-| #65 | Docs: Selbstangaben "eingesehen" statt "geprüft" | QK |
 | #14, #16, #17 | Design v1.1 (Komponenten, App-Shell, Startseite) | warten auf Design PR 1 (Januar) |
 | #5 | Nachtbetreuung 23 bis 07 Uhr | prüfen, ob noch gebraucht |
 
@@ -50,7 +47,7 @@ Ja, eine Sache: Go-live Teil 2 abschließen, also Datei 04, Datei 07, Publish un
 
 ### 16.12.2026
 
-Gemergt: #8, #9, #10, #11, #12, #13, #19, #24, #25, #27, #29, #30, #31, #32, #36, #42, #43, #45, #46, #48, #49, #53, #55, #56, #58.
+Gemergt: #8, #9, #10, #11, #12, #13, #19, #24, #25, #27, #29, #30, #31, #32, #36, #42, #43, #45, #46, #48, #49, #53, #55, #56, #58, #60, #65.
 
 Was die App jetzt anders macht (vollständig nach Teil 2 und Publish):
 
@@ -62,6 +59,7 @@ Was die App jetzt anders macht (vollständig nach Teil 2 und Publish):
 - AGB und Datenschutz: kostenlos, Betreiber genannt, nur Vermittlung, ehrliche Aussage zur Verschlüsselung.
 - Einsatz-Abschluss ohne Unterschriftsbild.
 - CI prüft jeden PR, abgebrochene Läufe zählen nicht mehr als grün.
+- Go-live-Anleitung sagt bei Sitter-Angaben "eingesehen", nie "geprüft" (#65).
 
 ## Konkurrenz-Lehren (Feature-Liste vom 15.12.)
 
@@ -85,6 +83,7 @@ Was die App jetzt anders macht (vollständig nach Teil 2 und Publish):
 Format: Datum, Uhrzeit, wer, drei Zeilen (erledigt, offen, muss Alex etwas tun).
 
 - 16.12., 17:30, Claude: 25 PRs gemergt, vor allem Sicherheit und Rechtstexte. Go-live Teil 1 live, Teil 2 offen. Alex: Teil 2 abschließen.
+- 16.12., 18:10, Claude: #60 und #65 gemergt, nur Doku. Offene PRs warten mit dem Merge bis nach Teil 2, außer #35 und #39 (ändern die App nicht). Alex: Teil 2 abschließen.
 
 ## Regeln für alle Agenten
 
