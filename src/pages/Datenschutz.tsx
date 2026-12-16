@@ -185,8 +185,8 @@ const Datenschutz = () => {
                 Schreiben Sie an datenschutz@inkludly.de. Wir löschen Ihr Konto, Ihr Profil und die Daten
                 Ihrer Kinder. Nachrichten, Buchungen, Bestätigungs- und Protokolleinträge sowie hochgeladene
                 Dateien werden derzeit nicht automatisch mitgelöscht. Auf Anfrage löschen wir auch diese,
-                soweit keine Aufbewahrungspflicht besteht. Löschen Betreuungspersonen ihr Konto, werden ihre
-                Buchungen, Bewertungen und Nachweis-Einträge mitgelöscht. inkludly wickelt keine Zahlungen ab.
+                soweit keine Aufbewahrungspflicht besteht. Wird das Konto einer Betreuungsperson gelöscht, werden
+                ihre Buchungen, Bewertungen und Nachweis-Einträge mitgelöscht. inkludly wickelt keine Zahlungen ab.
               </p>
             </div>
             <div>
