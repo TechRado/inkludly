@@ -29,6 +29,7 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { fromPending } from "@/lib/pendingTables";
 import {
   Dialog,
   DialogContent,
@@ -187,8 +188,8 @@ const Admin = () => {
       supabase.from("sitter_profiles").select("id, profile_id"),
       supabase.from("sitter_verifications").select("*").order("created_at", { ascending: false }),
       supabase.from("feedback").select("*").order("created_at", { ascending: false }),
-      supabase.from("fuehrungszeugnis_sightings").select("id, sitter_profile_id, document_id, viewed_at, valid_until"),
-      supabase.from("sitter_verification_effective").select("sitter_profile_id, is_verified"),
+      fromPending("fuehrungszeugnis_sightings").select("id, sitter_profile_id, document_id, viewed_at, valid_until"),
+      fromPending("sitter_verification_effective").select("sitter_profile_id, is_verified"),
     ]);
 
     const docsList = (docsRes.data || []) as unknown as DocRow[];
@@ -492,7 +493,7 @@ const Admin = () => {
     const doc = sightingDoc;
     const outcome = await saveSightingThenRemoveCopy({
       save: async () => {
-        const { error } = await supabase.from(insert.table).insert(insert.row);
+        const { error } = await fromPending(insert.table).insert(insert.row);
         if (error) return { ok: false, error: error.message };
         return { ok: true };
       },
