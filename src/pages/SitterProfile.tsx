@@ -78,6 +78,7 @@ import ManualTrackingDialog from "@/components/ManualTrackingDialog";
 import PendingTrackingsList from "@/components/PendingTrackingsList";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
+import { fromPending } from "@/lib/pendingTables";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -303,8 +304,7 @@ const SitterProfile = () => {
     if (sp) {
       const sitterData = sp as any;
       setSitterProfile(sitterData);
-      const { data: release } = await supabase
-        .from("sitter_verification_effective")
+      const { data: release } = await fromPending("sitter_verification_effective")
         .select("is_verified, viewed_at")
         .eq("sitter_profile_id", sp.id)
         .maybeSingle();

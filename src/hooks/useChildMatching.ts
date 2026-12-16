@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { decryptField } from "@/lib/encryption";
+import { fromPending } from "@/lib/pendingTables";
 
 interface ChildWithNeeds {
   id: string;
@@ -187,7 +188,7 @@ export function useChildMatching() {
           ? supabase.from("sitter_care_competencies").select("sitter_profile_id, care_need_type, is_ai_verified").in("sitter_profile_id", sitterIds)
           : Promise.resolve({ data: [] }),
         sitterIds.length > 0
-          ? supabase.from("sitter_verification_effective").select("sitter_profile_id, is_verified, ranking_points, viewed_at").in("sitter_profile_id", sitterIds)
+          ? fromPending("sitter_verification_effective").select("sitter_profile_id, is_verified, ranking_points, viewed_at").in("sitter_profile_id", sitterIds)
           : Promise.resolve({ data: [] }),
       ]);
 
