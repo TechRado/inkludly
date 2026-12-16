@@ -62,7 +62,7 @@ import SignatureSectionSitter from "@/components/SignatureSectionSitter";
 import CompletedBookingsList from "@/components/CompletedBookingsList";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import AiSkillSuggestions from "@/components/AiSkillSuggestions";
+import AiSkillSuggestions, { type AiSkillSuggestionItem } from "@/components/AiSkillSuggestions";
 import LanguagePicker from "@/components/LanguagePicker";
 import ManualTrackingDialog from "@/components/ManualTrackingDialog";
 import PendingTrackingsList from "@/components/PendingTrackingsList";
@@ -175,7 +175,7 @@ const SitterProfile = () => {
   const [documents, setDocuments] = useState<any[]>([]);
   const [careCompetencies, setCareCompetencies] = useState<CareNeedType[]>([]);
   const [verifiedCompetencies, setVerifiedCompetencies] = useState<Set<string>>(new Set());
-  const [aiSuggestions, setAiSuggestions] = useState<CareNeedType[]>([]);
+  const [aiSuggestions, setAiSuggestions] = useState<AiSkillSuggestionItem[]>([]);
   const [timeSlots, setTimeSlots] = useState<{ day: number; slot: TimeSlotValue }[]>([]);
   const [educations, setEducations] = useState<{ id: string; education_type: string; label: string }[]>([]);
   
@@ -320,10 +320,15 @@ const SitterProfile = () => {
 
       const { data: suggestions } = await supabase
         .from("ai_skill_suggestions")
-        .select("care_need_type")
+        .select("id, care_need_type")
         .eq("sitter_profile_id", sp.id)
         .eq("accepted", false);
-      if (suggestions) setAiSuggestions(suggestions.map((s: any) => s.care_need_type as CareNeedType));
+      if (suggestions) {
+        setAiSuggestions(suggestions.map((s) => ({
+          id: s.id,
+          care_need_type: s.care_need_type as CareNeedType,
+        })));
+      }
 
       const { data: edus } = await supabase
         .from("sitter_educations")
@@ -439,26 +444,57 @@ const SitterProfile = () => {
     setSelectedUploadEducation("");
   };
 
-  const handleAcceptSuggestion = async (skill: CareNeedType) => {
+  const acceptSuggestionOnServer = async (suggestionId: string) => {
+    const { error } = await supabase.rpc("accept_ai_skill_suggestion", {
+      _suggestion_id: suggestionId,
+    });
+    if (error) throw error;
+  };
+
+  const handleAcceptSuggestion = async (suggestionId: string) => {
     if (!sitterProfile) return;
-    if (!careCompetencies.includes(skill)) {
-      setCareCompetencies([...careCompetencies, skill]);
+    const suggestion = aiSuggestions.find((s) => s.id === suggestionId);
+    if (!suggestion) return;
+    try {
+      await acceptSuggestionOnServer(suggestionId);
+    } catch {
+      toast({ title: "Vorschlag konnte nicht angenommen werden", variant: "destructive" });
+      return;
     }
-    setAiSuggestions((prev) => prev.filter((s) => s !== skill));
-    await supabase.from("ai_skill_suggestions").update({ accepted: true })
-      .eq("sitter_profile_id", sitterProfile.id).eq("care_need_type", skill);
+    if (!careCompetencies.includes(suggestion.care_need_type)) {
+      setCareCompetencies([...careCompetencies, suggestion.care_need_type]);
+    }
+    setVerifiedCompetencies((prev) => new Set([...prev, suggestion.care_need_type]));
+    setAiSuggestions((prev) => prev.filter((s) => s.id !== suggestionId));
   };
 
   const handleAcceptAllSuggestions = async () => {
     if (!sitterProfile) return;
-    const newComps = [...careCompetencies];
-    for (const skill of aiSuggestions) {
-      if (!newComps.includes(skill)) newComps.push(skill);
+    const accepted: AiSkillSuggestionItem[] = [];
+    for (const suggestion of aiSuggestions) {
+      try {
+        await acceptSuggestionOnServer(suggestion.id);
+        accepted.push(suggestion);
+      } catch {
+        toast({ title: "Nicht alle Vorschläge konnten angenommen werden", variant: "destructive" });
+        break;
+      }
     }
-    setCareCompetencies(newComps);
-    setAiSuggestions([]);
-    await supabase.from("ai_skill_suggestions").update({ accepted: true })
-      .eq("sitter_profile_id", sitterProfile.id).eq("accepted", false);
+    if (accepted.length === 0) return;
+    const acceptedIds = new Set(accepted.map((s) => s.id));
+    setCareCompetencies((prev) => {
+      const next = [...prev];
+      for (const suggestion of accepted) {
+        if (!next.includes(suggestion.care_need_type)) next.push(suggestion.care_need_type);
+      }
+      return next;
+    });
+    setVerifiedCompetencies((prev) => {
+      const next = new Set(prev);
+      for (const suggestion of accepted) next.add(suggestion.care_need_type);
+      return next;
+    });
+    setAiSuggestions((prev) => prev.filter((s) => !acceptedIds.has(s.id)));
   };
 
   const handleToggleEducation = async (eduType: string, label: string) => {
