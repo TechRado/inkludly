@@ -50,7 +50,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const classes = cn(buttonVariants({ variant, size, className }), loading && "cursor-progress");
     if (asChild) {
       return (
-        <Slot className={classes} ref={ref} {...props}>
+        <Slot className={classes} ref={ref} onClick={loading ? undefined : onClick} {...props}>
           {children}
         </Slot>
       );
