@@ -250,6 +250,7 @@ DROP POLICY IF EXISTS "Users can insert own role" ON public.user_roles;
 DROP POLICY IF EXISTS "Users can self-assign only non-admin roles" ON public.user_roles;
 
 REVOKE INSERT, UPDATE ON TABLE public.user_roles FROM PUBLIC, anon, authenticated;
+REVOKE TRUNCATE ON TABLE public.user_roles FROM anon, authenticated;
 REVOKE INSERT (id, user_id, role, created_at), UPDATE (id, user_id, role, created_at)
   ON TABLE public.user_roles FROM PUBLIC, anon, authenticated;
 

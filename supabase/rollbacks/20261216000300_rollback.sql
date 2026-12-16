@@ -42,7 +42,7 @@ CREATE POLICY "Users can self-assign only non-admin roles"
   ON public.user_roles FOR INSERT TO authenticated
   WITH CHECK (auth.uid() = user_id AND role <> 'admin'::public.app_role);
 
-GRANT INSERT, UPDATE ON TABLE public.user_roles TO anon, authenticated;
+GRANT INSERT, UPDATE, TRUNCATE ON TABLE public.user_roles TO anon, authenticated;
 GRANT INSERT (id, user_id, role, created_at), UPDATE (id, user_id, role, created_at)
   ON TABLE public.user_roles TO anon, authenticated;
 
