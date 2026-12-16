@@ -66,13 +66,20 @@ export function reviewRoute(input: {
 
 export type DocumentRoute = "manual_review" | "ai_suggestion";
 
+/**
+ * Ausweis und Praxisnachweise (#77) gehen nie an eine KI. Gleiche Liste wie
+ * nachweisNeverToAi in ./nachweise.ts (hier ohne Import, sonst Zyklus).
+ */
+const NEVER_TO_AI_TYPES = ["ausweis", "praxisnachweis", "arbeitszeugnis"];
+
 export function routeDocument(input: {
   documentType: string | null | undefined;
   educationLabel?: string | null;
 }): DocumentRoute {
-  return isFuehrungszeugnis(input.documentType, input.educationLabel)
-    ? "manual_review"
-    : "ai_suggestion";
+  if (isFuehrungszeugnis(input.documentType, input.educationLabel)) return "manual_review";
+  const type = (input.documentType ?? "").trim().toLowerCase();
+  if (NEVER_TO_AI_TYPES.includes(type)) return "manual_review";
+  return "ai_suggestion";
 }
 
 /**

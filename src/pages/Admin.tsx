@@ -23,6 +23,18 @@ import {
   FUEHRUNGSZEUGNIS_TOAST_DELETED,
 } from "@/lib/verificationCopy";
 import { saveSightingThenRemoveCopy } from "../../supabase/functions/_shared/fuehrungszeugnisCopy";
+import {
+  nachweisKindForDocument,
+  nachweisSightingInsert,
+  type SightingNachweisKind,
+} from "@/lib/nachweisSighting";
+import {
+  NACHWEIS_ADMIN_ARIA,
+  NACHWEIS_ADMIN_BUTTON,
+  NACHWEIS_ERROR_TEXT,
+  NACHWEIS_KIND_LABELS,
+} from "@/lib/verificationCopy";
+import NachweisSightingDialog, { type NachweisDialogValues } from "@/components/NachweisSightingDialog";
 import AppShell from "@/components/AppShell";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -87,6 +99,15 @@ interface SightingRow {
   valid_until: string;
 }
 
+interface NachweisSightingListRow {
+  id: string;
+  sitter_profile_id: string;
+  document_id: string | null;
+  kind: SightingNachweisKind;
+  outcome: "eingesehen" | "nicht_ausreichend";
+  viewed_at: string;
+}
+
 interface VerificationRow {
   id: string;
   document_id: string;
@@ -143,6 +164,7 @@ const Admin = () => {
   const [users, setUsers] = useState<UserRow[]>([]);
   const [verifications, setVerifications] = useState<VerificationRow[]>([]);
   const [sightings, setSightings] = useState<SightingRow[]>([]);
+  const [nachweisSightings, setNachweisSightings] = useState<NachweisSightingListRow[]>([]);
   const [feedback, setFeedback] = useState<FeedbackRow[]>([]);
   const [loadingData, setLoadingData] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -160,6 +182,7 @@ const Admin = () => {
   const [sightingViewedOn, setSightingViewedOn] = useState("");
   const [sightingValidUntil, setSightingValidUntil] = useState("");
   const [purgeErrors, setPurgeErrors] = useState<Record<string, string>>({});
+  const [nachweisDoc, setNachweisDoc] = useState<{ doc: DocRow; kind: SightingNachweisKind } | null>(null);
 
   // Verification detail dialog
   const [verDetail, setVerDetail] = useState<VerificationRow | null>(null);
@@ -183,7 +206,7 @@ const Admin = () => {
 
   const fetchData = async () => {
     setLoadingData(true);
-    const [docsRes, profilesRes, rolesRes, sitterProfilesRes, verificationsRes, feedbackRes, sightingsRes, releaseRes] = await Promise.all([
+    const [docsRes, profilesRes, rolesRes, sitterProfilesRes, verificationsRes, feedbackRes, sightingsRes, releaseRes, nachweisRes] = await Promise.all([
       supabase.from("sitter_documents").select("*"),
       supabase.rpc("list_profiles_for_admin"),
       supabase.from("user_roles").select("user_id, role"),
@@ -192,11 +215,13 @@ const Admin = () => {
       supabase.from("feedback").select("*").order("created_at", { ascending: false }),
       fromPending("fuehrungszeugnis_sightings").select("id, sitter_profile_id, document_id, viewed_at, valid_until"),
       fromPending("sitter_verification_effective").select("sitter_profile_id, is_verified"),
+      fromPending("sitter_nachweis_sightings").select("id, sitter_profile_id, document_id, kind, outcome, viewed_at"),
     ]);
 
     const docsList = (docsRes.data || []) as unknown as DocRow[];
     setDocs(docsList);
     setSightings((sightingsRes.data || []) as SightingRow[]);
+    setNachweisSightings((nachweisRes.data || []) as NachweisSightingListRow[]);
     setVerifications((verificationsRes.data || []) as unknown as VerificationRow[]);
 
     const profilesList = profilesRes.data || [];
@@ -576,14 +601,82 @@ const Admin = () => {
     setSubmitting(false);
   };
 
+  /** Ausweis, Praxis, Ausbildung (#77): Vermerk speichern, dann Datei löschen. */
+  const handleNachweisSighting = async (values: NachweisDialogValues) => {
+    if (!nachweisDoc) return;
+    const { doc } = nachweisDoc;
+    const insert = nachweisSightingInsert({
+      ...values,
+      sitterProfileId: doc.sitter_profile_id,
+      documentId: doc.id,
+      today: utcToday(),
+      recordedBy: user?.id || null,
+    });
+    if (insert.ok === false) {
+      toast.error(NACHWEIS_ERROR_TEXT[insert.error] || "Bitte die Angaben vervollständigen.");
+      return;
+    }
+    setSubmitting(true);
+    const outcome = await saveSightingThenRemoveCopy({
+      save: async () => {
+        const { error } = await fromPending(insert.table).insert(insert.row);
+        if (error) return { ok: false, error: error.message };
+        return { ok: true };
+      },
+      removeCopy: async () => {
+        const { data, error } = await supabase.functions.invoke("purge-fuehrungszeugnis-copies", {
+          body: { mode: "sighting", document_id: doc.id },
+        });
+        if (error) return { ok: false, error: error.message };
+        if (!data?.file_deleted) return { ok: false, error: data?.error || "delete_failed" };
+        return { ok: true };
+      },
+    });
+    if (!outcome.saved) {
+      toast.error("Fehler: " + (outcome.saveError || "Speichern fehlgeschlagen"));
+      setSubmitting(false);
+      return;
+    }
+    // Alte Ansichten lesen validation_status. Der Vermerk ist die Quelle.
+    await supabase
+      .from("sitter_documents")
+      .update({
+        validation_status: (insert.row.outcome === "eingesehen" ? "validated" : "rejected") as any,
+        validated_at: new Date().toISOString(),
+      })
+      .eq("id", doc.id);
+    toast.success(
+      insert.row.outcome === "eingesehen"
+        ? `${NACHWEIS_KIND_LABELS[insert.row.kind]} eingesehen.`
+        : `${NACHWEIS_KIND_LABELS[insert.row.kind]}: nicht ausreichend vermerkt.`,
+    );
+    if (outcome.fileDeleted) {
+      setPurgeErrors((prev) => {
+        const next = { ...prev };
+        delete next[doc.id];
+        return next;
+      });
+      toast.success(FUEHRUNGSZEUGNIS_TOAST_DELETED);
+    } else {
+      const message = outcome.deleteError || "unbekannt";
+      setPurgeErrors((prev) => ({ ...prev, [doc.id]: message }));
+      toast.error("Vermerk gespeichert. Die Datei konnte nicht gelöscht werden: " + message);
+    }
+    setNachweisDoc(null);
+    fetchData();
+    setSubmitting(false);
+  };
+
   const handleFeedbackRead = async (id: string) => {
     await supabase.from("feedback").update({ status: "read" }).eq("id", id);
     fetchData();
   };
 
-  const getDocFileUrl = (filePath: string) => {
-    const { data } = supabase.storage.from("sitter-documents").getPublicUrl(filePath);
-    return data?.publicUrl || "#";
+  // Privater Bucket: nur ein kurzer signierter Link, kein öffentlicher.
+  const getDocFileUrl = async (filePath: string) => {
+    const { data, error } = await supabase.storage.from("sitter-documents").createSignedUrl(filePath, 60);
+    if (error || !data?.signedUrl) return null;
+    return data.signedUrl;
   };
 
   const openSitterDoc = async (doc: DocRow) => {
@@ -596,7 +689,19 @@ const Admin = () => {
     } catch {
       /* Audit-Log darf das Öffnen nicht blockieren */
     }
-    window.open(getDocFileUrl(doc.file_path), "_blank");
+    const tab = window.open("", "_blank");
+    const url = await getDocFileUrl(doc.file_path);
+    if (!url) {
+      tab?.close();
+      toast.error("Datei konnte nicht geöffnet werden.");
+      return;
+    }
+    if (tab) {
+      tab.opener = null;
+      tab.location.href = url;
+    } else {
+      window.open(url, "_blank", "noopener");
+    }
   };
 
   // --- Computed ---
@@ -799,6 +904,48 @@ const Admin = () => {
                                   {FUEHRUNGSZEUGNIS_ADMIN_BUTTON}
                                 </Button>
                                 {!d.copy_purged_at && sightings.some((s) => s.document_id === d.id) && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-8 text-xs text-rose-700"
+                                    disabled={submitting}
+                                    onClick={() => retryPurge(d)}
+                                  >
+                                    Erneut löschen
+                                  </Button>
+                                )}
+                                {purgeErrors[d.id] && (
+                                  <p className="text-xs text-rose-700 mt-1 max-w-[16rem] ml-auto">{purgeErrors[d.id]}</p>
+                                )}
+                              </>
+                            ) : nachweisKindForDocument(d.document_type, d.education_label, d.file_path) ? (
+                              <>
+                                {!d.copy_purged_at && !nachweisSightings.some((s) => s.document_id === d.id) && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-8 text-xs"
+                                    aria-label={NACHWEIS_ADMIN_ARIA}
+                                    onClick={() => setNachweisDoc({
+                                      doc: d,
+                                      kind: nachweisKindForDocument(d.document_type, d.education_label, d.file_path) as SightingNachweisKind,
+                                    })}
+                                  >
+                                    {NACHWEIS_ADMIN_BUTTON}
+                                  </Button>
+                                )}
+                                {(() => {
+                                  const seen = nachweisSightings.filter((s) => s.document_id === d.id);
+                                  if (seen.length === 0) return null;
+                                  const last = seen[seen.length - 1];
+                                  return (
+                                    <span className="text-xs text-muted-foreground">
+                                      {last.outcome === "eingesehen" ? "Eingesehen" : "Nicht ausreichend"} am{" "}
+                                      {new Date(last.viewed_at).toLocaleDateString("de-DE")}
+                                    </span>
+                                  );
+                                })()}
+                                {!d.copy_purged_at && nachweisSightings.some((s) => s.document_id === d.id) && (
                                   <Button
                                     size="sm"
                                     variant="outline"
@@ -1125,6 +1272,17 @@ const Admin = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <NachweisSightingDialog
+        open={!!nachweisDoc}
+        kind={nachweisDoc?.kind ?? null}
+        sitterName={nachweisDoc ? sitterNameMap[nachweisDoc.doc.sitter_profile_id] || "Sitter" : ""}
+        today={utcToday()}
+        submitting={submitting}
+        onOpenFile={() => { if (nachweisDoc) openSitterDoc(nachweisDoc.doc); }}
+        onCancel={() => setNachweisDoc(null)}
+        onSave={handleNachweisSighting}
+      />
 
       {/* Delete user confirm dialog */}
       <Dialog open={!!deleteUser} onOpenChange={() => setDeleteUser(null)}>

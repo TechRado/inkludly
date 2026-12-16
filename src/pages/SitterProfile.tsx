@@ -74,7 +74,12 @@ import {
   DOCUMENT_DELETE_HINT,
   documentStatusLabel,
   fuehrungszeugnisSitterStatusLabel,
+  AUSWEIS_UPLOAD_LABEL,
+  PRAXIS_UPLOAD_LABEL,
+  NACHWEIS_SITTER_HINT,
+  nachweisSitterStatusLabel,
 } from "@/lib/verificationCopy";
+import { latestSightingForDocument, nachweisNeverToAi } from "@/lib/nachweisSighting";
 import LanguagePicker from "@/components/LanguagePicker";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
@@ -186,6 +191,9 @@ const SitterProfile = () => {
   const [fuehrungszeugnisViewedOn, setFuehrungszeugnisViewedOn] = useState<string | null>(null);
   const fzFileRef = useRef<HTMLInputElement>(null);
   const [documents, setDocuments] = useState<any[]>([]);
+  const [nachweisSightings, setNachweisSightings] = useState<
+    { document_id: string | null; outcome: string; viewed_at: string; reason: string | null; created_at: string }[]
+  >([]);
   const [careCompetencies, setCareCompetencies] = useState<CareNeedType[]>([]);
   const [verifiedCompetencies, setVerifiedCompetencies] = useState<Set<string>>(new Set());
   const [aiSuggestions, setAiSuggestions] = useState<CareNeedType[]>([]);
@@ -294,6 +302,12 @@ const SitterProfile = () => {
       const { data: docs } = await supabase.from("sitter_documents").select("*").eq("sitter_profile_id", sp.id);
       if (docs) setDocuments(docs);
 
+      // Eigene Vermerke zu Ausweis, Praxis, Ausbildung (#77). RLS: nur eigene.
+      const { data: ownSightings } = await fromPending("sitter_nachweis_sightings")
+        .select("document_id, outcome, viewed_at, reason, created_at")
+        .eq("sitter_profile_id", sp.id);
+      setNachweisSightings(ownSightings || []);
+
       const { data: comps } = await supabase
         .from("sitter_care_competencies")
         .select("care_need_type, is_ai_verified")
@@ -339,7 +353,8 @@ const SitterProfile = () => {
     { value: "erste_hilfe_kind", label: "Erste Hilfe am Kind" },
     { value: "spezial_zertifikat", label: "Spezial-Zertifikat (PEG, UK, Autismus)" },
     { value: "fuehrungszeugnis", label: "Erweitertes Führungszeugnis" },
-    { value: "arbeitszeugnis", label: "Arbeitszeugnis / Referenz" },
+    { value: "ausweis", label: AUSWEIS_UPLOAD_LABEL },
+    { value: "praxisnachweis", label: PRAXIS_UPLOAD_LABEL },
   ];
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, forcedType?: string) => {
@@ -380,7 +395,10 @@ const SitterProfile = () => {
       .select("id")
       .single();
 
-    if (docData) {
+    if (docData && nachweisNeverToAi(docType)) {
+      // Ausweis und Praxisnachweis sieht nur ein Mensch ein. Keine KI.
+      toast({ title: FUEHRUNGSZEUGNIS_STATUS_WAITING });
+    } else if (docData) {
       const manual = !aiVerificationEnabled || docType === "fuehrungszeugnis";
       if (manual) {
         toast({
@@ -1071,7 +1089,10 @@ const SitterProfile = () => {
                 defaultOpen
               >
                 <div className="space-y-3">
-                  {documents.map((doc) => (
+                  <p className="text-sm text-slate-600">{NACHWEIS_SITTER_HINT}</p>
+                  {documents.map((doc) => {
+                    const sighting = latestSightingForDocument(nachweisSightings, doc.id);
+                    return (
                     <div
                       key={doc.id}
                       className="flex items-center justify-between p-4 bg-white/70 rounded-2xl mb-1"
@@ -1083,21 +1104,32 @@ const SitterProfile = () => {
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span
-                          className={`text-xs font-bold px-3 py-1.5 rounded-full ${doc.validation_status === "validated" ? "bg-emerald-100 text-emerald-700" : doc.validation_status === "rejected" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"}`}
-                        >
-                          {documentStatusLabel(doc.validation_status)}
-                        </span>
-                        <button
-                          onClick={() => setDeleteDocId(doc.id)}
-                          className="p-1.5 rounded-lg hover:bg-red-50 text-slate-600 hover:text-red-500 transition-colors"
-                          title="Zertifikat löschen"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {sighting ? (
+                          <span
+                            className={`text-xs font-bold px-3 py-1.5 rounded-full ${sighting.outcome === "eingesehen" ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}
+                          >
+                            {nachweisSitterStatusLabel(sighting)}
+                          </span>
+                        ) : (
+                          <span
+                            className={`text-xs font-bold px-3 py-1.5 rounded-full ${doc.validation_status === "validated" ? "bg-emerald-100 text-emerald-700" : doc.validation_status === "rejected" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"}`}
+                          >
+                            {documentStatusLabel(doc.validation_status)}
+                          </span>
+                        )}
+                        {!sighting && (
+                          <button
+                            onClick={() => setDeleteDocId(doc.id)}
+                            className="p-1.5 rounded-lg hover:bg-red-50 text-slate-600 hover:text-red-500 transition-colors"
+                            title="Zertifikat löschen"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
 
                   <Select value={selectedUploadEducation} onValueChange={setSelectedUploadEducation}>
                     <SelectTrigger className="rounded-xl bg-white/70">
@@ -1115,7 +1147,8 @@ const SitterProfile = () => {
                       <SelectItem value="__header_extra" disabled className="text-xs font-bold text-slate-500 uppercase tracking-widest mt-2">Weitere Dokumente</SelectItem>
                       <SelectItem value="erste_hilfe_kind">Erste Hilfe am Kind</SelectItem>
                       <SelectItem value="spezial_zertifikat">Spezial-Zertifikat (PEG, UK, Autismus)</SelectItem>
-                      <SelectItem value="arbeitszeugnis">Arbeitszeugnis / Referenz</SelectItem>
+                      <SelectItem value="ausweis">{AUSWEIS_UPLOAD_LABEL}</SelectItem>
+                      <SelectItem value="praxisnachweis">{PRAXIS_UPLOAD_LABEL}</SelectItem>
                     </SelectContent>
                   </Select>
                   <label className={`flex flex-col items-center justify-center gap-3 p-8 border-2 border-dashed rounded-2xl cursor-pointer group ${selectedUploadEducation ? "border-slate-200 bg-white/50 hover:bg-white/70" : "border-slate-100 bg-white/30 opacity-50 cursor-not-allowed"}`}>

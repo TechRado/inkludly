@@ -78,3 +78,64 @@ export const DOCUMENT_DELETE_HINT =
 /** Admin-Benutzerliste: Spalte und Badge für die Sitter-Freigabe. */
 export const ADMIN_SITTER_RELEASE_COLUMN = "Führungszeugnis eingesehen";
 export const ADMIN_SITTER_RELEASE_BADGE = "Eingesehen";
+
+/*
+ * Ausweis, Praxis- und Ausbildungsnachweis (#77). Wie beim Führungszeugnis:
+ * einsehen, Vermerk, Datei löschen. Nie "geprüft" oder "verifiziert".
+ */
+export const NACHWEIS_KIND_LABELS = {
+  ausweis: "Ausweis",
+  praxis: "Praxisnachweis",
+  ausbildung: "Ausbildungsnachweis",
+} as const;
+
+export const AUSWEIS_UPLOAD_LABEL = "Ausweis (Personalausweis oder Reisepass)";
+export const PRAXIS_UPLOAD_LABEL = "Praxisnachweis (Arbeitszeugnis, Arbeitsvertrag, Bescheinigung des Trägers)";
+
+/** Sitter-Ansicht, "du". */
+export const NACHWEIS_SITTER_HINT =
+  "Ausweis, Praxis- und Ausbildungsnachweise sehen wir einmal ein und löschen die Datei danach. Gespeichert bleibt nur der Vermerk, was wir gesehen haben. Liegt eine Datei 30 Tage unbearbeitet, löschen wir sie auch.";
+
+export function nachweisSitterStatusLabel(
+  sighting: { outcome: string; viewed_at: string | null; reason?: string | null } | null | undefined,
+): string {
+  if (!sighting) return DOCUMENT_STATUS_PENDING;
+  const date = formatGermanDate(sighting.viewed_at);
+  if (sighting.outcome === "nicht_ausreichend") {
+    const reason = (sighting.reason ?? "").trim();
+    return reason ? `Nicht ausreichend: ${reason}` : "Nicht ausreichend";
+  }
+  return date ? `Von inkludly eingesehen am ${date}` : "Von inkludly eingesehen";
+}
+
+/** Admin-Dialog. */
+export const NACHWEIS_ADMIN_BUTTON = "Einsehen";
+export const NACHWEIS_ADMIN_ARIA = "Nachweis einsehen, Vermerk setzen und Datei löschen";
+export const NACHWEIS_DIALOG_TITLE = "Nachweis einsehen";
+export const NACHWEIS_DIALOG_BODY =
+  "Öffne die Datei, fülle die Felder aus und setze den Vermerk. Danach wird die Datei endgültig gelöscht. Eine KI gibt hier nichts frei.";
+export const AUSWEIS_DATA_HINT =
+  "Keine Ausweisnummer, kein Geburtsdatum und kein Bild notieren.";
+export const AUSWEIS_NAME_QUESTION = "Stimmt der Name mit dem Profil überein?";
+export const NACHWEIS_CONFIRM_SEEN = "Eingesehen, Datei löschen";
+export const NACHWEIS_CONFIRM_INSUFFICIENT = "Nicht ausreichend, Datei löschen";
+export const NACHWEIS_REASON_LABEL = "Grund (sieht der Sitter)";
+export const NACHWEIS_OPEN_FILE = "Datei öffnen";
+
+export const NACHWEIS_ERROR_TEXT: Record<string, string> = {
+  viewed_on_required: "Bitte das Datum der Einsicht angeben.",
+  viewed_in_future: "Eingesehen am darf nicht in der Zukunft liegen.",
+  reason_required: "Bitte einen Grund angeben.",
+  reason_too_long: "Der Grund ist zu lang (höchstens 500 Zeichen).",
+  name_match_required: "Bitte angeben, ob der Name übereinstimmt.",
+  taetigkeit_required: "Bitte die Tätigkeit wählen.",
+  care_needs_required: "Bitte mindestens einen Bedarf wählen.",
+  start_required: "Bitte angeben, seit wann (Monat und Jahr).",
+  start_in_future: "Der Beginn darf nicht in der Zukunft liegen.",
+  end_required: "Bitte das Ende angeben oder „laufend“ wählen.",
+  end_before_start: "Das Ende liegt vor dem Beginn.",
+  end_in_future: "Das Ende darf nicht in der Zukunft liegen.",
+  nachweis_art_required: "Bitte die Art des Nachweises wählen.",
+  abschluss_required: "Bitte den Abschluss wählen.",
+  abschluss_status_required: "Bitte angeben, ob abgeschlossen oder laufend.",
+};

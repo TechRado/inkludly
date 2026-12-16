@@ -81,8 +81,15 @@ describe("Führungszeugnis routing", () => {
   });
 
   it("still sends qualification documents to the suggestion flow", () => {
-    for (const documentType of ["qualification", "arbeitszeugnis", "erste_hilfe_kind", "spezial_zertifikat"]) {
+    for (const documentType of ["qualification", "erste_hilfe_kind", "spezial_zertifikat"]) {
       expect(routeDocument({ documentType })).toBe("ai_suggestion");
+    }
+  });
+
+  it("never sends Ausweis or Praxisnachweise to the AI (#77)", () => {
+    for (const documentType of ["ausweis", "praxisnachweis", "arbeitszeugnis", "Ausweis"]) {
+      expect(routeDocument({ documentType })).toBe("manual_review");
+      expect(reviewRoute({ aiEnabled: true, documentType })).toBe("manual_review");
     }
   });
 });
