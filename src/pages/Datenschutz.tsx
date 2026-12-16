@@ -1,6 +1,6 @@
 import AppShell from "@/components/AppShell";
 import { useState } from "react";
-import { ChevronDown, ChevronUp, Download, Mail } from "lucide-react";
+import { ChevronDown, ChevronUp, Mail } from "lucide-react";
 
 const Datenschutz = () => {
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -29,7 +29,7 @@ const Datenschutz = () => {
                 datenschutz@inkludly.de
               </a>
               <p className="text-muted-foreground">Telefon: 01726 857260</p>
-              <p className="text-muted-foreground">Bearbeitungszeit: 30 Tage (DSGVO Standard)</p>
+              <p className="text-muted-foreground">Bearbeitungszeit: innerhalb eines Monats (Art. 12 DSGVO)</p>
             </div>
           </div>
         </div>
@@ -46,7 +46,7 @@ const Datenschutz = () => {
           <div>
             <p className="font-semibold text-foreground mb-2">Stammdaten (immer erforderlich):</p>
             <ul className="space-y-1 ml-3 text-muted-foreground text-sm">
-              <li>✓ Name, E-Mail, Telefon</li>
+              <li>✓ Name, E-Mail</li>
               <li>✓ Wohnort (PLZ, Stadt)</li>
               <li>✓ Passwort (gehashed, nicht einsehbar)</li>
             </ul>
@@ -54,10 +54,10 @@ const Datenschutz = () => {
           <div>
             <p className="font-semibold text-foreground mb-2">Kinddaten & Profil:</p>
             <ul className="space-y-1 ml-3 text-muted-foreground text-sm">
-              <li>✓ Name, Geburtsdatum, Foto (optional)</li>
-              <li>✓ Diagnosen, Pflegegrad, Beeinträchtigungen</li>
-              <li>✓ Medizinische Informationen (Allergien, Medikation)</li>
-              <li>✓ Betreuungshinweise & Notfallpläne</li>
+              <li>✓ Vorname, Geburtsjahr, Avatar (optional)</li>
+              <li>✓ Diagnosen, Förderbedarfe, Pflegegrad, Kommunikationsform</li>
+              <li>✓ Tierhaarallergie, Rauchempfindlichkeit, Sprachen</li>
+              <li>✓ Krankenkasse, Versicherungsnummer, Betreuungshinweise (Notizen)</li>
             </ul>
           </div>
         </div>
@@ -86,15 +86,16 @@ const Datenschutz = () => {
           <p className="text-muted-foreground">
             Krankenkasse, Versicherungsnummer und Notizen werden zusätzlich verschlüsselt gespeichert
             (siehe Abschnitt 4). Diagnosen, Förderbedarfe und Pflegegrad werden derzeit nicht zusätzlich
-            verschlüsselt. Sie sind durch Zugriffsregeln in der Datenbank geschützt: Nur Sie selbst und
-            Personen, denen Sie über eine Anfrage Zugang geben, können sie sehen.
+            verschlüsselt. Sie sind durch Zugriffsregeln in der Datenbank geschützt: Sehen können sie nur
+            Sie selbst und die Administratoren von inkludly. Betreuungspersonen erhalten über inkludly
+            keinen Zugriff darauf.
           </p>
 
           <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3 mt-2">
             <p className="font-semibold text-emerald-900 mb-1">✅ Ihre Einwilligung</p>
             <p className="text-emerald-800 text-xs">
-              Beim Anlegen Ihres Profils werden Sie gefragt: "Darf inkludly diese Gesundheitsdaten speichern?" 
-              Sie können diese Einwilligung jederzeit widerrufen.
+              Bevor Sie ein Kind anlegen, bitten wir Sie um Ihre ausdrückliche Einwilligung
+              (Dialog „Einwilligung Gesundheitsdaten“). Sie können sie jederzeit widerrufen.
             </p>
           </div>
         </div>
@@ -138,27 +139,13 @@ const Datenschutz = () => {
                 <td className="py-1 text-muted-foreground">Gesundheitsdaten (Diagnosen, Pflegegrad)</td>
                 <td className="py-1 text-muted-foreground">Bis Sie sie löschen, die Einwilligung widerrufen oder Ihr Konto gelöscht wird</td>
               </tr>
-              <tr className="border-b border-slate-200">
-                <td className="py-1 text-muted-foreground">Support-Tickets</td>
-                <td className="py-1 text-muted-foreground">3 Jahre</td>
-              </tr>
-              <tr className="border-b border-slate-200">
-                <td className="py-1 text-muted-foreground">Nachrichten</td>
-                <td className="py-1 text-muted-foreground">Solange Beziehung + 2 Jahre</td>
-              </tr>
               <tr>
-                <td className="py-1 text-muted-foreground">Website-Logs</td>
-                <td className="py-1 text-muted-foreground">30 Tage</td>
+                <td className="py-1 text-muted-foreground">Nachrichten, Buchungen, Feedback, Bestätigungen, Protokolle</td>
+                <td className="py-1 text-muted-foreground">Derzeit keine automatische Löschung. Auf Anfrage löschen wir sie, soweit keine Aufbewahrungspflicht besteht.</td>
               </tr>
             </tbody>
           </table>
 
-          <div className="bg-slate-100 rounded p-2 mt-2">
-            <p className="text-slate-700 text-xs">
-              <strong>Automatische Löschung:</strong> Nach 2 Jahren Inaktivität werden Ihre Daten 
-              automatisch gelöscht – Sie müssen nichts tun.
-            </p>
-          </div>
         </div>
       ),
     },
@@ -170,7 +157,7 @@ const Datenschutz = () => {
           <div className="space-y-2">
             <div>
               <p className="font-semibold text-foreground">📥 Auskunftsrecht (Art. 15)</p>
-              <p className="text-muted-foreground text-xs">Sie können alle Ihre Daten exportieren – als CSV/JSON zum Download.</p>
+              <p className="text-muted-foreground text-xs">Schreiben Sie an datenschutz@inkludly.de. Sie erhalten eine Kopie Ihrer gespeicherten Daten.</p>
             </div>
             <div>
               <p className="font-semibold text-foreground">✏️ Berichtigungsrecht (Art. 16)</p>
@@ -179,23 +166,25 @@ const Datenschutz = () => {
             <div>
               <p className="font-semibold text-foreground">🗑️ Löschungsrecht (Art. 17 – „Recht auf Vergessen")</p>
               <p className="text-muted-foreground text-xs">
-                Schreiben Sie an datenschutz@inkludly.de. Wir löschen Ihr Konto und die dazugehörigen Daten.
-                inkludly wickelt keine Zahlungen ab und speichert keine Zahlungsdaten.
+                Schreiben Sie an datenschutz@inkludly.de. Wir löschen Ihr Konto, Ihr Profil und die Daten
+                Ihrer Kinder. Nachrichten, Buchungen, Bestätigungs- und Protokolleinträge sowie hochgeladene
+                Dateien werden derzeit nicht automatisch mitgelöscht. Auf Anfrage löschen wir auch diese,
+                soweit keine Aufbewahrungspflicht besteht. inkludly wickelt keine Zahlungen ab.
               </p>
             </div>
             <div>
               <p className="font-semibold text-foreground">🛑 Einschränkungsrecht (Art. 18)</p>
-              <p className="text-muted-foreground text-xs">Ihre Daten werden nicht verarbeitet, während wir prüfen.</p>
+              <p className="text-muted-foreground text-xs">Sie können verlangen, dass wir die Verarbeitung Ihrer Daten einschränken.</p>
             </div>
             <div>
               <p className="font-semibold text-foreground">📤 Datenübertragbarkeit (Art. 20)</p>
-              <p className="text-muted-foreground text-xs">Ihre Daten in Standard-Format zu anderem Service exportieren.</p>
+              <p className="text-muted-foreground text-xs">Auf Anfrage erhalten Sie Ihre Daten in einem gängigen maschinenlesbaren Format (z. B. JSON).</p>
             </div>
             <div>
               <p className="font-semibold text-foreground">⏮️ Widerruf der Einwilligung (Art. 7)</p>
               <p className="text-muted-foreground text-xs">
-                Einwilligung zu Gesundheitsdaten jederzeit widerrufen. 
-                Ihre Daten werden dann nicht mehr mit Sitter geteilt.
+                Sie können Ihre Einwilligung jederzeit widerrufen. Beim Widerruf für ein Kind löschen wir
+                Krankenkasse, Versicherungsnummer, Notizen, Diagnosen und Pflegegrad dieses Kindes.
               </p>
             </div>
           </div>
@@ -206,7 +195,7 @@ const Datenschutz = () => {
               Schreiben Sie an <a href="mailto:datenschutz@inkludly.de" className="underline">datenschutz@inkludly.de</a>
             </p>
             <p className="text-emerald-800 text-xs mt-2">
-              <strong>Antwort innerhalb von 30 Tagen (DSGVO-Frist).</strong>
+              <strong>Antwort innerhalb eines Monats (Art. 12 DSGVO).</strong>
             </p>
           </div>
         </div>
@@ -223,7 +212,7 @@ const Datenschutz = () => {
             <li>✅ <strong>Row-Level Security (RLS)</strong>: Zugriffsregeln in der Datenbank, jeder sieht nur, was er sehen darf</li>
             <li>✅ <strong>Protokoll für Admin-Aktionen</strong>, zum Beispiel beim Löschen von Konten</li>
             <li>✅ <strong>Passwörter</strong> werden nur als Hash gespeichert (nicht umkehrbar)</li>
-            <li>✅ <strong>Führungszeugnis:</strong> Wir sehen es ein, speichern nur Datum und „gültig bis“ und löschen die Datei danach</li>
+            <li>✅ <strong>Führungszeugnis:</strong> Nach der Einsicht speichern wir Einsichtsdatum, „gültig bis“ und wer eingesehen hat, und löschen die hochgeladene Datei. Bis zur Einsicht liegt sie in einem geschützten Speicher.</li>
           </ul>
         </div>
       ),
@@ -244,7 +233,7 @@ const Datenschutz = () => {
             </div>
             <div className="border-l-4 border-violet-500 pl-3">
               <p className="font-semibold text-foreground">E-Mail-Versand über Lovable</p>
-              <p className="text-muted-foreground">Sendet Anmelde- und Systemmails. Erhält nur Name und E-Mail-Adresse, keine Gesundheitsdaten.</p>
+              <p className="text-muted-foreground">Sendet Anmelde-Mails (Bestätigung, Passwort, E-Mail-Änderung). Erhält Ihre E-Mail-Adresse, keine Gesundheitsdaten.</p>
             </div>
           </div>
 
@@ -350,7 +339,7 @@ const Datenschutz = () => {
           <div>
             <p className="font-semibold text-foreground mb-1">Speicherdauer</p>
             <p className="text-muted-foreground text-xs">
-              [Speicherdauer: Entscheidung offen]
+              Derzeit keine automatische Löschung. Auf Anfrage löschen wir diese Einträge, soweit keine Aufbewahrungspflicht besteht.
             </p>
           </div>
 
@@ -406,7 +395,7 @@ const Datenschutz = () => {
               datenschutz@inkludly.de
             </a>
             <p className="text-emerald-800 text-xs mt-2">
-              Bearbeitungszeit: 30 Tage (DSGVO Standard), meist schneller.
+              Bearbeitungszeit: innerhalb eines Monats (Art. 12 DSGVO), meist schneller.
             </p>
           </div>
 
@@ -419,8 +408,8 @@ const Datenschutz = () => {
 
           <div className="bg-slate-100 rounded p-2 mt-2">
             <p className="text-slate-700 text-xs">
-              <strong>Sicherheitsmeldung:</strong> Falls wir einen Datenschutzverstoß entdecken, 
-              informieren wir Sie per E-Mail innerhalb von 72 Stunden.
+              <strong>Sicherheitsmeldung:</strong> Falls eine Datenpanne ein hohes Risiko für Sie bedeutet,
+              informieren wir Sie unverzüglich.
             </p>
           </div>
         </div>
@@ -435,7 +424,7 @@ const Datenschutz = () => {
         <div className="mb-6 pb-4 border-b border-slate-200">
           <h1 className="text-2xl font-bold text-foreground mb-1">Datenschutzerklärung</h1>
           <p className="text-sm text-muted-foreground">inkludly – Transparent über Ihre Daten</p>
-          <p className="text-xs text-slate-500 mt-2">Stand: Mai 2026 | Gültig ab: [EINFÜGUNGSDATUM]</p>
+          <p className="text-xs text-slate-500 mt-2">Stand: Dezember 2026</p>
         </div>
 
         {/* Intro Alert */}
