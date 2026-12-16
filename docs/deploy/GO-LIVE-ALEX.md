@@ -214,6 +214,34 @@ Sieht ein Menü anders aus, nur den Klickpfad erfragen und nichts löschen:
 Wo lösche ich eine Datei im Bucket sitter-documents und eine Zeile in fuehrungszeugnis_sightings? Bitte nur den Klickpfad nennen. Nichts löschen.
 ```
 
+## Teil 2 (16.12. nachmittags): Dateien 04 und 07, dann Publish
+
+Teil 1 (Dateien 01, 02, 0300, 0600 und die Server-Funktionen) ist am 16.12. live gegangen. Teil 2 spielt zwei weitere Dateien ein und veröffentlicht dann alles, was auf `main` liegt. Es gibt keine neue Server-Funktion.
+
+Weg zum Editor: **Mehr → Database → Manage → SQL editor**. Inhalt jeweils komplett einfügen, **Run**.
+
+### Datei 04: Buchungsregeln
+
+Datei: [go-live/04-buchungsregeln.sql](go-live/04-buchungsregeln.sql). Ändert keine Zeilen. Ersetzt zwei Prüfregeln für Buchungen und Profile: „Nicht erschienen“ geht erst nach Terminbeginn, „Abschließen“ erst nach Terminende.
+
+Danach [go-live/04b-kontrolle-0400-nur-lesen.sql](go-live/04b-kontrolle-0400-nur-lesen.sql). Du solltest sehen: `versionszeile_0400` = `onboarding_booking_rules`, `hilfsfunktionen_0400` = `4`, `booking_trigger_neu` = `ja`, `profil_trigger_neu` = `ja`, `trigger_anzahl` = `2`. Sonst STOPP.
+
+### Datei 07: Abrechnungs-Funktionen entfernen
+
+Datei: [go-live/07-abrechnung-entfernen.sql](go-live/07-abrechnung-entfernen.sql). Löscht zwei Datenbankfunktionen, darunter die, die Steuer-ID und Anschrift von Sittern herausgab. Leert die IP-Adressen in `confirmation_logs`. **Das Leeren lässt sich nicht rückgängig machen.** Die Rückfrage „Run anyway“ nur bestätigen, wenn diese Datei im Editor steht.
+
+Danach [go-live/07b-kontrolle-0700-nur-lesen.sql](go-live/07b-kontrolle-0700-nur-lesen.sql). Du solltest sehen: `versionszeile_0700` = `drop_billing_rpcs`, `abrechnungs_funktionen` = `0`, `policy_abrechnung` = `0`, `ip_adressen_gefuellt` = `0`. Sonst STOPP.
+
+### Publish
+
+Oben rechts **Publish**, dann **Publish changes**. Mit geht alles auf `main`, unter anderem #11 (Abrechnung entfernt), #25, #36 (Datenschutz), #53, #55, #56 und #42 bis #49. Den genauen Commit nennt die Qualitätskontrolle direkt vorher.
+
+Scheitert Datei 04 oder 07: STOPP, nicht publishen, Fehler an die Qualitätskontrolle. Ist 04 gelaufen und 07 nicht, ist das unkritisch: 04 hängt nicht von 07 ab.
+
+### Rückweg Teil 2
+
+Website: wie unten unter „Rückweg“ (History → Revert). Datenbank, nur wenn die Qualitätskontrolle es sagt: zuerst `supabase/rollbacks/20261216000700_rollback.sql`, danach die Versionszeile 0700 löschen. Dann `supabase/rollbacks/20261216000400_rollback.sql`, danach die Versionszeile 0400 löschen. Die geleerten IP-Adressen kommen nicht zurück.
+
 ## Betroffene Sitter
 
 Die Zahl `profile_werden_pending` aus Datei 00 ist die Warteschlange. Diese Sitter-Profile stehen nach Datei 02 auf „in Prüfung“. Ein Mensch sieht sie an. Nicht automatisch wieder freigeben.
