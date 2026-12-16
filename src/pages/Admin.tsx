@@ -500,6 +500,17 @@ const Admin = () => {
       setSubmitting(false);
       return;
     }
+    try {
+      const { logAccess } = await import("@/lib/auditLog");
+      await logAccess("approve_sitter_document", "sitter_profile", doc.sitter_profile_id, {
+        document_id: doc.id,
+        viewed_at: sightingViewedOn,
+        valid_until: sightingValidUntil,
+        file_deleted: outcome.fileDeleted,
+      });
+    } catch {
+      /* Audit-Log darf den Sichtvermerk nicht blockieren */
+    }
     const release = profileReleasePatch(sightingValidUntil, utcToday());
     if (!release) {
       toast.success("Führungszeugnis erfasst. Sitter nicht freigegeben: gültig bis liegt vor heute.");
@@ -511,16 +522,6 @@ const Admin = () => {
       if (profileError) {
         toast.error("Erfasst, Freigabe abgelehnt: " + profileError.message);
       } else {
-        try {
-          const { logAccess } = await import("@/lib/auditLog");
-          await logAccess("approve_sitter_document", "sitter_profile", sightingDoc.sitter_profile_id, {
-            document_id: sightingDoc.id,
-            viewed_at: sightingViewedOn,
-            valid_until: sightingValidUntil,
-          });
-        } catch {
-          /* Audit-Log darf die Freigabe nicht blockieren */
-        }
         toast.success("Führungszeugnis erfasst. Sitter freigegeben.");
       }
     }

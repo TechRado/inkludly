@@ -2,11 +2,9 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import {
   SIGNED_URL_TTL_SECONDS,
-  CERTIFICATE_REVIEW_WINDOW_SECONDS,
   aiSuggestionDecision,
   callerMayAccessDocument,
   certificateAiReviewEnabled,
-  certificateRateLimitAllows,
   corsHeadersFor,
   isUuid,
   nextDocumentStatus,
@@ -272,23 +270,14 @@ serve(async (req) => {
     }
     const supabase = createClient(supabaseUrl, serviceRoleKey);
 
-    const since = new Date(Date.now() - CERTIFICATE_REVIEW_WINDOW_SECONDS * 1000).toISOString();
-    const { count, error: rateError } = await supabase
-      .from("certificate_review_attempts")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", authUserId)
-      .gte("created_at", since);
+    const { data: allowed, error: rateError } = await supabase.rpc("consume_certificate_review_attempt", {
+      _user_id: authUserId,
+    });
     if (rateError) {
-      return internalError(req, "verify-certificate rate limit lookup failed", rateError.message);
+      return internalError(req, "verify-certificate rate limit failed", rateError.message);
     }
-    if (!certificateRateLimitAllows(count ?? 0)) {
+    if (allowed !== true) {
       return json(req, { error: "Zu viele Prüfungen. Bitte später erneut versuchen." }, 429);
-    }
-    const { error: rateInsertError } = await supabase
-      .from("certificate_review_attempts")
-      .insert({ user_id: authUserId });
-    if (rateInsertError) {
-      return internalError(req, "verify-certificate rate limit insert failed", rateInsertError.message);
     }
 
     const educationLabel = doc.education_label || undefined;

@@ -71,4 +71,12 @@ DROP POLICY IF EXISTS "Admins can read fuehrungszeugnis sightings"
 DROP POLICY IF EXISTS "Admins can insert fuehrungszeugnis sightings"
   ON public.fuehrungszeugnis_sightings;
 
-DROP TABLE IF EXISTS public.fuehrungszeugnis_sightings;
+DO $$
+BEGIN
+  IF to_regclass('public.fuehrungszeugnis_sightings') IS NOT NULL
+     AND to_regclass('public.fuehrungszeugnis_sightings_backup_20261216000600') IS NULL
+  THEN
+    ALTER TABLE public.fuehrungszeugnis_sightings
+      RENAME TO fuehrungszeugnis_sightings_backup_20261216000600;
+  END IF;
+END $$;

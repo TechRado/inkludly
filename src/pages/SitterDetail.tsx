@@ -185,6 +185,7 @@ const SitterDetail = () => {
             <div className="absolute -bottom-1 -right-1">
               <VerifiedBadge
                 verificationStatus={showVerifiedBadge(sitter) ? "manual_approved" : "pending"}
+                viewedOn={sitter.fuehrungszeugnis_viewed_at}
                 fullName={sitter.profiles?.full_name}
                 experienceYears={sitter.experience_years}
                 size="md"

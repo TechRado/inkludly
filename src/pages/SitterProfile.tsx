@@ -174,6 +174,7 @@ const SitterProfile = () => {
 
   const [sitterProfile, setSitterProfile] = useState<any>(null);
   const [fuehrungszeugnisCurrent, setFuehrungszeugnisCurrent] = useState(false);
+  const [fuehrungszeugnisViewedOn, setFuehrungszeugnisViewedOn] = useState<string | null>(null);
   const [documents, setDocuments] = useState<any[]>([]);
   const [careCompetencies, setCareCompetencies] = useState<CareNeedType[]>([]);
   const [verifiedCompetencies, setVerifiedCompetencies] = useState<Set<string>>(new Set());
@@ -294,10 +295,11 @@ const SitterProfile = () => {
       setSitterProfile(sitterData);
       const { data: release } = await supabase
         .from("sitter_verification_effective")
-        .select("is_verified")
+        .select("is_verified, viewed_at")
         .eq("sitter_profile_id", sp.id)
         .maybeSingle();
       setFuehrungszeugnisCurrent(release?.is_verified === true);
+      setFuehrungszeugnisViewedOn(release?.viewed_at ?? null);
       setExperienceYears(sitterData.experience_years ?? 0);
       setHourlyRate(sitterData.hourly_rate?.toString() ?? "");
       setMaxRadius(sitterData.max_radius_km ?? 10);
@@ -697,6 +699,7 @@ const SitterProfile = () => {
                   <div className="absolute -bottom-1 -right-1 z-10">
                     <VerifiedBadge
                       verificationStatus="manual_approved"
+                      viewedOn={fuehrungszeugnisViewedOn}
                       fullName={fullName}
                       experienceYears={experienceYears}
                       size="lg"

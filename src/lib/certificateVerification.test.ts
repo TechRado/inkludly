@@ -209,14 +209,14 @@ describe("document type, rate limit and CORS", () => {
     expect(certificateRateLimitAllows(9)).toBe(true);
     expect(certificateRateLimitAllows(10)).toBe(false);
     expect(certificateRateLimitAllows(Number.NaN)).toBe(false);
+    const hook = readFileSync(resolve("supabase/functions/auth-email-hook/index.ts"), "utf8");
+    const projectUrl = hook.match(/SAMPLE_PROJECT_URL = "([^"]+)"/)?.[1];
+    expect(projectUrl).toBe("https://spezial-sitter-connect.lovable.app");
     expect(corsAllowOrigin("https://inkludly.de")).toBe("https://inkludly.de");
     expect(corsAllowOrigin("https://www.inkludly.de")).toBe("https://www.inkludly.de");
-    expect(corsAllowOrigin("https://spezial-sitter-connect.lovable.app")).toBe(
-      "https://spezial-sitter-connect.lovable.app",
-    );
-    expect(corsAllowOrigin("https://id-preview--550e8400-e29b-41d4-a716-446655440000.lovableproject.com")).toBe(
-      "https://id-preview--550e8400-e29b-41d4-a716-446655440000.lovableproject.com",
-    );
+    expect(corsAllowOrigin(projectUrl)).toBe(projectUrl);
+    expect(corsAllowOrigin("https://id-preview--550e8400-e29b-41d4-a716-446655440000.lovableproject.com")).toBeNull();
+    expect(corsAllowOrigin("https://other.lovable.app")).toBeNull();
     expect(corsAllowOrigin("http://inkludly.de")).toBeNull();
     expect(corsAllowOrigin("https://inkludly.de.evil.com")).toBeNull();
     expect(corsAllowOrigin("https://evil.example")).toBeNull();
@@ -264,7 +264,7 @@ describe("request contract", () => {
     expect(source).not.toMatch(/body\??\.document_type/);
     expect(source).not.toMatch(/"Access-Control-Allow-Origin": "\*"/);
     expect(source.indexOf("reviewRoute(")).toBeLessThan(source.indexOf("createSignedUrl("));
-    expect(source.indexOf("certificateRateLimitAllows(")).toBeLessThan(source.indexOf("ai.gateway.lovable.dev"));
+    expect(source.indexOf("consume_certificate_review_attempt")).toBeLessThan(source.indexOf("ai.gateway.lovable.dev"));
     expect(source.indexOf("reviewRoute(")).toBeLessThan(source.indexOf("ai.gateway.lovable.dev"));
 
     const caller = readFileSync(resolve("src/pages/SitterProfile.tsx"), "utf8");

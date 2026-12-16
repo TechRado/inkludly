@@ -173,31 +173,18 @@ export function certificateRateLimitAllows(attemptsInWindow: number): boolean {
 }
 
 /**
- * Preview hosts from src/integrations/supabase/previewAuthStorage.ts.
- * Exact production origins plus those zones. No wildcard origin.
+ * Exact browser origins. The Lovable host is the project URL already
+ * stored in auth-email-hook (SAMPLE_PROJECT_URL), not a wildcard.
  */
-const LOVABLE_PREVIEW_ZONES = [
-  "lovableproject.com",
-  "lovableproject-dev.com",
-  "lovable.app",
-  "gpt-eng.com",
-  "gptengineer.run",
+export const PUBLIC_APP_ORIGINS = [
+  "https://inkludly.de",
+  "https://www.inkludly.de",
+  "https://spezial-sitter-connect.lovable.app",
 ] as const;
 
 export function corsAllowOrigin(origin: string | null | undefined): string | null {
-  if (typeof origin !== "string" || origin !== origin.trim() || origin.includes("\\")) return null;
-  let url: URL;
-  try {
-    url = new URL(origin);
-  } catch {
-    return null;
-  }
-  if (url.origin !== origin) return null;
-  if (origin === "https://inkludly.de" || origin === "https://www.inkludly.de") return origin;
-  if (url.protocol !== "https:") return null;
-  const host = url.hostname.toLowerCase();
-  const preview = LOVABLE_PREVIEW_ZONES.some((zone) => host === zone || host.endsWith(`.${zone}`));
-  return preview ? origin : null;
+  if (typeof origin !== "string" || origin !== origin.trim()) return null;
+  return (PUBLIC_APP_ORIGINS as readonly string[]).includes(origin) ? origin : null;
 }
 
 export function corsHeadersFor(origin: string | null | undefined): Record<string, string> {

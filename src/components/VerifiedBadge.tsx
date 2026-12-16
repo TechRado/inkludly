@@ -7,6 +7,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { CheckCircle2, XCircle } from "lucide-react";
+import { fuehrungszeugnisSeenOnLabel } from "@/lib/verificationCopy";
 
 export type VerificationStatus = "pending" | "ai_pre_verified" | "manual_approved";
 
@@ -19,6 +20,7 @@ interface VerifiedBadgeProps {
   /** sm: list cards · md: profile header · lg: own profile banner */
   size?: "sm" | "md" | "lg";
   trustScore?: number;
+  viewedOn?: string | null;
 }
 
 const ICON_SIZE: Record<NonNullable<VerifiedBadgeProps["size"]>, string> = {
@@ -33,6 +35,7 @@ export default function VerifiedBadge({
   fullName,
   experienceYears,
   size = "md",
+  viewedOn,
 }: VerifiedBadgeProps) {
   // Only an admin release is shown. is_verified and ai_pre_verified do not
   // draw a badge: the AI used to set both without admin_confirmed.
@@ -68,7 +71,7 @@ export default function VerifiedBadge({
         </TooltipTrigger>
         <TooltipContent side="bottom" className="max-w-[240px]">
           <p className="font-bold text-xs mb-1.5">
-            ✓ Manuell verifiziert durch inkludly-Team.
+            {fuehrungszeugnisSeenOnLabel(viewedOn)}
           </p>
           <ul className="space-y-0.5">
             {criteria.map((c) => (

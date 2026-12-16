@@ -153,8 +153,9 @@ describe("approval trigger migration", () => {
     expect(migration).toMatch(/CREATE TABLE IF NOT EXISTS public\.fuehrungszeugnis_sightings/);
     expect(migration).toMatch(/Admins can insert fuehrungszeugnis sightings/);
     const policyStart = migration.indexOf('CREATE POLICY "Admins can insert fuehrungszeugnis sightings"');
-    const policy = migration.slice(policyStart, migration.indexOf("WITH CHECK", policyStart) + 40);
+    const policy = migration.slice(policyStart, policyStart + 500);
     expect(policy).toMatch(/is_admin\(auth\.uid\(\)\)/);
+    expect(policy).toMatch(/recorded_by = auth\.uid\(\)/);
     expect(policy).not.toMatch(/sitter_verifications/);
   });
 

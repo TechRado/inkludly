@@ -104,7 +104,74 @@ CREATE POLICY "Admins can insert fuehrungszeugnis sightings"
   ON public.fuehrungszeugnis_sightings
   FOR INSERT
   TO authenticated
-  WITH CHECK (public.is_admin(auth.uid()));
+  WITH CHECK (
+    public.is_admin(auth.uid())
+    AND recorded_by = auth.uid()
+  );
+
+CREATE OR REPLACE FUNCTION public.enforce_fuehrungszeugnis_sighting()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+DECLARE
+  doc public.sitter_documents%ROWTYPE;
+  blob text;
+BEGIN
+  IF NEW.document_id IS NULL THEN
+    RAISE EXCEPTION 'document_id fehlt'
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  SELECT * INTO doc
+  FROM public.sitter_documents
+  WHERE id = NEW.document_id;
+
+  IF NOT FOUND OR doc.sitter_profile_id IS DISTINCT FROM NEW.sitter_profile_id THEN
+    RAISE EXCEPTION 'document_id gehoert nicht zu diesem Sitter'
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  blob := lower(
+    coalesce(doc.document_type, '') || ' ' ||
+    coalesce(doc.education_label, '') || ' ' ||
+    coalesce(doc.file_path, '')
+  );
+  IF position('fuehrungszeugnis' in blob) = 0 AND position('führungszeugnis' in blob) = 0 THEN
+    RAISE EXCEPTION 'Nur ein Fuehrungszeugnis kann eingesehen werden'
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  NEW.recorded_by := auth.uid();
+
+  IF auth.uid() IS NOT NULL THEN
+    INSERT INTO public.audit_logs (user_id, action, target_type, target_id, metadata)
+    VALUES (
+      auth.uid(),
+      'create',
+      'sitter_document',
+      NEW.document_id,
+      jsonb_build_object(
+        'sighting', true,
+        'sitter_profile_id', NEW.sitter_profile_id,
+        'viewed_at', NEW.viewed_at,
+        'valid_until', NEW.valid_until
+      )
+    );
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_enforce_fuehrungszeugnis_sighting
+  ON public.fuehrungszeugnis_sightings;
+CREATE TRIGGER trg_enforce_fuehrungszeugnis_sighting
+  BEFORE INSERT ON public.fuehrungszeugnis_sightings
+  FOR EACH ROW
+  EXECUTE FUNCTION public.enforce_fuehrungszeugnis_sighting();
+
 
 -- ---------------------------------------------------------------------------
 -- Art. 10: Die Datei wird nicht in SQL geloescht. DELETE auf
@@ -391,5 +458,50 @@ BEGIN
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
     EXECUTE 'REVOKE ALL ON TABLE public.certificate_review_attempts FROM authenticated';
+  END IF;
+END $$;
+
+CREATE OR REPLACE FUNCTION public.consume_certificate_review_attempt(_user_id uuid)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+DECLARE
+  attempt_id uuid;
+  n integer;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended(_user_id::text, 0));
+
+  INSERT INTO public.certificate_review_attempts (user_id)
+  VALUES (_user_id)
+  RETURNING id INTO attempt_id;
+
+  SELECT count(*)::integer INTO n
+  FROM public.certificate_review_attempts
+  WHERE user_id = _user_id
+    AND created_at >= now() - interval '1 hour';
+
+  IF n > 10 THEN
+    DELETE FROM public.certificate_review_attempts WHERE id = attempt_id;
+    RETURN false;
+  END IF;
+
+  RETURN true;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.consume_certificate_review_attempt(uuid) FROM PUBLIC;
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.consume_certificate_review_attempt(uuid) FROM anon';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.consume_certificate_review_attempt(uuid) FROM authenticated';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.consume_certificate_review_attempt(uuid) TO service_role';
   END IF;
 END $$;
