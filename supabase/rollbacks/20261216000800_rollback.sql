@@ -1,5 +1,5 @@
 -- Rollback fuer 20261216000800. Stellt Buchungs- und Bewertungsregeln von 00400/00100 wieder her.
--- Die Spalte parent_completion_confirmed_at wird entfernt. Sonst keine Zeilenaenderung.
+-- Die Spalte parent_completion_confirmed_at bleibt stehen. Kein DROP COLUMN.
 
 CREATE OR REPLACE FUNCTION public.enforce_booking_write()
 RETURNS trigger
@@ -425,5 +425,3 @@ CREATE POLICY "Parents can create reviews for own bookings"
         AND b.sitter_confirmed_at IS NOT NULL
     )
   );
-
-ALTER TABLE public.bookings DROP COLUMN IF EXISTS parent_completion_confirmed_at;
