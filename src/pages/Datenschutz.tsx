@@ -279,6 +279,22 @@ const Datenschutz = () => {
       ),
     },
     {
+      id: "8a-ki",
+      title: "8a. KI-Prüfung (Lovable AI Gateway)",
+      content: (
+        <div className="space-y-3 text-sm text-slate-700">
+          <p className="text-muted-foreground">
+            Die KI-Prüfung von Führungszeugnissen über das Lovable AI Gateway ist standardmäßig
+            ausgeschaltet. Das Server-Flag <code>CERTIFICATE_AI_REVIEW_ENABLED</code> ist nicht gesetzt.
+          </p>
+          <p className="text-muted-foreground">
+            Ohne ausdrückliche Einwilligung wird nichts an das Lovable AI Gateway gesendet.
+            Eine Übermittlung erfolgt nur nach dieser Einwilligung.
+          </p>
+        </div>
+      ),
+    },
+    {
       id: "9-notfallplan",
       title: "9. Notfallpläne bei Epilepsie & Diabetes Typ 1",
       content: (
