@@ -98,11 +98,6 @@ const WelcomeWizard = () => {
         uses_entlastungsbetrag: answers.uses_entlastungsbetrag ?? "no",
         plans_verhinderungspflege: answers.plans_verhinderungspflege ?? false,
         works_under_30h: answers.works_under_30h ?? false,
-        // Legacy fields — keep for DB compatibility
-        uses_pflegedienst: false,
-        pflegedienst_sachleistung_monthly: 0,
-        smart_trade_willing: false,
-        budget_boost_active: true,
       } as any)
       .eq("user_id", user.id);
 

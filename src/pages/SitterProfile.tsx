@@ -437,7 +437,6 @@ const SitterProfile = () => {
     if (!careCompetencies.includes(skill)) {
       setCareCompetencies([...careCompetencies, skill]);
     }
-    setVerifiedCompetencies((prev) => new Set([...prev, skill]));
     setAiSuggestions((prev) => prev.filter((s) => s !== skill));
     await supabase.from("ai_skill_suggestions").update({ accepted: true })
       .eq("sitter_profile_id", sitterProfile.id).eq("care_need_type", skill);
@@ -446,13 +445,10 @@ const SitterProfile = () => {
   const handleAcceptAllSuggestions = async () => {
     if (!sitterProfile) return;
     const newComps = [...careCompetencies];
-    const newVerified = new Set(verifiedCompetencies);
     for (const skill of aiSuggestions) {
       if (!newComps.includes(skill)) newComps.push(skill);
-      newVerified.add(skill);
     }
     setCareCompetencies(newComps);
-    setVerifiedCompetencies(newVerified);
     setAiSuggestions([]);
     await supabase.from("ai_skill_suggestions").update({ accepted: true })
       .eq("sitter_profile_id", sitterProfile.id).eq("accepted", false);
@@ -565,15 +561,33 @@ const SitterProfile = () => {
           );
       }
 
-      await supabase.from("sitter_care_competencies").delete().eq("sitter_profile_id", sitterProfile.id);
-      if (careCompetencies.length > 0) {
-        await supabase
-          .from("sitter_care_competencies")
-          .insert(careCompetencies.map((c) => ({
+      // is_ai_verified bleibt serverseitig erhalten: bestehende Zeilen nicht
+      // loeschen und neu einfuegen, neue Kompetenzen ohne das Flag anlegen.
+      const { data: existingComps, error: compLoadError } = await supabase
+        .from("sitter_care_competencies")
+        .select("id, care_need_type")
+        .eq("sitter_profile_id", sitterProfile.id);
+      if (compLoadError) throw compLoadError;
+
+      const selectedCompetencies = new Set(careCompetencies);
+      const existingTypes = new Set((existingComps ?? []).map((c) => c.care_need_type));
+      const removeIds = (existingComps ?? [])
+        .filter((c) => !selectedCompetencies.has(c.care_need_type))
+        .map((c) => c.id);
+      if (removeIds.length > 0) {
+        const { error: delErr } = await supabase.from("sitter_care_competencies").delete().in("id", removeIds);
+        if (delErr) throw delErr;
+      }
+
+      const toInsert = careCompetencies.filter((c) => !existingTypes.has(c));
+      if (toInsert.length > 0) {
+        const { error: insErr } = await supabase.from("sitter_care_competencies").insert(
+          toInsert.map((c) => ({
             sitter_profile_id: sitterProfile.id,
             care_need_type: c,
-            is_ai_verified: verifiedCompetencies.has(c),
-          })));
+          })),
+        );
+        if (insErr) throw insErr;
       }
 
       setDirty(false);
