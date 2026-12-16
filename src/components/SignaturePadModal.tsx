@@ -19,7 +19,7 @@ export default function SignaturePadModal({ open, onOpenChange, initialValue, on
         <div className="space-y-3">
           <p className="text-sm text-slate-600 leading-relaxed">
             Zeichne deine Unterschrift mit Maus oder Touch. Sie wird AES-256 verschlüsselt
-            gespeichert und automatisch in jede Pflegekassen-Abrechnung eingefügt.
+            gespeichert.
           </p>
           <SignaturePad
             initialValue={initialValue}

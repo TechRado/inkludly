@@ -218,7 +218,7 @@ const BookingDetailPage = () => {
               {booking.billing_type && (
                 <InfoRow
                   icon={<Clock className="w-4 h-4" />}
-                  label="Abrechnungsart"
+                  label="Vergütung"
                   value={booking.billing_type === "verhinderungspflege" ? "Verhinderungspflege" : booking.billing_type}
                 />
               )}
@@ -331,7 +331,7 @@ const BookingDetailPage = () => {
                 </div>
                 {canSign && (
                   <p className="text-xs text-muted-foreground mt-3">
-                    Mit dem Gegenzeichnen bestätigst du die geleisteten Zeiten rechtsverbindlich für die Abrechnung.
+                    Mit dem Gegenzeichnen bestätigst du die geleisteten Zeiten.
                   </p>
                 )}
               </SectionCard>

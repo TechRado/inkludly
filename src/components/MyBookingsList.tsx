@@ -400,7 +400,7 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
     if (error) {
       toast({ title: "Fehler", description: error.message, variant: "destructive" });
     } else {
-      toast({ title: "Abrechnungsart gespeichert." });
+      toast({ title: "Auswahl gespeichert." });
       setBillingDialogBookingId(null);
       fetchBookings();
     }
@@ -656,15 +656,15 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
       <Dialog open={!!billingDialogBookingId} onOpenChange={(open) => { if (!open) { setBillingDialogBookingId(null); fetchBookings(); } }}>
         <DialogContent className="rounded-2xl max-w-sm">
           <DialogHeader>
-            <DialogTitle>Abrechnungsart wählen</DialogTitle>
-            <DialogDescription>Wie soll dieser Einsatz abgerechnet werden?</DialogDescription>
+            <DialogTitle>Vergütung wählen</DialogTitle>
+            <DialogDescription>Wie wird dieser Einsatz bezahlt?</DialogDescription>
           </DialogHeader>
           <RadioGroup value={billingType} onValueChange={setBillingType} className="space-y-3">
             <div className="flex items-start space-x-3 p-3 rounded-lg border border-border hover:bg-accent/50 cursor-pointer">
               <RadioGroupItem value="verhinderungspflege" id="vhp" className="mt-0.5" />
               <Label htmlFor="vhp" className="cursor-pointer">
                 <p className="font-medium text-sm">Verhinderungspflege</p>
-                <p className="text-xs text-muted-foreground">Abrechnung über § 39 SGB XI</p>
+                <p className="text-xs text-muted-foreground">Eine Erstattung über § 39 SGB XI klärst du selbst. inkludly reicht nichts ein.</p>
               </Label>
             </div>
             <div className="flex items-start space-x-3 p-3 rounded-lg border border-border hover:bg-accent/50 cursor-pointer">

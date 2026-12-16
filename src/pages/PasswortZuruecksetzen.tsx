@@ -105,7 +105,7 @@ const PasswortZuruecksetzen = () => {
               <div className="w-9 h-9 rounded-lg hero-gradient flex items-center justify-center">
                 <Shield className="w-5 h-5 text-primary-foreground" />
               </div>
-              <span className="font-heading font-bold text-lg text-foreground">SpezialSitter</span>
+              <span className="font-heading font-bold text-lg text-foreground">inkludly</span>
             </div>
             <h1 className="font-heading text-2xl font-bold text-foreground mb-2">Ungültiger Link</h1>
             <p className="text-sm text-muted-foreground mb-6">
@@ -133,7 +133,7 @@ const PasswortZuruecksetzen = () => {
             <div className="w-9 h-9 rounded-lg hero-gradient flex items-center justify-center">
               <Shield className="w-5 h-5 text-primary-foreground" />
             </div>
-            <span className="font-heading font-bold text-lg text-foreground">SpezialSitter</span>
+            <span className="font-heading font-bold text-lg text-foreground">inkludly</span>
           </div>
 
           <h1 className="font-heading text-2xl font-bold text-foreground mb-2">Neues Passwort setzen</h1>
