@@ -44,15 +44,9 @@ const steps: OnboardingStep[] = [
   {
     icon: Star,
     iconBg: "from-blue-200 to-indigo-200",
-<<<<<<< HEAD
     title: "Verhinderungspflege",
     subtitle: "",
     body: "Über die Verhinderungspflege kann die Pflegekasse Kosten erstatten.",
-=======
-    title: "Alles abgesichert.",
-    subtitle: "Bis zu 1.612 € pro Jahr von der Pflegekasse.",
-    body: "Über die Verhinderungspflege (§ 39 SGB XI) kann die Pflegekasse Kosten übernehmen. inkludly vermittelt nur die Betreuung — Antrag und Vergütung bleiben zwischen euch und der Betreuungsperson.",
->>>>>>> a32e129 (Entferne Kassen-Abrechnung, V0060 und Verhinderungspflege-Antrag)
     accent: "hsl(var(--rainbow-blue))",
   },
   {

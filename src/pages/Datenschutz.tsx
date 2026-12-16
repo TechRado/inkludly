@@ -349,6 +349,7 @@ const Datenschutz = () => {
               <li>Speichern Sie im Elternprofil eine Unterschrift, liegt das Bild in <code>profiles_private.signature_data</code>. Dort können Sie es wieder löschen.</li>
               <li>Schließt eine Fachkraft einen Einsatz ab, speichert der Dialog den Zeitpunkt in <code>bookings.sitter_signature_confirmed_at</code> und schreibt ein gezeichnetes Bild nach <code>profiles.signature_data</code>.</li>
               <li>Beim Speichern der Eltern-Unterschrift entsteht ein Audit-Eintrag mit Nutzer-ID, Zeitpunkt, Rolle, User-Agent und App-Version. Eine IP-Adresse übergibt dieser Aufruf nicht.</li>
+              <li>Bestehende IP-Adressen in <code>confirmation_logs.ip_address</code> werden beim Einspielen geleert. Die App schreibt dort keine IP mehr. Die Spalte bleibt.</li>
             </ul>
           </div>
 

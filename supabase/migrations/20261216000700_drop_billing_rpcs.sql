@@ -33,3 +33,24 @@ BEGIN
     EXECUTE format('DROP FUNCTION IF EXISTS %s', fn);
   END LOOP;
 END $$;
+
+-- confirmation_logs.ip_address: ohne Kassenabrechnung kein Zweck mehr.
+-- Spalte bleibt (kein DROP COLUMN). Nur leeren, wenn sie nullable ist.
+DO $$
+BEGIN
+  IF to_regclass('public.confirmation_logs') IS NULL THEN
+    RETURN;
+  END IF;
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'confirmation_logs'
+      AND column_name = 'ip_address'
+      AND is_nullable = 'YES'
+  ) THEN
+    UPDATE public.confirmation_logs
+    SET ip_address = NULL
+    WHERE ip_address IS NOT NULL;
+  END IF;
+END $$;

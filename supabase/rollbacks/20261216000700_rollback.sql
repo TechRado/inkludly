@@ -7,7 +7,7 @@
 --
 -- Run in the Supabase SQL editor as postgres / supabase_admin.
 -- Idempotent: CREATE OR REPLACE, GRANT is repeated safely.
--- No rows are rewritten.
+-- Cleared confirmation_logs.ip_address values are not restored.
 
 CREATE OR REPLACE FUNCTION public.get_sitter_billing_info(_sitter_profile_ids uuid[])
 RETURNS TABLE (

@@ -22,8 +22,8 @@ export default function SignatureLegalHint({
         <p className="text-sky-900">
           Deine digitale Bestätigung wird gespeichert. inkludly reicht sie nicht
           bei einer Pflegekasse ein und sagt nicht zu, dass eine Kasse sie akzeptiert.{" "}
-          Gespeichert werden Zeitstempel und App-Version im Audit-Log, die IP-Adresse
-          bei der Bestätigung und ein SHA-256-Hash beim PDF.{" "}
+          Gespeichert werden Zeitstempel und App-Version im Audit-Log. Eine IP-Adresse
+          und ein SHA-256-Hash eines PDFs werden nicht erfasst.{" "}
           <Link to="/datenschutz" className="underline font-semibold">
             Datenschutzerklärung
           </Link>
@@ -41,8 +41,8 @@ export default function SignatureLegalHint({
         <p className="text-sky-900">
           <span className="font-bold">Pflegekasse:</span> inkludly reicht keine
           Bestätigung ein und sagt nicht zu, dass eine Kasse sie akzeptiert.{" "}
-          Gespeichert werden Zeitstempel und App-Version im Audit-Log, die IP-Adresse
-          bei der Bestätigung und ein SHA-256-Hash beim PDF.{" "}
+          Gespeichert werden Zeitstempel und App-Version im Audit-Log. Eine IP-Adresse
+          und ein SHA-256-Hash eines PDFs werden nicht erfasst.{" "}
           <Link to="/datenschutz" className="underline font-semibold">
             Datenschutzerklärung
           </Link>
