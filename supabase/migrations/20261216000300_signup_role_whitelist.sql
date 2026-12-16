@@ -34,6 +34,59 @@
 -- Standardrolle ist deshalb 'eltern'.
 --
 -- Bestehende Zeilen in public.user_roles werden nicht geändert.
+--
+-- BEFORE-Trigger auf derselben Tabelle laufen alphabetisch nach dem Namen.
+-- trg_guard_user_role_assignment sieht NEW, bevor ein später benannter
+-- Trigger (QC: zzz_rw) die Rolle auf admin umschreibt. Der Constraint-Trigger
+-- unten läuft erst am Ende der Anweisung und verwirft dieses Ergebnis.
+
+CREATE OR REPLACE FUNCTION public.user_role_write_is_authorized()
+RETURNS boolean
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+DECLARE
+  jwt_role text := '';
+  claims text;
+BEGIN
+  -- service_role oder ein eingeloggter Admin. Kein leeres JWT: Signup und
+  -- SQL-Editor laufen oft ohne JWT und dürfen darüber kein admin setzen.
+  BEGIN
+    jwt_role := lower(coalesce(auth.role(), ''));
+  EXCEPTION WHEN OTHERS THEN
+    jwt_role := '';
+  END;
+
+  IF jwt_role = '' THEN
+    jwt_role := lower(coalesce(nullif(current_setting('request.jwt.claim.role', true), ''), ''));
+  END IF;
+
+  IF jwt_role = '' THEN
+    claims := nullif(current_setting('request.jwt.claims', true), '');
+    IF claims IS NOT NULL THEN
+      BEGIN
+        jwt_role := lower(coalesce(claims::jsonb ->> 'role', ''));
+      EXCEPTION WHEN OTHERS THEN
+        jwt_role := '';
+      END;
+    END IF;
+  END IF;
+
+  IF jwt_role = 'service_role' THEN
+    RETURN true;
+  END IF;
+
+  IF jwt_role = 'authenticated'
+     AND auth.uid() IS NOT NULL
+     AND public.is_admin(auth.uid()) THEN
+    RETURN true;
+  END IF;
+
+  RETURN false;
+END;
+$$;
 
 CREATE OR REPLACE FUNCTION public.guard_user_role_assignment()
 RETURNS trigger
@@ -45,7 +98,9 @@ DECLARE
   _jwt_role text := lower(coalesce(auth.role(), ''));
 BEGIN
   -- Direkte Schreibzugriffe mit einem Endnutzer-JWT sind Self-Service.
-  IF _jwt_role IN ('anon', 'authenticated')
+  -- service_role und ein eingeloggter Admin (App-Pfad) bleiben erlaubt.
+  IF NOT public.user_role_write_is_authorized()
+     AND _jwt_role IN ('anon', 'authenticated')
      AND (TG_OP = 'UPDATE' OR pg_catalog.pg_trigger_depth() = 1) THEN
     RAISE EXCEPTION 'Rollen können nur bei der Registrierung vergeben werden'
       USING ERRCODE = '42501';
@@ -78,6 +133,38 @@ CREATE TRIGGER trg_guard_user_role_assignment
   BEFORE INSERT OR UPDATE ON public.user_roles
   FOR EACH ROW
   EXECUTE FUNCTION public.guard_user_role_assignment();
+
+-- Sieht die Zeile, nachdem jeder BEFORE-Trigger sie verändert hat.
+-- admin und jede Rolle außerhalb eltern/fachkraft ohne service_role und
+-- ohne eingeloggten Admin werden verworfen. INITIALLY IMMEDIATE: am Ende
+-- der Anweisung, nicht erst am Transaktionsende.
+CREATE OR REPLACE FUNCTION public.enforce_user_role_whitelist()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+BEGIN
+  IF public.user_role_write_is_authorized() THEN
+    RETURN NEW;
+  END IF;
+
+  IF NEW.role IS DISTINCT FROM 'eltern'::public.app_role
+     AND NEW.role IS DISTINCT FROM 'fachkraft'::public.app_role THEN
+    RAISE EXCEPTION 'unzulässige Rolle %', NEW.role
+      USING ERRCODE = '42501';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_user_role_whitelist_constraint ON public.user_roles;
+CREATE CONSTRAINT TRIGGER trg_user_role_whitelist_constraint
+  AFTER INSERT OR UPDATE ON public.user_roles
+  DEFERRABLE INITIALLY IMMEDIATE
+  FOR EACH ROW
+  EXECUTE FUNCTION public.enforce_user_role_whitelist();
 
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS trigger
@@ -137,9 +224,14 @@ REVOKE INSERT (id, user_id, role, created_at), UPDATE (id, user_id, role, create
 
 REVOKE EXECUTE ON FUNCTION public.handle_new_user() FROM PUBLIC, anon, authenticated;
 REVOKE EXECUTE ON FUNCTION public.guard_user_role_assignment() FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.user_role_write_is_authorized() FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.enforce_user_role_whitelist() FROM PUBLIC, anon, authenticated;
 
 COMMENT ON FUNCTION public.handle_new_user() IS
   'Legt das Profil an und vergibt bei Signup genau eine Rolle: sitter/fachkraft -> fachkraft, sonst eltern (parent, leer, unbekannt, admin). Wirft bei der Rolle nicht.';
 
 COMMENT ON FUNCTION public.guard_user_role_assignment() IS
   'Blockiert Self-Service-Schreibzugriffe auf user_roles. Admin- oder Zweitrollen aus einem Signup-Trigger werden übersprungen, ohne die Registrierung abzubrechen.';
+
+COMMENT ON FUNCTION public.enforce_user_role_whitelist() IS
+  'AFTER-Constraint: admin und Rollen außerhalb eltern/fachkraft nur für service_role oder einen eingeloggten Admin. Fängt Umbenennungen späterer BEFORE-Trigger.';
