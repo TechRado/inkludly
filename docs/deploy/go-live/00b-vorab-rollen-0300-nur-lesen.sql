@@ -1,5 +1,5 @@
--- Datei 00b. Nur lesen. Für die spätere Rollen-Änderung (#8, Datei 0300).
--- 0300 nicht ausführen. Diese Datei ändert nichts.
+-- Datei 00b. Nur lesen. Pflicht, bevor Datei 0300 läuft. #8 ist gemergt.
+-- Besonders: fremde Trigger auf auth.users. Diese Datei ändert nichts.
 -- Eine Tabelle mit den Spalten abschnitt, name, detail.
 -- Das Ergebnis enthält E-Mail-Adressen. Nur an die Prüfung schicken.
 -- Nicht in GitHub schreiben. Nicht in den Lovable-Chat kleben.

@@ -61,11 +61,11 @@ Du solltest eine Tabelle sehen. Die Zeile `pruefung` sagt, was geprüft wurde. `
 
 Das Ergebnis an die Qualitätskontrolle schicken. Die Zahlen sind die Warteschlange für das Team: so viele Profile muss danach ein Mensch ansehen. Nichts davon jetzt ändern.
 
-## 2. Vorab-Datei 00b, nur ansehen
+## 2. Vorab-Datei 00b, Pflicht vor Datei 0300
 
 Datei: [go-live/00b-vorab-rollen-0300-nur-lesen.sql](go-live/00b-vorab-rollen-0300-nur-lesen.sql)
 
-Das ist die Vorbereitung für die spätere Rollen-Änderung ([#8](https://github.com/TechRado/inkludly/pull/8), Datei 0300). **0300 nur ausführen, wenn #8 auf `main` ist und die Qualitätskontrolle sie freigibt.** Diese Datei ändert nichts.
+Dieser Schritt ist Pflicht. Ohne das Ergebnis startet Datei 0300 nicht. Besonders die Trigger auf `auth.users`: erlaubt ist nur `on_auth_user_created`. Jeder andere Name dort ist auffällig. Diese Datei ändert nichts. [#8](https://github.com/TechRado/inkludly/pull/8) ist gemergt.
 
 Du solltest eine Tabelle mit `abschnitt`, `name`, `detail` sehen. Keine Zeile mit `public.user_roles` bedeutet: in Ordnung. Eine Zeile namens `keine` ist dafür nicht nötig.
 
@@ -108,17 +108,39 @@ Du solltest sehen:
 
 Steht irgendwo `FEHLT` oder eine andere Zahl: STOPP. Die Dateien 01 und 02 nicht noch einmal ausführen. Das Ergebnis an die Qualitätskontrolle schicken.
 
-## 5. Datei 0300 und Datei 0400, nur wenn freigegeben
+## 5. Datei 0300, fest nach Datei 02
 
-Reihenfolge: 0300 ([#8](https://github.com/TechRado/inkludly/pull/8)), dann 0400 ([#25](https://github.com/TechRado/inkludly/pull/25)). 0400 nur, wenn sie auf `main` ist und die Qualitätskontrolle sie freigibt. 0300 ebenfalls nur, wenn #8 auf `main` ist und die Qualitätskontrolle sie freigibt. Sonst überspringen. Nicht aus dem Gedächtnis ausführen. Scheitert eine freigegebene Datei: das davor Freigegebene ist live, diese Datei nicht. Nicht wiederholen, nicht publishen, den Fehler an die Qualitätskontrolle schicken.
+[#8](https://github.com/TechRado/inkludly/pull/8) ist gemergt. Datei 0300 gehört in diesen Lauf, direkt nach Datei 02, und erst nachdem die Qualitätskontrolle das Ergebnis von Datei 00b freigegeben hat.
+
+Datei: [go-live/03-rollen-whitelist.sql](go-live/03-rollen-whitelist.sql)
+
+Die Versionszeile steckt in der Datei:
+
+```sql
+INSERT INTO supabase_migrations.schema_migrations (version, name)
+VALUES ('20261216000300', 'signup_role_whitelist');
+```
+
+Wahrscheinlich kommen mehrere Rückfragen. Jede nur bestätigen, wenn sie diese Datei zeigt, sonst STOPP. Scheitert der Schritt, sind Datei 01 und Datei 02 live, Datei 0300 nicht. Nicht noch einmal ausführen, nicht publishen. Den Fehler an die Qualitätskontrolle schicken.
+
+Danach kann sich niemand selbst zum Admin machen. Die Anmeldung vergibt nur „eltern“ oder „fachkraft“. Eine Admin-Rolle lässt die Funktion `user_role_write_is_authorized` nur durch, wenn der Aufruf die Rolle `service_role` trägt oder ein schon eingeloggter Admin sie setzt. Der SQL-Editor hat meist kein solches Zeichen und legt darüber keinen Admin an. Bestehende Admins bleiben. Einen neuen Admin setzt die Qualitätskontrolle über einen Aufruf mit `service_role`. Den Schlüssel nicht in den Chat, nicht ins Repo und nicht in diese Anleitung schreiben.
+
+0400 ([#25](https://github.com/TechRado/inkludly/pull/25)) nur, wenn sie auf `main` ist und die Qualitätskontrolle sie freigibt. Sonst überspringen. Scheitert sie, ist 0300 schon live. Nicht wiederholen, nicht publishen. Den Fehler an die Qualitätskontrolle schicken.
 
 ## 6. Datei 0600, Teil dieses Go-live
 
-[#31](https://github.com/TechRado/inkludly/pull/31) gehört dazu. Datei auf `main`: `supabase/migrations/20261216000600_fuehrungszeugnis_sighting.sql`. Stand der PR: `f80a1d0`. Liegt die Datei noch nicht auf `main`, STOPP und die Qualitätskontrolle fragen. Nicht selbst aus dem Nebenbranch kopieren.
+[#31](https://github.com/TechRado/inkludly/pull/31), Stand `e70f7ca`. Datei: [go-live/06-fuehrungszeugnis-sichtvermerk.sql](go-live/06-fuehrungszeugnis-sichtvermerk.sql)
 
-Ganze Datei in den SQL-Editor. Wahrscheinlich kommen mehrere Rückfragen. Jede nur bestätigen, wenn sie diese Datei zeigt, sonst STOPP.
+Die Versionszeile steckt in der Datei:
 
-Scheitert genau dieser Schritt, sind Datei 01 und Datei 02 live. Datei 0600 ist nicht live. Nicht noch einmal ausführen, die Funktion nicht deployen, nicht publishen. Den Fehler an die Qualitätskontrolle schicken.
+```sql
+INSERT INTO supabase_migrations.schema_migrations (version, name)
+VALUES ('20261216000600', 'fuehrungszeugnis_sighting');
+```
+
+Wahrscheinlich kommen mehrere Rückfragen. Jede nur bestätigen, wenn sie diese Datei zeigt, sonst STOPP.
+
+Scheitert genau dieser Schritt, ist alles live, was davor ohne Fehler durch ist: Datei 01, Datei 02 und Datei 0300, und Datei 0400 nur, wenn sie gelaufen ist. Datei 0600 ist nicht live. Nicht noch einmal ausführen, die Funktion nicht deployen, nicht publishen. Den Fehler an die Qualitätskontrolle schicken.
 
 ## 7. Server-Funktion, Stand von #31, direkt danach
 
@@ -142,7 +164,7 @@ Oben rechts **Publish**, dann **Publish changes**.
 
 Publish nimmt alles mit, was in diesem Moment auf `main` ist. Eine einzelne Änderung kannst du dort nicht auswählen.
 
-Zum Zeitpunkt dieser Anleitung ist `main` `6c7e2e40de82b08de338fc21129561f1048d489b`. Darin liegen [#32](https://github.com/TechRado/inkludly/pull/32) (Texte), [#24](https://github.com/TechRado/inkludly/pull/24) (Rechner, nur Frontend) und [#27](https://github.com/TechRado/inkludly/pull/27) (Optik). Die gehen mit. [#24](https://github.com/TechRado/inkludly/pull/24) hat keine Migration und keine Server-Funktion. Der Rechner zeigt „Der Rechner für 2027 wird gerade aktualisiert.“ statt neuer Euro-Beträge. Das ist so gewollt, kein Fehler des Go-live.
+Zum Zeitpunkt dieser Anleitung ist `main` `eb69461` ([#8](https://github.com/TechRado/inkludly/pull/8)). Darin liegen auch [#32](https://github.com/TechRado/inkludly/pull/32), [#24](https://github.com/TechRado/inkludly/pull/24) und [#27](https://github.com/TechRado/inkludly/pull/27). Die gehen mit. [#24](https://github.com/TechRado/inkludly/pull/24) hat keine Migration und keine Server-Funktion. Der Rechner zeigt „Der Rechner für 2027 wird gerade aktualisiert.“ statt neuer Euro-Beträge. Das ist so gewollt, kein Fehler des Go-live.
 
 [#31](https://github.com/TechRado/inkludly/pull/31) ist Teil dieses Go-live und geht mit, sobald es auf `main` liegt. [#26](https://github.com/TechRado/inkludly/pull/26) und [#28](https://github.com/TechRado/inkludly/pull/28) sind nicht Teil dieses Go-live.
 
@@ -165,7 +187,19 @@ Danach der Admin-Dialog, mit einem zweiten Dummy, nie mit einem echten Führungs
 
 Mit dem Admin-Konto, nicht mit dem Testkonto: https://inkludly.de/admin, Reiter **Dokumente prüfen**. In der Zeile dieses Dummys auf **Eingesehen**. Der Dialog heißt „Als eingesehen markieren?“ und sagt, die Datei wird gelöscht und nur der Vermerk bleibt. Button **Eingesehen, Datei löschen**. Du solltest „Vermerkt. Die Datei wurde gelöscht.“ sehen. Steht danach **Erneut löschen**: STOPP, nicht noch einmal klicken, Screenshot an die Qualitätskontrolle.
 
-Screenshot machen, bevor du aufräumst. Die Erste-Hilfe-Datei über den Papierkorb an der Zeile löschen. Die Frage „Zertifikat wirklich löschen?“ mit **Löschen** bestätigen. Du solltest „Zertifikat gelöscht“ sehen. Danach das Testkonto löschen: mit einem Admin-Konto https://inkludly.de/admin öffnen, Reiter **Nutzer**, nur dieses Testkonto, Dialog „Nutzer wirklich löschen?“. Nie ein echtes Konto. Das Ergebnis des Klick-Tests an die Qualitätskontrolle schicken und auf ihre Freigabe warten.
+Scheitert der Klick-Test: anhalten. Nichts weiter löschen, nicht noch einmal publishen, nichts selbst zurücksetzen. Screenshot an die Qualitätskontrolle. Den Rückweg nur, wenn sie es sagt.
+
+Screenshot machen, bevor du aufräumst. Das Löschen des Kontos löscht die Dateien im Speicher nicht. Deshalb in dieser Reihenfolge, nur das Testkonto, nie ein echtes Dokument:
+
+1. **More → Storage**, Bucket `sitter-documents`, den Ordner des Testkontos öffnen. Steht die Dummy-Datei noch dort, löschen. Den Ordner neu öffnen: der Dateiname ist weg. Ist der Ordner schon leer, ist das in Ordnung.
+2. **More → Database**, Tabelle `fuehrungszeugnis_sightings`. Die Zeile des Testkontos löschen. Die Tabelle neu laden: keine Zeile zu diesem Konto. Steht sie noch, STOPP. Das Konto nicht löschen. Die Qualitätskontrolle fragen.
+3. Erst dann https://inkludly.de/admin, Reiter **Nutzer**, nur dieses Testkonto, Dialog „Nutzer wirklich löschen?“. Den Reiter neu öffnen: der Name ist weg. Den Bucket noch einmal öffnen: die Dummy-Datei ist weiter weg.
+
+Sieht ein Menü anders aus, nur den Klickpfad erfragen und nichts löschen:
+
+```text
+Wo lösche ich eine Datei im Bucket sitter-documents und eine Zeile in fuehrungszeugnis_sightings? Bitte nur den Klickpfad nennen. Nichts löschen.
+```
 
 ## Betroffene Sitter
 
@@ -181,7 +215,7 @@ Hallo, wir haben die automatische Prüfung von Nachweisen abgeschaltet. Dein Pro
 
 Nur wenn die Qualitätskontrolle es sagt.
 
-Zuerst den Rückweg der zweiten Änderung, danach den der ersten. Der Rückweg der ersten Änderung macht die alten, zu offenen Regeln wieder an. Nutzer können dann wieder Dinge setzen, die sie nicht setzen sollen. Dateien: `supabase/rollbacks/20261216000200_rollback.sql`, danach `supabase/rollbacks/20261216000100_rollback.sql`.
+Umgekehrte Reihenfolge. Zuerst 0600, wenn sie gelaufen ist: `supabase/rollbacks/20261216000600_rollback.sql`. Dann 0400, nur wenn sie gelaufen ist. Dann 0300 mit [go-live/rollback-0300-ohne-truncate.sql](go-live/rollback-0300-ohne-truncate.sql). Diese Kopie gibt `TRUNCATE` nicht an `anon` oder `authenticated` zurück. Die Datei unter `supabase/rollbacks` dafür nicht nehmen. Dann `supabase/rollbacks/20261216000200_rollback.sql`, danach `supabase/rollbacks/20261216000100_rollback.sql`. Der letzte Rückweg macht die alten, zu offenen Regeln wieder an.
 
 Website und Server-Funktion nur gemeinsam zurück. Ziel ist die Fassung, die vor diesem Publish das Schild **Published** trug. Oben **History**, oder Menü neben dem Chat, **Project → History**. Diese ältere Zeile öffnen, **Revert**, bestätigen. Danach wahrscheinlich noch einmal **Publish**, dann **Publish changes**, sonst bleibt die alte Live-Seite stehen. Revert setzt den Code zurück und spielt die Server-Funktionen dieser Fassung wieder ein. Die Datenbank macht das nicht rückgängig. Nicht die Website zurücksetzen und die neue Funktion liegen lassen, und nicht umgekehrt.
 
