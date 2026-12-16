@@ -47,7 +47,7 @@ const Datenschutz = () => {
             <p className="font-semibold text-foreground mb-2">Stammdaten (immer erforderlich):</p>
             <ul className="space-y-1 ml-3 text-muted-foreground text-sm">
               <li>✓ Name, E-Mail</li>
-              <li>✓ Wohnort (PLZ, Stadt)</li>
+              <li>✓ Wohnort (PLZ, Stadt), bei Eltern optional Straße und Hausnummer</li>
               <li>✓ Passwort (gehashed, nicht einsehbar)</li>
             </ul>
           </div>
@@ -72,7 +72,8 @@ const Datenschutz = () => {
             <ul className="space-y-1 ml-3 text-muted-foreground text-sm">
               <li>✓ Nachrichten, Anfragen und Buchungen</li>
               <li>✓ Bewertungen und Feedback</li>
-              <li>✓ Aufrufe von Sitter-Profilen: Zeitpunkt und, falls eingeloggt, wer das Profil angesehen hat</li>
+              <li>✓ Aufrufe von Sitter-Profilen: Zeitpunkt und, falls eingeloggt, Ihre Nutzer-ID, sonst eine zufällige Geräte-ID (im Browser gespeichert). Die Betreuungsperson sieht ihre Aufrufe.</li>
+              <li>✓ Budget-Check (optional): Pflegegrad, geplante Leistungen, Arbeitszeit unter 30 Stunden</li>
             </ul>
           </div>
         </div>
@@ -110,7 +111,7 @@ const Datenschutz = () => {
             <p className="font-semibold text-emerald-900 mb-1">✅ Ihre Einwilligung</p>
             <p className="text-emerald-800 text-xs">
               Bevor Sie ein Kind anlegen, bitten wir Sie um Ihre ausdrückliche Einwilligung
-              (Dialog „Einwilligung Gesundheitsdaten“). Sie können sie jederzeit widerrufen.
+              (Dialog „Einwilligung Gesundheitsdaten“). Sie können sie jederzeit auf der Seite Ihres Kindes widerrufen.
             </p>
           </div>
         </div>
@@ -184,7 +185,8 @@ const Datenschutz = () => {
                 Schreiben Sie an datenschutz@inkludly.de. Wir löschen Ihr Konto, Ihr Profil und die Daten
                 Ihrer Kinder. Nachrichten, Buchungen, Bestätigungs- und Protokolleinträge sowie hochgeladene
                 Dateien werden derzeit nicht automatisch mitgelöscht. Auf Anfrage löschen wir auch diese,
-                soweit keine Aufbewahrungspflicht besteht. inkludly wickelt keine Zahlungen ab.
+                soweit keine Aufbewahrungspflicht besteht. Löschen Betreuungspersonen ihr Konto, werden ihre
+                Buchungen, Bewertungen und Nachweis-Einträge mitgelöscht. inkludly wickelt keine Zahlungen ab.
               </p>
             </div>
             <div>
@@ -198,8 +200,8 @@ const Datenschutz = () => {
             <div>
               <p className="font-semibold text-foreground">⏮️ Widerruf der Einwilligung (Art. 7)</p>
               <p className="text-muted-foreground text-xs">
-                Sie können Ihre Einwilligung jederzeit widerrufen. Beim Widerruf für ein Kind löschen wir
-                Krankenkasse, Versicherungsnummer, Notizen, Diagnosen und Pflegegrad dieses Kindes.
+                Sie können Ihre Einwilligung jederzeit auf der Seite Ihres Kindes widerrufen. Beim Widerruf für ein Kind löschen wir
+                Krankenkasse, Versicherungsnummer, Notizen, Diagnosen, Förderbedarfe und Pflegegrad dieses Kindes.
               </p>
             </div>
           </div>
