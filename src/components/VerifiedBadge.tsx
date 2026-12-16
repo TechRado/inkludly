@@ -1,4 +1,4 @@
-import { BadgeCheck, Sparkles } from "lucide-react";
+import { BadgeCheck } from "lucide-react";
 import { motion } from "framer-motion";
 import {
   Tooltip,
@@ -34,45 +34,12 @@ export default function VerifiedBadge({
   experienceYears,
   size = "md",
 }: VerifiedBadgeProps) {
-  // Backwards-compat: leite Status aus is_verified ab, wenn verificationStatus fehlt
-  const status: VerificationStatus =
-    verificationStatus ?? (isVerified ? "manual_approved" : "pending");
-
-  if (status === "pending") return null;
+  // Only an admin release is shown. is_verified and ai_pre_verified do not
+  // draw a badge: the AI used to set both without admin_confirmed.
+  void isVerified;
+  if (verificationStatus !== "manual_approved") return null;
 
   const iconSize = ICON_SIZE[size];
-
-  if (status === "ai_pre_verified") {
-    return (
-      <TooltipProvider delayDuration={200}>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <motion.span
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ type: "spring", stiffness: 400, damping: 15 }}
-              className="inline-flex flex-shrink-0 bg-white rounded-full p-[1px] shadow"
-            >
-              <Sparkles
-                className={`${iconSize} text-amber-500 drop-shadow-[0_0_4px_hsl(45_93%_47%/0.4)]`}
-                fill="currentColor"
-                stroke="white"
-                strokeWidth={1.5}
-              />
-            </motion.span>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" className="max-w-[260px]">
-            <p className="font-bold text-xs mb-1">✨ KI-vorgeprüft</p>
-            <p className="text-xs text-muted-foreground">
-              Dokumente wurden automatisch von unserer KI gelesen, aber noch nicht
-              manuell freigegeben. Wir empfehlen eine zusätzliche Sichtung beim
-              persönlichen Kennenlernen.
-            </p>
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-    );
-  }
 
   // manual_approved
   const criteria = [

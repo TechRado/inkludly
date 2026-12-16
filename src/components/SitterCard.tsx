@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MapPin, CheckCircle2, Heart, BadgeCheck, ShieldCheck, Languages, Sparkles } from "lucide-react";
+import { MapPin, CheckCircle2, Heart, BadgeCheck, Languages } from "lucide-react";
 import { motion } from "framer-motion";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -88,10 +88,7 @@ export default function SitterCard({
   const trustScore = calcTrustScore(sitter);
   const educations: { label: string; education_type: string }[] = sitter.sitter_educations || [];
   const validEducations = educations.filter((e) => e.label);
-  const verificationStatus =
-    sitter.verification_status ?? (sitter.is_verified === true ? "manual_approved" : "pending");
-  const isManualApproved = verificationStatus === "manual_approved";
-  const isAiPreVerified = verificationStatus === "ai_pre_verified";
+  const isManualApproved = sitter.verification_status === "manual_approved";
   const isCareerChanger = sitter.is_career_changer === true;
   const expYears = sitter.experience_years || 0;
   const isDemo = (sitter.profiles?.full_name as string | undefined)?.startsWith("[DEMO]") ?? false;
@@ -178,22 +175,6 @@ export default function SitterCard({
                 </TooltipTrigger>
                 <TooltipContent side="bottom">
                   <p className="text-xs">Manuell verifiziert</p>
-                </TooltipContent>
-              </Tooltip>
-            )}
-            {isAiPreVerified && !isManualApproved && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span
-                    className="absolute -bottom-1 -right-1 
-                  inline-flex bg-white rounded-full p-[2px] shadow-md"
-                  >
-                    <Sparkles className="w-4 h-4 text-amber-500" fill="currentColor" stroke="white" strokeWidth={1.5} />
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" className="max-w-[200px]">
-                  <p className="text-xs font-semibold">KI-vorgeprüft</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Bitte beim Kennenlernen nochmals prüfen.</p>
                 </TooltipContent>
               </Tooltip>
             )}
@@ -294,32 +275,23 @@ export default function SitterCard({
         {/* ── DIAGNOSE MATCH ── */}
         {matchedNeeds.length > 0 && matchScore > 0 && (
           <div className="flex flex-wrap gap-1.5 mt-2">
-            {matchedNeeds.map((n) => {
-              const comp = (sitter.sitter_care_competencies || []).find((c: any) => c.care_need_type === n);
-              const isVerified = comp?.is_ai_verified === true;
-              return (
+            {matchedNeeds.map((n) => (
                 <Tooltip key={n}>
                   <TooltipTrigger asChild>
                     <div>
                       <Badge
-                        className={`text-xs px-2 py-0.5 
-                      rounded-lg flex items-center gap-1 ${
-                        isVerified
-                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                          : "bg-emerald-50/60 text-emerald-600 border-emerald-100"
-                      }`}
+                        className="text-xs px-2 py-0.5 rounded-lg flex items-center gap-1 bg-emerald-50/60 text-emerald-600 border-emerald-100"
                       >
-                        {isVerified ? <ShieldCheck className="w-3 h-3" /> : <CheckCircle2 className="w-3 h-3" />}
+                        <CheckCircle2 className="w-3 h-3" />
                         {CARE_NEED_LABELS[n] || n}
                       </Badge>
                     </div>
                   </TooltipTrigger>
                   <TooltipContent side="bottom">
-                    <p className="text-xs">{isVerified ? "🛡️ Fachlich geprüft" : "Selbstangabe"}</p>
+                    <p className="text-xs">Selbstangabe</p>
                   </TooltipContent>
                 </Tooltip>
-              );
-            })}
+              ))}
           </div>
         )}
 

@@ -396,30 +396,37 @@ const SitterProfile = () => {
       .single();
 
     if (docData) {
-      toast({ title: "KI analysiert Dokument…", description: "Die Analyse läuft im Hintergrund." });
+      const expectsManualReview = docType === "fuehrungszeugnis";
+      toast({
+        title: expectsManualReview ? "Zur manuellen Prüfung eingereicht" : "KI-Vorschlag wird erstellt…",
+        description: expectsManualReview
+          ? "Erweiterte Führungszeugnisse werden nicht an die KI gesendet. Das inkludly-Team prüft das Dokument."
+          : "Das Ergebnis ist nur ein Vorschlag. Verifiziert wird das Profil erst nach Freigabe durch das Team.",
+      });
+      // The function loads file_path, document type and owner from the database.
       supabase.functions.invoke("verify-certificate", {
-        body: {
-          document_id: docData.id,
-          file_path: filePath,
-          sitter_profile_id: sitterProfile.id,
-          education_label: docLabel,
-          document_type: docType,
-        },
+        body: { document_id: docData.id },
       }).then(({ data, error }) => {
         if (error) {
           console.error("AI verification error:", error);
-          toast({ title: "KI-Analyse fehlgeschlagen", variant: "destructive" });
+          toast({ title: "Prüfung fehlgeschlagen", variant: "destructive" });
+        } else if (data?.manual_review) {
+          toast({
+            title: "Manuelle Prüfung",
+            description: "Dieses Dokument wird vom inkludly-Team geprüft und nicht an die KI übermittelt.",
+          });
+          fetchData();
         } else if (data?.success) {
           const sugCount = data.suggested_competencies?.length || 0;
           if (sugCount > 0) {
             toast({
-              title: "Hokus Pokus! ✨",
-              description: `${sugCount} Kompetenz${sugCount !== 1 ? "en" : ""} in deinem Zeugnis gefunden. Schau im Erfahrungen-Bereich nach!`,
+              title: "Mögliche Kompetenzen erkannt",
+              description: `${sugCount} Kompetenz${sugCount !== 1 ? "en" : ""} als Vorschlag erkannt. Eine Verifizierung erfolgt erst durch das inkludly-Team.`,
             });
           } else {
             toast({
-              title: "KI-Analyse abgeschlossen",
-              description: `Qualifikation: ${data.data?.qualification_type || "–"} (Confidence: ${data.data?.confidence_score || 0}%)`,
+              title: "KI-Vorschlag gespeichert",
+              description: `Qualifikation: ${data.data?.qualification_type || "–"} (Confidence: ${data.data?.confidence_score || 0}%). Noch nicht verifiziert.`,
             });
           }
           fetchData();
@@ -676,10 +683,10 @@ const SitterProfile = () => {
                   )}
                 </button>
                 {/* Verified Badge */}
-                {sitterProfile?.is_verified && (
+                {sitterProfile?.verification_status === "manual_approved" && (
                   <div className="absolute -bottom-1 -right-1 z-10">
                     <VerifiedBadge
-                      isVerified={true}
+                      verificationStatus="manual_approved"
                       fullName={fullName}
                       experienceYears={experienceYears}
                       size="lg"

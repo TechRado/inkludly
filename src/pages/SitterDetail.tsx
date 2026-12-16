@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useChildMatching } from "@/hooks/useChildMatching";
 import AppShell from "@/components/AppShell";
-import { MapPin, Languages, PawPrint, CigaretteOff, Clock, Calendar, Star, Briefcase, MessageCircle, Loader2, Heart, Sparkles, CheckCircle2, Navigation, ShieldCheck, Cross } from "lucide-react";
+import { MapPin, Languages, PawPrint, CigaretteOff, Clock, Calendar, Star, Briefcase, MessageCircle, Loader2, Heart, Sparkles, CheckCircle2, Navigation } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -92,7 +92,7 @@ const SitterDetail = () => {
         supabase.from("sitter_time_slots").select("day_of_week, time_slot").eq("sitter_profile_id", id!),
         supabase.from("sitter_educations").select("education_type, label").eq("sitter_profile_id", id!),
         supabase.from("sitter_verifications").select("verification_source, skills_summary, qualification_type, status").eq("sitter_profile_id", id!),
-        supabase.from("sitter_care_competencies").select("care_need_type, is_ai_verified").eq("sitter_profile_id", id!),
+        supabase.from("sitter_care_competencies").select("care_need_type").eq("sitter_profile_id", id!),
       ]);
       setReviews(revRes.data || []);
       setTimeSlots((tsRes.data || []).map((s: any) => ({ day_of_week: s.day_of_week, time_slot: s.time_slot })));
@@ -129,11 +129,6 @@ const SitterDetail = () => {
   const avgRating = reviews.length > 0
     ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
     : null;
-
-  // Check for "Erste Hilfe" competency that is AI-verified
-  const hasErsteHilfe = competencies.some(
-    (c: any) => c.care_need_type === "erste_hilfe_kind" && c.is_ai_verified
-  );
 
   if (loading) {
     return (
@@ -176,7 +171,7 @@ const SitterDetail = () => {
             </div>
             <div className="absolute -bottom-1 -right-1">
               <VerifiedBadge
-                verificationStatus={sitter.verification_status ?? (sitter.is_verified ? "manual_approved" : "pending")}
+                verificationStatus={sitter.verification_status === "manual_approved" ? "manual_approved" : "pending"}
                 fullName={sitter.profiles?.full_name}
                 experienceYears={sitter.experience_years}
                 size="md"
@@ -196,13 +191,6 @@ const SitterDetail = () => {
                 </button>
               )}
             </div>
-            {/* Erste Hilfe highlight */}
-            {hasErsteHilfe && (
-              <div className="flex items-center gap-1 mt-1">
-                <Cross className="w-3.5 h-3.5 text-red-500 fill-red-500" />
-                <span className="text-xs font-semibold text-red-600">✓ Erste Hilfe aktuell</span>
-              </div>
-            )}
             <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
               <MapPin className="w-3.5 h-3.5" /> {sitter.profiles?.city || "Ort unbekannt"}
               {sitter.experience_years ? ` · ${sitter.experience_years}J Erfahrung` : ""}
@@ -336,12 +324,12 @@ const SitterDetail = () => {
                 ))}
               </div>
             )}
-            {verifications.filter((v: any) => v.verification_source === "referenz" && v.status !== "rejected").length > 0 && (
+            {verifications.filter((v: any) => v.verification_source === "referenz" && v.status === "admin_confirmed").length > 0 && (
               <div className="space-y-1.5 mt-2">
                 <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Durch Referenz verifiziert</p>
                 <div className="flex flex-wrap gap-1.5">
                   {verifications
-                    .filter((v: any) => v.verification_source === "referenz" && v.status !== "rejected")
+                    .filter((v: any) => v.verification_source === "referenz" && v.status === "admin_confirmed")
                     .map((v: any, i: number) => (
                       <Badge key={i} className="text-xs rounded-lg bg-rose-50 text-rose-600 border-rose-200">
                         ❤️ {v.skills_summary ? v.skills_summary.split(",")[0].trim() : v.qualification_type || "Praxiserfahrung"}
@@ -367,19 +355,10 @@ const SitterDetail = () => {
                 <Badge
                   key={i}
                   variant="secondary"
-                  className={`text-xs rounded-lg flex items-center gap-1 ${
-                    c.is_ai_verified
-                      ? "bg-sky-50 text-sky-700 border-sky-200"
-                      : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                  }`}
+                  className="text-xs rounded-lg flex items-center gap-1 bg-emerald-50 text-emerald-700 border-emerald-200"
                 >
-                  {c.is_ai_verified ? (
-                    <ShieldCheck className="w-3 h-3 text-sky-500" />
-                  ) : (
-                    <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-                  )}
+                  <CheckCircle2 className="w-3 h-3 text-emerald-500" />
                   {CARE_NEED_LABELS[c.care_need_type] || c.care_need_type}
-                  {c.is_ai_verified && <span className="text-xs opacity-70 ml-0.5">🛡️</span>}
                 </Badge>
               ))}
             </div>
