@@ -1,0 +1,11 @@
+name: Setup bun
+description: Installiert die festgelegte Bun-Version und die Abhängigkeiten aus dem Lockfile.
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: "1.4.5"
+    - name: Install dependencies
+      shell: bash
+      run: bun install --frozen-lockfile

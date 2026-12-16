@@ -1,0 +1,51 @@
+name: Live Smoke
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: live-smoke-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  live-smoke:
+    name: live-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - name: Install Playwright
+        run: bunx playwright install --with-deps chromium
+      - name: Read-only smoke against the live site
+        env:
+          LIVE_URL: ${{ vars.LIVE_URL != '' && vars.LIVE_URL || 'https://inkludly.de' }}
+        run: bun run test:live
+
+  live-smoke-issue:
+    name: live-smoke-issue
+    needs: [live-smoke]
+    if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Open an issue
+        env:
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+        run: python3 .github/scripts/live-smoke-issue.py

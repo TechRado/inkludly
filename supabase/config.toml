@@ -1,5 +1,21 @@
 project_id = "luqwzcyhaevpvvxjggpf"
 
+# Lokale CI und `supabase start`. Diese Auth-Werte gelten für den lokalen Stack,
+# nicht als Auftrag, sie auf das Live-Projekt zu pushen.
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:4173"
+additional_redirect_urls = ["http://127.0.0.1:4173"]
+enable_signup = true
+
+[auth.email]
+enabled = true
+enable_confirmations = false
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
 [functions]
   [functions.auth-email-hook]
     verify_jwt = false

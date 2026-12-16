@@ -21,6 +21,15 @@ export default tseslint.config(
       ...reactHooks.configs.recommended.rules,
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": "off",
+      // Baseline auf main: 162 bestehende `any`. CI bleibt bei Fehlern rot und bei Warnungen grün.
+      "@typescript-eslint/no-explicit-any": "warn",
+    },
+  },
+  {
+    files: ["tailwind.config.ts"],
+    rules: {
+      // Tailwind-Plugins werden hier als CommonJS-Export geladen.
+      "@typescript-eslint/no-require-imports": "off",
     },
   },
 );

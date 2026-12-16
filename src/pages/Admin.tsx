@@ -301,7 +301,9 @@ const Admin = () => {
         await logAccess("test_reset_parent_data" as any, "profile" as any, resetUser.profile_id, {
           parent_name: resetUser.full_name,
         });
-      } catch {}
+      } catch {
+        /* Audit-Log darf den Reset nicht blockieren */
+      }
 
       toast.success(`Test-Daten von ${resetUser.full_name} wurden zurückgesetzt.`);
       fetchData();
@@ -402,7 +404,9 @@ const Admin = () => {
           verification_id: v.id,
           confidence: v.confidence_score,
         });
-      } catch {}
+      } catch {
+        /* Audit-Log darf die Freigabe nicht blockieren */
+      }
 
       toast.success("Sitter manuell freigegeben");
       fetchData();
@@ -427,7 +431,9 @@ const Admin = () => {
         document_type: doc.document_type,
         sitter_profile_id: doc.sitter_profile_id,
       });
-    } catch {}
+    } catch {
+      /* Audit-Log darf das Öffnen nicht blockieren */
+    }
     window.open(getDocFileUrl(doc.file_path), "_blank");
   };
 

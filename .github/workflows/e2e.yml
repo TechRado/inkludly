@@ -1,0 +1,110 @@
+name: E2E
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: e2e-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Choose database
+        id: prepare
+        env:
+          STAGING_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          STAGING_SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY }}
+          STAGING_BETA_CODE_PARENT: ${{ secrets.STAGING_BETA_CODE_PARENT }}
+          STAGING_BETA_CODE_SITTER: ${{ secrets.STAGING_BETA_CODE_SITTER }}
+        run: bash .github/scripts/e2e-prepare.sh
+
+      - uses: ./.github/actions/setup-bun
+
+      - name: Build against the test database
+        id: build
+        run: |
+          if [ -f .env ]; then mv .env .env.ci-live; fi
+          if [ -f .env.development ]; then mv .env.development .env.development.ci-live; fi
+          bunx vite build
+          if [ -f .env.ci-live ]; then
+            bash .github/scripts/refuse-live-supabase.sh scan-dist .env.ci-live
+          fi
+
+      - name: Install Playwright
+        run: bunx playwright install --with-deps chromium
+
+      - name: Playwright
+        id: tests
+        run: bun run test:e2e
+
+      - name: Comment on the pull request
+        if: always() && github.event_name == 'pull_request'
+        env:
+          PREPARE: ${{ steps.prepare.outcome }}
+          BUILD: ${{ steps.build.outcome }}
+          TESTS: ${{ steps.tests.outcome }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 - <<'PY'
+          import os, sys
+          from pathlib import Path
+          sys.path.insert(0, str(Path(".github/scripts").resolve()))
+          import github_api
+          failed = [name for name in ("prepare", "build", "tests") if os.environ.get(name.upper()) == "failure"]
+          marker = "<!-- inkludly-e2e-status -->"
+          run_url = os.environ.get("RUN_URL", "")
+          repo = os.environ["REPO"]
+          pr = os.environ["PR_NUMBER"]
+          if not github_api.same_repo() or not github_api.token():
+              print("E2E-Kommentar übersprungen.")
+              raise SystemExit(0)
+          try:
+              if failed:
+                  body = "\n".join([
+                      marker,
+                      "E2E ist rot.",
+                      "",
+                      "Fehlgeschlagen: " + ", ".join(f"`{name}`" for name in failed),
+                      "",
+                      f"Lauf: {run_url}",
+                  ]) + "\n"
+                  print(github_api.upsert_comment(repo, pr, marker, body))
+              elif github_api.comment_exists(repo, pr, marker):
+                  body = "\n".join([
+                      marker,
+                      "E2E ist grün.",
+                      "",
+                      f"Lauf: {run_url}",
+                  ]) + "\n"
+                  print(github_api.upsert_comment(repo, pr, marker, body))
+              else:
+                  print("E2E ist grün, kein vorheriger Kommentar.")
+          except github_api.GitHubWriteError as exc:
+              print(f"E2E-Kommentar übersprungen: {exc}")
+          PY
