@@ -32,8 +32,8 @@ fi
 {
   echo "### E2E-Ziel"
   echo "Kein vollständiges Staging-Secret-Set. Lokaler Stack via \`supabase start\` (ohne Edge-Runtime)."
-  echo "Beta-Codes aus \`supabase/seed.sql\`: \`E2E-PARENT\`, \`E2E-SITTER\`."
-  echo "Die Auth-Mail-Hook und die anderen Edge Functions starten in diesem Job nicht. E-Mail-Bestätigung ist im lokalen \`config.toml\` aus."
+  echo "Beta-Codes werden für diesen Lauf zufällig angelegt und stehen nicht in \`seed.sql\`."
+  echo "Die Edge Functions starten nicht. E-Mail-Bestätigung bleibt der CLI-Default (aus), nicht ein Wert in \`config.toml\`."
 } >> "$SUMMARY"
 
 if ! supabase start -x edge-runtime; then
@@ -53,11 +53,22 @@ if [ -z "${API_URL:-}" ] || [ -z "${ANON_KEY:-}" ]; then
   exit 1
 fi
 
+parent_code="E2E$(openssl rand -hex 6 | tr '[:lower:]' '[:upper:]')"
+sitter_code="E2E$(openssl rand -hex 6 | tr '[:lower:]' '[:upper:]')"
+supabase db query "insert into public.beta_invites (code, max_uses, note) values ('${parent_code}', 1, 'ci-run'), ('${sitter_code}', 1, 'ci-run');"
+
+service_key="${SERVICE_ROLE_KEY:-${SUPABASE_SERVICE_ROLE_KEY:-}}"
+if [ -z "$service_key" ]; then
+  echo "Lokaler Stack ohne SERVICE_ROLE_KEY." >&2
+  exit 1
+fi
+
 write_env VITE_SUPABASE_URL "$API_URL"
 write_env VITE_SUPABASE_PUBLISHABLE_KEY "$ANON_KEY"
 write_env STAGING_SUPABASE_URL "$API_URL"
 write_env STAGING_SUPABASE_ANON_KEY "$ANON_KEY"
-write_env STAGING_BETA_CODE_PARENT "E2E-PARENT"
-write_env STAGING_BETA_CODE_SITTER "E2E-SITTER"
+write_env STAGING_BETA_CODE_PARENT "$parent_code"
+write_env STAGING_BETA_CODE_SITTER "$sitter_code"
+write_env SUPABASE_SERVICE_ROLE_KEY "$service_key"
 write_env E2E_MODE local
 echo "Lokaler Stack bereit unter $API_URL"

@@ -1,16 +1,8 @@
 project_id = "luqwzcyhaevpvvxjggpf"
 
-# Lokale CI und `supabase start`. Diese Auth-Werte gelten für den lokalen Stack,
-# nicht als Auftrag, sie auf das Live-Projekt zu pushen.
-[auth]
-enabled = true
-site_url = "http://127.0.0.1:4173"
-additional_redirect_urls = ["http://127.0.0.1:4173"]
-enable_signup = true
-
-[auth.email]
-enabled = true
-enable_confirmations = false
+# Auth-Einstellungen stehen hier bewusst nicht. `supabase config push` würde
+# sie sonst auf das Live-Projekt aus project_id schreiben. Der lokale Stack
+# nutzt die CLI-Defaults (E-Mail-Bestätigung aus).
 
 [db.seed]
 enabled = true

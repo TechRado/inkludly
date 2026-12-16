@@ -322,7 +322,7 @@ export default function BudgetBoosterCard({ profile }: Props) {
                     <div className="space-y-4 mt-4">
                       <PillarInfo
                         title="1. Entlastungsbetrag"
-                        desc="125 € pro Monat (1.500 €/Jahr) für Haushaltshilfe oder Betreuung — separat vom Sitter-Budget."
+                        desc="131 € pro Monat (1.572 €/Jahr) für Haushaltshilfe oder Betreuung — separat vom Sitter-Budget."
                         color="bg-slate-100 text-slate-700"
                       />
                       <PillarInfo
@@ -420,7 +420,7 @@ export default function BudgetBoosterCard({ profile }: Props) {
             <RowWithInfo
               label="Entlastungsbetrag"
               value={breakdown.entlastung}
-              info="125 € pro Monat für Haushaltshilfe oder Betreuung (§ 45b SGB XI)."
+              info="131 € pro Monat für Haushaltshilfe oder Betreuung (§ 45b SGB XI)."
             />
 
             {/* VP-Zeile mit Progress */}

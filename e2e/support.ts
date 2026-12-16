@@ -100,48 +100,68 @@ async function ownProfileId(supabase: SupabaseClient, id: string): Promise<strin
   throw new Error("profiles-Zeile nach dem Signup nicht gefunden.");
 }
 
+export async function readRoles(page: Page): Promise<string[]> {
+  const client = await authedClient(await readSession(page));
+  const id = await userId(client);
+  const { data, error } = await client.from("user_roles").select("role").eq("user_id", id);
+  if (error) throw new Error(`Rollen lesen: ${error.message}`);
+  return (data ?? []).map((row: { role: string }) => row.role);
+}
+
+function localAdmin(): SupabaseClient {
+  if (process.env.E2E_MODE !== "local") {
+    throw new Error("Die service_role-Fixture gibt es nur für den lokalen Stack.");
+  }
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!key) throw new Error("SUPABASE_SERVICE_ROLE_KEY fehlt.");
+  return createClient(requireEnv("STAGING_SUPABASE_URL"), key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
 export async function prepareAccounts(parentPage: Page, sitterPage: Page) {
   const parent = await authedClient(await readSession(parentPage));
   const sitter = await authedClient(await readSession(sitterPage));
   const parentUserId = await userId(parent);
   const sitterUserId = await userId(sitter);
+  const admin = localAdmin();
 
-  const { error: parentRoleError } = await parent.from("user_roles").insert({ user_id: parentUserId, role: "eltern" });
+  const { error: parentRoleError } = await admin.from("user_roles").insert({ user_id: parentUserId, role: "eltern" });
   if (parentRoleError && !/duplicate|already/i.test(parentRoleError.message)) {
-    throw new Error(`Eltern-Rolle: ${parentRoleError.message}`);
+    throw new Error(`Eltern-Rolle (Fixture): ${parentRoleError.message}`);
   }
-  const { error: sitterRoleError } = await sitter.from("user_roles").insert({ user_id: sitterUserId, role: "fachkraft" });
+  const { error: sitterRoleError } = await admin.from("user_roles").insert({ user_id: sitterUserId, role: "fachkraft" });
   if (sitterRoleError && !/duplicate|already/i.test(sitterRoleError.message)) {
-    throw new Error(`Sitter-Rolle: ${sitterRoleError.message}`);
+    throw new Error(`Sitter-Rolle (Fixture): ${sitterRoleError.message}`);
   }
 
-  const { error: parentNameError } = await parent
+  const { error: parentNameError } = await admin
     .from("profiles")
     .update({ full_name: "E2E Eltern", city: "Teststadt" })
     .eq("user_id", parentUserId);
   if (parentNameError) throw new Error(`Eltern-Profil: ${parentNameError.message}`);
 
-  const { error: childError } = await parent.from("children").insert({
+  const { error: childError } = await admin.from("children").insert({
     parent_id: parentUserId,
     first_name: "Lio",
   });
   if (childError) throw new Error(`Kind: ${childError.message}`);
 
-  const { error: sitterNameError } = await sitter
+  const { error: sitterNameError } = await admin
     .from("profiles")
     .update({ full_name: "E2E Sitter", city: "Teststadt" })
     .eq("user_id", sitterUserId);
   if (sitterNameError) throw new Error(`Sitter-Profilname: ${sitterNameError.message}`);
 
   const profileId = await ownProfileId(sitter, sitterUserId);
-  const { data: sitterProfile, error: profileError } = await sitter
+  const { data: sitterProfile, error: profileError } = await admin
     .from("sitter_profiles")
     .insert({ profile_id: profileId, is_smoker: true, hourly_rate: 20 })
     .select("id")
     .single();
   if (profileError || !sitterProfile) throw new Error(profileError?.message ?? "Sitter-Profil fehlt");
 
-  const { error: slotError } = await sitter.from("sitter_time_slots").insert({
+  const { error: slotError } = await admin.from("sitter_time_slots").insert({
     sitter_profile_id: sitterProfile.id,
     day_of_week: 0,
     time_slot: "vormittags",

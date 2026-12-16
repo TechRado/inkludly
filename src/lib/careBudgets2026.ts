@@ -1,6 +1,6 @@
-// Pflegebudgets 2026 für Pflegegrade 2-5
-// Werte gültig ab 01.01.2025 (PUEG-Reform).
-// 2026-Dynamisierung ausstehend – wird aktualisiert sobald amtlich bekannt.
+// Pflegebudgets 2026 für Pflegegrade 2-5.
+// Pflegegeld und Sachleistung: BMG-Übersicht Leistungsansprüche 2026.
+// Entlastungsbetrag: § 45b SGB XI, 131 Euro monatlich.
 // Hinweis: Dies ist eine unverbindliche Simulation. Die finale Prüfung obliegt
 // der jeweiligen Pflegekasse. inkludly bietet keine Rechtsberatung.
 
@@ -13,22 +13,22 @@ export interface CareBudget {
 }
 
 export const CARE_BUDGETS_2026: Record<Pflegegrad, CareBudget> = {
-  2: { pflegegeld: 332, sachleistung: 761, maxUmwandlung: 304.4 },
-  3: { pflegegeld: 573, sachleistung: 1432, maxUmwandlung: 572.8 },
-  4: { pflegegeld: 765, sachleistung: 1778, maxUmwandlung: 711.2 },
-  5: { pflegegeld: 947, sachleistung: 2205, maxUmwandlung: 882.0 },
+  2: { pflegegeld: 347, sachleistung: 796, maxUmwandlung: 318.4 },
+  3: { pflegegeld: 599, sachleistung: 1497, maxUmwandlung: 598.8 },
+  4: { pflegegeld: 800, sachleistung: 1859, maxUmwandlung: 743.6 },
+  5: { pflegegeld: 990, sachleistung: 2299, maxUmwandlung: 919.6 },
 };
 
-// Mindest-Schwelle für "Budget optimiert" Badge – pflegegradabhängig
-// Basiert auf: Entlastungsbetrag (1.500€) + Gemeinsamer Jahresbetrag § 42a SGB XI (3.539€)
+// Mindest-Schwelle für "Budget optimiert" Badge.
+// Entlastungsbetrag (1.572 €/Jahr) + gemeinsamer Jahresbetrag § 42a SGB XI (3.539 €).
 export const OPTIMIZED_THRESHOLD: Record<Pflegegrad, number> = {
-  2: 5039,
-  3: 5039,
-  4: 5039,
-  5: 5039,
+  2: 5111,
+  3: 5111,
+  4: 5111,
+  5: 5111,
 };
 
-export const ENTLASTUNGSBETRAG_MONTHLY = 125;
+export const ENTLASTUNGSBETRAG_MONTHLY = 131;
 
 // § 42a SGB XI – Gemeinsamer Jahresbetrag (gültig ab 01.07.2025)
 // Verhinderungspflege und Kurzzeitpflege sind zu EINEM flexiblen

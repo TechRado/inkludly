@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { dismissBetaWelcome, expectEuro, login, logout, prepareAccounts, signUp } from "./support";
+import { dismissBetaWelcome, expectEuro, login, logout, prepareAccounts, readRoles, signUp } from "./support";
 
 const hasDatabase = Boolean(
   process.env.STAGING_SUPABASE_URL &&
@@ -46,6 +46,11 @@ test("registriert einen Sitter", async () => {
   await expect(sitterPage).toHaveURL(/\/dashboard/);
 });
 
+test.fixme("aktivieren nach #8: Trigger setzt eltern und fachkraft", async () => {
+  expect(await readRoles(parentPage)).toContain("eltern");
+  expect(await readRoles(sitterPage)).toContain("fachkraft");
+});
+
 test("loggt sich aus und wieder ein", async () => {
   await logout(parentPage);
   await login(parentPage, parentEmail);
@@ -86,7 +91,7 @@ test("sendet eine Buchungsanfrage und der Sitter nimmt sie an", async () => {
 
 test("lädt den Budget-Rechner und rechnet", async () => {
   await parentPage.goto("/budget-wizard");
-  await expectEuro(parentPage, "5.039");
+  await expectEuro(parentPage, "5.111");
 
   await parentPage.getByRole("button", { name: /PG 3/ }).click();
   await expect(parentPage.getByRole("heading", { name: "Dein Entlastungsbetrag" })).toBeVisible();
@@ -97,8 +102,8 @@ test("lädt den Budget-Rechner und rechnet", async () => {
   await parentPage.getByRole("button", { name: "Nein", exact: true }).click();
 
   await expect(parentPage.getByText("Dein voraussichtliches Jahres-Potenzial")).toBeVisible();
-  await expectEuro(parentPage, "5.039");
-  await expectEuro(parentPage, "1.500");
+  await expectEuro(parentPage, "5.111");
+  await expectEuro(parentPage, "1.572");
   await expectEuro(parentPage, "3.539");
   await expect(parentPage.getByRole("button", { name: /Speichern & zum Dashboard/ })).toBeVisible();
 });
