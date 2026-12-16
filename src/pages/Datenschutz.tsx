@@ -15,12 +15,11 @@ const Datenschutz = () => {
       title: "1. Verantwortlicher",
       content: (
         <div className="space-y-2 text-sm text-slate-700">
-          <p className="font-semibold text-foreground">inkludly UG (haftungsbeschränkt)</p>
+          <p className="font-semibold text-foreground">Alexander Radowski</p>
           <div className="space-y-0.5 text-muted-foreground">
-            {/* TODO: Vollständige Anschrift + HRB-Nummer + ggf. Telefonnummer ergänzen sobald UG-Eintragung erfolgt */}
-            <p>Geschäftsführer: Alex Radowski</p>
-            <p>Adresse: Gartenstraße 11, 40724 Hilden</p>
-            <p>Handelsregister: Wird nachgepflegt (Eintragung läuft)</p>
+            {/* Betreiber ist Alex als Privatperson, eine UG ist nicht gegründet. Nach einer Gründung hier und im Impressum anpassen. */}
+            <p>Betreiber von inkludly</p>
+            <p>Gartenstraße 11, 40724 Hilden</p>
           </div>
           <div className="pt-2 border-t border-slate-200">
             <p className="font-medium text-foreground mb-1">Datenschutz-Kontakt:</p>
@@ -29,7 +28,7 @@ const Datenschutz = () => {
                 <Mail className="w-4 h-4" />
                 datenschutz@inkludly.de
               </a>
-              <p className="text-muted-foreground">Telefon: [Telefonnummer]</p>
+              <p className="text-muted-foreground">Telefon: 01726 857260</p>
               <p className="text-muted-foreground">Bearbeitungszeit: 30 Tage (DSGVO Standard)</p>
             </div>
           </div>
