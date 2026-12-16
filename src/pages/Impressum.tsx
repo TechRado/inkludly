@@ -16,15 +16,6 @@ const Impressum = () => (
           <p>E-Mail: info@inkludly.de</p>
           <p>Telefon: 01726 857260</p>
         </div>
-        <div>
-          <h2 className="font-heading text-base font-semibold text-foreground mb-1">Streitschlichtung</h2>
-          <p>
-            Online-Streitbeilegung:{" "}
-            <a href="https://ec.europa.eu/consumers/odr/" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-              ec.europa.eu/consumers/odr/
-            </a>
-          </p>
-        </div>
       </section>
     </div>
   </AppShell>
