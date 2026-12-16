@@ -204,7 +204,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
       .eq("id", booking.id);
 
     if (error) {
-      toast({ title: "Fehler", variant: "destructive" });
+      toast({ title: "Fehler", description: error.message, variant: "destructive" });
     } else {
       toast({ title: "Einsatz abgeschlossen! 💰", description: "Der Leistungsnachweis wurde generiert." });
       setCompleteDialogBooking(null);
