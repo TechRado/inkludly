@@ -295,7 +295,9 @@ const WelcomeWizard = () => {
 
                   <div className="mt-4 p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200 flex items-start gap-2">
                     <Sparkles className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                    <p className="text-xs text-emerald-800 leading-snug">{SITTER_ANERKENNUNG_EIN}</p>
+                    <p className="text-xs text-emerald-800 leading-snug">
+                      {SITTER_ANERKENNUNG_EIN} inkludly reicht den Betrag nicht ein.
+                    </p>
                   </div>
                 </div>
 
