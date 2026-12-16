@@ -3,7 +3,7 @@
 -- Die Datei unter supabase/migrations bleibt unverändert.
 -- BEGIN und COMMIT: entweder gilt die ganze Datei, oder nichts.
 -- Bei einer Fehlermeldung: STOPP. Nicht noch einmal auf Ausführen klicken.
--- Lovable kann vor DROP einmal nachfragen. Einmal bestätigen. Eine rote Fehlermeldung ist kein Erfolg.
+-- Lovable kann eine oder mehrere Rückfragen zeigen. Jede nur bestätigen, wenn sie diese Datei zeigt. Eine rote Fehlermeldung ist kein Erfolg.
 
 BEGIN;
 

@@ -2,7 +2,7 @@
 -- Direkt nach Datei 01, in derselben ruhigen Stunde, und nur nach Freigabe.
 -- Die Datei unter supabase/migrations bleibt unverändert.
 -- BEGIN und COMMIT: entweder gilt die ganze Datei, oder nichts.
--- Diese Datei ändert bestehende Zeilen. Lovable fragt vor UPDATE einmal nach. Einmal bestätigen.
+-- Diese Datei ändert bestehende Zeilen. Lovable kann eine oder mehrere Rückfragen zeigen. Jede nur bestätigen, wenn sie diese Datei zeigt.
 -- Bei einer Fehlermeldung: STOPP. Nicht noch einmal auf Ausführen klicken.
 
 BEGIN;
