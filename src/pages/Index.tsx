@@ -64,7 +64,7 @@ const Index = () => {
             </Button>
           </div>
           <p className="pt-1 text-center text-body-s text-muted-foreground">
-            Kostenlos für die ersten Familien · Keine versteckten Kosten
+            Kostenlos für Familien und Betreuer:innen.
           </p>
         </div>
       </section>
