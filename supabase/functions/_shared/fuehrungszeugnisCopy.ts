@@ -2,6 +2,36 @@
  * Führungszeugnis-Kopien nur über die Storage-API löschen.
  * copy_purged_at setzt der Aufrufer erst nach einem erfolgreichen remove.
  */
+import { filePathBelongsToUser, isFuehrungszeugnis } from "./certificateVerification.ts";
+
+export const UNPROCESSED_COPY_RETENTION_DAYS = 30;
+
+export function copyMayBePurged(input: {
+  documentType: string | null | undefined;
+  educationLabel?: string | null;
+  filePath: string | null | undefined;
+  ownerUserId: string | null | undefined;
+}): { ok: true } | { ok: false; error: "not_fuehrungszeugnis" | "owner_mismatch" } {
+  if (!isFuehrungszeugnis(input.documentType, input.educationLabel, input.filePath)) {
+    return { ok: false, error: "not_fuehrungszeugnis" };
+  }
+  if (!filePathBelongsToUser(input.filePath, input.ownerUserId)) {
+    return { ok: false, error: "owner_mismatch" };
+  }
+  return { ok: true };
+}
+
+export function unprocessedCopyIsDue(input: {
+  isFuehrungszeugnis: boolean;
+  createdAt: Date;
+  now: Date;
+  sighted: boolean;
+  alreadyPurged: boolean;
+}): boolean {
+  if (!input.isFuehrungszeugnis || input.sighted || input.alreadyPurged) return false;
+  const ageMs = input.now.getTime() - input.createdAt.getTime();
+  return ageMs >= UNPROCESSED_COPY_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+}
 
 export type StorageRemoveClient = {
   remove: (paths: string[]) => Promise<{ error: { message: string } | null }>;

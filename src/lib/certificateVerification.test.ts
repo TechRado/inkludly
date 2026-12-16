@@ -283,7 +283,8 @@ describe("request contract", () => {
     expect(badge).toMatch(/verificationStatus !== "manual_approved"/);
     expect(card).not.toMatch(/KI-vorgeprüft/);
     expect(card).not.toMatch(/is_ai_verified/);
-    expect(card).toMatch(/verification_status === "manual_approved"/);
+    expect(card).toMatch(/showVerifiedBadge\(sitter\)/);
+    expect(card).toMatch(/verificationRankingPoints\(sitter\)/);
 
     expect(source).toMatch(/authClient\s*\.from\("sitter_documents"\)/);
     expect(source).toMatch(/error: "Internal error"/);

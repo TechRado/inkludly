@@ -146,6 +146,7 @@ const Admin = () => {
   const [sightingDoc, setSightingDoc] = useState<DocRow | null>(null);
   const [sightingViewedOn, setSightingViewedOn] = useState("");
   const [sightingValidUntil, setSightingValidUntil] = useState("");
+  const [purgeErrors, setPurgeErrors] = useState<Record<string, string>>({});
 
   // Verification detail dialog
   const [verDetail, setVerDetail] = useState<VerificationRow | null>(null);
@@ -169,14 +170,15 @@ const Admin = () => {
 
   const fetchData = async () => {
     setLoadingData(true);
-    const [docsRes, profilesRes, rolesRes, sitterProfilesRes, verificationsRes, feedbackRes, sightingsRes] = await Promise.all([
+    const [docsRes, profilesRes, rolesRes, sitterProfilesRes, verificationsRes, feedbackRes, sightingsRes, releaseRes] = await Promise.all([
       supabase.from("sitter_documents").select("*"),
       supabase.rpc("list_profiles_for_admin"),
       supabase.from("user_roles").select("user_id, role"),
-      supabase.from("sitter_profiles").select("id, profile_id, is_verified"),
+      supabase.from("sitter_profiles").select("id, profile_id"),
       supabase.from("sitter_verifications").select("*").order("created_at", { ascending: false }),
       supabase.from("feedback").select("*").order("created_at", { ascending: false }),
       supabase.from("fuehrungszeugnis_sightings").select("id, sitter_profile_id, document_id, viewed_at, valid_until"),
+      supabase.from("sitter_verification_effective").select("sitter_profile_id, is_verified"),
     ]);
 
     const docsList = (docsRes.data || []) as unknown as DocRow[];
@@ -194,10 +196,14 @@ const Admin = () => {
       rolesMap[r.user_id].push(r.role);
     });
 
-    // profile_id → sitter_profile_id + is_verified
+    const currentRelease = new Set(
+      (releaseRes.data || [])
+        .filter((row) => row.is_verified === true)
+        .map((row) => row.sitter_profile_id),
+    );
     const sitterMap: Record<string, { id: string; is_verified: boolean | null }> = {};
     sitterProfilesList.forEach((sp) => {
-      sitterMap[sp.profile_id] = { id: sp.id, is_verified: sp.is_verified };
+      sitterMap[sp.profile_id] = { id: sp.id, is_verified: currentRelease.has(sp.id) };
     });
 
     // sitter_profile_id → full_name for doc/verification display
@@ -519,12 +525,40 @@ const Admin = () => {
       }
     }
     if (outcome.fileDeleted) {
+      setPurgeErrors((prev) => {
+        const next = { ...prev };
+        delete next[doc.id];
+        return next;
+      });
       toast.success("Die Kopie wurde aus dem Speicher gelöscht.");
     } else {
-      toast.error("Sichtvermerk gespeichert. Die Datei konnte nicht gelöscht werden: " + (outcome.deleteError || "unbekannt"));
+      const message = outcome.deleteError || "unbekannt";
+      setPurgeErrors((prev) => ({ ...prev, [doc.id]: message }));
+      toast.error("Sichtvermerk gespeichert. Die Datei konnte nicht gelöscht werden: " + message);
     }
     setSightingDoc(null);
     fetchData();
+    setSubmitting(false);
+  };
+
+  const retryPurge = async (doc: DocRow) => {
+    setSubmitting(true);
+    const { data, error } = await supabase.functions.invoke("purge-fuehrungszeugnis-copies", {
+      body: { mode: "sighting", document_id: doc.id },
+    });
+    if (error || !data?.file_deleted) {
+      const message = error?.message || data?.error || "Löschen fehlgeschlagen";
+      setPurgeErrors((prev) => ({ ...prev, [doc.id]: message }));
+      toast.error("Datei nicht gelöscht: " + message);
+    } else {
+      setPurgeErrors((prev) => {
+        const next = { ...prev };
+        delete next[doc.id];
+        return next;
+      });
+      toast.success("Die Kopie wurde aus dem Speicher gelöscht.");
+      fetchData();
+    }
     setSubmitting(false);
   };
 
@@ -740,9 +774,25 @@ const Admin = () => {
                               </Button>
                             )}
                             {isFuehrungszeugnis(d.document_type, d.education_label, d.file_path) ? (
-                              <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => openSighting(d)}>
-                                Eingesehen
-                              </Button>
+                              <>
+                                <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => openSighting(d)}>
+                                  Eingesehen
+                                </Button>
+                                {!d.copy_purged_at && sightings.some((s) => s.document_id === d.id) && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-8 text-xs text-rose-700"
+                                    disabled={submitting}
+                                    onClick={() => retryPurge(d)}
+                                  >
+                                    Erneut löschen
+                                  </Button>
+                                )}
+                                {purgeErrors[d.id] && (
+                                  <p className="text-xs text-rose-700 mt-1 max-w-[16rem] ml-auto">{purgeErrors[d.id]}</p>
+                                )}
+                              </>
                             ) : (
                               <>
                                 {d.validation_status !== "validated" && (

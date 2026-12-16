@@ -64,6 +64,18 @@ export function latestValidUntil(
   return dates.length > 0 ? dates[dates.length - 1] : null;
 }
 
+export function verificationRankingPoints(sitter: {
+  fuehrungszeugnis_current?: boolean | null;
+}): 0 | 50 {
+  return sitter.fuehrungszeugnis_current === true ? 50 : 0;
+}
+
+export function showVerifiedBadge(sitter: {
+  fuehrungszeugnis_current?: boolean | null;
+}): boolean {
+  return sitter.fuehrungszeugnis_current === true;
+}
+
 export function profileReleasePatch(
   validUntil: string | null | undefined,
   today: string,

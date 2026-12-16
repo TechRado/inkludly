@@ -24,11 +24,12 @@ interface SitterCardProps {
 }
 
 import { CARE_NEED_LABELS } from "@/lib/careNeedLabels";
+import { showVerifiedBadge, verificationRankingPoints } from "@/lib/fuehrungszeugnisSighting";
 
 function calcTrustScore(sitter: any): number {
   return Math.min(
     100,
-    (sitter.is_verified ? 50 : 0) +
+    (verificationRankingPoints(sitter)) +
       Math.min((sitter.experience_years || 0) * 5, 30) +
       (sitter.hourly_rate ? 10 : 0) +
       (sitter.has_pets !== null ? 5 : 0) +
@@ -88,7 +89,7 @@ export default function SitterCard({
   const trustScore = calcTrustScore(sitter);
   const educations: { label: string; education_type: string }[] = sitter.sitter_educations || [];
   const validEducations = educations.filter((e) => e.label);
-  const isManualApproved = sitter.verification_status === "manual_approved";
+  const isManualApproved = showVerifiedBadge(sitter);
   const isCareerChanger = sitter.is_career_changer === true;
   const expYears = sitter.experience_years || 0;
   const isDemo = (sitter.profiles?.full_name as string | undefined)?.startsWith("[DEMO]") ?? false;

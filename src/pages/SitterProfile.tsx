@@ -173,6 +173,7 @@ const SitterProfile = () => {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   const [sitterProfile, setSitterProfile] = useState<any>(null);
+  const [fuehrungszeugnisCurrent, setFuehrungszeugnisCurrent] = useState(false);
   const [documents, setDocuments] = useState<any[]>([]);
   const [careCompetencies, setCareCompetencies] = useState<CareNeedType[]>([]);
   const [verifiedCompetencies, setVerifiedCompetencies] = useState<Set<string>>(new Set());
@@ -291,6 +292,12 @@ const SitterProfile = () => {
     if (sp) {
       const sitterData = sp as any;
       setSitterProfile(sitterData);
+      const { data: release } = await supabase
+        .from("sitter_verification_effective")
+        .select("is_verified")
+        .eq("sitter_profile_id", sp.id)
+        .maybeSingle();
+      setFuehrungszeugnisCurrent(release?.is_verified === true);
       setExperienceYears(sitterData.experience_years ?? 0);
       setHourlyRate(sitterData.hourly_rate?.toString() ?? "");
       setMaxRadius(sitterData.max_radius_km ?? 10);
@@ -686,7 +693,7 @@ const SitterProfile = () => {
                   )}
                 </button>
                 {/* Verified Badge */}
-                {sitterProfile?.verification_status === "manual_approved" && (
+                {fuehrungszeugnisCurrent && (
                   <div className="absolute -bottom-1 -right-1 z-10">
                     <VerifiedBadge
                       verificationStatus="manual_approved"

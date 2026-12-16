@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { motion } from "framer-motion";
 
 import { CARE_NEED_LABELS } from "@/lib/careNeedLabels";
+import { showVerifiedBadge } from "@/lib/fuehrungszeugnisSighting";
 
 const SitterDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -85,7 +86,19 @@ const SitterDetail = () => {
         .eq("id", id!)
         .single();
       if (sitterErr) throw sitterErr;
-      setSitter(sitterData);
+      const { data: release } = await supabase
+        .from("sitter_verification_effective")
+        .select("is_verified, verification_status, ranking_points, viewed_at")
+        .eq("sitter_profile_id", id!)
+        .maybeSingle();
+      setSitter({
+        ...sitterData,
+        is_verified: false,
+        fuehrungszeugnis_current: release?.is_verified === true,
+        ranking_points: release?.ranking_points === 50 ? 50 : 0,
+        verification_status: release?.verification_status === "manual_approved" ? "manual_approved" : "pending",
+        fuehrungszeugnis_viewed_at: release?.viewed_at ?? null,
+      });
 
       const [revRes, tsRes, eduRes, verifRes, compRes] = await Promise.all([
         supabase.from("reviews").select("rating, comment, created_at").eq("sitter_profile_id", id!),
@@ -171,7 +184,7 @@ const SitterDetail = () => {
             </div>
             <div className="absolute -bottom-1 -right-1">
               <VerifiedBadge
-                verificationStatus={sitter.verification_status === "manual_approved" ? "manual_approved" : "pending"}
+                verificationStatus={showVerifiedBadge(sitter) ? "manual_approved" : "pending"}
                 fullName={sitter.profiles?.full_name}
                 experienceYears={sitter.experience_years}
                 size="md"

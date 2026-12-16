@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
+  copyMayBePurged,
   purgeDocumentCopy,
   saveSightingThenRemoveCopy,
 } from "../../supabase/functions/_shared/fuehrungszeugnisCopy";
@@ -22,6 +23,21 @@ describe("purgeDocumentCopy", () => {
     expect(result).toEqual({ fileDeleted: true });
     expect(bucket.remove).toHaveBeenCalledWith(["user/fuehrungszeugnis.pdf"]);
     expect(markPurged).toHaveBeenCalledOnce();
+  });
+
+  it("rejects a copy that is not a Führungszeugnis or not owned by the sitter", () => {
+    const owner = "11111111-1111-4111-8111-111111111111";
+    expect(copyMayBePurged({
+      documentType: "qualification",
+      educationLabel: "Erzieher/in",
+      filePath: `${owner}/zeugnis.pdf`,
+      ownerUserId: owner,
+    })).toEqual({ ok: false, error: "not_fuehrungszeugnis" });
+    expect(copyMayBePurged({
+      documentType: "fuehrungszeugnis",
+      filePath: `${owner}/../other/file.pdf`,
+      ownerUserId: owner,
+    }).ok).toBe(false);
   });
 
   it("does not mark the copy purged when storage.remove fails", async () => {

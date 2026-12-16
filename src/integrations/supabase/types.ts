@@ -1653,7 +1653,16 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      sitter_verification_effective: {
+        Row: {
+          is_verified: boolean
+          ranking_points: number
+          sitter_profile_id: string
+          verification_status: string
+          viewed_at: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       calculate_booking_price: {
