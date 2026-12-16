@@ -364,7 +364,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
     } else {
       toast.success(
         parentAlreadyEnded
-          ? "Einsatz abgeschlossen! ✅ Bereit zur Abrechnung."
+          ? "Einsatz abgeschlossen! ✅"
           : "Ende bestätigt ✓ — Warte auf Bestätigung der Eltern.",
       );
       fetchBookings();

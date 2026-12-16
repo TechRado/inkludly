@@ -166,7 +166,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
       toast({ title: "Fehler", description: error.message, variant: "destructive" });
     } else {
       if (parentAlreadyEnded) {
-        toast({ title: "Einsatz beendet! ✅", description: "Beide Seiten bestätigt – Einsatz ist abrechnungsfähig." });
+        toast({ title: "Einsatz beendet! ✅", description: "Beide Seiten haben bestätigt." });
       } else {
         toast({ title: "Ende bestätigt ✓", description: "Warte auf Bestätigung der Eltern." });
       }
@@ -206,7 +206,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
     if (error) {
       toast({ title: "Fehler", variant: "destructive" });
     } else {
-      toast({ title: "Einsatz abgeschlossen! 💰", description: "Der Leistungsnachweis wurde generiert." });
+      toast({ title: "Einsatz abgeschlossen! ✅" });
       setCompleteDialogBooking(null);
       fetchBookings();
     }

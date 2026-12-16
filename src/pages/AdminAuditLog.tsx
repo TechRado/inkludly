@@ -72,7 +72,7 @@ const SIGNATURE_MODE_LABELS: Record<string, { label: string; color: string; hint
   requires_handwritten_or_drv_portal: {
     label: "Handschrift / DRV-Portal nötig",
     color: "bg-amber-100 text-amber-800",
-    hint: "DRV V0060 erfordert handschriftliche Unterschrift oder QES via DRV-Online-Portal.",
+    hint: "Altbestand: Die App erzeugt keine Anträge mehr.",
   },
 };
 

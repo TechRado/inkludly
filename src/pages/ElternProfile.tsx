@@ -423,7 +423,7 @@ const ElternProfile = () => {
             </div>
 
             <div className="text-xs leading-relaxed text-sky-700 bg-sky-50 border border-sky-100 rounded-xl p-2.5">
-              ℹ️ Straße und Hausnummer gehören zu deinem Profil und sind nur für dich sichtbar.
+              ℹ️ Straße und Hausnummer gehören zu deinem Profil. Sehen können sie nur du und die Administratoren von inkludly.
             </div>
 
             <div className="flex gap-3">
