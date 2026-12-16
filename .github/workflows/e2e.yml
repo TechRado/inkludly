@@ -16,7 +16,7 @@ permissions:
 jobs:
   e2e:
     name: e2e
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
@@ -53,6 +53,7 @@ jobs:
           fi
 
       - name: Install Playwright
+        id: browsers
         run: bunx playwright install --with-deps chromium
 
       - name: Playwright
@@ -64,6 +65,7 @@ jobs:
         env:
           PREPARE: ${{ steps.prepare.outcome }}
           BUILD: ${{ steps.build.outcome }}
+          BROWSERS: ${{ steps.browsers.outcome }}
           TESTS: ${{ steps.tests.outcome }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
@@ -76,7 +78,9 @@ jobs:
           from pathlib import Path
           sys.path.insert(0, str(Path(".github/scripts").resolve()))
           import github_api
-          failed = [name for name in ("prepare", "build", "tests") if os.environ.get(name.upper()) == "failure"]
+          names = ("prepare", "build", "browsers", "tests")
+          failed = [name for name in names if os.environ.get(name.upper()) == "failure"]
+          skipped = [name for name in names if os.environ.get(name.upper()) == "skipped"]
           marker = "<!-- inkludly-e2e-status -->"
           run_url = os.environ.get("RUN_URL", "")
           repo = os.environ["REPO"]
@@ -85,15 +89,14 @@ jobs:
               print("E2E-Kommentar übersprungen.")
               raise SystemExit(0)
           try:
-              if failed:
-                  body = "\n".join([
-                      marker,
-                      "E2E ist rot.",
-                      "",
-                      "Fehlgeschlagen: " + ", ".join(f"`{name}`" for name in failed),
-                      "",
-                      f"Lauf: {run_url}",
-                  ]) + "\n"
+              if failed or skipped:
+                  lines = [marker, "E2E ist rot.", ""]
+                  if failed:
+                      lines.append("Fehlgeschlagen: " + ", ".join(f"`{name}`" for name in failed))
+                  if skipped:
+                      lines.append("Nicht gelaufen: " + ", ".join(f"`{name}`" for name in skipped))
+                  lines.extend(["", f"Lauf: {run_url}"])
+                  body = "\n".join(lines) + "\n"
                   print(github_api.upsert_comment(repo, pr, marker, body))
               elif github_api.comment_exists(repo, pr, marker):
                   body = "\n".join([
