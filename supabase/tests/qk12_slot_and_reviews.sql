@@ -1,6 +1,39 @@
 -- Belegt booking_slot_start fuer spaetere und wiederkehrende Buchungen
 -- und dass eine Bewertung ohne Familien-Abschluss scheitert.
 
+CREATE OR REPLACE FUNCTION public.qk_expect_one(_label text, _sql text)
+RETURNS void
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  n integer;
+BEGIN
+  EXECUTE _sql;
+  GET DIAGNOSTICS n = ROW_COUNT;
+  IF n <> 1 THEN
+    RAISE EXCEPTION '%: erwartet 1 Zeile, war %', _label, n;
+  END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.qk_expect_fail_msg(_label text, _sql text, _fragment text)
+RETURNS void
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  msg text;
+BEGIN
+  EXECUTE _sql;
+  RAISE EXCEPTION 'erwartet Fehler, lief durch: %', _label;
+EXCEPTION
+  WHEN check_violation THEN
+    GET STACKED DIAGNOSTICS msg = MESSAGE_TEXT;
+    IF msg NOT LIKE '%' || _fragment || '%' THEN
+      RAISE EXCEPTION '%: Meldung %, erwartet %', _label, msg, _fragment;
+    END IF;
+END;
+$$;
+
 DO $$
 DECLARE
   tuesday timestamptz := timestamptz '2026-03-10 15:00:00+01';
@@ -53,23 +86,24 @@ SELECT public.qk_expect_fail(
     VALUES ('cccccccc-cccc-cccc-cccc-ccccccccccc8', '11111111-1111-1111-1111-111111111111', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1', 5)$$
 );
 
-UPDATE public.bookings
-SET parent_completion_confirmed_at = now()
-WHERE id = 'cccccccc-cccc-cccc-cccc-ccccccccccc8';
+SELECT public.qk_expect_one(
+  'familie bestaetigt abschluss auf ccc8',
+  $$UPDATE public.bookings SET parent_completion_confirmed_at = now()
+    WHERE id = 'cccccccc-cccc-cccc-cccc-ccccccccccc8'$$
+);
 
-INSERT INTO public.reviews (booking_id, parent_id, sitter_profile_id, rating)
-VALUES (
-  'cccccccc-cccc-cccc-cccc-ccccccccccc8',
-  '11111111-1111-1111-1111-111111111111',
-  'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1',
-  5
+SELECT public.qk_expect_one(
+  'review auf ccc8',
+  $$INSERT INTO public.reviews (booking_id, parent_id, sitter_profile_id, rating)
+    VALUES ('cccccccc-cccc-cccc-cccc-ccccccccccc8', '11111111-1111-1111-1111-111111111111', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1', 5)$$
 );
 
 SELECT public.qk_as_user('22222222-2222-2222-2222-222222222222');
-SELECT public.qk_expect_fail(
-  'sitter setzt familien-abschluss',
+SELECT public.qk_expect_fail_msg(
+  'sitter setzt familien-abschluss auf ccc8',
   $$UPDATE public.bookings SET parent_completion_confirmed_at = now()
-    WHERE id = 'cccccccc-cccc-cccc-cccc-ccccccccccc1'$$
+    WHERE id = 'cccccccc-cccc-cccc-cccc-ccccccccccc8'$$,
+  'Fachkraefte duerfen Eltern-Felder nicht aendern'
 );
 
 -- Sitter schliesst allein ab, beide Seiten bestaetigen die Zeiten,
