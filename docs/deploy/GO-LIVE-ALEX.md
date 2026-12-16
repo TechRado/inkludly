@@ -148,7 +148,7 @@ Du solltest sehen:
 
 - `versionszeile_0300` = `signup_role_whitelist`
 - `versionszeile_0600` = `fuehrungszeugnis_sighting`
-- `trigger_0300_anzahl` = `2`
+- `trigger_0300_anzahl` = `3`
 - `alte_rollen_policies_anzahl` = `0`
 - `tabelle_sichtvermerk` = `ja`, `tabelle_pruefversuche` = `ja`
 - `trigger_0600_anzahl` = `3`

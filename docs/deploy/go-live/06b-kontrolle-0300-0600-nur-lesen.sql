@@ -13,7 +13,8 @@ UNION ALL
 SELECT 'trigger_0300_anzahl', count(*)::text
 FROM pg_trigger
 WHERE NOT tgisinternal
-  AND tgname IN ('on_auth_user_created', 'trg_guard_user_role_assignment')
+  AND tgname IN ('on_auth_user_created', 'trg_guard_user_role_assignment',
+                 'trg_user_role_whitelist_constraint')
 UNION ALL
 SELECT 'alte_rollen_policies_anzahl', count(*)::text
 FROM pg_policies
