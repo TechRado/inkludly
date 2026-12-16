@@ -71,10 +71,13 @@ class RequiredJobsTest(unittest.TestCase):
     def test_sensitive_runs_when_apply_is_cancelled(self) -> None:
         text = (ROOT / ".github/workflows/ci.yml").read_text()
         job = text[text.index("  sensitive:\n"): text.index("  sensitive-apply:")]
-        self.assertIn("if: always()", job)
-        self.assertNotIn("!= 'cancelled'", job)
+        self.assertIn("!cancelled()", job)
+        self.assertNotIn("if: always()", job)
         self.assertIn("needs.sensitive-apply.result == 'cancelled'", job)
         self.assertIn("exit 1", job)
+        status = text[text.index("  ci-status:"):]
+        self.assertIn("LABEL_SETZEN:", status)
+        self.assertIn("sensitive-apply", status)
 
     def test_sensitive_apply_compares_branch_pushes_with_main(self) -> None:
         text = (ROOT / ".github/workflows/ci.yml").read_text()
@@ -124,6 +127,7 @@ class RequiredJobsTest(unittest.TestCase):
                 "TEST": "skipped",
                 "BUILD": "success",
                 "MIGRATIONS": "success",
+                "LABEL_SETZEN": "cancelled",
             }
         )
         result = subprocess.run(
@@ -136,12 +140,15 @@ class RequiredJobsTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("lint", result.stdout)
         self.assertIn("test", result.stdout)
+        self.assertIn("label_setzen", result.stdout)
 
     def test_rls_and_auth_paths_are_sensitive(self) -> None:
         self.assertTrue(is_sensitive("supabase/migrations/20261216000500_accept_ai_skill_suggestion.sql"))
         self.assertTrue(is_sensitive("supabase/rollbacks/20261216000500_rollback.sql"))
         self.assertTrue(is_sensitive("supabase/functions/verify-certificate/index.ts"))
         self.assertTrue(is_sensitive("src/pages/Auth.tsx"))
+        self.assertTrue(is_sensitive(".github/scripts/ci-status-comment.py"))
+        self.assertTrue(is_sensitive(".github/actions/setup-bun/action.yml"))
         self.assertFalse(is_sensitive("src/pages/Suche.tsx"))
 
     def test_missing_label_fails_and_main_push_does_not(self) -> None:
