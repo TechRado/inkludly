@@ -46,6 +46,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { INSURANCE_CONTACTS } from "@/lib/insuranceContacts";
 import { cn } from "@/lib/utils";
+import { ChildSkillsPicker } from "@/components/SpecialSkillsPicker";
+import { normalizeSkillKeys, SPECIAL_SKILL_LABELS, type SpecialSkillKey } from "@/lib/matchingCatalog";
 
 type CommunicationType = Database["public"]["Enums"]["communication_type"];
 
@@ -102,6 +104,7 @@ const KindDetail = () => {
   const [editAvatar, setEditAvatar] = useState("");
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [editCareNeeds, setEditCareNeeds] = useState<CareNeedType[]>([]);
+  const [editRequiredSkills, setEditRequiredSkills] = useState<SpecialSkillKey[]>([]);
   const [editSeverity, setEditSeverity] = useState<Record<string, "mild" | "moderate" | "intensive" | null>>({});
   const [editNativeLanguages, setEditNativeLanguages] = useState<string[]>([]);
   const [editLanguages, setEditLanguages] = useState<string[]>([]);
@@ -152,9 +155,10 @@ const KindDetail = () => {
   const fetchChild = async () => {
     if (!id || !user) return;
     setLoading(true);
-    const [childRes, needsRes] = await Promise.all([
+    const [childRes, needsRes, skillsRes] = await Promise.all([
       supabase.from("children").select("*").eq("id", id).eq("parent_id", user.id).single(),
       supabase.from("child_care_needs").select("care_need_type, severity").eq("child_id", id),
+      supabase.from("child_required_skills").select("skill_key").eq("child_id", id),
     ]);
     if (childRes.data) {
       const c = childRes.data as ChildData;
@@ -202,6 +206,9 @@ const KindDetail = () => {
       }
       setEditSeverity(sev);
     }
+    if (skillsRes.data) {
+      setEditRequiredSkills(normalizeSkillKeys(skillsRes.data.map((r) => r.skill_key)));
+    }
     setLoading(false);
   };
 
@@ -247,6 +254,20 @@ const KindDetail = () => {
             severity: editSeverity[need] ?? null,
           })) as any,
         );
+    }
+    // #76: Fähigkeiten aus demselben Katalog wie bei den Sitter.
+    const { error: skillsDelError } = await supabase.from("child_required_skills").delete().eq("child_id", id);
+    const { error: skillsInsError } =
+      !skillsDelError && editRequiredSkills.length > 0
+        ? await supabase
+            .from("child_required_skills")
+            .insert(editRequiredSkills.map((skill_key) => ({ child_id: id, skill_key })))
+        : { error: null };
+    if (skillsDelError || skillsInsError) {
+      toast.error("Fähigkeiten konnten nicht gespeichert werden");
+      setSaving(false);
+      fetchChild();
+      return;
     }
     toast.success("Gespeichert ✅");
     setSaving(false);
@@ -652,7 +673,7 @@ const KindDetail = () => {
           iconColor="text-rose-500"
           expanded={expandedSection === "diagnosen"}
           onToggle={() => toggleSection("diagnosen")}
-          complete={editCareNeeds.length > 0 || editComm.length > 0}
+          complete={editCareNeeds.length > 0 || editComm.length > 0 || editRequiredSkills.length > 0}
         >
           <div className="p-5 space-y-4">
             {/* Kommunikation — jetzt in Diagnosen */}
@@ -740,6 +761,30 @@ const KindDetail = () => {
                       )}
                     </>
                   )}
+                </div>
+              )}
+            </div>
+
+            {/* #76: gleiche Liste und Reihenfolge wie im Sitter-Profil */}
+            <div>
+              <p className="text-xs font-bold uppercase text-slate-500 mb-1">Unser Kind braucht …</p>
+              <p className="text-xs text-slate-500 mb-2">
+                Wählt aus, was euer Kind braucht. Die Suche zeigt euch nur Sitter, die das können.
+              </p>
+              {isEditing ? (
+                <ChildSkillsPicker selected={editRequiredSkills} onChange={setEditRequiredSkills} />
+              ) : editRequiredSkills.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Noch nichts ausgewählt.</p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {editRequiredSkills.map((k) => (
+                    <span
+                      key={k}
+                      className="px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-50 text-sky-700 border border-sky-100"
+                    >
+                      {SPECIAL_SKILL_LABELS[k]}
+                    </span>
+                  ))}
                 </div>
               )}
             </div>

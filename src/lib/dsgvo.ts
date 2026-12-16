@@ -219,6 +219,16 @@ export async function revokeChildHealthConsent(
     return { error: needsError as unknown as Error, healthDataDeleted: false };
   }
 
+  // #76: Fähigkeiten, die das Kind braucht, beschreiben auch den Bedarf.
+  const { error: skillsError } = await supabase
+    .from("child_required_skills")
+    .delete()
+    .eq("child_id", childId);
+  if (skillsError) {
+    console.error("[dsgvo] child_required_skills konnten nicht gelöscht werden.", { childId });
+    return { error: skillsError as unknown as Error, healthDataDeleted: false };
+  }
+
   void logAccess("consent_revoked", "health_data_consent", childId, {
     reason: "child_health_data_consent",
     healthDataDeleted: true,
