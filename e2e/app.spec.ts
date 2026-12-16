@@ -100,7 +100,7 @@ test("lädt den Budget-Rechner und rechnet", async () => {
   await parentPage.getByRole("button", { name: /Noch gar nicht/ }).click();
   await expect(
     parentPage.getByText(
-      "Ob dein Sitter darüber erstattet werden kann, hängt davon ab, ob er in deinem Bundesland als Angebot zur Unterstützung im Alltag anerkannt ist. Frag deine Pflegekasse.",
+      "Über die Verhinderungspflege kann die Pflegekasse die Kosten für einen Sitter erstatten. Wie viel 2027 möglich ist, zeigen wir dir, sobald die neuen Regeln feststehen.",
     ),
   ).toBeVisible();
   await expect(parentPage.getByRole("heading", { name: /Sitter-Budget/ })).toBeVisible();
@@ -108,10 +108,6 @@ test("lädt den Budget-Rechner und rechnet", async () => {
   await expect(parentPage.getByRole("heading", { name: /weniger als 30 h/ })).toBeVisible();
   await parentPage.getByRole("button", { name: "Nein", exact: true }).click();
 
-  await expect(
-    parentPage.getByText(
-      "Die Leistungsbeträge für 2027 werden gerade aktualisiert. Sobald die neuen Regeln feststehen, zeigen wir dir hier deine Werte.",
-    ),
-  ).toBeVisible();
+  await expect(parentPage.getByText("Der Rechner für 2027 wird gerade aktualisiert.")).toBeVisible();
   await expect(parentPage.getByRole("button", { name: /Speichern & zum Dashboard/ })).toBeVisible();
 });

@@ -9,25 +9,32 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { isFeatureEnabled } from "@/lib/featureFlags";
-import { BudgetRulesPendingNotice } from "@/components/BudgetRulesPendingNotice";
 
 const YEARLY_ENTLASTUNGSBETRAG = 1572; // 131 € × 12, § 45b SGB XI
 
+/** 30. Juni, 23:59:59 des laufenden Jahres. Danach kein Rest-Hinweis mehr. */
+export function isPastEntlastungDeadline(now = new Date()) {
+  const deadline = new Date(now.getFullYear(), 5, 30, 23, 59, 59);
+  return now > deadline;
+}
+
 export default function EntlastungsbetragGuard() {
   const { user, profile } = useAuth();
+  const rulesApproved = isFeatureEnabled("calculatorRules2027Approved");
   const [remaining, setRemaining] = useState<number | null>(null);
 
   useEffect(() => {
+    if (!rulesApproved) return;
+
     let cancelled = false;
     const calc = async () => {
       if (!user) return;
       const today = new Date();
       const currentYear = today.getFullYear();
       const priorYear = currentYear - 1;
-      const deadline = new Date(currentYear, 5, 30, 23, 59, 59); // 30. Juni
 
       // Nur bis 30. Juni anzeigen
-      if (today > deadline) {
+      if (isPastEntlastungDeadline(today)) {
         if (!cancelled) setRemaining(0);
         return;
       }
@@ -57,10 +64,12 @@ export default function EntlastungsbetragGuard() {
     return () => {
       cancelled = true;
     };
-  }, [user, profile?.external_spent]);
+  }, [rulesApproved, user, profile?.external_spent]);
 
-  if (!isFeatureEnabled("calculatorRules2027Approved")) {
-    return <BudgetRulesPendingNotice />;
+  if (!rulesApproved) {
+    // Kein Betrag und kein zweiter Rechner-Hinweis: der steht auf der Budget-Karte.
+    // Ohne Login und nach dem 30.06. bleibt der Guard leer. billing_history wird nicht gelesen.
+    return null;
   }
 
   if (remaining === null || remaining <= 0) return null;

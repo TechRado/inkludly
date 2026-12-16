@@ -16,7 +16,9 @@ export const SITTER_ANERKENNUNG_EIN =
 export const SITTER_ANERKENNUNG_DEIN =
   "Ob dein Sitter darüber erstattet werden kann, hängt davon ab, ob er in deinem Bundesland als Angebot zur Unterstützung im Alltag anerkannt ist. Frag deine Pflegekasse.";
 
-export const LEISTUNGSBETRAEGE_2027_HINWEIS =
-  "Die Leistungsbeträge für 2027 werden gerade aktualisiert. Sobald die neuen Regeln feststehen, zeigen wir dir hier deine Werte.";
+/** Nur im Verhinderungspflege-Schritt, solange die 2027-Beträge nicht freigegeben sind. Keine Landesanerkennung. */
+export const VP_OHNE_BETRAG_HINWEIS =
+  "Über die Verhinderungspflege kann die Pflegekasse die Kosten für einen Sitter erstatten. Wie viel 2027 möglich ist, zeigen wir dir, sobald die neuen Regeln feststehen.";
 
-export const FRAG_DEINE_PFLEGEKASSE = "Frag deine Pflegekasse.";
+/** Spec Abschnitt 7, wörtlich. */
+export const LEISTUNGSBETRAEGE_2027_HINWEIS = "Der Rechner für 2027 wird gerade aktualisiert.";

@@ -7,6 +7,7 @@ import {
   ENTLASTUNG_MONATSTEXT,
   LEISTUNGSBETRAEGE_2027_HINWEIS,
   SITTER_ANERKENNUNG_DEIN,
+  VP_OHNE_BETRAG_HINWEIS,
 } from "@/content/entlastung45b";
 
 vi.mock("canvas-confetti", () => ({ default: vi.fn() }));
@@ -42,7 +43,8 @@ describe("2027-Beträge bleiben verborgen, solange das Flag aus ist", () => {
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: /Sitter-Budget/ })).toBeVisible();
     });
-    expect(screen.getByText(SITTER_ANERKENNUNG_DEIN)).toBeVisible();
+    expect(screen.getByText(VP_OHNE_BETRAG_HINWEIS)).toBeVisible();
+    expect(screen.queryByText(SITTER_ANERKENNUNG_DEIN)).not.toBeInTheDocument();
     expect(screen.queryByText("Booster aktiviert")).not.toBeInTheDocument();
     expect(screen.queryByText("Bonus")).not.toBeInTheDocument();
 
@@ -54,7 +56,7 @@ describe("2027-Beträge bleiben verborgen, solange das Flag aus ist", () => {
 
     const result = await screen.findByTestId("wizard-result");
     expect(result).toHaveTextContent(LEISTUNGSBETRAEGE_2027_HINWEIS);
-    expect(result).toHaveTextContent("Frag deine Pflegekasse.");
+    expect(result.textContent ?? "").not.toMatch(/Frag deine Pflegekasse/);
     expect(result.textContent ?? "").not.toMatch(/€/);
     expect(result.textContent ?? "").not.toMatch(/Bonus/);
     expect(result.textContent ?? "").not.toMatch(/inkludly rechnet ab/i);

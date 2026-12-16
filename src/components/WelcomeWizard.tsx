@@ -40,6 +40,7 @@ import {
   ENTLASTUNG_STEP_LABEL,
   SITTER_ANERKENNUNG_DEIN,
   SITTER_ANERKENNUNG_EIN,
+  VP_OHNE_BETRAG_HINWEIS,
 } from "@/content/entlastung45b";
 
 type Answers = Partial<WizardAnswers>;
@@ -374,7 +375,7 @@ const WelcomeWizard = () => {
                 subtitle={
                   rulesApproved
                     ? `Du hast ${formatEuro(GEMEINSAMER_JAHRESBETRAG)} pro Jahr für Sitter, Ersatzpflege oder Kurzzeitpflege — aus einem flexiblen Topf (§ 42a SGB XI).`
-                    : SITTER_ANERKENNUNG_DEIN
+                    : VP_OHNE_BETRAG_HINWEIS
                 }
               >
                 <YesNo
