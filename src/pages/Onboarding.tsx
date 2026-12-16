@@ -44,9 +44,9 @@ const steps: OnboardingStep[] = [
   {
     icon: Star,
     iconBg: "from-blue-200 to-indigo-200",
-    title: "Alles abgesichert.",
-    subtitle: "Bis zu 1.612 € pro Jahr von der Pflegekasse.",
-    body: "Mit der Verhinderungspflege (§ 39 SGB XI) übernimmt die Pflegekasse die Kosten. Wir helfen dir beim Antrag und bei der Abrechnung – damit du dich auf das Wichtige konzentrieren kannst: eure Familie.",
+    title: "Verhinderungspflege",
+    subtitle: "",
+    body: "Über die Verhinderungspflege kann die Pflegekasse Kosten erstatten. Wir zeigen dir, wie das geht.",
     accent: "hsl(var(--rainbow-blue))",
   },
   {
@@ -124,12 +124,14 @@ const Onboarding = () => {
             </div>
 
             {/* Text */}
-            <h1 className="font-heading text-2xl font-bold text-foreground text-center mb-1">
+            <h1 className={`font-heading text-2xl font-bold text-foreground text-center ${step.subtitle ? "mb-1" : "mb-4"}`}>
               {step.title}
             </h1>
-            <p className="text-sm font-medium text-center mb-4" style={{ color: step.accent }}>
-              {step.subtitle}
-            </p>
+            {step.subtitle ? (
+              <p className="text-sm font-medium text-center mb-4" style={{ color: step.accent }}>
+                {step.subtitle}
+              </p>
+            ) : null}
             <p className="text-sm text-muted-foreground leading-relaxed text-center">
               {step.body}
             </p>
