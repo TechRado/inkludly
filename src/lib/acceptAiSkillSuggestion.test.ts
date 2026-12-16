@@ -36,7 +36,12 @@ LANGUAGE sql STABLE SET search_path = pg_catalog, public AS $$
 $$;
 
 DO $$ BEGIN
-  CREATE TYPE public.care_need_type AS ENUM ('epilepsie');
+  CREATE TYPE public.care_need_type AS ENUM ('epilepsie', 'diabetes_typ1');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+DO $$ BEGIN
+  CREATE TYPE public.document_status AS ENUM ('pending', 'validated', 'rejected', 'ai_checked');
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
@@ -55,10 +60,16 @@ CREATE TABLE public.sitter_care_competencies (
   is_ai_verified boolean NOT NULL DEFAULT false,
   UNIQUE (sitter_profile_id, care_need_type)
 );
+CREATE TABLE public.sitter_documents (
+  id uuid PRIMARY KEY,
+  sitter_profile_id uuid NOT NULL REFERENCES public.sitter_profiles(id),
+  validation_status public.document_status NOT NULL
+);
 CREATE TABLE public.ai_skill_suggestions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   sitter_profile_id uuid NOT NULL REFERENCES public.sitter_profiles(id),
   care_need_type public.care_need_type NOT NULL,
+  source_document_id uuid,
   accepted boolean NOT NULL DEFAULT false
 );
 
@@ -67,6 +78,8 @@ ALTER TABLE public.sitter_care_competencies ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Authenticated users can insert suggestions"
   ON public.ai_skill_suggestions FOR INSERT WITH CHECK (true);
+CREATE POLICY "Sitters can update own suggestions"
+  ON public.ai_skill_suggestions FOR UPDATE USING (true);
 CREATE POLICY "suggestions select"
   ON public.ai_skill_suggestions FOR SELECT USING (true);
 CREATE POLICY "comp all"
@@ -87,7 +100,7 @@ describe("accept_ai_skill_suggestion", () => {
     ));
     await db.exec(`
       GRANT USAGE ON SCHEMA public TO authenticated;
-      GRANT SELECT, INSERT, UPDATE ON public.ai_skill_suggestions TO authenticated;
+      GRANT SELECT, INSERT ON public.ai_skill_suggestions TO authenticated;
       GRANT SELECT, INSERT, UPDATE ON public.sitter_care_competencies TO authenticated;
       GRANT USAGE ON TYPE public.care_need_type TO authenticated;
 
@@ -174,10 +187,95 @@ describe("accept_ai_skill_suggestion", () => {
     expect(updated.rows[0].is_ai_verified).toBe(false);
   });
 
+  it("does not let a sitter rewrite care_need_type and then accept that skill", async () => {
+    await db.exec(`
+      INSERT INTO public.sitter_documents (id, sitter_profile_id, validation_status)
+      VALUES ('11111111-aaaa-4aaa-8aaa-111111111111', '${SITTER_A}', 'ai_checked');
+      INSERT INTO public.ai_skill_suggestions (id, sitter_profile_id, care_need_type, source_document_id)
+      VALUES (
+        'ffffffff-ffff-4fff-8fff-ffffffffffff',
+        '${SITTER_A}',
+        'epilepsie',
+        '11111111-aaaa-4aaa-8aaa-111111111111'
+      );
+    `);
+
+    await expect(asSitter(OWNER, `
+      UPDATE public.ai_skill_suggestions
+      SET care_need_type = 'diabetes_typ1', accepted = false
+      WHERE id = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+    `)).rejects.toThrow();
+
+    const unchanged = await db.query<{ care_need_type: string }>(
+      "SELECT care_need_type::text FROM public.ai_skill_suggestions WHERE id = 'ffffffff-ffff-4fff-8fff-ffffffffffff'",
+    );
+    expect(unchanged.rows[0].care_need_type).toBe("epilepsie");
+
+    await asSitter(OWNER, `
+      SELECT public.accept_ai_skill_suggestion('ffffffff-ffff-4fff-8fff-ffffffffffff'::uuid);
+    `);
+    const skills = await db.query<{ care_need_type: string; is_ai_verified: boolean }>(
+      "SELECT care_need_type::text, is_ai_verified FROM public.sitter_care_competencies WHERE sitter_profile_id = $1",
+      [SITTER_A],
+    );
+    expect(skills.rows.map((row) => row.care_need_type)).not.toContain("diabetes_typ1");
+    expect(skills.rows.find((row) => row.care_need_type === "epilepsie")?.is_ai_verified).toBe(true);
+  });
+
+  it("rejects an open suggestion without a server-checked own document", async () => {
+    await db.exec(`
+      INSERT INTO public.ai_skill_suggestions (id, sitter_profile_id, care_need_type, source_document_id)
+      VALUES ('12121212-1212-4121-8121-121212121212', '${SITTER_A}', 'diabetes_typ1', NULL);
+      INSERT INTO public.sitter_documents (id, sitter_profile_id, validation_status) VALUES
+        ('22222222-bbbb-4bbb-8bbb-222222222222', '${SITTER_A}', 'pending'),
+        ('33333333-cccc-4ccc-8ccc-333333333333', '${SITTER_B}', 'validated');
+      INSERT INTO public.ai_skill_suggestions (id, sitter_profile_id, care_need_type, source_document_id) VALUES
+        ('34343434-3434-4343-8343-343434343434', '${SITTER_A}', 'diabetes_typ1', '22222222-bbbb-4bbb-8bbb-222222222222'),
+        ('56565656-5656-4565-8565-565656565656', '${SITTER_A}', 'diabetes_typ1', '33333333-cccc-4ccc-8ccc-333333333333');
+    `);
+
+    await expect(asSitter(OWNER, `
+      SELECT public.accept_ai_skill_suggestion('12121212-1212-4121-8121-121212121212'::uuid);
+    `)).rejects.toThrow();
+    await expect(asSitter(OWNER, `
+      SELECT public.accept_ai_skill_suggestion('34343434-3434-4343-8343-343434343434'::uuid);
+    `)).rejects.toThrow();
+    await expect(asSitter(OWNER, `
+      SELECT public.accept_ai_skill_suggestion('56565656-5656-4565-8565-565656565656'::uuid);
+    `)).rejects.toThrow();
+  });
+
+  it("drops open suggestions that have no document", async () => {
+    await db.exec(`
+      INSERT INTO public.ai_skill_suggestions (id, sitter_profile_id, care_need_type, source_document_id, accepted)
+      VALUES ('abababab-abab-4aba-8aba-abababababab', '${SITTER_B}', 'epilepsie', NULL, false);
+      DELETE FROM public.ai_skill_suggestions
+      WHERE id = 'abababab-abab-4aba-8aba-abababababab'
+        AND accepted = false
+        AND source_document_id IS NULL;
+    `);
+    const left = await db.query<{ id: string }>(
+      "SELECT id FROM public.ai_skill_suggestions WHERE id = 'abababab-abab-4aba-8aba-abababababab'",
+    );
+    expect(left.rows).toHaveLength(0);
+    const migration = readFileSync(
+      resolve("supabase/migrations/20261216000500_accept_ai_skill_suggestion.sql"),
+      "utf8",
+    );
+    expect(migration).toMatch(/DELETE FROM public\.ai_skill_suggestions[\s\S]*source_document_id IS NULL/);
+  });
+
   it("accepts the sitter's own open suggestion and stores is_ai_verified", async () => {
     await db.exec(`
-      INSERT INTO public.ai_skill_suggestions (id, sitter_profile_id, care_need_type)
-      VALUES ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', '${SITTER_A}', 'epilepsie');
+      INSERT INTO public.sitter_documents (id, sitter_profile_id, validation_status)
+      VALUES ('44444444-dddd-4ddd-8ddd-444444444444', '${SITTER_A}', 'validated');
+      INSERT INTO public.ai_skill_suggestions (id, sitter_profile_id, care_need_type, source_document_id)
+      VALUES (
+        'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+        '${SITTER_A}',
+        'epilepsie',
+        '44444444-dddd-4ddd-8ddd-444444444444'
+      );
     `);
     await asSitter(OWNER, `
       SELECT public.accept_ai_skill_suggestion('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'::uuid);

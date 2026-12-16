@@ -154,6 +154,24 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
+  IF sug.source_document_id IS NULL THEN
+    RAISE EXCEPTION 'Vorschlag kann nicht angenommen werden'
+      USING ERRCODE = '42501';
+  END IF;
+
+  -- Das Dokument muss demselben Sitter gehoeren und serverseitig geprueft sein
+  -- (Edge Function: ai_checked, Admin: validated). pending und rejected nicht.
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.sitter_documents d
+    WHERE d.id = sug.source_document_id
+      AND d.sitter_profile_id = sug.sitter_profile_id
+      AND d.validation_status::text IN ('ai_checked', 'validated')
+  ) THEN
+    RAISE EXCEPTION 'Vorschlag kann nicht angenommen werden'
+      USING ERRCODE = '42501';
+  END IF;
+
   INSERT INTO public.ai_skill_accept_ticket (sitter_profile_id, care_need_type)
   VALUES (sug.sitter_profile_id, sug.care_need_type);
 
@@ -178,6 +196,26 @@ END;
 $$;
 
 DROP POLICY IF EXISTS "Authenticated users can insert suggestions" ON public.ai_skill_suggestions;
+
+-- Update aller Spalten wuerde care_need_type vor dem Annehmen austauschbar machen.
+DROP POLICY IF EXISTS "Sitters can update own suggestions" ON public.ai_skill_suggestions;
+
+REVOKE UPDATE ON TABLE public.ai_skill_suggestions FROM PUBLIC;
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE 'REVOKE UPDATE ON TABLE public.ai_skill_suggestions FROM anon';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE 'REVOKE UPDATE ON TABLE public.ai_skill_suggestions FROM authenticated';
+  END IF;
+END $$;
+
+-- Offene Vorschlaege ohne Dokument koennen nicht belegt werden.
+DELETE FROM public.ai_skill_suggestions
+WHERE accepted = false
+  AND source_document_id IS NULL;
 
 REVOKE ALL ON FUNCTION public.ai_skill_accept_authorized(uuid, public.care_need_type) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.accept_ai_skill_suggestion(uuid) FROM PUBLIC;

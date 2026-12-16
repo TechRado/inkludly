@@ -70,3 +70,16 @@ CREATE POLICY "Authenticated users can insert suggestions"
   ON public.ai_skill_suggestions
   FOR INSERT
   WITH CHECK (sitter_profile_id = public.get_own_sitter_profile_id(auth.uid()));
+
+DROP POLICY IF EXISTS "Sitters can update own suggestions" ON public.ai_skill_suggestions;
+CREATE POLICY "Sitters can update own suggestions"
+  ON public.ai_skill_suggestions
+  FOR UPDATE
+  USING (sitter_profile_id = public.get_own_sitter_profile_id(auth.uid()));
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE 'GRANT UPDATE ON TABLE public.ai_skill_suggestions TO authenticated';
+  END IF;
+END $$;
