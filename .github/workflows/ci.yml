@@ -69,6 +69,19 @@ jobs:
             bash .github/scripts/refuse-live-supabase.sh scan-dist .env.ci-live
           fi
 
+  push-before:
+    name: push-before
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Record the push base
+        run: printf '%s\n' "${{ github.event.before }}" > before.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: push-before
+          path: before.txt
+          retention-days: 5
+
   migrations:
     name: migrations
     runs-on: ubuntu-latest

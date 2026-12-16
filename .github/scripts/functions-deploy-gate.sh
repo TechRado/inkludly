@@ -34,12 +34,33 @@ if [ "$EVENT" = "workflow_dispatch" ]; then
   exit 0
 fi
 
-base="$BEFORE"
-if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
-  base="$(git rev-parse "${HEAD}~1" 2>/dev/null || true)"
+# Basis ist der letzte Commit, dessen Job functions-deploy success war.
+# Dadurch enthält auch ein neuer Lauf alles seit dem letzten echten Deploy,
+# falls GitHub einen auf Freigabe wartenden Lauf verwirft.
+base=""
+if [ -n "${REPO:-}" ]; then
+  runs="$(gh api "repos/${REPO}/actions/workflows/functions-deploy.yml/runs?branch=main&per_page=20" --jq '.workflow_runs[] | "\(.id) \(.head_sha)"' || true)"
+  while read -r run_id run_sha; do
+    [ -z "${run_id:-}" ] && continue
+    [ "$run_sha" = "$HEAD" ] && continue
+    conclusion="$(gh api "repos/${REPO}/actions/runs/${run_id}/jobs" --jq '.jobs[] | select(.name=="functions-deploy") | .conclusion' || true)"
+    if [ "$conclusion" = "success" ]; then
+      base="$run_sha"
+      break
+    fi
+  done <<< "$runs"
+fi
+if [ -z "$base" ]; then
+  base="${BEFORE:-}"
+  if [ -z "$base" ] && [ -f push-before/before.txt ]; then
+    base="$(tr -d '[:space:]' < push-before/before.txt)"
+  fi
 fi
 if [ -z "$base" ] || ! git cat-file -e "${base}^{commit}" >/dev/null 2>&1; then
-  write_skip "Deploy übersprungen: Basis-Commit für den Vergleich fehlt."
+  git fetch --no-tags origin "$base" >/dev/null 2>&1 || true
+fi
+if [ -z "$base" ] || ! git cat-file -e "${base}^{commit}" >/dev/null 2>&1; then
+  write_skip "Deploy übersprungen: keine Push-Basis und kein früherer erfolgreicher Deploy. Es wird nicht \`HEAD~1\` verwendet."
   exit 0
 fi
 
@@ -47,11 +68,26 @@ functions_changed="$(git diff --name-only "$base" "$HEAD" -- supabase/functions 
 migrations_changed="$(git diff --name-only "$base" "$HEAD" -- supabase/migrations || true)"
 
 if [ -z "$functions_changed" ]; then
-  write_skip "Deploy übersprungen: \`supabase/functions\` ist in diesem Commit unverändert."
+  write_skip "Deploy übersprungen: \`supabase/functions\` ist seit \`$base\` unverändert."
   exit 0
 fi
 if [ -n "$migrations_changed" ]; then
-  write_skip "Deploy übersprungen: dieser Commit ändert auch \`supabase/migrations\`. Functions werden nicht ausgerollt, solange das Schema nicht manuell angewendet wurde."
+  commit_url="${GITHUB_SERVER_URL:-https://github.com}/${REPO}/commit/${HEAD}"
+  {
+    echo "### Edge Functions"
+    echo "Functions und Migrationen stecken im selben Push. Es wird nicht deployed."
+    echo ""
+    echo "Issue: Functions manuell deployen nach Migration"
+    echo ""
+    echo "Commit: $commit_url"
+  } >> "$SUMMARY"
+  if [ -n "${GH_TOKEN:-}" ] && [ -n "${REPO:-}" ]; then
+    existing="$(gh issue list --repo "$REPO" --state all --search "Functions manuell deployen nach Migration $HEAD in:title,body" --json number --jq '.[0].number' || true)"
+    if [ -z "$existing" ]; then
+      gh issue create --repo "$REPO" --title "Functions manuell deployen nach Migration" --body "$(printf '%s\n' "Functions und Migrationen sind im selben Push. Zuerst die Migrationen manuell anwenden, danach die Functions deployen." "" "Commit: ${commit_url}" "" "SHA: ${HEAD}")"
+    fi
+  fi
+  echo "deploy=false" >> "$OUT"
   exit 0
 fi
 

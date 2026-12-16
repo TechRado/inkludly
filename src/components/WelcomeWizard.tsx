@@ -54,7 +54,7 @@ const fireConfetti = () => {
 
 const STEP_LABELS: { id: string; label: string; icon: React.ReactNode }[] = [
   { id: "care_level", label: "Pflegegrad", icon: <Heart className="w-3 h-3" /> },
-  { id: "entlastung", label: "131 € Bonus", icon: <Wallet className="w-3 h-3" /> },
+  { id: "entlastung", label: "131 € Entlastung", icon: <Wallet className="w-3 h-3" /> },
   { id: "vp", label: "Sitter-Budget", icon: <Baby className="w-3 h-3" /> },
   { id: "rente", label: "Rente", icon: <Star className="w-3 h-3" /> },
 ];
@@ -229,9 +229,7 @@ const WelcomeWizard = () => {
                     </div>
                   </div>
                   <p className="text-sm text-slate-600 leading-relaxed">
-                    Die Pflegekasse zahlt dir <strong className="text-slate-800">131 € pro Monat</strong> — das sind{" "}
-                    <strong className="text-emerald-700">1.572 € pro Jahr</strong>. Kein Antrag nötig, einfach
-                    abrechnen.
+                    Bis zu 131 € pro Monat für anerkannte Entlastungsangebote, Erstattung über deine Pflegekasse.
                   </p>
 
                   <div className="mt-4 space-y-2">
@@ -247,8 +245,8 @@ const WelcomeWizard = () => {
                         },
                         {
                           icon: <Baby className="w-4 h-4 text-emerald-500" />,
-                          label: "Sitter / Betreuung",
-                          hint: "Auch für inkludly!",
+                          label: "Betreuung",
+                          hint: "Nur anerkannte Angebote",
                         },
                         {
                           icon: <Leaf className="w-4 h-4 text-emerald-500" />,
@@ -277,8 +275,8 @@ const WelcomeWizard = () => {
                   <div className="mt-4 p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200 flex items-start gap-2">
                     <Sparkles className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
                     <p className="text-xs text-emerald-800 leading-snug">
-                      <strong>inkludly-Tipp:</strong> Du kannst den Entlastungsbetrag direkt für deinen Sitter über
-                      inkludly abrechnen — zusätzlich zum Verhinderungspflege-Budget!
+                      Ob ein Sitter darüber erstattet werden kann, hängt davon ab, ob er in deinem Bundesland als
+                      Angebot zur Unterstützung im Alltag anerkannt ist. Frag deine Pflegekasse.
                     </p>
                   </div>
                 </div>
@@ -323,9 +321,9 @@ const WelcomeWizard = () => {
                               val === "no"
                                 ? {
                                     icon: <Gift className="w-10 h-10 text-emerald-500" />,
-                                    title: "1.572 € pro Jahr gesichert!",
+                                    title: "Bis zu 1.572 € pro Jahr",
                                     subtitle:
-                                      "Jetzt weißt du Bescheid — und kannst es gleich für deinen Sitter nutzen.",
+                                      "Ob dein Sitter darüber erstattet werden kann, hängt davon ab, ob er in deinem Bundesland als Angebot zur Unterstützung im Alltag anerkannt ist. Frag deine Pflegekasse.",
                                   }
                                 : undefined,
                             );
