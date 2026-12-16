@@ -92,7 +92,7 @@ export function sightingInsert(input: {
     viewedOn: input.viewedOn,
     validUntil: input.validUntil,
   });
-  if (!check.ok) {
+  if (check.ok === false) {
     throw new Error(check.reason);
   }
   return {

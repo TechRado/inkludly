@@ -462,7 +462,7 @@ const Admin = () => {
       viewedOn: sightingViewedOn,
       validUntil: sightingValidUntil,
     });
-    if (!check.ok) {
+    if (check.ok === false) {
       toast.error(check.reason === "valid_before_viewed"
         ? "Gültig bis liegt vor dem Datum der Einsicht."
         : "Bitte eingesehen am und gültig bis angeben.");
