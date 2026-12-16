@@ -351,10 +351,13 @@ const Datenschutz = () => {
                 Ein User-Agent steht in <code>confirmation_logs</code> nicht.
                 Liegt später eine PDF vor, kann der Speicherpfad (<code>pdf_file_path</code>) ergänzt werden.
               </li>
+              <li>
+                Beim Erzeugen eines PDF ein SHA-256-Hash in den Metadaten des Audit-Eintrags.
+              </li>
             </ul>
             <p className="text-muted-foreground text-xs mt-2">
               Dieselben Angaben nennt der Hinweis an der Unterschrift: Unterschriftsbild, Zeitpunkt,
-              App-Version, User-Agent, IP-Adresse, Name und Art der Bestätigung.
+              App-Version, User-Agent, IP-Adresse, Name, Art der Bestätigung und beim PDF ein SHA-256-Hash.
             </p>
           </div>
 

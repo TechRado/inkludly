@@ -3,9 +3,13 @@ import { ShieldCheck, AlertTriangle } from "lucide-react";
 
 /**
  * Hinweis zur gespeicherten Bestätigung.
+ * Dieselben Datenarten wie Abschnitt 9b der Datenschutzerklärung.
  * inkludly reicht nichts bei der Pflegekasse ein.
  * DRV V0060: handschriftliche Unterschrift bzw. Online-Portal mit ELSTER/AusweisApp.
  */
+const STORED_DATA =
+  "Gespeichert werden Unterschriftsbild, Zeitpunkt, App-Version, User-Agent, IP-Adresse, Name, Art der Bestätigung und beim PDF ein SHA-256-Hash.";
+
 export default function SignatureLegalHint({
   variant = "compact",
   className = "",
@@ -22,8 +26,7 @@ export default function SignatureLegalHint({
         <p className="text-sky-900">
           Deine digitale Bestätigung wird gespeichert. inkludly reicht sie nicht
           bei einer Pflegekasse ein und sagt nicht zu, dass eine Kasse sie akzeptiert.{" "}
-          Gespeichert werden Zeitstempel und App-Version im Audit-Log, die IP-Adresse
-          bei der Bestätigung und ein SHA-256-Hash beim PDF.{" "}
+          {STORED_DATA}{" "}
           <Link to="/datenschutz" className="underline font-semibold">
             Datenschutzerklärung
           </Link>
@@ -41,8 +44,7 @@ export default function SignatureLegalHint({
         <p className="text-sky-900">
           <span className="font-bold">Pflegekasse:</span> inkludly reicht keine
           Bestätigung ein und sagt nicht zu, dass eine Kasse sie akzeptiert.{" "}
-          Gespeichert werden Zeitstempel und App-Version im Audit-Log, die IP-Adresse
-          bei der Bestätigung und ein SHA-256-Hash beim PDF.{" "}
+          {STORED_DATA}{" "}
           <Link to="/datenschutz" className="underline font-semibold">
             Datenschutzerklärung
           </Link>
