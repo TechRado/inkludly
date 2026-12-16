@@ -22,6 +22,8 @@ import SubmitConfirmationModal, { type ConfirmationLog } from "@/components/Subm
 import { logAccess, sha256Hex } from "@/lib/auditLog";
 import { supabase } from "@/integrations/supabase/client";
 import { loadProfilePrivate } from "@/lib/privateProfile";
+import { isFeatureEnabled } from "@/lib/featureFlags";
+import { BudgetRulesPendingNotice } from "@/components/BudgetRulesPendingNotice";
 
 const AntragVerhinderungspflege = () => {
   const { user, profile, roles, loading: authLoading } = useAuth();
@@ -342,10 +344,14 @@ const AntragVerhinderungspflege = () => {
               </div>
 
               <div className="p-3 bg-accent/30 rounded-lg border border-border">
-                <p className="text-xs text-muted-foreground">
-                  <strong>Hinweis:</strong> Seit 01.07.2025 gilt der gemeinsame Jahresbetrag für Verhinderungs- und Kurzzeitpflege (§ 42a SGB XI): 
-                  bis zu <strong>3.539 € pro Kalenderjahr</strong> ab Pflegegrad 2 — flexibel einsetzbar, kein Transfer mehr nötig.
-                </p>
+                {isFeatureEnabled("calculatorRules2027Approved") ? (
+                  <p className="text-xs text-muted-foreground">
+                    <strong>Hinweis:</strong> Seit 01.07.2025 gilt der gemeinsame Jahresbetrag für Verhinderungs- und Kurzzeitpflege (§ 42a SGB XI): 
+                    bis zu <strong>3.539 € pro Kalenderjahr</strong> ab Pflegegrad 2 — flexibel einsetzbar, kein Transfer mehr nötig.
+                  </p>
+                ) : (
+                  <BudgetRulesPendingNotice />
+                )}
               </div>
             </section>
 

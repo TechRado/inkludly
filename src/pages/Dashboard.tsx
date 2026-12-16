@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import LiveTimer from "@/components/LiveTimer";
 import BudgetBoosterCard from "@/components/BudgetBoosterCard";
+import { isFeatureEnabled } from "@/lib/featureFlags";
 import { FounderNote } from "@/components/FounderNote";
 import BetaWelcomeModal from "@/components/BetaWelcomeModal";
 import { DAYS_SHORT, toIsoWeekday } from "@/lib/dateUtils";
@@ -276,11 +277,13 @@ const Dashboard = () => {
           <HoverCardContent align="start" className="w-80 rounded-2xl border-border shadow-xl">
             <div className="space-y-2">
               <h4 className="text-sm font-bold text-foreground">Verhinderungs- und Kurzzeitpflege zusammengeführt</h4>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Seit 01.07.2025 gibt es einen gemeinsamen Jahresbetrag von{" "}
-                <span className="font-bold text-sky-700">3.539 €</span> (§ 42a SGB XI). Du kannst frei wählen, wie du
-                diesen Topf für Sitter, Ersatzpflege oder Kurzzeitpflege einsetzt — kein Transfer mehr nötig.
-              </p>
+              {isFeatureEnabled("calculatorRules2027Approved") && (
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Seit 01.07.2025 gibt es einen gemeinsamen Jahresbetrag von{" "}
+                  <span className="font-bold text-sky-700">3.539 €</span> (§ 42a SGB XI). Du kannst frei wählen, wie du
+                  diesen Topf für Sitter, Ersatzpflege oder Kurzzeitpflege einsetzt — kein Transfer mehr nötig.
+                </p>
+              )}
               <p className="text-xs text-muted-foreground italic pt-1 border-t border-border">
                 Unverbindliche Information. inkludly bietet keine Rechtsberatung.
               </p>

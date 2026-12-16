@@ -2,6 +2,7 @@ import jsPDF from "jspdf";
 import { normWhitespace } from "./addressFormat";
 import { drawConfirmationFooter, drawSubmissionStamp } from "./pdfFooter";
 import { GEMEINSAMER_JAHRESBETRAG } from "./careBudgets2026";
+import { isFeatureEnabled } from "./featureFlags";
 
 export interface VerhinderungspflegeData {
   pflegebeduerftiger: {
@@ -173,13 +174,14 @@ export function generateVerhinderungspflegeAntrag(data: VerhinderungspflegeData)
   y += 11;
   drawLine(y); y += 3;
 
-  // Info box
-  setFont("normal", 8);
-  doc.setTextColor(100);
-  const hinweis = `Hinweis: Seit 01.07.2025 (§ 42a SGB XI) gilt ein gemeinsamer Jahresbetrag von ${GEMEINSAMER_JAHRESBETRAG.toLocaleString("de-DE")} € für Verhinderungs- und Kurzzeitpflege. Beide Leistungen werden aus einem flexiblen Topf finanziert — ein separater Transfer entfällt.`;
-  const lines = doc.splitTextToSize(hinweis, cw);
-  doc.text(lines, ml, y + 3);
-  y += lines.length * 4 + 8;
+  if (isFeatureEnabled("calculatorRules2027Approved")) {
+    setFont("normal", 8);
+    doc.setTextColor(100);
+    const hinweis = `Hinweis: Seit 01.07.2025 (§ 42a SGB XI) gilt ein gemeinsamer Jahresbetrag von ${GEMEINSAMER_JAHRESBETRAG.toLocaleString("de-DE")} € für Verhinderungs- und Kurzzeitpflege. Beide Leistungen werden aus einem flexiblen Topf finanziert — ein separater Transfer entfällt.`;
+    const lines = doc.splitTextToSize(hinweis, cw);
+    doc.text(lines, ml, y + 3);
+    y += lines.length * 4 + 8;
+  }
 
   // Section 5: Erklärung (no handwritten signature anymore)
   drawLine(y); y += 10;
