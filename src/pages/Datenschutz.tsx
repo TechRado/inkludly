@@ -76,16 +76,19 @@ const Datenschutz = () => {
           </div>
 
           <p className="text-muted-foreground">
-            Folgende Felder werden als besonders schützenswert behandelt und clientseitig verschlüsselt:
+            Folgende Angaben zu Ihrem Kind sind Gesundheitsdaten:
           </p>
           <ul className="list-disc pl-5 space-y-0.5 text-muted-foreground">
-            <li>🔒 Diagnosen & Förderbedarfe</li>
-            <li>🔒 Pflegegrad und Beeinträchtigungsgrad</li>
-            <li>🔒 Krankenkasse und Versicherungsnummer</li>
-            <li>🔒 Besondere Betreuungshinweise (Notizen)</li>
-            <li>🔒 Medizinische Daten (Epilepsie, Diabetes, Allergien)</li>
-            <li>🔒 Notfallpläne und Medikationsdaten</li>
+            <li>Diagnosen, Förderbedarfe und Pflegegrad</li>
+            <li>Krankenkasse und Versicherungsnummer</li>
+            <li>Besondere Betreuungshinweise (Notizen)</li>
           </ul>
+          <p className="text-muted-foreground">
+            Krankenkasse, Versicherungsnummer und Notizen werden zusätzlich verschlüsselt gespeichert
+            (siehe Abschnitt 4). Diagnosen, Förderbedarfe und Pflegegrad werden derzeit nicht zusätzlich
+            verschlüsselt. Sie sind durch Zugriffsregeln in der Datenbank geschützt: Nur Sie selbst und
+            Personen, denen Sie über eine Anfrage Zugang geben, können sie sehen.
+          </p>
 
           <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3 mt-2">
             <p className="font-semibold text-emerald-900 mb-1">✅ Ihre Einwilligung</p>
@@ -99,36 +102,22 @@ const Datenschutz = () => {
     },
     {
       id: "4-verschlüsselung",
-      title: "4. AES-256-GCM Verschlüsselung",
+      title: "4. Verschlüsselung",
       content: (
         <div className="space-y-3 text-sm text-slate-700">
-          <div className="bg-blue-50 border border-sky-200 rounded-lg p-3">
-            <p className="font-semibold text-sky-900 mb-2">🔐 Wie funktioniert die Verschlüsselung?</p>
-            <ol className="space-y-1 text-sky-800 text-xs ml-3 list-decimal">
-              <li><strong>Im Browser:</strong> Sie geben Ihre Diagnose ein → wird sofort verschlüsselt</li>
-              <li><strong>Transport:</strong> Nur die verschlüsselte Version verlässt Ihr Gerät</li>
-              <li><strong>Speichern:</strong> Datenbank speichert <code className="bg-sky-900/10 px-1 py-0.5 rounded">enc:v1:AgE2nM...</code></li>
-              <li><strong>Abruf:</strong> Nur Sie können es mit Ihrem persönlichen Schlüssel entschlüsseln</li>
-            </ol>
-          </div>
-
           <p className="text-muted-foreground">
-            Alle sensiblen Daten werden vor der Speicherung mit dem Standard <strong>AES-256-GCM</strong> 
-            (Advanced Encryption Standard, 256-Bit-Schlüssel, Galois/Counter Mode) clientseitig verschlüsselt:
+            Alle Verbindungen zwischen Ihrem Gerät und inkludly sind per TLS verschlüsselt.
           </p>
-          <ul className="list-disc pl-5 space-y-0.5 text-muted-foreground text-sm">
-            <li>Die Verschlüsselung erfolgt direkt auf Ihrem Gerät, bevor die Daten unseren Server erreichen.</li>
-            <li>Der Schlüssel wird aus Ihrer Benutzer-ID abgeleitet und ist nur für Sie zugänglich.</li>
-            <li>Selbst bei einem hypothetischen Datenbankzugriff durch Dritte bleiben die Daten unlesbar.</li>
-            <li>Verschlüsselte Werte sind am Präfix <code className="text-xs bg-muted px-1 py-0.5 rounded">enc:</code> erkennbar.</li>
-          </ul>
-
-          <div className="bg-slate-100 rounded p-2 mt-2">
-            <p className="text-slate-700 text-xs">
-              <strong>Automatische Migration:</strong> Bestehende Altdaten werden beim nächsten Login 
-              automatisch neu verschlüsselt – Sie müssen nichts tun.
-            </p>
-          </div>
+          <p className="text-muted-foreground">
+            Krankenkasse, Versicherungsnummer und Notizen zu Ihrem Kind werden zusätzlich auf unserem
+            Server mit AES-256-GCM verschlüsselt, bevor sie gespeichert werden. Der Schlüssel liegt
+            nur auf dem Server und nicht im Browser. In der Datenbank stehen diese Werte nur
+            verschlüsselt (erkennbar am Präfix <code className="text-xs bg-muted px-1 py-0.5 rounded">enc:</code>).
+          </p>
+          <p className="text-muted-foreground">
+            Andere Angaben, auch Diagnosen und Pflegegrad, werden nicht zusätzlich verschlüsselt.
+            Wir arbeiten daran, diesen Schutz zu erweitern, und passen diese Erklärung dann an.
+          </p>
         </div>
       ),
     },
@@ -147,11 +136,7 @@ const Datenschutz = () => {
             <tbody className="space-y-1">
               <tr className="border-b border-slate-200">
                 <td className="py-1 text-muted-foreground">Gesundheitsdaten (Diagnosen, Pflegegrad)</td>
-                <td className="py-1 text-muted-foreground">10 Jahre nach letztem Kontakt</td>
-              </tr>
-              <tr className="border-b border-slate-200">
-                <td className="py-1 text-muted-foreground">Rechnungen & Zahlungen</td>
-                <td className="py-1 text-muted-foreground">10 Jahre (Steuerpflicht)</td>
+                <td className="py-1 text-muted-foreground">Bis Sie sie löschen, die Einwilligung widerrufen oder Ihr Konto gelöscht wird</td>
               </tr>
               <tr className="border-b border-slate-200">
                 <td className="py-1 text-muted-foreground">Support-Tickets</td>
@@ -194,8 +179,8 @@ const Datenschutz = () => {
             <div>
               <p className="font-semibold text-foreground">🗑️ Löschungsrecht (Art. 17 – „Recht auf Vergessen")</p>
               <p className="text-muted-foreground text-xs">
-                Klick auf „Konto löschen" → 30 Tage Bedenkzeit → automatische Löschung. 
-                Ausnahme: Zahlungshistorie (10 Jahre wegen Steuern).
+                Schreiben Sie an datenschutz@inkludly.de. Wir löschen Ihr Konto und die dazugehörigen Daten.
+                inkludly wickelt keine Zahlungen ab und speichert keine Zahlungsdaten.
               </p>
             </div>
             <div>
@@ -233,14 +218,12 @@ const Datenschutz = () => {
       content: (
         <div className="space-y-2 text-sm text-slate-700">
           <ul className="space-y-1 ml-3">
-            <li>✅ <strong>AES-256-GCM Verschlüsselung</strong> für sensible Daten (clientseitig)</li>
-            <li>✅ <strong>TLS 1.3+</strong> für alle Verbindungen (Transport-Verschlüsselung)</li>
-            <li>✅ <strong>Row-Level Security (RLS)</strong> – jeder sieht nur eigene Daten</li>
-            <li>✅ <strong>Zugriffsprotokollierung</strong> – Wer, wann, was auf Gesundheitsdaten zugegriffen hat</li>
-            <li>✅ <strong>Automatische Backups</strong> mit Verschlüsselung</li>
-            <li>✅ <strong>Passwort-Hashing</strong> mit bcrypt (nicht umkehrbar)</li>
-            <li>✅ <strong>Session-Timeout</strong> nach 30 Minuten Inaktivität</li>
-            <li>✅ <strong>Penetrationstesting</strong> (geplant vor Live-Start)</li>
+            <li>✅ <strong>TLS</strong> für alle Verbindungen (Transport-Verschlüsselung)</li>
+            <li>✅ <strong>AES-256-GCM</strong> für Krankenkasse, Versicherungsnummer und Notizen (serverseitig)</li>
+            <li>✅ <strong>Row-Level Security (RLS)</strong>: Zugriffsregeln in der Datenbank, jeder sieht nur, was er sehen darf</li>
+            <li>✅ <strong>Protokoll für Admin-Aktionen</strong>, zum Beispiel beim Löschen von Konten</li>
+            <li>✅ <strong>Passwörter</strong> werden nur als Hash gespeichert (nicht umkehrbar)</li>
+            <li>✅ <strong>Führungszeugnis:</strong> Wir sehen es ein, speichern nur Datum und „gültig bis“ und löschen die Datei danach</li>
           </ul>
         </div>
       ),
@@ -256,15 +239,12 @@ const Datenschutz = () => {
 
           <div className="space-y-2 text-xs">
             <div className="border-l-4 border-emerald-500 pl-3">
-              <p className="font-semibold text-foreground">Supabase (Datenbank, Irland)</p>
-              <p className="text-muted-foreground">Speichert alle Ihre Daten mit Verschlüsselung & Backups</p>
-              <p className="text-slate-500">✅ DPA unterzeichnet</p>
+              <p className="font-semibold text-foreground">Lovable (Hosting und Datenbank über Lovable Cloud auf Basis von Supabase)</p>
+              <p className="text-muted-foreground">Betreibt die Website und speichert Ihre Daten</p>
             </div>
             <div className="border-l-4 border-violet-500 pl-3">
-              <p className="font-semibold text-foreground">SendGrid/Email (E-Mail, USA)</p>
-              <p className="text-muted-foreground">Sendet Buchungsbestätigungen – erhält NUR Name & E-Mail, KEINE Gesundheitsdaten</p>
-              <p className="text-slate-500">✅ DPA vorhanden</p>
-              <p className="text-slate-500">Grundlage der Übermittlung: EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO)</p>
+              <p className="font-semibold text-foreground">E-Mail-Versand über Lovable</p>
+              <p className="text-muted-foreground">Sendet Anmelde- und Systemmails. Erhält nur Name und E-Mail-Adresse, keine Gesundheitsdaten.</p>
             </div>
           </div>
 
@@ -287,9 +267,10 @@ const Datenschutz = () => {
             Sie bleiben in der manuellen Prüfung.
           </p>
           <p className="text-muted-foreground">
-            Für andere Qualifikationsdokumente kann der Upload eine Vorprüfung über das
-            Lovable AI Gateway auslösen. Die App fragt vor dieser Übermittlung keine
-            gesonderte Einwilligung ab.
+            Die automatische KI-Vorprüfung anderer Nachweise ist ausgeschaltet. Hochgeladene
+            Nachweise werden derzeit nicht an das Lovable AI Gateway übermittelt und nur von
+            Menschen geprüft. Schalten wir eine KI-Prüfung wieder ein, passen wir diese Erklärung
+            vorher an und fragen nach Ihrer Einwilligung.
           </p>
         </div>
       ),
@@ -299,27 +280,14 @@ const Datenschutz = () => {
       title: "9. Notfallpläne bei Epilepsie & Diabetes Typ 1",
       content: (
         <div className="space-y-2 text-sm text-slate-700">
-          <div className="bg-rose-50 border border-rose-200 rounded-lg p-3">
-            <p className="font-semibold text-rose-900 mb-2">⚠️ Diese Daten sind lebensrettend</p>
-            <p className="text-rose-800 text-xs mb-2">
-              Falls Ihr Kind an Epilepsie oder Diabetes Typ 1 leidet, 
-              <strong> muss ein schriftlicher Notfallplan vorliegen</strong>.
-            </p>
-            <p className="text-rose-800 text-xs">
-              <strong>Ohne diesen Plan:</strong> Wir können keine Buchung bestätigen. 
-              Das ist zum Schutz Ihres Kindes.
-            </p>
-          </div>
-
-          <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3 mt-2">
-            <p className="font-semibold text-emerald-900 mb-1">✅ So funktioniert's</p>
-            <ol className="text-emerald-800 text-xs ml-3 list-decimal space-y-0.5">
-              <li>Sie laden den Notfallplan als PDF hoch</li>
-              <li>Wir speichern ihn verschlüsselt</li>
-              <li>Nur authentifizierte Sitter sehen ihn (nach Ihrer Freigabe)</li>
-              <li>Die Sitter erhalten eine Kopie vor jeder Betreuung</li>
-            </ol>
-          </div>
+          <p className="text-muted-foreground">
+            Bei Epilepsie, Diabetes Typ 1, Anaphylaxie oder Beatmung braucht es einen schriftlichen
+            Notfallplan. Bitte geben Sie ihn der Betreuungsperson direkt und besprechen Sie ihn vor
+            dem ersten Einsatz.
+          </p>
+          <p className="text-muted-foreground">
+            inkludly speichert keine Notfallpläne und prüft sie nicht.
+          </p>
         </div>
       ),
     },
