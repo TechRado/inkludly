@@ -1,4 +1,6 @@
 -- K3 / H6: inkludly ist kostenlose reine Vermittlung.
+-- Versionsplatz 20261216000700 (nach 0300 #8, 0400 #25, 0500 KI-Annahme,
+-- 0600 verify-certificate-Folge). 20261216000100 wird hier nicht angefasst.
 -- get_sitter_billing_info (SECURITY DEFINER) lieferte Straße, Steuer-ID und
 -- Qualifikation eines Sitters an jede eingeloggte Person, sobald irgendeine
 -- Buchung oder ein manuelles Tracking existierte.
@@ -6,6 +8,9 @@
 -- hat im Repo keinen Aufrufer, Trigger oder View.
 -- Idempotent: Live-DB kann von Lovable abweichen (andere Signatur, Policy
 -- erneut angelegt). Es werden keine Tabellen und keine Storage-Objekte gelöscht.
+--
+-- Rollback (nicht automatisch): supabase/rollbacks/20261216000700_rollback.sql
+-- Einspiel-Notiz: docs/deploy/20261216000700.md
 
 DO $$
 BEGIN
