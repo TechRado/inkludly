@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { ShieldCheck, AlertTriangle } from "lucide-react";
 
 /**
@@ -20,7 +21,12 @@ export default function SignatureLegalHint({
         <ShieldCheck className="w-4 h-4 text-sky-600 mt-0.5 shrink-0" />
         <p className="text-sky-900">
           Deine digitale Bestätigung wird gespeichert. inkludly reicht sie nicht
-          bei einer Pflegekasse ein und sagt nicht zu, dass eine Kasse sie akzeptiert.
+          bei einer Pflegekasse ein und sagt nicht zu, dass eine Kasse sie akzeptiert.{" "}
+          Gespeichert werden Zeitstempel und App-Version im Audit-Log, die IP-Adresse
+          bei der Bestätigung und ein SHA-256-Hash beim PDF.{" "}
+          <Link to="/datenschutz" className="underline font-semibold">
+            Datenschutzerklärung
+          </Link>
         </p>
       </div>
     );
@@ -34,7 +40,12 @@ export default function SignatureLegalHint({
         <ShieldCheck className="w-4 h-4 text-sky-600 mt-0.5 shrink-0" />
         <p className="text-sky-900">
           <span className="font-bold">Pflegekasse:</span> inkludly reicht keine
-          Bestätigung ein und sagt nicht zu, dass eine Kasse sie akzeptiert.
+          Bestätigung ein und sagt nicht zu, dass eine Kasse sie akzeptiert.{" "}
+          Gespeichert werden Zeitstempel und App-Version im Audit-Log, die IP-Adresse
+          bei der Bestätigung und ein SHA-256-Hash beim PDF.{" "}
+          <Link to="/datenschutz" className="underline font-semibold">
+            Datenschutzerklärung
+          </Link>
         </p>
       </div>
       <div className="flex items-start gap-2">

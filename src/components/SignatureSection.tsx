@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { CheckCircle2, Zap, Shield, PenTool, FileText, Mail, AlertCircle, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
@@ -145,7 +146,11 @@ export default function SignatureSection({ role = "eltern" }: Props) {
           <Shield className="w-4 h-4" /> Pflegekasse
         </h5>
         <p className="text-sm text-sky-900">
-          inkludly reicht die Unterschrift nicht ein und sagt nicht zu, dass eine Pflegekasse sie akzeptiert.
+          inkludly reicht die Unterschrift nicht ein und sagt nicht zu, dass eine Pflegekasse sie akzeptiert.{" "}
+          Gespeichert werden Zeitstempel und App-Version im Audit-Log, die IP-Adresse bei der Bestätigung und ein SHA-256-Hash beim PDF.{" "}
+          <Link to="/datenschutz" className="underline font-semibold">
+            Datenschutzerklärung
+          </Link>
         </p>
       </div>
 
