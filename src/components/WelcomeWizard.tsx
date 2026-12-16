@@ -245,8 +245,8 @@ const WelcomeWizard = () => {
                         },
                         {
                           icon: <Baby className="w-4 h-4 text-emerald-500" />,
-                          label: "Sitter / Betreuung",
-                          hint: "Auch für inkludly!",
+                          label: "Betreuung",
+                          hint: "Nur anerkannte Angebote",
                         },
                         {
                           icon: <Leaf className="w-4 h-4 text-emerald-500" />,
@@ -275,8 +275,8 @@ const WelcomeWizard = () => {
                   <div className="mt-4 p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200 flex items-start gap-2">
                     <Sparkles className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
                     <p className="text-xs text-emerald-800 leading-snug">
-                      <strong>inkludly-Tipp:</strong> Du kannst den Entlastungsbetrag direkt für deinen Sitter über
-                      inkludly abrechnen — zusätzlich zum Verhinderungspflege-Budget!
+                      Ob ein Sitter darüber erstattet werden kann, hängt davon ab, ob er in deinem Bundesland als
+                      Angebot zur Unterstützung im Alltag anerkannt ist. Frag deine Pflegekasse.
                     </p>
                   </div>
                 </div>
@@ -323,7 +323,7 @@ const WelcomeWizard = () => {
                                     icon: <Gift className="w-10 h-10 text-emerald-500" />,
                                     title: "Bis zu 1.572 € pro Jahr",
                                     subtitle:
-                                      "Jetzt weißt du Bescheid — und kannst es gleich für deinen Sitter nutzen.",
+                                      "Ob dein Sitter darüber erstattet werden kann, hängt davon ab, ob er in deinem Bundesland als Angebot zur Unterstützung im Alltag anerkannt ist. Frag deine Pflegekasse.",
                                   }
                                 : undefined,
                             );
