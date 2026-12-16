@@ -1,4 +1,59 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Inter:wght@300;400;500;600&family=Caveat:wght@500;600;700&display=swap');
+/* ==========================================================================
+   inkludly Design-Tokens v1 · Richtung "Papier" · Stand 16.12.2026
+   Hex ist maßgeblich, HSL daraus abgeleitet (Abweichung ≤ 1/255 je Kanal).
+   Schriften selbst gehostet (/public/fonts), KEIN Google-Fonts-Import mehr.
+   ========================================================================== */
+
+@font-face {
+  font-family: "Hanken Grotesk";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/hanken-grotesk-latin-wght-normal.woff2") format("woff2-variations"),
+       url("/fonts/hanken-grotesk-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Hanken Grotesk";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/hanken-grotesk-latin-ext-wght-normal.woff2") format("woff2-variations"),
+       url("/fonts/hanken-grotesk-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/instrument-serif-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/instrument-serif-latin-400-italic.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/instrument-serif-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/instrument-serif-latin-ext-400-italic.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
 
 @tailwind base;
 @tailwind components;
@@ -6,238 +61,316 @@
 
 @layer base {
   :root {
-    --background: 210 25% 97%;
-    --foreground: 215 30% 18%;
+    color-scheme: light;
 
-    --card: 0 0% 100%;
-    --card-foreground: 215 30% 18%;
+    /* ---------- Farben (semantisch, shadcn-kompatibel) ---------- */
+    --background: 40 31% 94.3%; /* #F5F2EC · Seitenhintergrund */
+    --foreground: 214.3 14.3% 9.6%; /* #15181C · Standardtext */
+    --card: 40 42.9% 97.3%; /* #FBF9F5 · Erhöhte Fläche (Formulare, Dialoge) */
+    --card-foreground: 214.3 14.3% 9.6%; /* #15181C */
+    --popover: 40 42.9% 97.3%; /* #FBF9F5 */
+    --popover-foreground: 214.3 14.3% 9.6%; /* #15181C */
+    --primary: 43 100% 62%; /* #FFC83D · Sonnengelb, nur als Fläche */
+    --primary-foreground: 214.3 14.3% 9.6%; /* #15181C · Text auf Gelb, immer dunkel */
+    --primary-hover: 45.1 100% 48%; /* #F5B800 */
+    --primary-active: 43.6 100% 45.1%; /* #E6A700 */
+    --primary-border: 214.3 14.3% 9.6%; /* #15181C · Rand des Primärbuttons */
+    --secondary: 40 28.3% 89.6%; /* #ECE7DD · Neutrale Fläche (Badge secondary) */
+    --secondary-foreground: 214.3 14.3% 9.6%; /* #15181C */
+    --muted: 40 28.3% 89.6%; /* #ECE7DD */
+    --muted-foreground: 214.3 7.6% 36.1%; /* #555B63 · Sekundärtext, Placeholder */
+    --accent: 40 28.3% 89.6%; /* #ECE7DD · shadcn-Hover-Fläche, KEINE Markenfarbe */
+    --accent-foreground: 214.3 14.3% 9.6%; /* #15181C */
+    --destructive: 3.2 71.3% 41%; /* #B3261E */
+    --destructive-foreground: 0 0% 100%; /* #FFFFFF */
+    --destructive-muted: 7.2 67.6% 92.7%; /* #F9E3E0 */
+    --danger: 3.2 71.3% 41%; /* #B3261E · Alias von destructive (Bestand) */
+    --danger-foreground: 0 0% 100%; /* #FFFFFF */
+    --danger-muted: 7.2 67.6% 92.7%; /* #F9E3E0 */
+    --success: 160.5 56.2% 26.9%; /* #1E6B52 */
+    --success-foreground: 0 0% 100%; /* #FFFFFF */
+    --success-muted: 150 30.4% 91%; /* #E1EFE8 */
+    --warning: 36.1 100% 27.1%; /* #8A5300 · Text/Icon/Rand, nie Gelb */
+    --warning-foreground: 0 0% 100%; /* #FFFFFF */
+    --warning-muted: 42.4 100% 92%; /* #FFF3D6 */
+    --info: 214.7 50.8% 24.7%; /* #1F3A5F */
+    --info-foreground: 0 0% 100%; /* #FFFFFF */
+    --info-muted: 216 38.5% 92.4%; /* #E4EAF3 */
+    --surface-raised: 40 42.9% 97.3%; /* #FBF9F5 */
+    --surface-sunken: 40 28.3% 89.6%; /* #ECE7DD */
+    --border: 41.1 18.8% 80.2%; /* #D6D0C3 · Haarlinie, dekorativ */
+    --border-strong: 214.3 14.3% 9.6%; /* #15181C · Sektionslinien, aktive Tabs */
+    --input: 215 4.7% 50.2%; /* #7A7F86 · Rand von Feldern/Checkbox (≥ 3:1) */
+    --ring: 214.3 14.3% 9.6%; /* #15181C · Fokus-Ring */
+    --link: 214.7 50.8% 24.7%; /* #1F3A5F · Links, Textakzent */
+    --link-hover: 216.3 54.5% 17.3%; /* #142744 */
+    --disabled: 40 28.3% 89.6%; /* #ECE7DD */
+    --disabled-foreground: 215 5.4% 56.5%; /* #8A8F96 · WCAG-Ausnahme für deaktivierte Elemente */
+    --cat-neurodivergence: 247.9 50.6% 53.1%; /* #5B4BC4 · Text/Icon auf hell */
+    --cat-neurodivergence-foreground: 0 0% 100%; /* #FFFFFF · Text auf gefüllter Gruppe */
+    --cat-neurodivergence-subtle: 273.3 15.8% 88.8%; /* #E3DEE7 · Fläche */
+    --cat-neurodivergence-border: 247.9 50.6% 53.1%; /* #5B4BC4 · Rand */
+    --cat-medical: 184 82.8% 25.1%; /* #0B6E75 · Text/Icon auf hell */
+    --cat-medical-foreground: 0 0% 100%; /* #FFFFFF · Text auf gefüllter Gruppe */
+    --cat-medical-subtle: 153.3 13.4% 86.9%; /* #D9E2DE · Fläche */
+    --cat-medical-border: 184 82.8% 25.1%; /* #0B6E75 · Rand */
+    --cat-physical: 333.2 68% 38%; /* #A31F5A · Text/Icon auf hell */
+    --cat-physical-foreground: 0 0% 100%; /* #FFFFFF · Text auf gefüllter Gruppe */
+    --cat-physical-subtle: 356.7 31% 88.6%; /* #EBD9DA · Fläche */
+    --cat-physical-border: 333.2 68% 38%; /* #A31F5A · Rand */
+    --cat-senses: 24.9 81.4% 33.7%; /* #9C4A10 · Text/Icon auf hell */
+    --cat-senses-foreground: 0 0% 100%; /* #FFFFFF · Text auf gefüllter Gruppe */
+    --cat-senses-subtle: 30 36.4% 87.1%; /* #EADED2 · Fläche */
+    --cat-senses-border: 24.9 81.4% 33.7%; /* #9C4A10 · Rand */
+    --sidebar-background: 40 42.9% 97.3%; /* #FBF9F5 */
+    --sidebar-foreground: 214.3 14.3% 9.6%; /* #15181C */
+    --sidebar-primary: 214.3 14.3% 9.6%; /* #15181C */
+    --sidebar-primary-foreground: 40 42.9% 97.3%; /* #FBF9F5 */
+    --sidebar-accent: 40 28.3% 89.6%; /* #ECE7DD */
+    --sidebar-accent-foreground: 214.3 14.3% 9.6%; /* #15181C */
+    --sidebar-border: 41.1 18.8% 80.2%; /* #D6D0C3 */
+    --sidebar-ring: 214.3 14.3% 9.6%; /* #15181C */
+    --trust: 214.7 50.8% 24.7%; /* #1F3A5F · DEPRECATED → link/info */
+    --trust-foreground: 0 0% 100%; /* #FFFFFF · DEPRECATED */
+    --sage: 160.5 56.2% 26.9%; /* #1E6B52 · DEPRECATED → success */
+    --sage-light: 150 30.4% 91%; /* #E1EFE8 · DEPRECATED */
+    --sage-foreground: 160.5 56.2% 26.9%; /* #1E6B52 · DEPRECATED */
+    --warm: 36.1 100% 27.1%; /* #8A5300 · DEPRECATED → warning */
+    --warm-foreground: 36.1 100% 27.1%; /* #8A5300 · DEPRECATED */
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 215 30% 18%;
+    /* ---------- Typografie ---------- */
+    --font-sans: "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    --font-display: "Instrument Serif", ui-serif, Georgia, "Times New Roman", serif;
+    --font-heading: var(--font-sans); /* Bestand: 49 x font-heading bleiben gültig, aber ohne Faux-Bold */
+    --font-body: var(--font-sans);
 
-    --primary: 211 42% 50%;
-    --primary-foreground: 0 0% 100%;
+    --text-display: clamp(2.75rem, 1.6rem + 5.2vw, 5.5rem);   /* 44 → 88 px */
+    --text-h1: clamp(2.25rem, 1.5rem + 3vw, 3.75rem);          /* 36 → 60 px */
+    --text-h2: clamp(1.75rem, 1.35rem + 1.6vw, 2.75rem);       /* 28 → 44 px */
+    --text-h3: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem);       /* 20 → 26 px */
+    --text-h4: 1.125rem;                                       /* 18 px */
+    --text-body-l: clamp(1.125rem, 1.05rem + 0.4vw, 1.25rem);  /* 18 → 20 px */
+    --text-body: 1rem;                                         /* 16 px, Minimum Fließtext */
+    --text-body-s: 0.9375rem;                                  /* 15 px, nur Meta/Hilfetext */
+    --text-label: 0.875rem;                                    /* 14 px */
+    --text-caption: 0.875rem;                                  /* 14 px, absolutes Minimum */
 
-    --secondary: 152 40% 42%;
-    --secondary-foreground: 0 0% 100%;
+    /* ---------- Abstände & Layout ---------- */
+    --space-gutter: clamp(1.25rem, 0.5rem + 3vw, 4rem);        /* 20 → 64 px Seitenrand */
+    --space-section: clamp(4rem, 2.5rem + 5vw, 7.5rem);        /* 64 → 120 px zwischen Sektionen */
+    --layout-max: 85rem;                                       /* 1360 px inkl. Rand */
+    --layout-measure: 40rem;                                   /* 640 px Lesebreite */
+    --header-height: 4rem;
+    --bottom-nav-height: 4.5rem;
 
-    --muted: 210 20% 93%;
-    --muted-foreground: 215 15% 50%;
+    /* ---------- Radien (3 Stufen) ---------- */
+    --radius: 0.5rem;   /* lg = 8 px: Dialoge, Sheets, Popover */
+    /* md = 4 px: Buttons, Felder, Chips · sm = 2 px: Checkbox, Tags */
 
-    --accent: 152 35% 92%;
-    --accent-foreground: 152 40% 24%;
+    /* ---------- Schatten (nur schwebende Ebenen) ---------- */
+    --shadow-popover: 0 12px 32px -12px hsl(var(--foreground) / 0.22), 0 0 0 1px hsl(var(--border));
 
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 100%;
-
-    /* Semantische Status-Tokens */
-    --success: 152 50% 38%;
-    --success-foreground: 0 0% 100%;
-    --success-muted: 152 45% 94%;
-
-    --warning: 35 85% 48%;
-    --warning-foreground: 35 90% 15%;
-    --warning-muted: 35 90% 95%;
-
-    --info: 211 55% 48%;
-    --info-foreground: 0 0% 100%;
-    --info-muted: 211 60% 95%;
-
-    --danger: 0 72% 51%;
-    --danger-foreground: 0 0% 100%;
-    --danger-muted: 0 75% 96%;
-
-    /* Surface-Hierarchie */
-    --surface-raised: 0 0% 100%;
-    --surface-sunken: 210 25% 95%;
-
-    --border: 210 20% 88%;
-    --input: 210 20% 88%;
-    --ring: 211 42% 50%;
-
-    /* Softer than the shadcn default (0.75rem) — carries the rounded
-       "Soft & Rounded" direction into every button, card, input and
-       dialog at once, instead of per-component overrides. */
-    --radius: 1rem;
-
-    /* Custom tokens */
-    --trust: 211 42% 50%;
-    --trust-foreground: 0 0% 100%;
-    --sage: 152 40% 42%;
-    --sage-light: 152 35% 95%;
-    --sage-foreground: 152 40% 24%;
-    --warm: 35 80% 56%;
-    --warm-foreground: 35 90% 20%;
-    --hero-gradient: linear-gradient(135deg, hsl(211 42% 50%), hsl(211 50% 38%));
-    /* Warm-tinted rather than blue — a cool shadow on the warm #FBF9F3
-       page background reads grey and muddy. */
-    --card-shadow: 0 4px 24px -4px hsl(152 25% 25% / 0.08);
-
-    /* Rainbow / Inklusion */
-    --rainbow-red: 0 78% 62%;
-    --rainbow-orange: 28 90% 58%;
-    --rainbow-yellow: 48 96% 53%;
-    --rainbow-green: 142 60% 45%;
-    --rainbow-blue: 211 55% 52%;
-    --rainbow-purple: 270 60% 58%;
-    --card-hover-shadow: 0 8px 32px -4px hsl(152 25% 25% / 0.14);
-
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 211 42% 50%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 152 35% 92%;
-    --sidebar-accent-foreground: 152 40% 24%;
-    --sidebar-border: 210 20% 88%;
-    --sidebar-ring: 211 42% 50%;
-
-    --font-heading: 'DM Sans', sans-serif;
-    --font-body: 'Inter', sans-serif;
-    --font-handwritten: 'Caveat', 'Segoe Script', 'Bradley Hand', 'Snell Roundhand', cursive;
+    /* ---------- Motion ---------- */
+    --motion-duration-instant: 100ms;  /* Press, Farbwechsel */
+    --motion-duration-fast: 150ms;     /* Hover, Chip, Häkchen */
+    --motion-duration-base: 250ms;     /* Akkordeon, Tabs, Dialog */
+    --motion-duration-reveal: 500ms;   /* Scroll-Einblendung */
+    --motion-duration-celebrate: 1300ms; /* Konfetti gesamt, < 1,5 s */
+    --motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --motion-ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --motion-distance-reveal: 20px;    /* mobil 16px, siehe Media Query */
+    --motion-stagger: 70ms;            /* max. 4 Stufen = 280 ms */
+    --motion-scale-press: 0.97;
   }
 
+  /* Dark Theme: VORBEREITET, NICHT AKTIVIERT. Nur Werte tauschen, keine Komponentenänderung.
+     Aktivierung später durch class="dark" auf <html> (darkMode: ["class"] bleibt). */
   .dark {
-    --background: 215 30% 10%;
-    --foreground: 210 20% 93%;
-    --card: 215 28% 14%;
-    --card-foreground: 210 20% 93%;
-    --popover: 215 28% 14%;
-    --popover-foreground: 210 20% 93%;
-    --primary: 211 50% 58%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 152 35% 38%;
-    --secondary-foreground: 0 0% 100%;
-    --muted: 215 25% 18%;
-    --muted-foreground: 215 15% 60%;
-    --accent: 152 30% 20%;
-    --accent-foreground: 152 35% 80%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-
-    --success: 152 45% 45%;
-    --success-foreground: 0 0% 100%;
-    --success-muted: 152 30% 18%;
-
-    --warning: 35 80% 55%;
-    --warning-foreground: 35 90% 12%;
-    --warning-muted: 35 40% 18%;
-
-    --info: 211 55% 58%;
-    --info-foreground: 0 0% 100%;
-    --info-muted: 211 35% 18%;
-
-    --danger: 0 62.8% 45%;
-    --danger-foreground: 0 0% 100%;
-    --danger-muted: 0 35% 18%;
-
-    --surface-raised: 215 28% 16%;
-    --surface-sunken: 215 30% 8%;
-
-    --border: 215 25% 20%;
-    --input: 215 25% 20%;
-    --ring: 211 50% 58%;
-    --sidebar-background: 215 30% 10%;
-    --sidebar-foreground: 210 20% 93%;
-    --sidebar-primary: 211 50% 58%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 152 30% 20%;
-    --sidebar-accent-foreground: 152 35% 80%;
-    --sidebar-border: 215 25% 20%;
-    --sidebar-ring: 211 50% 58%;
+    color-scheme: dark;
+    --background: 220 15% 7.8%; /* #111317 · Seitenhintergrund */
+    --foreground: 42.9 22.6% 93.9%; /* #F3F1EC · Standardtext */
+    --card: 217.5 14.3% 11%; /* #181B20 · Erhöhte Fläche (Formulare, Dialoge) */
+    --card-foreground: 42.9 22.6% 93.9%; /* #F3F1EC */
+    --popover: 217.5 14.3% 11%; /* #181B20 */
+    --popover-foreground: 42.9 22.6% 93.9%; /* #F3F1EC */
+    --primary: 43 100% 62%; /* #FFC83D · Sonnengelb, nur als Fläche */
+    --primary-foreground: 214.3 14.3% 9.6%; /* #15181C · Text auf Gelb, immer dunkel */
+    --primary-hover: 43.1 100% 70%; /* #FFD466 */
+    --primary-active: 45.1 100% 48%; /* #F5B800 */
+    --primary-border: 43 100% 62%; /* #FFC83D · Rand des Primärbuttons */
+    --secondary: 218.2 14.7% 14.7%; /* #20242B · Neutrale Fläche (Badge secondary) */
+    --secondary-foreground: 42.9 22.6% 93.9%; /* #F3F1EC */
+    --muted: 218.2 14.7% 14.7%; /* #20242B */
+    --muted-foreground: 214.7 12.4% 70%; /* #A9B1BC · Sekundärtext, Placeholder */
+    --accent: 218.2 14.7% 14.7%; /* #20242B · shadcn-Hover-Fläche, KEINE Markenfarbe */
+    --accent-foreground: 42.9 22.6% 93.9%; /* #F3F1EC */
+    --destructive: 4.7 100% 75.1%; /* #FF8A80 */
+    --destructive-foreground: 220 15% 7.8%; /* #111317 */
+    --destructive-muted: 352.5 15.1% 20.8%; /* #3D2D2F */
+    --danger: 4.7 100% 75.1%; /* #FF8A80 · Alias von destructive (Bestand) */
+    --danger-foreground: 220 15% 7.8%; /* #111317 */
+    --danger-muted: 352.5 15.1% 20.8%; /* #3D2D2F */
+    --success: 156.5 45.5% 56.1%; /* #5CC29A */
+    --success-foreground: 220 15% 7.8%; /* #111317 */
+    --success-muted: 173.7 21.3% 17.5%; /* #233634 */
+    --warning: 39.6 83.9% 68.4%; /* #F2C46B · Text/Icon/Rand, nie Gelb */
+    --warning-foreground: 220 15% 7.8%; /* #111317 */
+    --warning-muted: 40 14.6% 20.2%; /* #3B362C */
+    --info: 216.9 60.7% 79%; /* #A9C2EA */
+    --info-foreground: 220 15% 7.8%; /* #111317 */
+    --info-muted: 215.3 15.3% 21.8%; /* #2F3640 */
+    --surface-raised: 217.5 14.3% 11%; /* #181B20 */
+    --surface-sunken: 216 17.2% 5.7%; /* #0C0E11 */
+    --border: 216.9 13.1% 19.4%; /* #2B3038 · Haarlinie, dekorativ */
+    --border-strong: 42.9 22.6% 93.9%; /* #F3F1EC · Sektionslinien, aktive Tabs */
+    --input: 215.5 9.2% 53.3%; /* #7D8693 · Rand von Feldern/Checkbox (≥ 3:1) */
+    --ring: 43 100% 62%; /* #FFC83D · Fokus-Ring */
+    --link: 216.9 60.7% 79%; /* #A9C2EA · Links, Textakzent */
+    --link-hover: 217.1 61.8% 86.7%; /* #C8D8F2 */
+    --disabled: 218.2 14.7% 14.7%; /* #20242B */
+    --disabled-foreground: 216 6.6% 44.9%; /* #6B717A · WCAG-Ausnahme für deaktivierte Elemente */
+    --cat-neurodivergence: 247.1 100% 81.8%; /* #ADA2FF · Text/Icon auf hell */
+    --cat-neurodivergence-foreground: 220 15% 7.8%; /* #111317 · Text auf gefüllter Gruppe */
+    --cat-neurodivergence-subtle: 237 17.2% 22.7%; /* #303144 · Fläche */
+    --cat-neurodivergence-border: 247.1 100% 81.8%; /* #ADA2FF · Rand */
+    --cat-medical: 183.8 56.4% 55.9%; /* #4FC6CE · Text/Icon auf hell */
+    --cat-medical-foreground: 220 15% 7.8%; /* #111317 · Text auf gefüllter Gruppe */
+    --cat-medical-subtle: 193.3 29% 18.2%; /* #21363C · Fläche */
+    --cat-medical-border: 183.8 56.4% 55.9%; /* #4FC6CE · Rand */
+    --cat-physical: 336 82.7% 75.1%; /* #F48BB5 · Text/Icon auf hell */
+    --cat-physical-foreground: 220 15% 7.8%; /* #111317 · Text auf gefüllter Gruppe */
+    --cat-physical-subtle: 312.9 13.5% 20.4%; /* #3B2D38 · Fläche */
+    --cat-physical-border: 336 82.7% 75.1%; /* #F48BB5 · Rand */
+    --cat-senses: 26 81.7% 67.8%; /* #F0A46A · Text/Icon auf hell */
+    --cat-senses-foreground: 220 15% 7.8%; /* #111317 · Text auf gefüllter Gruppe */
+    --cat-senses-subtle: 20 14.6% 20.2%; /* #3B312C · Fläche */
+    --cat-senses-border: 26 81.7% 67.8%; /* #F0A46A · Rand */
+    --sidebar-background: 217.5 14.3% 11%; /* #181B20 */
+    --sidebar-foreground: 42.9 22.6% 93.9%; /* #F3F1EC */
+    --sidebar-primary: 42.9 22.6% 93.9%; /* #F3F1EC */
+    --sidebar-primary-foreground: 220 15% 7.8%; /* #111317 */
+    --sidebar-accent: 218.2 14.7% 14.7%; /* #20242B */
+    --sidebar-accent-foreground: 42.9 22.6% 93.9%; /* #F3F1EC */
+    --sidebar-border: 216.9 13.1% 19.4%; /* #2B3038 */
+    --sidebar-ring: 43 100% 62%; /* #FFC83D */
+    --trust: 216.9 60.7% 79%; /* #A9C2EA · DEPRECATED → link/info */
+    --trust-foreground: 220 15% 7.8%; /* #111317 · DEPRECATED */
+    --sage: 156.5 45.5% 56.1%; /* #5CC29A · DEPRECATED → success */
+    --sage-light: 173.7 21.3% 17.5%; /* #233634 · DEPRECATED */
+    --sage-foreground: 156.5 45.5% 56.1%; /* #5CC29A · DEPRECATED */
+    --warm: 39.6 83.9% 68.4%; /* #F2C46B · DEPRECATED → warning */
+    --warm-foreground: 39.6 83.9% 68.4%; /* #F2C46B · DEPRECATED */
+    --shadow-popover: 0 12px 32px -12px hsl(0 0% 0% / 0.6), 0 0 0 1px hsl(var(--border));
   }
-}
 
-@layer base {
-  * {
-    @apply border-border;
+  @media (max-width: 767px) {
+    :root { --motion-distance-reveal: 16px; }
   }
+
+  * { @apply border-border; }
+
+  html { -webkit-text-size-adjust: 100%; }
 
   body {
     @apply bg-background text-foreground;
-    font-family: var(--font-body);
-  }
-
-  h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-heading);
-  }
-}
-
-@layer utilities {
-  .font-handwritten {
-    font-family: var(--font-handwritten);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: 1.6;
     font-feature-settings: "kern", "liga", "calt";
-    font-synthesis: none;
     -webkit-font-smoothing: antialiased;
-    letter-spacing: 0.01em;
+    text-rendering: optimizeLegibility;
   }
+
+  h1, h2 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-synthesis: none;      /* Instrument Serif hat nur 400: nie künstlich fett */
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  h3, h4, h5, h6 {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    text-wrap: balance;
+  }
+
+  a { text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+
+  :focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }
+
+  ::selection { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
 }
 
 @layer components {
-  .hero-gradient {
-    background: var(--hero-gradient);
+  /* Fließtext-Link: immer unterstrichen, dunkle Linkfarbe */
+  .link {
+    color: hsl(var(--link));
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+    transition: color var(--motion-duration-fast) var(--motion-ease-standard),
+                text-decoration-thickness var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+  .link:hover { color: hsl(var(--link-hover)); text-decoration-thickness: 2px; }
+
+  /* Sektion statt Card: starke Linie oben, viel Luft */
+  .section-rule { border-top: 2px solid hsl(var(--border-strong)); padding-top: 1.5rem; }
+  /* Listenzeile statt Card-Grid */
+  .list-row {
+    display: grid; gap: 0.25rem 1rem; padding-block: 1.25rem;
+    border-top: 1px solid hsl(var(--border));
+    transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+  .list-row:last-child { border-bottom: 1px solid hsl(var(--border)); }
+
+  /* Signatur: Spektrum-Linie aus 4 harten Segmenten (KEIN Verlauf), rein dekorativ */
+  .spectrum-rule {
+    height: 4px;
+    background: linear-gradient(90deg,
+      hsl(var(--cat-neurodivergence)) 0 25%, hsl(var(--cat-medical)) 25% 50%,
+      hsl(var(--cat-physical)) 50% 75%, hsl(var(--cat-senses)) 75% 100%);
   }
 
-  .card-elevated {
-    box-shadow: var(--card-shadow);
-    transition: box-shadow 0.3s ease, transform 0.3s ease;
+  /* Scroll-Reveal (siehe Reveal.tsx): Inhalte sind standardmäßig SICHTBAR */
+  [data-reveal="pending"] {
+    opacity: 0;
+    transform: translate3d(0, var(--motion-distance-reveal), 0);
+  }
+  [data-reveal="shown"] {
+    opacity: 1;
+    transform: none;
+    transition: opacity var(--motion-duration-reveal) var(--motion-ease-out),
+                transform var(--motion-duration-reveal) var(--motion-ease-out);
+    transition-delay: calc(var(--reveal-index, 0) * var(--motion-stagger));
   }
 
-  .card-elevated:hover {
-    box-shadow: var(--card-hover-shadow);
-    transform: translateY(-2px);
+  /* Animiertes Häkchen (Checkbox, Erfolg) */
+  .check-draw path {
+    stroke-dasharray: 24;
+    stroke-dashoffset: 24;
+    animation: check-draw var(--motion-duration-fast) var(--motion-ease-out) forwards;
   }
+  .check-draw--slow path { animation-duration: 400ms; }
+}
 
-  .badge-trust {
-    @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium;
-    background: hsl(var(--trust) / 0.1);
-    color: hsl(var(--trust));
-  }
+@keyframes check-draw { to { stroke-dashoffset: 0; } }
 
-  .badge-sage {
-    @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium;
-    background: hsl(var(--sage) / 0.12);
-    color: hsl(var(--sage-foreground));
-  }
+@layer utilities {
+  .tabular-nums { font-variant-numeric: tabular-nums; }
+}
 
-  .badge-warm {
-    @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium;
-    background: hsl(var(--warm) / 0.12);
-    color: hsl(var(--warm-foreground));
+/* Reduzierte Bewegung: global alles aus (Animationen enden sofort im Endzustand) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
   }
-
-  .rainbow-gradient {
-    background: linear-gradient(
-      90deg,
-      hsl(var(--rainbow-red)),
-      hsl(var(--rainbow-orange)),
-      hsl(var(--rainbow-yellow)),
-      hsl(var(--rainbow-green)),
-      hsl(var(--rainbow-blue)),
-      hsl(var(--rainbow-purple))
-    );
-  }
-
-  .rainbow-underline {
-    position: relative;
-    display: inline-block;
-  }
-
-  .rainbow-underline::after {
-    content: '';
-    position: absolute;
-    bottom: -6px;
-    left: 0;
-    right: 0;
-    height: 3px;
-    border-radius: 2px;
-    background: linear-gradient(
-      90deg,
-      hsl(var(--rainbow-red)),
-      hsl(var(--rainbow-orange)),
-      hsl(var(--rainbow-yellow)),
-      hsl(var(--rainbow-green)),
-      hsl(var(--rainbow-blue)),
-      hsl(var(--rainbow-purple))
-    );
-  }
+  [data-reveal] { opacity: 1 !important; transform: none !important; }
+}
+@media print {
+  [data-reveal] { opacity: 1 !important; transform: none !important; }
 }
