@@ -80,11 +80,11 @@ const Index = () => {
         <h2 className="font-display text-h2 text-foreground">Was uns wichtig ist</h2>
         <p className="mt-2 text-body-s text-muted-foreground">Drei Dinge, die wir besser machen.</p>
         <ul className="mt-6">
-          {points.map((point, index) => (
-            <Reveal key={point.title} as="li" index={index} className="list-row">
+          {points.map((point) => (
+            <li key={point.title} className="list-row">
               <h3 className="text-h4 text-foreground">{point.title}</h3>
               <p className="text-body text-muted-foreground">{point.desc}</p>
-            </Reveal>
+            </li>
           ))}
         </ul>
       </Reveal>
