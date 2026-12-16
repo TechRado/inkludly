@@ -19,7 +19,7 @@ const Datenschutz = () => {
           <div className="space-y-0.5 text-muted-foreground">
             {/* TODO: Vollständige Anschrift + HRB-Nummer + ggf. Telefonnummer ergänzen sobald UG-Eintragung erfolgt */}
             <p>Geschäftsführer: Alex Radowski</p>
-            <p>Adresse: Wird nachgepflegt, Solingen, NRW</p>
+            <p>Adresse: Gartenstraße 11, 40724 Hilden</p>
             <p>Handelsregister: Wird nachgepflegt (Eintragung läuft)</p>
           </div>
           <div className="pt-2 border-t border-slate-200">
