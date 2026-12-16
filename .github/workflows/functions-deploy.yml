@@ -9,6 +9,12 @@ on:
 permissions:
   contents: read
 
+# cancel-in-progress bleibt false, damit ein laufender Deploy nicht abgebrochen wird.
+# Ein Lauf, der nur auf die Environment-Freigabe wartet, ist bei GitHub pending
+# und kann von einem neueren Lauf derselben Gruppe verworfen werden. Das ist
+# unkritisch: der Gate vergleicht mit dem letzten Commit, dessen Job
+# functions-deploy wirklich success war, und nimmt damit alle Änderungen seit
+# dem letzten echten Deploy mit.
 concurrency:
   group: functions-deploy-${{ github.ref }}
   cancel-in-progress: false

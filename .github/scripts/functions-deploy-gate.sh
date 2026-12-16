@@ -34,12 +34,27 @@ if [ "$EVENT" = "workflow_dispatch" ]; then
   exit 0
 fi
 
-base="${BEFORE:-}"
-if [ -z "$base" ] && [ -f push-before/before.txt ]; then
-  base="$(tr -d '[:space:]' < push-before/before.txt)"
+# Basis ist der letzte Commit, dessen Job functions-deploy success war.
+# Dadurch enthält auch ein neuer Lauf alles seit dem letzten echten Deploy,
+# falls GitHub einen auf Freigabe wartenden Lauf verwirft.
+base=""
+if [ -n "${REPO:-}" ]; then
+  runs="$(gh api "repos/${REPO}/actions/workflows/functions-deploy.yml/runs?branch=main&per_page=20" --jq '.workflow_runs[] | "\(.id) \(.head_sha)"' || true)"
+  while read -r run_id run_sha; do
+    [ -z "${run_id:-}" ] && continue
+    [ "$run_sha" = "$HEAD" ] && continue
+    conclusion="$(gh api "repos/${REPO}/actions/runs/${run_id}/jobs" --jq '.jobs[] | select(.name=="functions-deploy") | .conclusion' || true)"
+    if [ "$conclusion" = "success" ]; then
+      base="$run_sha"
+      break
+    fi
+  done <<< "$runs"
 fi
-if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
-  base="$(gh run list --workflow functions-deploy.yml --branch main --status success --limit 10 --json headSha --jq ".[].headSha | select(. != \"$HEAD\")" | head -n 1 || true)"
+if [ -z "$base" ]; then
+  base="${BEFORE:-}"
+  if [ -z "$base" ] && [ -f push-before/before.txt ]; then
+    base="$(tr -d '[:space:]' < push-before/before.txt)"
+  fi
 fi
 if [ -z "$base" ] || ! git cat-file -e "${base}^{commit}" >/dev/null 2>&1; then
   git fetch --no-tags origin "$base" >/dev/null 2>&1 || true
