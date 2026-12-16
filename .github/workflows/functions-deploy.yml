@@ -1,11 +1,9 @@
 name: Deploy Edge Functions
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "supabase/functions/**"
-      - ".github/workflows/functions-deploy.yml"
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -16,33 +14,57 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  functions-deploy:
-    name: functions-deploy
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+  gate:
+    name: functions-gate
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-24.04
+    outputs:
+      deploy: ${{ steps.gate.outputs.deploy }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
-
-      - name: Decide whether to deploy
-        id: gate
+      - name: Decide
+        id: secrets
         env:
           TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          if [ -n "$TOKEN" ] && [ -n "$REF" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Compare paths
+        id: gate
+        env:
+          HAS_SECRETS: ${{ steps.secrets.outputs.present }}
           EVENT_NAME: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
-          HEAD_SHA: ${{ github.sha }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: bash .github/scripts/functions-deploy-gate.sh
 
-      - uses: supabase/setup-cli@v1
-        if: steps.gate.outputs.deploy == 'true'
+  functions-deploy:
+    name: functions-deploy
+    needs: [gate]
+    if: needs.gate.outputs.deploy == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          version: latest
-
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.6.0
       - name: Deploy functions
-        if: steps.gate.outputs.deploy == 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
