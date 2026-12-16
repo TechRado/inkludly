@@ -32,6 +32,15 @@ import {
   calculateBudget,
   formatEuro,
 } from "@/lib/careBudgets2026";
+import { isFeatureEnabled } from "@/lib/featureFlags";
+import { BudgetRulesPendingNotice } from "@/components/BudgetRulesPendingNotice";
+import {
+  ENTLASTUNG_JAHRES_TITEL,
+  ENTLASTUNG_MONATSTEXT,
+  ENTLASTUNG_STEP_LABEL,
+  SITTER_ANERKENNUNG_DEIN,
+  SITTER_ANERKENNUNG_EIN,
+} from "@/content/entlastung45b";
 
 type Answers = Partial<WizardAnswers>;
 
@@ -54,7 +63,7 @@ const fireConfetti = () => {
 
 const STEP_LABELS: { id: string; label: string; icon: React.ReactNode }[] = [
   { id: "care_level", label: "Pflegegrad", icon: <Heart className="w-3 h-3" /> },
-  { id: "entlastung", label: "131 € Entlastung", icon: <Wallet className="w-3 h-3" /> },
+  { id: "entlastung", label: ENTLASTUNG_STEP_LABEL, icon: <Wallet className="w-3 h-3" /> },
   { id: "vp", label: "Sitter-Budget", icon: <Baby className="w-3 h-3" /> },
   { id: "rente", label: "Rente", icon: <Star className="w-3 h-3" /> },
 ];
@@ -67,7 +76,10 @@ const WelcomeWizard = () => {
   const [celebration, setCelebration] = useState<Celebration | null>(null);
   const [saving, setSaving] = useState(false);
 
+  const rulesApproved = isFeatureEnabled("calculatorRules2027Approved");
+
   const triggerCelebration = (c: Celebration) => {
+    if (!rulesApproved) return;
     fireConfetti();
     setCelebration(c);
     setTimeout(() => setCelebration(null), 2400);
@@ -80,8 +92,9 @@ const WelcomeWizard = () => {
 
   const handleAnswer = (patch: Answers, celebrate?: Celebration) => {
     update(patch);
-    if (celebrate) triggerCelebration(celebrate);
-    setTimeout(next, celebrate ? 1800 : 280);
+    const showCelebration = Boolean(celebrate) && rulesApproved;
+    if (showCelebration && celebrate) triggerCelebration(celebrate);
+    setTimeout(next, showCelebration ? 1800 : 280);
   };
 
   const handleFinish = async () => {
@@ -107,7 +120,7 @@ const WelcomeWizard = () => {
       return;
     }
     toast.success("Budget-Check abgeschlossen!");
-    fireConfetti();
+    if (rulesApproved) fireConfetti();
     setTimeout(() => navigate("/dashboard"), 600);
   };
 
@@ -118,6 +131,9 @@ const WelcomeWizard = () => {
   const currentStepId = stepOrder[Math.min(step, stepOrder.length - 1)];
   const isLastStep = step >= stepOrder.length - 1;
   const jahresMax = JAHRES_MAXIMUM;
+  const stepLabels = STEP_LABELS.map((entry) =>
+    entry.id === "entlastung" && !rulesApproved ? { ...entry, label: "Entlastung" } : entry,
+  );
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-sky-50 to-emerald-50 px-4 py-6">
@@ -138,7 +154,7 @@ const WelcomeWizard = () => {
 
         {/* Step-Chips */}
         <div className="flex items-center gap-1 mb-4 overflow-x-auto pb-1">
-          {STEP_LABELS.map((s, i) => (
+          {stepLabels.map((s, i) => (
             <div
               key={s.id}
               className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
@@ -199,13 +215,17 @@ const WelcomeWizard = () => {
                       }`}
                     >
                       <p className="text-2xl font-bold text-slate-800">PG {pg}</p>
-                      <p className="text-xs font-bold text-emerald-600 mt-1">Bis zu {formatEuro(jahresMax)} / Jahr</p>
-                      <div className="mt-1.5 space-y-0.5">
-                        <p className="text-xs text-slate-500">Sitter: {formatEuro(GEMEINSAMER_JAHRESBETRAG)}</p>
-                        <p className="text-xs text-slate-500">
-                          Entlastung: {formatEuro(ENTLASTUNGSBETRAG_MONTHLY * 12)}
-                        </p>
-                      </div>
+                      {rulesApproved && (
+                        <>
+                          <p className="text-xs font-bold text-emerald-600 mt-1">Bis zu {formatEuro(jahresMax)} / Jahr</p>
+                          <div className="mt-1.5 space-y-0.5">
+                            <p className="text-xs text-slate-500">Sitter: {formatEuro(GEMEINSAMER_JAHRESBETRAG)}</p>
+                            <p className="text-xs text-slate-500">
+                              Entlastung: {formatEuro(ENTLASTUNGSBETRAG_MONTHLY * 12)}
+                            </p>
+                          </div>
+                        </>
+                      )}
                     </button>
                   ))}
                 </div>
@@ -228,9 +248,9 @@ const WelcomeWizard = () => {
                       <h2 className="text-xl font-bold text-slate-800 leading-tight">Dein Entlastungsbetrag</h2>
                     </div>
                   </div>
-                  <p className="text-sm text-slate-600 leading-relaxed">
-                    Bis zu 131 € pro Monat für anerkannte Entlastungsangebote, Erstattung über deine Pflegekasse.
-                  </p>
+                  {rulesApproved && (
+                    <p className="text-sm text-slate-600 leading-relaxed">{ENTLASTUNG_MONATSTEXT}</p>
+                  )}
 
                   <div className="mt-4 space-y-2">
                     <p className="text-xs font-bold uppercase text-slate-500 tracking-widest">
@@ -274,15 +294,14 @@ const WelcomeWizard = () => {
 
                   <div className="mt-4 p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200 flex items-start gap-2">
                     <Sparkles className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                    <p className="text-xs text-emerald-800 leading-snug">
-                      Ob ein Sitter darüber erstattet werden kann, hängt davon ab, ob er in deinem Bundesland als
-                      Angebot zur Unterstützung im Alltag anerkannt ist. Frag deine Pflegekasse.
-                    </p>
+                    <p className="text-xs text-emerald-800 leading-snug">{SITTER_ANERKENNUNG_EIN}</p>
                   </div>
                 </div>
 
                 <div className="bg-white/80 backdrop-blur rounded-pill p-6 border-2 border-white">
-                  <h3 className="text-base font-bold text-slate-800 mb-1">Nutzt du die 131 € schon?</h3>
+                  <h3 className="text-base font-bold text-slate-800 mb-1">
+                    {rulesApproved ? "Nutzt du die 131 € schon?" : "Nutzt du den Entlastungsbetrag schon?"}
+                  </h3>
                   <p className="text-xs text-slate-500 mb-4">
                     Gib an was am ehesten passt — wir optimieren dann dein Budget.
                   </p>
@@ -291,7 +310,7 @@ const WelcomeWizard = () => {
                       {
                         value: "yes",
                         label: "Ja, vollständig",
-                        sub: "Ich nutze alle 131 € jeden Monat",
+                        sub: rulesApproved ? "Ich nutze alle 131 € jeden Monat" : "Ich nutze ihn jeden Monat vollständig",
                         color: "border-emerald-200 hover:border-emerald-400",
                         activeColor: "border-emerald-500 bg-emerald-50",
                       },
@@ -321,9 +340,8 @@ const WelcomeWizard = () => {
                               val === "no"
                                 ? {
                                     icon: <Gift className="w-10 h-10 text-emerald-500" />,
-                                    title: "Bis zu 1.572 € pro Jahr",
-                                    subtitle:
-                                      "Ob dein Sitter darüber erstattet werden kann, hängt davon ab, ob er in deinem Bundesland als Angebot zur Unterstützung im Alltag anerkannt ist. Frag deine Pflegekasse.",
+                                    title: ENTLASTUNG_JAHRES_TITEL,
+                                    subtitle: SITTER_ANERKENNUNG_DEIN,
                                   }
                                 : undefined,
                             );
@@ -353,7 +371,11 @@ const WelcomeWizard = () => {
             {currentStepId === "vp" && (
               <StepCard
                 title="Hast du das Sitter-Budget dieses Jahr schon genutzt?"
-                subtitle={`Du hast ${formatEuro(GEMEINSAMER_JAHRESBETRAG)} pro Jahr für Sitter, Ersatzpflege oder Kurzzeitpflege — aus einem flexiblen Topf (§ 42a SGB XI).`}
+                subtitle={
+                  rulesApproved
+                    ? `Du hast ${formatEuro(GEMEINSAMER_JAHRESBETRAG)} pro Jahr für Sitter, Ersatzpflege oder Kurzzeitpflege — aus einem flexiblen Topf (§ 42a SGB XI).`
+                    : SITTER_ANERKENNUNG_DEIN
+                }
               >
                 <YesNo
                   selected={answers.plans_verhinderungspflege}
@@ -426,42 +448,50 @@ const WelcomeWizard = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
             className="mt-6 p-5 rounded-pill bg-white/80 backdrop-blur border-2 border-emerald-100"
+            data-testid="wizard-result"
           >
-            <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">
-              Dein voraussichtliches Jahres-Potenzial
-            </p>
+            {rulesApproved ? (
+              <>
+                <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">
+                  Dein voraussichtliches Jahres-Potenzial
+                </p>
 
-            <p className="text-4xl font-bold text-emerald-600 mt-1">{formatEuro(breakdown.total)}</p>
-            <p className="text-xs text-slate-500 mt-1">jährlich · unverbindliche Simulation</p>
+                <p className="text-4xl font-bold text-emerald-600 mt-1">{formatEuro(breakdown.total)}</p>
+                <p className="text-xs text-slate-500 mt-1">jährlich · unverbindliche Simulation</p>
 
-            <div className="mt-3 space-y-1.5">
-              {breakdown.entlastung > 0 && (
-                <div className="flex justify-between text-xs">
-                  <span className="text-slate-500">Entlastungsbetrag</span>
-                  <span className="font-bold text-slate-700">{formatEuro(breakdown.entlastung)}</span>
+                <div className="mt-3 space-y-1.5">
+                  {breakdown.entlastung > 0 && (
+                    <div className="flex justify-between text-xs">
+                      <span className="text-slate-500">Entlastungsbetrag</span>
+                      <span className="font-bold text-slate-700">{formatEuro(breakdown.entlastung)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-xs">
+                    <span className="text-slate-500">Sitter-Budget § 42a</span>
+                    <span className="font-bold text-emerald-700">{formatEuro(breakdown.vp)}</span>
+                  </div>
+                  <div className="pt-1 border-t border-slate-100 flex justify-between text-xs font-bold">
+                    <span className="text-slate-600">Gesamt</span>
+                    <span className="text-emerald-600">{formatEuro(breakdown.total)}</span>
+                  </div>
                 </div>
-              )}
-              <div className="flex justify-between text-xs">
-                <span className="text-slate-500">Sitter-Budget § 42a</span>
-                <span className="font-bold text-emerald-700">{formatEuro(breakdown.vp)}</span>
-              </div>
-              <div className="pt-1 border-t border-slate-100 flex justify-between text-xs font-bold">
-                <span className="text-slate-600">Gesamt</span>
-                <span className="text-emerald-600">{formatEuro(breakdown.total)}</span>
-              </div>
-            </div>
 
-            {breakdown.rente === 1 && (
-              <div className="mt-3 p-2.5 rounded-xl bg-violet-50 border border-violet-200 text-xs text-violet-800 leading-snug flex items-center gap-2">
-                <Check className="w-3.5 h-3.5 text-violet-500 shrink-0" />
-                <span>
-                  <strong>Rentenversicherungsanspruch vorhanden.</strong> Die Pflegekasse zahlt Rentenbeiträge für dich.
-                </span>
-              </div>
-            )}
+                {breakdown.rente === 1 && (
+                  <div className="mt-3 p-2.5 rounded-xl bg-violet-50 border border-violet-200 text-xs text-violet-800 leading-snug flex items-center gap-2">
+                    <Check className="w-3.5 h-3.5 text-violet-500 shrink-0" />
+                    <span>
+                      <strong>Rentenversicherungsanspruch vorhanden.</strong> Die Pflegekasse zahlt Rentenbeiträge für
+                      dich.
+                    </span>
+                  </div>
+                )}
 
-            {breakdown.total < jahresMax && (
-              <p className="text-xs text-slate-500 mt-2">Maximum möglich: {formatEuro(jahresMax)} / Jahr</p>
+                {breakdown.total < jahresMax && (
+                  <p className="text-xs text-slate-500 mt-2">Maximum möglich: {formatEuro(jahresMax)} / Jahr</p>
+                )}
+              </>
+            ) : (
+              <BudgetRulesPendingNotice />
             )}
 
             <Button
@@ -503,9 +533,11 @@ const WelcomeWizard = () => {
               </div>
               <h3 className="text-xl font-bold text-slate-800">{celebration.title}</h3>
               <p className="text-sm text-slate-500 mt-2 font-medium">{celebration.subtitle}</p>
-              <div className="mt-4 flex items-center justify-center gap-1.5 text-emerald-600 text-xs font-bold">
-                <Sparkles className="w-3.5 h-3.5" /> Booster aktiviert
-              </div>
+              {rulesApproved && (
+                <div className="mt-4 flex items-center justify-center gap-1.5 text-emerald-600 text-xs font-bold">
+                  <Sparkles className="w-3.5 h-3.5" /> Booster aktiviert
+                </div>
+              )}
             </motion.div>
           </motion.div>
         )}

@@ -45,6 +45,9 @@ import BillingStepper, { type BillingStepKey } from "@/components/billing/Billin
 import ReferralCard from "@/components/ReferralCard";
 import { ClipboardEdit, FileSignature, FileBadge } from "lucide-react";
 import { calculateBudget } from "@/lib/careBudgets2026";
+import { isFeatureEnabled } from "@/lib/featureFlags";
+import { BudgetRulesPendingNotice } from "@/components/BudgetRulesPendingNotice";
+import { LEISTUNGSBETRAEGE_2027_HINWEIS } from "@/content/entlastung45b";
 import { composeStreetLine, composePlzCity, composeAddressOneLine } from "@/lib/addressFormat";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
@@ -902,6 +905,7 @@ function ParentView() {
   );
 
   const breakdown = calculateBudget((profile ?? {}) as any);
+  const rulesApproved = isFeatureEnabled("calculatorRules2027Approved");
   const budgetMax = breakdown.vp;
   const budgetUsed = allYearTotal + externalExpenses;
   const budgetRemaining = Math.max(0, budgetMax - budgetUsed);
@@ -967,58 +971,64 @@ function ParentView() {
             animate={{ opacity: 1, y: 0 }}
             className={`p-6 rounded-card border-[3px] ${budgetColor.bg} ${budgetColor.border}`}
           >
-            <div className="flex items-center justify-between mb-3">
-              <div>
-                <p className={`text-xs font-bold uppercase tracking-widest ${budgetColor.text}`}>
-                  Sitter-Budget {currentYear}
-                </p>
-                <p className="text-xs text-slate-500 mt-0.5">§ 42a SGB XI</p>
-              </div>
-              <button
-                onClick={() => {
-                  setBudgetInputValue(externalExpenses > 0 ? String(externalExpenses) : "");
-                  setShowBudgetSettings(true);
-                }}
-                className="w-8 h-8 rounded-full bg-white/60 hover:bg-white/80 flex items-center justify-center transition-colors"
-              >
-                <Settings className={`w-3.5 h-3.5 ${budgetColor.text}`} />
-              </button>
-            </div>
+            {rulesApproved ? (
+              <>
+                <div className="flex items-center justify-between mb-3">
+                  <div>
+                    <p className={`text-xs font-bold uppercase tracking-widest ${budgetColor.text}`}>
+                      Sitter-Budget {currentYear}
+                    </p>
+                    <p className="text-xs text-slate-500 mt-0.5">§ 42a SGB XI</p>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setBudgetInputValue(externalExpenses > 0 ? String(externalExpenses) : "");
+                      setShowBudgetSettings(true);
+                    }}
+                    className="w-8 h-8 rounded-full bg-white/60 hover:bg-white/80 flex items-center justify-center transition-colors"
+                  >
+                    <Settings className={`w-3.5 h-3.5 ${budgetColor.text}`} />
+                  </button>
+                </div>
 
-            <div className="flex items-end justify-between">
-              <div>
-                <p className={`text-5xl font-bold leading-none ${budgetColor.text}`}>
-                  {budgetRemaining.toFixed(0).replace(".", ",")}
-                  <span className="text-2xl ml-0.5">€</span>
-                </p>
-                <p className="text-xs text-slate-500 mt-1">verfügbar</p>
-              </div>
-              <div className="text-right text-xs text-slate-500">
-                <p className="font-bold">{budgetUsed.toFixed(0)} € verbraucht</p>
-                <p className="text-slate-500">von {budgetMax.toFixed(0)} € gesamt</p>
-              </div>
-            </div>
+                <div className="flex items-end justify-between">
+                  <div>
+                    <p className={`text-5xl font-bold leading-none ${budgetColor.text}`}>
+                      {budgetRemaining.toFixed(0).replace(".", ",")}
+                      <span className="text-2xl ml-0.5">€</span>
+                    </p>
+                    <p className="text-xs text-slate-500 mt-1">verfügbar</p>
+                  </div>
+                  <div className="text-right text-xs text-slate-500">
+                    <p className="font-bold">{budgetUsed.toFixed(0)} € verbraucht</p>
+                    <p className="text-slate-500">von {budgetMax.toFixed(0)} € gesamt</p>
+                  </div>
+                </div>
 
-            <div className="mt-4 h-2.5 bg-white/50 rounded-full overflow-hidden">
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: `${budgetPercent}%` }}
-                transition={{ duration: 0.8, ease: "easeOut" }}
-                className={`h-full rounded-full ${budgetColor.bar}`}
-              />
-            </div>
+                <div className="mt-4 h-2.5 bg-white/50 rounded-full overflow-hidden">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${budgetPercent}%` }}
+                    transition={{ duration: 0.8, ease: "easeOut" }}
+                    className={`h-full rounded-full ${budgetColor.bar}`}
+                  />
+                </div>
 
-            {budgetPercent >= 100 && (
-              <p className="text-xs font-bold text-rose-600 mt-2 flex items-center gap-1">
-                <XCircle className="w-3.5 h-3.5 shrink-0" />
-                Budget aufgebraucht
-              </p>
-            )}
-            {budgetPercent >= 90 && budgetPercent < 100 && (
-              <p className="text-xs font-bold text-rose-600 mt-2 flex items-center gap-1">
-                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                Nur noch {budgetRemaining.toFixed(0)} € übrig
-              </p>
+                {budgetPercent >= 100 && (
+                  <p className="text-xs font-bold text-rose-600 mt-2 flex items-center gap-1">
+                    <XCircle className="w-3.5 h-3.5 shrink-0" />
+                    Budget aufgebraucht
+                  </p>
+                )}
+                {budgetPercent >= 90 && budgetPercent < 100 && (
+                  <p className="text-xs font-bold text-rose-600 mt-2 flex items-center gap-1">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                    Nur noch {budgetRemaining.toFixed(0)} € übrig
+                  </p>
+                )}
+              </>
+            ) : (
+              <BudgetRulesPendingNotice />
             )}
 
             {children.length > 1 && (
@@ -1125,7 +1135,9 @@ function ParentView() {
                       onClick={() => {
                         if (budgetExhausted) {
                           sonnerToast.error("Budget aufgebraucht", {
-                            description: `Du hast 0,00 € von ${budgetMax.toFixed(0)} € übrig. Neue Abrechnungen sind erst im nächsten Jahr oder nach Korrektur möglich.`,
+                            description: rulesApproved
+                              ? `Du hast 0,00 € von ${budgetMax.toFixed(0)} € übrig. Neue Abrechnungen sind erst im nächsten Jahr oder nach Korrektur möglich.`
+                              : LEISTUNGSBETRAEGE_2027_HINWEIS,
                             duration: 6000,
                           });
                           return;
@@ -1155,7 +1167,9 @@ function ParentView() {
                         </p>
                         <p className={`text-xs mt-0.5 ${budgetExhausted ? "text-slate-500" : "opacity-80"}`}>
                           {budgetExhausted
-                            ? `0,00 € von ${budgetMax.toFixed(0)} € übrig`
+                            ? rulesApproved
+                              ? `0,00 € von ${budgetMax.toFixed(0)} € übrig`
+                              : "Frag deine Pflegekasse."
                             : "Einsätze auswählen · PDF generieren · Einreichen"}
                         </p>
                       </div>

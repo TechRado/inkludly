@@ -8,6 +8,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { isFeatureEnabled } from "@/lib/featureFlags";
+import { BudgetRulesPendingNotice } from "@/components/BudgetRulesPendingNotice";
 
 const YEARLY_ENTLASTUNGSBETRAG = 1572; // 131 € × 12, § 45b SGB XI
 
@@ -56,6 +58,10 @@ export default function EntlastungsbetragGuard() {
       cancelled = true;
     };
   }, [user, profile?.external_spent]);
+
+  if (!isFeatureEnabled("calculatorRules2027Approved")) {
+    return <BudgetRulesPendingNotice />;
+  }
 
   if (remaining === null || remaining <= 0) return null;
 

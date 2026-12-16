@@ -26,6 +26,7 @@ import {
   VP_MAX_YEARLY,
   ENTLASTUNGSBETRAG_MONTHLY,
 } from "@/lib/careBudgets2026";
+import { isFeatureEnabled } from "@/lib/featureFlags";
 import SubmitConfirmationModal, { type ConfirmationLog } from "@/components/SubmitConfirmationModal";
 import { toast } from "sonner";
 import { Loader2, ArrowRight, ArrowLeft, FileSignature, AlertTriangle, CheckCircle, User as UserIcon, Baby, ListChecks, Shield, Eye, Download, X } from "lucide-react";
@@ -1210,6 +1211,7 @@ export default function CreateBillingDialog({ open, onOpenChange, onSubmitted, i
 
             {/* Dynamic Budget Warning (Modul 5) — non-blocking */}
             {(() => {
+              if (!isFeatureEnabled("calculatorRules2027Approved")) return null;
               // Annual budget for VP (§ 39) — uses VP_MAX if combination unknown
               const yearlyBudget = VP_MAX_YEARLY + ENTLASTUNGSBETRAG_MONTHLY * 12;
               const projected = yearlySubmittedTotal + totalAmount;
