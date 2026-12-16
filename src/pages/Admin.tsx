@@ -168,6 +168,10 @@ const Admin = () => {
 
   const fetchData = async () => {
     setLoadingData(true);
+    const { error: purgeError } = await supabase.rpc("purge_unprocessed_fuehrungszeugnis_copies");
+    if (purgeError) {
+      console.error("Führungszeugnis-Kopien", purgeError.message);
+    }
     const [docsRes, profilesRes, rolesRes, sitterProfilesRes, verificationsRes, feedbackRes, sightingsRes] = await Promise.all([
       supabase.from("sitter_documents").select("*"),
       supabase.rpc("list_profiles_for_admin"),
@@ -477,6 +481,9 @@ const Admin = () => {
       toast.error("Fehler: " + error.message);
       setSubmitting(false);
       return;
+    }
+    if (sightingDoc.file_path) {
+      await supabase.storage.from("sitter-documents").remove([sightingDoc.file_path]);
     }
     const release = profileReleasePatch(sightingValidUntil, utcToday());
     if (!release) {
@@ -1004,7 +1011,7 @@ const Admin = () => {
           <DialogHeader>
             <DialogTitle>Führungszeugnis eingesehen</DialogTitle>
             <DialogDescription>
-              {sightingDoc && `${sitterNameMap[sightingDoc.sitter_profile_id] || "Sitter"}. Eine bestehende KI-Zeile ist nicht nötig. Die Freigabe setzt gültig bis heute oder später voraus.`}
+              {sightingDoc && `${sitterNameMap[sightingDoc.sitter_profile_id] || "Sitter"}. Eine bestehende KI-Zeile ist nicht nötig. Die Freigabe setzt gültig bis heute oder später voraus. Die Datei wird nach dem Erfassen aus dem Speicher gelöscht.`}
             </DialogDescription>
           </DialogHeader>
           <label className="block text-sm">

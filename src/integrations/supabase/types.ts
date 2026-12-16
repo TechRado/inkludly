@@ -1224,6 +1224,7 @@ export type Database = {
           validated_at: string | null
           validation_status: Database["public"]["Enums"]["document_status"]
           validator_notes: string | null
+          copy_purged_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1238,6 +1239,7 @@ export type Database = {
           validated_at?: string | null
           validation_status?: Database["public"]["Enums"]["document_status"]
           validator_notes?: string | null
+          copy_purged_at?: string | null
         }
         Update: {
           created_at?: string
@@ -1251,6 +1253,7 @@ export type Database = {
           validated_at?: string | null
           validation_status?: Database["public"]["Enums"]["document_status"]
           validator_notes?: string | null
+          copy_purged_at?: string | null
         }
         Relationships: [
           {
@@ -1855,6 +1858,10 @@ export type Database = {
         Returns: boolean
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
+      purge_unprocessed_fuehrungszeugnis_copies: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       list_profiles_for_admin: {
         Args: Record<PropertyKey, never>
         Returns: {

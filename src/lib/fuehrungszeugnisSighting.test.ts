@@ -2,11 +2,13 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  fuehrungszeugnisCopyDueForDeletion,
   latestValidUntil,
   profileReleasePatch,
   sightingInsert,
   sightingIsRecordable,
   sitterReleaseAllowed,
+  UNPROCESSED_FUEHRUNGSZEUGNIS_RETENTION_DAYS,
 } from "./fuehrungszeugnisSighting";
 
 const TODAY = "2026-12-16";
@@ -69,6 +71,56 @@ describe("sitter release without a verification row", () => {
   });
 });
 
+describe("copy deletion", () => {
+  const now = new Date("2026-12-16T12:00:00.000Z");
+
+  it("keeps an unprocessed copy that is younger than 30 days", () => {
+    expect(UNPROCESSED_FUEHRUNGSZEUGNIS_RETENTION_DAYS).toBe(30);
+    expect(fuehrungszeugnisCopyDueForDeletion({
+      isFuehrungszeugnis: true,
+      createdAt: new Date(now.getTime() - 29 * 24 * 60 * 60 * 1000),
+      now,
+      sighted: false,
+      alreadyPurged: false,
+    })).toBe(false);
+  });
+
+  it("does not schedule a non-Führungszeugnis, a sighted copy, or an already purged copy", () => {
+    const old = new Date("2026-10-01T12:00:00.000Z");
+    expect(fuehrungszeugnisCopyDueForDeletion({
+      isFuehrungszeugnis: false,
+      createdAt: old,
+      now,
+      sighted: false,
+      alreadyPurged: false,
+    })).toBe(false);
+    expect(fuehrungszeugnisCopyDueForDeletion({
+      isFuehrungszeugnis: true,
+      createdAt: old,
+      now,
+      sighted: true,
+      alreadyPurged: false,
+    })).toBe(false);
+    expect(fuehrungszeugnisCopyDueForDeletion({
+      isFuehrungszeugnis: true,
+      createdAt: old,
+      now,
+      sighted: false,
+      alreadyPurged: true,
+    })).toBe(false);
+  });
+
+  it("marks an unprocessed Führungszeugnis copy due after 30 days", () => {
+    expect(fuehrungszeugnisCopyDueForDeletion({
+      isFuehrungszeugnis: true,
+      createdAt: new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000),
+      now,
+      sighted: false,
+      alreadyPurged: false,
+    })).toBe(true);
+  });
+});
+
 describe("approval trigger migration", () => {
   const migration = readFileSync(
     resolve("supabase/migrations/20261216000600_fuehrungszeugnis_sighting.sql"),
@@ -88,8 +140,10 @@ describe("approval trigger migration", () => {
   it("lets an admin insert a sighting without a verification row", () => {
     expect(migration).toMatch(/CREATE TABLE IF NOT EXISTS public\.fuehrungszeugnis_sightings/);
     expect(migration).toMatch(/Admins can insert fuehrungszeugnis sightings/);
-    const policy = migration.slice(migration.indexOf("Admins can insert fuehrungszeugnis sightings"));
-    expect(policy.slice(0, 400)).not.toMatch(/sitter_verifications/);
+    const policyStart = migration.indexOf('CREATE POLICY "Admins can insert fuehrungszeugnis sightings"');
+    const policy = migration.slice(policyStart, migration.indexOf("WITH CHECK", policyStart) + 40);
+    expect(policy).toMatch(/is_admin\(auth\.uid\(\)\)/);
+    expect(policy).not.toMatch(/sitter_verifications/);
   });
 
   it("does not require a verification row in the admin action", () => {
@@ -100,6 +154,14 @@ describe("approval trigger migration", () => {
     );
     expect(fn).toMatch(/sightingInsert/);
     expect(fn).toMatch(/profileReleasePatch/);
+    expect(fn).toMatch(/storage\.from\("sitter-documents"\)\.remove/);
     expect(fn).not.toMatch(/sitter_verifications/);
+  });
+
+  it("deletes the bucket object on sighting and keeps old AI extracts", () => {
+    expect(migration).toMatch(/SELECT 30/);
+    expect(migration).toMatch(/purge_fuehrungszeugnis_copy_on_sighting/);
+    expect(migration).toMatch(/DELETE FROM storage\.objects/);
+    expect(migration).not.toMatch(/DELETE FROM public\.sitter_verifications/);
   });
 });

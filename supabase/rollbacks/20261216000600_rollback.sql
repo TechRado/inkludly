@@ -51,6 +51,16 @@ BEGIN
 END;
 $$;
 
+DROP POLICY IF EXISTS "Admins can delete sitter documents" ON storage.objects;
+
+DROP TRIGGER IF EXISTS trg_purge_fuehrungszeugnis_copy_on_sighting
+  ON public.fuehrungszeugnis_sightings;
+DROP FUNCTION IF EXISTS public.purge_fuehrungszeugnis_copy_on_sighting();
+DROP FUNCTION IF EXISTS public.purge_unprocessed_fuehrungszeugnis_copies();
+DROP FUNCTION IF EXISTS public.fuehrungszeugnis_unprocessed_retention_days();
+
+ALTER TABLE public.sitter_documents DROP COLUMN IF EXISTS copy_purged_at;
+
 DROP POLICY IF EXISTS "Admins can read fuehrungszeugnis sightings"
   ON public.fuehrungszeugnis_sightings;
 DROP POLICY IF EXISTS "Admins can insert fuehrungszeugnis sightings"

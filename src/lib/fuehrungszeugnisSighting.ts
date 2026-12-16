@@ -9,6 +9,27 @@ export function utcToday(now = new Date()): string {
   return now.toISOString().slice(0, 10);
 }
 
+/**
+ * Unbearbeitete Führungszeugnis-Kopien. Nach dem Sichtvermerk wird sofort
+ * gelöscht; diese Frist gilt nur für Kopien, die niemand erfasst hat.
+ * Begründung in docs/deploy/20261216000600.md.
+ */
+export const UNPROCESSED_FUEHRUNGSZEUGNIS_RETENTION_DAYS = 30;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function fuehrungszeugnisCopyDueForDeletion(input: {
+  isFuehrungszeugnis: boolean;
+  createdAt: Date;
+  now: Date;
+  sighted: boolean;
+  alreadyPurged: boolean;
+}): boolean {
+  if (!input.isFuehrungszeugnis || input.sighted || input.alreadyPurged) return false;
+  const ageMs = input.now.getTime() - input.createdAt.getTime();
+  return ageMs >= UNPROCESSED_FUEHRUNGSZEUGNIS_RETENTION_DAYS * DAY_MS;
+}
+
 export function sitterReleaseAllowed(
   validUntil: string | null | undefined,
   today: string,
