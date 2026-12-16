@@ -49,8 +49,17 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, loading = false, loadingLabel, children, onClick, type, ...props }, ref) => {
     const classes = cn(buttonVariants({ variant, size, className }), loading && "cursor-progress");
     if (asChild) {
+      // onClick wird oben herausgelöst und muss hier ausdrücklich an Slot (→ Kind-Element) gehen.
+      // Press-Animation (active:scale) und Fokus-Ring stecken in classes und gehen über className mit.
       return (
-        <Slot className={classes} ref={ref} onClick={loading ? undefined : onClick} {...props}>
+        <Slot
+          className={classes}
+          ref={ref}
+          onClick={loading ? undefined : onClick}
+          aria-busy={loading || undefined}
+          aria-disabled={loading || undefined}
+          {...props}
+        >
           {children}
         </Slot>
       );
