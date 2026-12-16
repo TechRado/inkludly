@@ -284,12 +284,13 @@ const Datenschutz = () => {
       content: (
         <div className="space-y-3 text-sm text-slate-700">
           <p className="text-muted-foreground">
-            Die KI-Prüfung von Führungszeugnissen über das Lovable AI Gateway ist standardmäßig
-            ausgeschaltet. Das Server-Flag <code>CERTIFICATE_AI_REVIEW_ENABLED</code> ist nicht gesetzt.
+            Erweiterte Führungszeugnisse werden nicht an das Lovable AI Gateway übermittelt.
+            Sie bleiben in der manuellen Prüfung.
           </p>
           <p className="text-muted-foreground">
-            Ohne ausdrückliche Einwilligung wird nichts an das Lovable AI Gateway gesendet.
-            Eine Übermittlung erfolgt nur nach dieser Einwilligung.
+            Für andere Qualifikationsdokumente kann der Upload eine Vorprüfung über das
+            Lovable AI Gateway auslösen. Die App fragt vor dieser Übermittlung keine
+            gesonderte Einwilligung ab.
           </p>
         </div>
       ),
