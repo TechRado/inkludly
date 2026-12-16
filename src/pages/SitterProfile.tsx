@@ -63,6 +63,16 @@ import CompletedBookingsList from "@/components/CompletedBookingsList";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import AiSkillSuggestions from "@/components/AiSkillSuggestions";
+import { aiVerificationEnabled } from "@/config/flags";
+import {
+  FUEHRUNGSZEUGNIS_HEADING,
+  FUEHRUNGSZEUGNIS_HINT,
+  FUEHRUNGSZEUGNIS_STATUS_NONE,
+  FUEHRUNGSZEUGNIS_STATUS_WAITING,
+  FUEHRUNGSZEUGNIS_UPLOAD,
+  MANUAL_REVIEW_LABEL,
+  fuehrungszeugnisSitterStatusLabel,
+} from "@/lib/verificationCopy";
 import LanguagePicker from "@/components/LanguagePicker";
 import ManualTrackingDialog from "@/components/ManualTrackingDialog";
 import PendingTrackingsList from "@/components/PendingTrackingsList";
@@ -172,6 +182,9 @@ const SitterProfile = () => {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   const [sitterProfile, setSitterProfile] = useState<any>(null);
+  const [fuehrungszeugnisCurrent, setFuehrungszeugnisCurrent] = useState(false);
+  const [fuehrungszeugnisViewedOn, setFuehrungszeugnisViewedOn] = useState<string | null>(null);
+  const fzFileRef = useRef<HTMLInputElement>(null);
   const [documents, setDocuments] = useState<any[]>([]);
   const [careCompetencies, setCareCompetencies] = useState<CareNeedType[]>([]);
   const [verifiedCompetencies, setVerifiedCompetencies] = useState<Set<string>>(new Set());
@@ -290,6 +303,13 @@ const SitterProfile = () => {
     if (sp) {
       const sitterData = sp as any;
       setSitterProfile(sitterData);
+      const { data: release } = await supabase
+        .from("sitter_verification_effective")
+        .select("is_verified, viewed_at")
+        .eq("sitter_profile_id", sp.id)
+        .maybeSingle();
+      setFuehrungszeugnisCurrent(release?.is_verified === true);
+      setFuehrungszeugnisViewedOn(release?.viewed_at ?? null);
       setExperienceYears(sitterData.experience_years ?? 0);
       setHourlyRate(sitterData.hourly_rate?.toString() ?? "");
       setMaxRadius(sitterData.max_radius_km ?? 10);
@@ -358,15 +378,16 @@ const SitterProfile = () => {
     { value: "arbeitszeugnis", label: "Arbeitszeugnis / Referenz" },
   ];
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, forcedType?: string) => {
+    const uploadType = forcedType || selectedUploadEducation;
     if (!e.target.files?.[0] || !user || !sitterProfile) return;
-    if (!selectedUploadEducation) {
+    if (!uploadType) {
       toast({ title: "Bitte wähle zuerst einen Dokumenttyp aus", variant: "destructive" });
       return;
     }
 
-    const selectedEdu = educations.find((ed) => ed.id === selectedUploadEducation);
-    const selectedExtra = EXTRA_DOC_TYPES.find((d) => d.value === selectedUploadEducation);
+    const selectedEdu = forcedType ? undefined : educations.find((ed) => ed.id === uploadType);
+    const selectedExtra = EXTRA_DOC_TYPES.find((d) => d.value === uploadType);
 
     if (!selectedEdu && !selectedExtra) return;
 
@@ -396,27 +417,30 @@ const SitterProfile = () => {
       .single();
 
     if (docData) {
-      const expectsManualReview = docType === "fuehrungszeugnis";
-      toast({
-        title: expectsManualReview ? "Zur manuellen Prüfung eingereicht" : "KI-Vorschlag wird erstellt…",
-        description: expectsManualReview
-          ? "Erweiterte Führungszeugnisse werden nicht an die KI gesendet. Das inkludly-Team prüft das Dokument."
-          : "Das Ergebnis ist nur ein Vorschlag. Verifiziert wird das Profil erst nach Freigabe durch das Team.",
-      });
-      // The function loads file_path, document type and owner from the database.
+      const manual = !aiVerificationEnabled || docType === "fuehrungszeugnis";
+      if (manual) {
+        toast({
+          title: docType === "fuehrungszeugnis" ? FUEHRUNGSZEUGNIS_STATUS_WAITING : MANUAL_REVIEW_LABEL,
+        });
+      } else {
+        toast({
+          title: "KI-Vorschlag wird erstellt…",
+          description: "Das Ergebnis ist nur ein Vorschlag. Verifiziert wird das Profil erst nach Freigabe durch das Team.",
+        });
+      }
       supabase.functions.invoke("verify-certificate", {
         body: { document_id: docData.id },
       }).then(({ data, error }) => {
+        if (!aiVerificationEnabled || data?.manual_review || docType === "fuehrungszeugnis") {
+          fetchData();
+          return;
+        }
         if (error) {
           console.error("AI verification error:", error);
           toast({ title: "Prüfung fehlgeschlagen", variant: "destructive" });
-        } else if (data?.manual_review) {
-          toast({
-            title: "Manuelle Prüfung",
-            description: "Dieses Dokument wird vom inkludly-Team geprüft und nicht an die KI übermittelt.",
-          });
-          fetchData();
-        } else if (data?.success) {
+          return;
+        }
+        if (data?.success) {
           const sugCount = data.suggested_competencies?.length || 0;
           if (sugCount > 0) {
             toast({
@@ -440,7 +464,7 @@ const SitterProfile = () => {
   };
 
   const handleAcceptSuggestion = async (skill: CareNeedType) => {
-    if (!sitterProfile) return;
+    if (!aiVerificationEnabled || !sitterProfile) return;
     if (!careCompetencies.includes(skill)) {
       setCareCompetencies([...careCompetencies, skill]);
     }
@@ -450,7 +474,7 @@ const SitterProfile = () => {
   };
 
   const handleAcceptAllSuggestions = async () => {
-    if (!sitterProfile) return;
+    if (!aiVerificationEnabled || !sitterProfile) return;
     const newComps = [...careCompetencies];
     for (const skill of aiSuggestions) {
       if (!newComps.includes(skill)) newComps.push(skill);
@@ -683,10 +707,11 @@ const SitterProfile = () => {
                   )}
                 </button>
                 {/* Verified Badge */}
-                {sitterProfile?.verification_status === "manual_approved" && (
+                {fuehrungszeugnisCurrent && (
                   <div className="absolute -bottom-1 -right-1 z-10">
                     <VerifiedBadge
                       verificationStatus="manual_approved"
+                      viewedOn={fuehrungszeugnisViewedOn}
                       fullName={fullName}
                       experienceYears={experienceYears}
                       size="lg"
@@ -1084,7 +1109,7 @@ const SitterProfile = () => {
               >
                 <div className="space-y-4">
                   <AnimatePresence>
-                    {aiSuggestions.length > 0 && (
+                    {aiVerificationEnabled && aiSuggestions.length > 0 && (
                       <AiSkillSuggestions
                         suggestions={aiSuggestions}
                         onAccept={handleAcceptSuggestion}
@@ -1184,6 +1209,40 @@ const SitterProfile = () => {
 
               {/* Dokumente: Zertifikate + Digitale Unterschrift */}
               <TabsContent value="dokumente" className="mt-4 space-y-4">
+              <section className="rounded-2xl border border-slate-200 bg-white/80 p-5 space-y-3">
+                <h2 className="text-lg font-bold text-slate-800">{FUEHRUNGSZEUGNIS_HEADING}</h2>
+                <p id="fuehrungszeugnis-hint" className="text-sm text-slate-600">
+                  {FUEHRUNGSZEUGNIS_HINT}
+                </p>
+                <p className="text-sm font-semibold text-slate-800" aria-live="polite">
+                  {(() => {
+                    const submitted = documents.some((doc) =>
+                      doc.document_type === "fuehrungszeugnis"
+                      || String(doc.education_label || "").toLowerCase().includes("führungszeugnis")
+                      || String(doc.education_label || "").toLowerCase().includes("fuehrungszeugnis"),
+                    );
+                    if (!submitted) return FUEHRUNGSZEUGNIS_STATUS_NONE;
+                    if (fuehrungszeugnisViewedOn) return fuehrungszeugnisSitterStatusLabel(fuehrungszeugnisViewedOn);
+                    return FUEHRUNGSZEUGNIS_STATUS_WAITING;
+                  })()}
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  aria-describedby="fuehrungszeugnis-hint"
+                  disabled={uploadingDoc}
+                  onClick={() => fzFileRef.current?.click()}
+                >
+                  {FUEHRUNGSZEUGNIS_UPLOAD}
+                </Button>
+                <input
+                  ref={fzFileRef}
+                  type="file"
+                  accept="application/pdf,image/jpeg,image/png"
+                  className="hidden"
+                  onChange={(e) => handleFileUpload(e, "fuehrungszeugnis")}
+                />
+              </section>
               {/* Zertifikate */}
               <SectionCollapsible
                 icon={<FileBadge className="w-5 h-5 text-white" />}
@@ -1237,7 +1296,6 @@ const SitterProfile = () => {
                       <SelectItem value="__header_extra" disabled className="text-xs font-bold text-slate-500 uppercase tracking-widest mt-2">Weitere Dokumente</SelectItem>
                       <SelectItem value="erste_hilfe_kind">Erste Hilfe am Kind</SelectItem>
                       <SelectItem value="spezial_zertifikat">Spezial-Zertifikat (PEG, UK, Autismus)</SelectItem>
-                      <SelectItem value="fuehrungszeugnis">Erweitertes Führungszeugnis</SelectItem>
                       <SelectItem value="arbeitszeugnis">Arbeitszeugnis / Referenz</SelectItem>
                     </SelectContent>
                   </Select>

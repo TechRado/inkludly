@@ -179,12 +179,15 @@ export function useChildMatching() {
       const sitterIds = (rpcData || []).map((r: any) => r.sitter_profile_id);
 
       // Fetch educations + competencies for display (single query each)
-      const [eduRes, compRes] = await Promise.all([
+      const [eduRes, compRes, releaseRes] = await Promise.all([
         sitterIds.length > 0
           ? supabase.from("sitter_educations").select("sitter_profile_id, education_type, label").in("sitter_profile_id", sitterIds)
           : Promise.resolve({ data: [] }),
         sitterIds.length > 0
           ? supabase.from("sitter_care_competencies").select("sitter_profile_id, care_need_type, is_ai_verified").in("sitter_profile_id", sitterIds)
+          : Promise.resolve({ data: [] }),
+        sitterIds.length > 0
+          ? supabase.from("sitter_verification_effective").select("sitter_profile_id, is_verified, ranking_points, viewed_at").in("sitter_profile_id", sitterIds)
           : Promise.resolve({ data: [] }),
       ]);
 
@@ -192,6 +195,11 @@ export function useChildMatching() {
       for (const e of eduRes.data || []) {
         if (!eduBySitter[e.sitter_profile_id]) eduBySitter[e.sitter_profile_id] = [];
         eduBySitter[e.sitter_profile_id].push(e);
+      }
+
+      const releaseBySitter: Record<string, { is_verified: boolean; viewed_at: string | null; ranking_points: number }> = {};
+      for (const row of releaseRes.data || []) {
+        releaseBySitter[row.sitter_profile_id] = row;
       }
 
       const compBySitter: Record<string, any[]> = {};
@@ -229,7 +237,10 @@ export function useChildMatching() {
             experience_years: r.experience_years,
             hourly_rate: r.hourly_rate,
             max_radius_km: r.max_radius_km,
-            is_verified: r.is_verified,
+            is_verified: false,
+            fuehrungszeugnis_current: releaseBySitter[r.sitter_profile_id]?.is_verified === true,
+            fuehrungszeugnis_viewed_at: releaseBySitter[r.sitter_profile_id]?.viewed_at ?? null,
+            ranking_points: releaseBySitter[r.sitter_profile_id]?.ranking_points === 50 ? 50 : 0,
             is_highlighted: r.is_highlighted,
             highlight_expires_at: r.highlight_expires_at,
             has_pets: r.has_pets,
