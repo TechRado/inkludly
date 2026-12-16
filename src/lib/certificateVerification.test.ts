@@ -10,6 +10,7 @@ import {
   isUuid,
   nextDocumentStatus,
   routeDocument,
+  certificateAiReviewEnabled,
 } from "../../supabase/functions/_shared/certificateVerification";
 
 const OWNER = "11111111-1111-4111-8111-111111111111";
@@ -124,6 +125,53 @@ describe("AI suggestion", () => {
     expect(nextDocumentStatus("ai_checked")).toBe("ai_checked");
     expect(nextDocumentStatus("validated")).toBeNull();
     expect(nextDocumentStatus("rejected")).toBeNull();
+  });
+});
+
+describe("AI review flag", () => {
+  it("stays off unless the server value is exactly true", () => {
+    expect(certificateAiReviewEnabled(undefined)).toBe(false);
+    expect(certificateAiReviewEnabled(null)).toBe(false);
+    expect(certificateAiReviewEnabled("")).toBe(false);
+    expect(certificateAiReviewEnabled("false")).toBe(false);
+    expect(certificateAiReviewEnabled("TRUE")).toBe(false);
+    expect(certificateAiReviewEnabled("1")).toBe(false);
+    expect(certificateAiReviewEnabled("true")).toBe(true);
+  });
+
+  it("does not ask Arbeitszeugnis prompts for diagnoses or Behinderungsbilder", () => {
+    const source = readFileSync(
+      resolve("supabase/functions/verify-certificate/index.ts"),
+      "utf8",
+    );
+    const system = source.slice(
+      source.indexOf('if (documentType === "arbeitszeugnis")'),
+      source.indexOf("return `Du bist ein Experte für die Verifizierung"),
+    );
+    const user = source.slice(
+      source.indexOf("Analysiere dieses Arbeitszeugnis"),
+      source.indexOf("Analysiere dieses Dokument"),
+    );
+    expect(system).not.toMatch(/Diagnosen/);
+    expect(system).not.toMatch(/Behinderungsbilder/);
+    expect(user).not.toMatch(/Diagnosen/);
+    expect(user).not.toMatch(/Behinderungsbilder/);
+    expect(source.indexOf("certificateAiReviewEnabled(")).toBeGreaterThan(-1);
+    expect(source.indexOf("certificateAiReviewEnabled(")).toBeLessThan(source.indexOf("ai.gateway.lovable.dev"));
+    expect(source).toMatch(/Die KI-Prüfung ist aus/);
+  });
+
+  it("hides AI skill accept controls while the frontend flag is off", () => {
+    const flags = readFileSync(resolve("src/config/flags.ts"), "utf8");
+    const profile = readFileSync(resolve("src/pages/SitterProfile.tsx"), "utf8");
+    const suggestions = readFileSync(resolve("src/components/AiSkillSuggestions.tsx"), "utf8");
+    expect(flags).toMatch(/export const aiVerificationEnabled = false/);
+    expect(flags).toMatch(/accept_ai_skill_suggestion/);
+    expect(flags).toMatch(/AiSkillSuggestions/);
+    expect(profile).toMatch(/Die automatische KI-Prüfung ist aus/);
+    expect(profile).toMatch(/aiVerificationEnabled && aiSuggestions\.length > 0/);
+    expect(profile).not.toMatch(/accept_ai_skill_suggestion/);
+    expect(suggestions).toMatch(/if \(!aiVerificationEnabled/);
   });
 });
 

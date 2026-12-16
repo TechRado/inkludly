@@ -127,6 +127,10 @@ export function aiSuggestionDecision(input: {
   };
 }
 
+export function certificateAiReviewEnabled(raw: string | null | undefined): boolean {
+  return raw === "true";
+}
+
 /**
  * Only move a document into the admin's "KI-geprüft" queue.
  * Leave `validated` and `rejected` untouched so a replay cannot overwrite

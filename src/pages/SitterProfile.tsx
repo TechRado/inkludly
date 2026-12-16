@@ -63,6 +63,7 @@ import CompletedBookingsList from "@/components/CompletedBookingsList";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import AiSkillSuggestions from "@/components/AiSkillSuggestions";
+import { aiVerificationEnabled } from "@/config/flags";
 import LanguagePicker from "@/components/LanguagePicker";
 import ManualTrackingDialog from "@/components/ManualTrackingDialog";
 import PendingTrackingsList from "@/components/PendingTrackingsList";
@@ -396,12 +397,14 @@ const SitterProfile = () => {
       .single();
 
     if (docData) {
-      const expectsManualReview = docType === "fuehrungszeugnis";
+      const expectsManualReview = !aiVerificationEnabled || docType === "fuehrungszeugnis";
       toast({
         title: expectsManualReview ? "Zur manuellen Prüfung eingereicht" : "KI-Vorschlag wird erstellt…",
-        description: expectsManualReview
-          ? "Erweiterte Führungszeugnisse werden nicht an die KI gesendet. Das inkludly-Team prüft das Dokument."
-          : "Das Ergebnis ist nur ein Vorschlag. Verifiziert wird das Profil erst nach Freigabe durch das Team.",
+        description: !aiVerificationEnabled
+          ? "Die automatische KI-Prüfung ist aus. Das inkludly-Team prüft das Dokument manuell."
+          : expectsManualReview
+            ? "Erweiterte Führungszeugnisse werden nicht an die KI gesendet. Das inkludly-Team prüft das Dokument."
+            : "Das Ergebnis ist nur ein Vorschlag. Verifiziert wird das Profil erst nach Freigabe durch das Team.",
       });
       // The function loads file_path, document type and owner from the database.
       supabase.functions.invoke("verify-certificate", {
@@ -410,10 +413,10 @@ const SitterProfile = () => {
         if (error) {
           console.error("AI verification error:", error);
           toast({ title: "Prüfung fehlgeschlagen", variant: "destructive" });
-        } else if (data?.manual_review) {
+        } else if (data?.manual_review || !aiVerificationEnabled) {
           toast({
             title: "Manuelle Prüfung",
-            description: "Dieses Dokument wird vom inkludly-Team geprüft und nicht an die KI übermittelt.",
+            description: "Dieses Dokument wird vom inkludly-Team geprüft. Eine KI-Prüfung ist nicht aktiv.",
           });
           fetchData();
         } else if (data?.success) {
@@ -440,7 +443,7 @@ const SitterProfile = () => {
   };
 
   const handleAcceptSuggestion = async (skill: CareNeedType) => {
-    if (!sitterProfile) return;
+    if (!aiVerificationEnabled || !sitterProfile) return;
     if (!careCompetencies.includes(skill)) {
       setCareCompetencies([...careCompetencies, skill]);
     }
@@ -450,7 +453,7 @@ const SitterProfile = () => {
   };
 
   const handleAcceptAllSuggestions = async () => {
-    if (!sitterProfile) return;
+    if (!aiVerificationEnabled || !sitterProfile) return;
     const newComps = [...careCompetencies];
     for (const skill of aiSuggestions) {
       if (!newComps.includes(skill)) newComps.push(skill);
@@ -1084,7 +1087,7 @@ const SitterProfile = () => {
               >
                 <div className="space-y-4">
                   <AnimatePresence>
-                    {aiSuggestions.length > 0 && (
+                    {aiVerificationEnabled && aiSuggestions.length > 0 && (
                       <AiSkillSuggestions
                         suggestions={aiSuggestions}
                         onAccept={handleAcceptSuggestion}

@@ -7,6 +7,7 @@ import {
   isUuid,
   nextDocumentStatus,
   routeDocument,
+  certificateAiReviewEnabled,
 } from "../_shared/certificateVerification.ts";
 
 const corsHeaders = {
@@ -57,11 +58,11 @@ function getSystemPrompt(documentType: string): string {
   if (documentType === "arbeitszeugnis") {
     return `Du bist ein Experte für die Analyse von Arbeitszeugnissen im Bereich Kinderbetreuung und Pflege.
 Fokussiere dich auf die Extraktion von:
-- Praxiserfahrungen mit spezifischen Behinderungsbildern
-- Dauer der Tätigkeit und genannte Diagnosen
-- Konkrete pflegerische/pädagogische Tätigkeiten
+- Dauer der Tätigkeit und den Zeitraum
+- Konkrete pflegerische oder pädagogische Tätigkeiten
+- Die ausstellende Stelle
 Setze document_category immer auf "informal".
-Bei Arbeitszeugnissen: Lies den gesamten Text sorgfältig und extrahiere ALLE erwähnten Fachkompetenzen, Behinderungsbilder und Praxiserfahrungen als kommagetrennte Stichpunkte für skills_summary.
+Bei Arbeitszeugnissen: Lies den gesamten Text und fasse Tätigkeiten, Dauer und fachliche Aufgaben als kommagetrennte Stichpunkte für skills_summary. Übernimm keine Gesundheitsdaten.
 Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und lesbar ist:
 - 80-100: Klar lesbar, sieht authentisch aus
 - 50-79: Teilweise lesbar oder unsicher
@@ -101,11 +102,11 @@ function getUserPrompt(documentType: string, educationLabel?: string): string {
 
 Fokus:
 1. Extrahiere den Namen, die ausstellende Institution und das Datum.
-2. Analysiere die genannten Tätigkeiten und extrahiere alle Diagnosen/Behinderungsbilder, mit denen die Person gearbeitet hat.
+2. Fasse die genannten Tätigkeiten zusammen. Übernimm keine Gesundheitsdaten.
 3. Extrahiere die Tätigkeitsdauer und den Umfang der Erfahrung.
-4. Schreibe alle gefundenen Fachkompetenzen in skills_summary.
+4. Schreibe Tätigkeiten und Dauer in skills_summary, ohne Gesundheitsdaten.
 5. Setze document_category auf "informal".
-6. KI-Empfehlung: Für welche konkreten Betreuungsszenarien ist diese Fachkraft besonders geeignet?
+6. KI-Empfehlung: Für welche Betreuungssituationen ist die Fachkraft anhand von Tätigkeit und Dauer geeignet? Ohne Gesundheitsdaten.
 7. education_match: true (bei Arbeitszeugnissen immer true).
 
 Rufe die Funktion "extract_certificate_data" mit den extrahierten Daten auf.`;
@@ -268,16 +269,19 @@ serve(async (req) => {
 
     const docType = doc.document_type || "qualification";
     const educationLabel = doc.education_label || undefined;
+    const aiEnabled = certificateAiReviewEnabled(Deno.env.get("CERTIFICATE_AI_REVIEW_ENABLED"));
 
-    // Erweiterte Führungszeugnisse stay in the admin queue (status pending).
-    // They are not signed, not fetched, and not sent to the AI gateway.
-    if (routeDocument({ documentType: docType, educationLabel }) === "manual_review") {
+    // Führungszeugnisse stay out of the model. Every other document does too,
+    // until CERTIFICATE_AI_REVIEW_ENABLED is exactly "true".
+    if (!aiEnabled || routeDocument({ documentType: docType, educationLabel }) === "manual_review") {
       return json({
         success: true,
         manual_review: true,
         suggestion_only: false,
         idempotent: true,
-        message: "Erweiterte Führungszeugnisse werden manuell geprüft und nicht an die KI übermittelt.",
+        message: !aiEnabled
+          ? "Die KI-Prüfung ist aus. Das Dokument geht in die manuelle Admin-Prüfung."
+          : "Erweiterte Führungszeugnisse werden manuell geprüft und nicht an die KI übermittelt.",
       });
     }
 
