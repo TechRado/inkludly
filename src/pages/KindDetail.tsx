@@ -265,6 +265,7 @@ const KindDetail = () => {
     return (
       <AppShell bgClassName="bg-[#FBF9F3]" backTo="/eltern/profil" title="Kind">
         <div className="flex items-center justify-center min-h-[60vh]">
+          <h1 className="sr-only">Kind</h1>
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
         </div>
       </AppShell>
@@ -276,6 +277,7 @@ const KindDetail = () => {
     return (
       <AppShell bgClassName="bg-[#FBF9F3]" backTo="/eltern/profil" title="Einwilligung erforderlich">
         <div className="px-4 pt-8 text-center space-y-3">
+          <h1 className="font-display text-h2 text-foreground">Einwilligung erforderlich</h1>
           <Shield className="w-10 h-10 text-emerald-600 mx-auto" />
           <p className="font-bold text-slate-700">
             Zur Anzeige der Gesundheitsdaten dieses Kindes benötigen wir deine Einwilligung
@@ -315,6 +317,7 @@ const KindDetail = () => {
   return (
     <AppShell bgClassName="bg-[#FBF9F3]" backTo="/eltern/profil" title={child.first_name}>
       <div className="px-4 pt-4 pb-6 max-w-lg mx-auto space-y-4">
+        <h1 className="font-display text-h2 text-foreground">{child.first_name}</h1>
         {/* ── HEADER ── */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}

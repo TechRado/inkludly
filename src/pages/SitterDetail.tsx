@@ -139,6 +139,7 @@ const SitterDetail = () => {
     return (
       <AppShell bgClassName="bg-[#FBF9F3]" backTo="/suche" title="Profil">
         <div className="flex items-center justify-center pt-20">
+          <h1 className="sr-only">Profil</h1>
           <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
         </div>
       </AppShell>
@@ -149,6 +150,7 @@ const SitterDetail = () => {
     return (
       <AppShell bgClassName="bg-[#FBF9F3]" backTo="/suche" title="Profil">
         <div className="text-center pt-20 px-4">
+          <h1 className="mb-2 font-display text-h2 text-foreground">Profil</h1>
           <p className="text-muted-foreground">{error || "Profil nicht gefunden."}</p>
         </div>
       </AppShell>

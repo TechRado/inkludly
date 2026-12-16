@@ -473,6 +473,7 @@ const Admin = () => {
     return (
       <AppShell backTo="/dashboard" title="Admin">
         <div className="flex justify-center items-center py-24">
+          <h1 className="sr-only">Admin</h1>
           <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
         </div>
       </AppShell>
@@ -482,7 +483,10 @@ const Admin = () => {
   if (!isAdmin) {
     return (
       <AppShell backTo="/dashboard" title="Admin">
-        <div className="text-center py-24 text-muted-foreground">Kein Zugriff.</div>
+        <div className="py-24 text-center">
+          <h1 className="font-display text-h2 text-foreground">Admin</h1>
+          <p className="mt-2 text-muted-foreground">Kein Zugriff.</p>
+        </div>
       </AppShell>
     );
   }

@@ -3,6 +3,7 @@ import AppShell from "@/components/AppShell";
 const AGB = () => (
   <AppShell backTo="/" title="AGB">
     <div className="px-4 pt-4 pb-6 max-w-lg mx-auto">
+      <h1 className="mb-4 font-display text-h2 text-foreground">AGB</h1>
       <section className="space-y-6 text-sm text-muted-foreground leading-relaxed">
         <div>
           <h2 className="font-heading text-base font-semibold text-foreground mb-1">1. Geltungsbereich</h2>
