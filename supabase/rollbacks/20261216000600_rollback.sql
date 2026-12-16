@@ -53,6 +53,11 @@ $$;
 
 DROP POLICY IF EXISTS "Admins can delete sitter documents" ON storage.objects;
 
+DROP TRIGGER IF EXISTS trg_normalize_fuehrungszeugnis_document_type
+  ON public.sitter_documents;
+DROP FUNCTION IF EXISTS public.normalize_fuehrungszeugnis_document_type();
+DROP TABLE IF EXISTS public.certificate_review_attempts;
+
 DROP TRIGGER IF EXISTS trg_purge_fuehrungszeugnis_copy_on_sighting
   ON public.fuehrungszeugnis_sightings;
 DROP FUNCTION IF EXISTS public.purge_fuehrungszeugnis_copy_on_sighting();

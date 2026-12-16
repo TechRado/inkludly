@@ -27,9 +27,41 @@ export function isUuid(value: unknown): value is string {
 export function isFuehrungszeugnis(
   documentType: string | null | undefined,
   educationLabel?: string | null,
+  filePath?: string | null,
 ): boolean {
-  const blob = `${documentType ?? ""} ${educationLabel ?? ""}`.toLowerCase();
+  const blob = `${documentType ?? ""} ${educationLabel ?? ""} ${filePath ?? ""}`.toLowerCase();
   return blob.includes("fuehrungszeugnis") || blob.includes("führungszeugnis");
+}
+
+/**
+ * Type used for routing. A client-supplied type is not an argument:
+ * Führungszeugnis stored as qualification still stays out of the model
+ * when the upload row's label or file path says so.
+ */
+export function storedDocumentType(input: {
+  documentType: string | null | undefined;
+  educationLabel?: string | null;
+  filePath?: string | null;
+}): string {
+  if (isFuehrungszeugnis(input.documentType, input.educationLabel, input.filePath)) {
+    return "fuehrungszeugnis";
+  }
+  const stored = input.documentType?.trim();
+  return stored || "qualification";
+}
+
+export function reviewRoute(input: {
+  aiEnabled: boolean;
+  documentType: string | null | undefined;
+  educationLabel?: string | null;
+  filePath?: string | null;
+  /** Ignored. Present so a caller cannot accidentally switch the route. */
+  clientDocumentType?: string | null;
+}): DocumentRoute {
+  void input.clientDocumentType;
+  const documentType = storedDocumentType(input);
+  if (!input.aiEnabled) return "manual_review";
+  return routeDocument({ documentType, educationLabel: input.educationLabel });
 }
 
 export type DocumentRoute = "manual_review" | "ai_suggestion";
@@ -129,6 +161,55 @@ export function aiSuggestionDecision(input: {
 
 export function certificateAiReviewEnabled(raw: string | null | undefined): boolean {
   return raw === "true";
+}
+
+/** Authenticated calls to verify-certificate, per user, in the window below. */
+export const CERTIFICATE_REVIEW_LIMIT = 10;
+export const CERTIFICATE_REVIEW_WINDOW_SECONDS = 60 * 60;
+
+export function certificateRateLimitAllows(attemptsInWindow: number): boolean {
+  if (!Number.isFinite(attemptsInWindow) || attemptsInWindow < 0) return false;
+  return attemptsInWindow < CERTIFICATE_REVIEW_LIMIT;
+}
+
+/**
+ * Preview hosts from src/integrations/supabase/previewAuthStorage.ts.
+ * Exact production origins plus those zones. No wildcard origin.
+ */
+const LOVABLE_PREVIEW_ZONES = [
+  "lovableproject.com",
+  "lovableproject-dev.com",
+  "lovable.app",
+  "gpt-eng.com",
+  "gptengineer.run",
+] as const;
+
+export function corsAllowOrigin(origin: string | null | undefined): string | null {
+  if (typeof origin !== "string" || origin !== origin.trim() || origin.includes("\\")) return null;
+  let url: URL;
+  try {
+    url = new URL(origin);
+  } catch {
+    return null;
+  }
+  if (url.origin !== origin) return null;
+  if (origin === "https://inkludly.de" || origin === "https://www.inkludly.de") return origin;
+  if (url.protocol !== "https:") return null;
+  const host = url.hostname.toLowerCase();
+  const preview = LOVABLE_PREVIEW_ZONES.some((zone) => host === zone || host.endsWith(`.${zone}`));
+  return preview ? origin : null;
+}
+
+export function corsHeadersFor(origin: string | null | undefined): Record<string, string> {
+  const headers: Record<string, string> = {
+    "Access-Control-Allow-Headers":
+      "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    Vary: "Origin",
+  };
+  const allowed = corsAllowOrigin(origin);
+  if (allowed) headers["Access-Control-Allow-Origin"] = allowed;
+  return headers;
 }
 
 /**

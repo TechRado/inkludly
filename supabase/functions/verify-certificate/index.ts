@@ -2,19 +2,17 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import {
   SIGNED_URL_TTL_SECONDS,
+  CERTIFICATE_REVIEW_WINDOW_SECONDS,
   aiSuggestionDecision,
   callerMayAccessDocument,
+  certificateAiReviewEnabled,
+  certificateRateLimitAllows,
+  corsHeadersFor,
   isUuid,
   nextDocumentStatus,
-  routeDocument,
-  certificateAiReviewEnabled,
+  reviewRoute,
+  storedDocumentType,
 } from "../_shared/certificateVerification.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
 
 // Map of keywords to care_need_type values for automatic skill suggestion
 const SKILL_KEYWORD_MAP: Record<string, string[]> = {
@@ -142,17 +140,17 @@ ${educationLabel ? `WICHTIG: Der/die Fachkraft gibt an, dieses Dokument belege d
 Rufe die Funktion "extract_certificate_data" mit den extrahierten Daten auf.`;
 }
 
-function json(body: unknown, status = 200): Response {
+function json(req: Request, body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...corsHeadersFor(req.headers.get("Origin")), "Content-Type": "application/json" },
   });
 }
 
-function internalError(logLabel: string, err?: unknown): Response {
+function internalError(req: Request, logLabel: string, err?: unknown): Response {
   const detail = err instanceof Error ? err.message : err ? String(err) : "";
   console.error(logLabel, detail);
-  return json({ error: "Internal error" }, 500);
+  return json(req, { error: "Internal error" }, 500);
 }
 
 type StoredSuggestion = {
@@ -182,13 +180,13 @@ function suggestionBody(row: StoredSuggestion, suggested: string[], idempotent: 
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
+    return new Response(null, { headers: corsHeadersFor(req.headers.get("Origin")) });
   }
 
   try {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader?.startsWith("Bearer ")) {
-      return json({ error: "Unauthorized" }, 401);
+      return json(req, { error: "Unauthorized" }, 401);
     }
     const token = authHeader.slice("Bearer ".length);
 
@@ -200,7 +198,7 @@ serve(async (req) => {
 
     const { data: userData, error: authError } = await authClient.auth.getUser(token);
     if (authError || !userData?.user) {
-      return json({ error: "Unauthorized" }, 401);
+      return json(req, { error: "Unauthorized" }, 401);
     }
     const authUserId = userData.user.id;
 
@@ -208,7 +206,7 @@ serve(async (req) => {
     try {
       body = await req.json();
     } catch {
-      return json({ error: "Invalid JSON" }, 400);
+      return json(req, { error: "Invalid JSON" }, 400);
     }
 
     // file_path, sitter_profile_id, document_type and education_label from the
@@ -216,7 +214,7 @@ serve(async (req) => {
     // ownership check below.
     const documentId = body?.document_id;
     if (!isUuid(documentId)) {
-      return json({ error: "document_id is required" }, 400);
+      return json(req, { error: "document_id is required" }, 400);
     }
 
     // Ownership is resolved with the caller's JWT so RLS hides other people's
@@ -229,10 +227,10 @@ serve(async (req) => {
       .maybeSingle();
 
     if (docErr) {
-      return internalError("verify-certificate document lookup failed", docErr.message);
+      return internalError(req, "verify-certificate document lookup failed", docErr.message);
     }
     if (!doc) {
-      return json({ error: "Forbidden" }, 403);
+      return json(req, { error: "Forbidden" }, 403);
     }
 
     const { data: sitter, error: sitterErr } = await authClient
@@ -242,10 +240,10 @@ serve(async (req) => {
       .maybeSingle();
 
     if (sitterErr) {
-      return internalError("verify-certificate profile lookup failed", sitterErr.message);
+      return internalError(req, "verify-certificate profile lookup failed", sitterErr.message);
     }
     if (!sitter) {
-      return json({ error: "Forbidden" }, 403);
+      return json(req, { error: "Forbidden" }, 403);
     }
 
     const { data: profile, error: profileErr } = await authClient
@@ -255,7 +253,7 @@ serve(async (req) => {
       .maybeSingle();
 
     if (profileErr) {
-      return internalError("verify-certificate owner lookup failed", profileErr.message);
+      return internalError(req, "verify-certificate owner lookup failed", profileErr.message);
     }
 
     const filePath = doc.file_path;
@@ -264,17 +262,53 @@ serve(async (req) => {
       ownerUserId: profile?.user_id,
       filePath,
     })) {
-      return json({ error: "Forbidden" }, 403);
+      return json(req, { error: "Forbidden" }, 403);
     }
 
-    const docType = doc.document_type || "qualification";
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    if (!serviceRoleKey || !supabaseUrl) {
+      return internalError(req, "verify-certificate service credentials missing");
+    }
+    const supabase = createClient(supabaseUrl, serviceRoleKey);
+
+    const since = new Date(Date.now() - CERTIFICATE_REVIEW_WINDOW_SECONDS * 1000).toISOString();
+    const { count, error: rateError } = await supabase
+      .from("certificate_review_attempts")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", authUserId)
+      .gte("created_at", since);
+    if (rateError) {
+      return internalError(req, "verify-certificate rate limit lookup failed", rateError.message);
+    }
+    if (!certificateRateLimitAllows(count ?? 0)) {
+      return json(req, { error: "Zu viele Prüfungen. Bitte später erneut versuchen." }, 429);
+    }
+    const { error: rateInsertError } = await supabase
+      .from("certificate_review_attempts")
+      .insert({ user_id: authUserId });
+    if (rateInsertError) {
+      return internalError(req, "verify-certificate rate limit insert failed", rateInsertError.message);
+    }
+
     const educationLabel = doc.education_label || undefined;
+    const docType = storedDocumentType({
+      documentType: doc.document_type,
+      educationLabel,
+      filePath,
+    });
     const aiEnabled = certificateAiReviewEnabled(Deno.env.get("CERTIFICATE_AI_REVIEW_ENABLED"));
 
-    // Führungszeugnisse stay out of the model. Every other document does too,
-    // until CERTIFICATE_AI_REVIEW_ENABLED is exactly "true".
-    if (!aiEnabled || routeDocument({ documentType: docType, educationLabel }) === "manual_review") {
-      return json({
+    // The stored upload row decides the type. A client value of qualification
+    // cannot pull a Führungszeugnis into the model. With the flag off, nothing
+    // is sent to the model.
+    if (reviewRoute({
+      aiEnabled,
+      documentType: doc.document_type,
+      educationLabel,
+      filePath,
+    }) === "manual_review") {
+      return json(req, {
         success: true,
         manual_review: true,
         suggestion_only: false,
@@ -293,30 +327,23 @@ serve(async (req) => {
       .maybeSingle();
 
     if (existingErr) {
-      return internalError("verify-certificate existing verification lookup failed", existingErr.message);
+      return internalError(req, "verify-certificate existing verification lookup failed", existingErr.message);
     }
     if (existingVerification) {
-      return json(suggestionBody(existingVerification, [], true));
+      return json(req, suggestionBody(existingVerification, [], true));
     }
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) {
-      return internalError("verify-certificate AI key missing");
+      return internalError(req, "verify-certificate AI key missing");
     }
-
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    if (!serviceRoleKey || !supabaseUrl) {
-      return internalError("verify-certificate service credentials missing");
-    }
-    const supabase = createClient(supabaseUrl, serviceRoleKey);
 
     const { data: signedUrlData, error: urlError } = await authClient.storage
       .from("sitter-documents")
       .createSignedUrl(filePath, SIGNED_URL_TTL_SECONDS);
 
     if (urlError || !signedUrlData?.signedUrl) {
-      return internalError("verify-certificate signed url failed", urlError?.message);
+      return internalError(req, "verify-certificate signed url failed", urlError?.message);
     }
 
     const fileUrl = signedUrlData.signedUrl;
@@ -435,18 +462,18 @@ serve(async (req) => {
 
     if (!aiResponse.ok) {
       if (aiResponse.status === 429) {
-        return json({ error: "Rate limit erreicht, bitte später erneut versuchen." }, 429);
+        return json(req, { error: "Rate limit erreicht, bitte später erneut versuchen." }, 429);
       }
       if (aiResponse.status === 402) {
-        return json({ error: "Guthaben aufgebraucht." }, 402);
+        return json(req, { error: "Guthaben aufgebraucht." }, 402);
       }
-      return internalError("verify-certificate AI gateway error", String(aiResponse.status));
+      return internalError(req, "verify-certificate AI gateway error", String(aiResponse.status));
     }
 
     const aiData = await aiResponse.json();
     const toolCall = aiData.choices?.[0]?.message?.tool_calls?.[0];
     if (!toolCall?.function?.arguments) {
-      return internalError("verify-certificate AI returned no structured data");
+      return internalError(req, "verify-certificate AI returned no structured data");
     }
 
     const extracted = JSON.parse(toolCall.function.arguments);
@@ -482,10 +509,10 @@ serve(async (req) => {
           .limit(1)
           .maybeSingle();
         if (raced) {
-          return json(suggestionBody(raced, [], true));
+          return json(req, suggestionBody(raced, [], true));
         }
       }
-      return internalError("verify-certificate insert failed", insertError.message);
+      return internalError(req, "verify-certificate insert failed", insertError.message);
     }
 
     if (decision.profileUpdate !== null) {
@@ -501,7 +528,7 @@ serve(async (req) => {
         .eq("sitter_profile_id", doc.sitter_profile_id)
         .in("validation_status", ["pending", "ai_checked"]);
       if (statusError) {
-        return internalError("verify-certificate document status update failed", statusError.message);
+        return internalError(req, "verify-certificate document status update failed", statusError.message);
       }
     }
 
@@ -528,7 +555,7 @@ serve(async (req) => {
       }
     }
 
-    return json(suggestionBody({
+    return json(req, suggestionBody({
       qualification_type: extracted.qualification_type || null,
       confidence_score: decision.confidenceScore,
       education_match: decision.educationMatch,
@@ -536,6 +563,6 @@ serve(async (req) => {
       ai_recommendation: extracted.ai_recommendation || null,
     }, newSuggestions, false));
   } catch (e) {
-    return internalError("verify-certificate error", e);
+    return internalError(req, "verify-certificate error", e);
   }
 });

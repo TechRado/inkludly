@@ -241,3 +241,63 @@ CREATE POLICY "Admins can delete sitter documents"
   FOR DELETE
   TO authenticated
   USING (bucket_id = 'sitter-documents' AND public.is_admin(auth.uid()));
+
+-- ---------------------------------------------------------------------------
+-- Dokumenttyp aus der gespeicherten Zeile. Ein Fuehrungszeugnis, das der
+-- Client als qualification schickt, bleibt fuehrungszeugnis, sobald Label
+-- oder Dateiname das sagt. Der Funktionsaufruf liest den Typ nicht aus
+-- dem Request-Body.
+-- Rate-Limit: 10 Aufrufe pro Nutzer und Stunde, nur service_role schreibt.
+-- ---------------------------------------------------------------------------
+
+CREATE OR REPLACE FUNCTION public.normalize_fuehrungszeugnis_document_type()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $$
+DECLARE
+  blob text;
+BEGIN
+  blob := lower(
+    coalesce(NEW.document_type, '') || ' ' ||
+    coalesce(NEW.education_label, '') || ' ' ||
+    coalesce(NEW.file_path, '')
+  );
+  IF position('fuehrungszeugnis' in blob) > 0
+     OR position('führungszeugnis' in blob) > 0
+  THEN
+    NEW.document_type := 'fuehrungszeugnis';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_normalize_fuehrungszeugnis_document_type
+  ON public.sitter_documents;
+CREATE TRIGGER trg_normalize_fuehrungszeugnis_document_type
+  BEFORE INSERT OR UPDATE ON public.sitter_documents
+  FOR EACH ROW
+  EXECUTE FUNCTION public.normalize_fuehrungszeugnis_document_type();
+
+CREATE TABLE IF NOT EXISTS public.certificate_review_attempts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS certificate_review_attempts_user_idx
+  ON public.certificate_review_attempts (user_id, created_at);
+
+ALTER TABLE public.certificate_review_attempts ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE public.certificate_review_attempts FROM PUBLIC;
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE 'REVOKE ALL ON TABLE public.certificate_review_attempts FROM anon';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE 'REVOKE ALL ON TABLE public.certificate_review_attempts FROM authenticated';
+  END IF;
+END $$;

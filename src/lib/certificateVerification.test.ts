@@ -11,6 +11,11 @@ import {
   nextDocumentStatus,
   routeDocument,
   certificateAiReviewEnabled,
+  certificateRateLimitAllows,
+  corsAllowOrigin,
+  corsHeadersFor,
+  reviewRoute,
+  storedDocumentType,
 } from "../../supabase/functions/_shared/certificateVerification";
 
 const OWNER = "11111111-1111-4111-8111-111111111111";
@@ -175,6 +180,61 @@ describe("AI review flag", () => {
   });
 });
 
+describe("document type, rate limit and CORS", () => {
+  it("does not let a client qualification label bypass a stored Führungszeugnis", () => {
+    expect(reviewRoute({
+      aiEnabled: true,
+      documentType: "fuehrungszeugnis",
+      clientDocumentType: "qualification",
+    })).toBe("manual_review");
+    expect(reviewRoute({
+      aiEnabled: true,
+      documentType: "qualification",
+      educationLabel: "Erweitertes Führungszeugnis",
+      clientDocumentType: "qualification",
+    })).toBe("manual_review");
+    expect(reviewRoute({
+      aiEnabled: true,
+      documentType: "qualification",
+      filePath: "11111111-1111-4111-8111-111111111111/fuehrungszeugnis.pdf",
+      clientDocumentType: "qualification",
+    })).toBe("manual_review");
+    expect(storedDocumentType({
+      documentType: "qualification",
+      educationLabel: "Erweitertes Führungszeugnis",
+    })).toBe("fuehrungszeugnis");
+  });
+
+  it("rejects the eleventh call in the window and foreign origins", () => {
+    expect(certificateRateLimitAllows(9)).toBe(true);
+    expect(certificateRateLimitAllows(10)).toBe(false);
+    expect(certificateRateLimitAllows(Number.NaN)).toBe(false);
+    expect(corsAllowOrigin("https://inkludly.de")).toBe("https://inkludly.de");
+    expect(corsAllowOrigin("https://www.inkludly.de")).toBe("https://www.inkludly.de");
+    expect(corsAllowOrigin("https://spezial-sitter-connect.lovable.app")).toBe(
+      "https://spezial-sitter-connect.lovable.app",
+    );
+    expect(corsAllowOrigin("https://id-preview--550e8400-e29b-41d4-a716-446655440000.lovableproject.com")).toBe(
+      "https://id-preview--550e8400-e29b-41d4-a716-446655440000.lovableproject.com",
+    );
+    expect(corsAllowOrigin("http://inkludly.de")).toBeNull();
+    expect(corsAllowOrigin("https://inkludly.de.evil.com")).toBeNull();
+    expect(corsAllowOrigin("https://evil.example")).toBeNull();
+    expect(corsAllowOrigin("https://lovable.app.evil.com")).toBeNull();
+    expect(corsHeadersFor("https://evil.example")["Access-Control-Allow-Origin"]).toBeUndefined();
+  });
+
+  it("normalizes a Führungszeugnis that was uploaded as qualification", () => {
+    const migration = readFileSync(
+      resolve("supabase/migrations/20261216000600_fuehrungszeugnis_sighting.sql"),
+      "utf8",
+    );
+    expect(migration).toMatch(/normalize_fuehrungszeugnis_document_type/);
+    expect(migration).toMatch(/certificate_review_attempts/);
+    expect(migration).toMatch(/NEW\.document_type := 'fuehrungszeugnis'/);
+  });
+});
+
 describe("request contract", () => {
   it("accepts only uuid document ids", () => {
     expect(isUuid(OWNER)).toBe(true);
@@ -197,11 +257,15 @@ describe("request contract", () => {
     expect(source).not.toMatch(/is_ai_verified/);
     expect(source).not.toMatch(/createSignedUrl\([^)]*600\)/);
     expect(source).toMatch(/SIGNED_URL_TTL_SECONDS/);
-    expect(source).toMatch(/routeDocument\(/);
+    expect(source).toMatch(/reviewRoute\(/);
+    expect(source).toMatch(/storedDocumentType\(/);
     expect(source).toMatch(/createSignedUrl\(filePath, SIGNED_URL_TTL_SECONDS\)/);
     expect(source).not.toMatch(/Analysiere dieses erweiterte Führungszeugnis/);
-    expect(source.indexOf("routeDocument(")).toBeLessThan(source.indexOf("createSignedUrl("));
-    expect(source.indexOf("routeDocument(")).toBeLessThan(source.indexOf("ai.gateway.lovable.dev"));
+    expect(source).not.toMatch(/body\??\.document_type/);
+    expect(source).not.toMatch(/"Access-Control-Allow-Origin": "\*"/);
+    expect(source.indexOf("reviewRoute(")).toBeLessThan(source.indexOf("createSignedUrl("));
+    expect(source.indexOf("certificateRateLimitAllows(")).toBeLessThan(source.indexOf("ai.gateway.lovable.dev"));
+    expect(source.indexOf("reviewRoute(")).toBeLessThan(source.indexOf("ai.gateway.lovable.dev"));
 
     const caller = readFileSync(resolve("src/pages/SitterProfile.tsx"), "utf8");
     const invoke = caller.slice(caller.indexOf('invoke("verify-certificate"'));
