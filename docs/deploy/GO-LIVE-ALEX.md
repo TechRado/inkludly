@@ -14,13 +14,17 @@ Vorschlag. Alex entscheidet das am Ende selbst.
 | Server-Funktion im Lovable-Chat deployen lassen | Alex |
 | Publish | Alex |
 | Klick-Test mit einem Sitter-Testkonto | Alex |
-| Freigabe nach dem Vorab-Ergebnis | die Prüfung, Alex gibt den Start frei |
+| Freigabe jedes nächsten Schritts, auch nach dem Klick-Test | Qualitätskontrolle |
+
+Alle Ergebnisse gehen an die Qualitätskontrolle. Sie gibt den nächsten Schritt frei. Auch nach dem Klick-Test wartest du auf diese Freigabe.
+
+`CERTIFICATE_AI_REVIEW_ENABLED` nicht setzen. Supabase-Deploy-Secrets nicht eintragen, bis die Qualitätskontrolle es sagt. Bis zum Publish im alten Sitter-Profil nichts speichern. Sonst geht die KI-Markierung verloren.
 
 ## Bevor du etwas änderst
 
-Warte auf eine ruhige Stunde für die Änderungsdateien, die Funktion und den Publish. Die beiden Vorab-Dateien darfst du vorher ausführen. Sie ändern nichts. Danach wartest du. Nicht weiterklicken, bis die Freigabe da ist.
+Warte auf eine ruhige Stunde für die Änderungsdateien, die Funktion und den Publish. Die beiden Vorab-Dateien darfst du vorher ausführen. Sie ändern nichts. Danach wartest du. Nicht weiterklicken, bis die Qualitätskontrolle den nächsten Schritt freigibt.
 
-SQL-Editor, so benennt Lovable es heute: **More → Database → Manage → SQL editor**. Dann **Run**.
+SQL-Editor: **More → Database → Manage → SQL editor**. Dann **Run**. Das Ergebnis über **Copy JSON** kopieren und an die Qualitätskontrolle schicken.
 
 Sieht das Menü anders aus, diesen Satz in den Projektchat setzen und sonst nichts tun:
 
@@ -28,9 +32,9 @@ Sieht das Menü anders aus, diesen Satz in den Projektchat setzen und sonst nich
 Wo öffne ich den SQL-Editor? Bitte nur den Klickpfad nennen. Nichts ausführen und keine Datei anlegen.
 ```
 
-Bei jeder Datei: die ganze Datei kopieren, einfügen, einmal Run. Lovable kann vor einer Änderung einmal nachfragen. Einmal bestätigen. Eine rote Fehlermeldung ist kein Erfolg.
+Bei jeder Änderungsdatei: die ganze Datei kopieren, einfügen, einmal Run. Wahrscheinlich kommen mehrere Rückfragen. Jede Rückfrage nur bestätigen, wenn sie diese Datei zeigt, sonst STOPP.
 
-Wenn etwas anderes kommt als hier beschrieben: **STOPP**. Nichts wiederholen. Nicht noch einmal auf Run klicken. Den Text kopieren und an die Prüfung schicken.
+Wenn etwas anderes kommt als hier beschrieben: **STOPP**. Nichts wiederholen. Nicht noch einmal auf Run klicken. Den Text an die Qualitätskontrolle schicken.
 
 Ob der SQL-Editor mehrere Befehle von selbst als ein Paket zurücknimmt, steht in der Lovable-Doku nicht. Die Änderungsdateien haben deshalb am Anfang `BEGIN` und am Ende `COMMIT`. Entweder gilt die ganze Datei, oder nichts davon.
 
@@ -40,55 +44,60 @@ Die Versionsliste heißt in der Datenbank `supabase_migrations.schema_migrations
 
 Datei: [go-live/00-vorab-nur-lesen.sql](go-live/00-vorab-nur-lesen.sql)
 
-Du solltest eine Tabelle sehen. Die Zeile `pruefung` sagt, was geprüft wurde. `ergebnis` ist der Wert.
+Du solltest eine Tabelle sehen. Die Zeile `pruefung` sagt, was geprüft wurde. `ergebnis` ist der Wert. Fehlt die Versionsliste `supabase_migrations.schema_migrations` oder eine gelesene Tabelle, bricht die Datei mit einem Fehler ab. Dann gibt es keine Zeile `tabelle_fehlt`. STOPP. Den Fehler an die Qualitätskontrolle schicken. Nicht noch einmal ausführen.
 
 | pruefung | was du sehen solltest, bevor wir freigeben |
 | --- | --- |
 | `datenbank_nutzer` | ein Name, kein Fehler |
-| `versionszeile_0100` und `versionszeile_0200` | `0`. Steht dort `1` oder `tabelle_fehlt`, STOPP |
+| `versionszeile_0100` und `versionszeile_0200` | `0`. Steht dort `1`, STOPP |
 | `trigger_0100_anzahl` | `0`. Steht dort nicht `0`, STOPP |
 | `trigger_0200_anzahl` | `0`. Steht dort nicht `0`, STOPP |
 | jede Zeile `spalte_…` | `ja`. Steht irgendwo `nein`, STOPP |
-| `darf_versionsliste_schreiben` | `ja`. Steht dort `nein` oder `tabelle_fehlt`, STOPP |
-| `profile_werden_pending` | eine Zahl. So viele Betreuer-Profile verlieren die KI-Vorprüfung und stehen danach auf „in Prüfung“ |
+| `darf_versionsliste_schreiben` | `ja`. Steht dort `nein`, STOPP |
+| `profile_werden_pending` | eine Zahl. So viele Sitter-Profile verlieren die KI-Vorprüfung und stehen danach auf „in Prüfung“ |
 | `davon_gerade_als_geprueft_markiert` | eine Zahl. So viele davon sind gerade als geprüft markiert |
 | `dokumente_fuehrungszeugnis_ki` | eine Zahl. So viele Führungszeugnisse gehen von „KI geprüft“ auf „in Prüfung“ |
 | `kompetenzen_mit_ki_markierung` | eine Zahl. So viele Kompetenz-Zeilen verlieren die KI-Markierung |
 
-Das Ergebnis schicken. Die Zahlen sind die Warteschlange für das Team: so viele Profile muss danach ein Mensch ansehen. Nichts davon jetzt ändern.
+Das Ergebnis an die Qualitätskontrolle schicken. Die Zahlen sind die Warteschlange für das Team: so viele Profile muss danach ein Mensch ansehen. Nichts davon jetzt ändern.
 
 ## 2. Vorab-Datei 00b, nur ansehen
 
 Datei: [go-live/00b-vorab-rollen-0300-nur-lesen.sql](go-live/00b-vorab-rollen-0300-nur-lesen.sql)
 
-Das ist die Vorbereitung für die spätere Rollen-Änderung ([#8](https://github.com/TechRado/inkludly/pull/8), Datei 0300). **0300 bleibt später.** Sie wird erst ausgeführt, wenn #8 auf `main` ist und die Prüfung sie freigibt. Diese Datei ändert nichts.
+Das ist die Vorbereitung für die spätere Rollen-Änderung ([#8](https://github.com/TechRado/inkludly/pull/8), Datei 0300). **0300 nur ausführen, wenn #8 auf `main` ist und die Qualitätskontrolle sie freigibt.** Diese Datei ändert nichts.
 
-Du solltest eine Tabelle mit `abschnitt`, `name`, `detail` sehen. Jeder Abschnitt hat mindestens eine Zeile. `keine` heißt: dort ist nichts.
+Du solltest eine Tabelle mit `abschnitt`, `name`, `detail` sehen. Keine Zeile mit `public.user_roles` bedeutet: in Ordnung. Eine Zeile namens `keine` ist dafür nicht nötig.
 
-| abschnitt | normal | auffällig, dann STOPP und schicken |
+| abschnitt | normal | auffällig, dann STOPP und an die Qualitätskontrolle |
 | --- | --- | --- |
-| `trigger` | eine Zeile `auth.users / on_auth_user_created`, Detail beginnt mit `AFTER INSERT` und endet mit `handle_new_user`. Für `user_roles` ist `keine` in Ordnung | jeder andere Trigger-Name |
-| `funktion_schreibt_rollen` | `keine`. Im Repo schreibt die Anlege-Funktion nur das Profil, nicht die Rollentabelle | jeder Funktionsname |
-| `rule` | `keine` | jede Zeile außer `keine` |
-| `view` | `keine` | jede Zeile außer `keine` |
+| `trigger` | eine Zeile `auth.users / on_auth_user_created`, Detail beginnt mit `AFTER INSERT` und endet mit `handle_new_user`. Keine Zeile mit `public.user_roles` | jeder andere Trigger-Name, oder die Zeile `on_auth_user_created` fehlt |
+| `funktion_schreibt_rollen` | keine Zeile | jeder Funktionsname |
+| `rule` | keine Zeile | jede Zeile |
+| `view` | keine Zeile | jede Zeile |
+| `matview` | keine Zeile | jede Zeile |
 | `admin` | die E-Mails der Leute, die Admin sein sollen, mit Nutzer-Nummer und zwei Datumsangaben | eine fremde E-Mail, oder `keine` |
-| `mehrere_rollen` | `keine`, oder Konten mit mehr als einer Rolle | jede Zeile mit einer E-Mail schicken. Wir entscheiden. 0300 nicht starten |
+| `mehrere_rollen` | `keine`, oder Konten mit mehr als einer Rolle | jede Zeile mit einer E-Mail schicken. 0300 nicht starten |
 
-Das Ergebnis enthält E-Mail-Adressen. Nur an die Prüfung schicken. Nicht in GitHub schreiben. Nicht in den Lovable-Chat kleben.
+Das Ergebnis enthält E-Mail-Adressen. Nur an die Qualitätskontrolle schicken. Nicht in GitHub schreiben. Nicht in den Lovable-Chat kleben.
 
 ## 3. Datei 01, erst nach Freigabe
 
 Datei: [go-live/01-schutzregeln.sql](go-live/01-schutzregeln.sql)
 
-Kein roter Fehler. Die Nachfrage zu DROP einmal bestätigen. Danach sofort Datei 02, in derselben Stunde.
+Kein roter Fehler. Wahrscheinlich kommen mehrere Rückfragen. Jede Rückfrage nur bestätigen, wenn sie diese Datei zeigt, sonst STOPP. Danach sofort Datei 02, in derselben Stunde.
+
+Scheitert genau dieser Schritt, ist von diesem Go-live noch nichts live. Datei 01 nicht noch einmal ausführen, Datei 02 nicht starten, die Funktion nicht deployen, nicht publishen. Den Fehler an die Qualitätskontrolle schicken.
 
 ## 4. Datei 02
 
 Datei: [go-live/02-ki-zuruecksetzen.sql](go-live/02-ki-zuruecksetzen.sql)
 
-Die Nachfrage zu UPDATE einmal bestätigen. Kein roter Fehler. Diese Datei setzt die KI-Vorprüfung zurück. `manual_approved` und bereits abgelehnte Nachweise bleiben.
+Wahrscheinlich kommen mehrere Rückfragen. Jede Rückfrage nur bestätigen, wenn sie diese Datei zeigt, sonst STOPP. Kein roter Fehler. Diese Datei setzt die KI-Vorprüfung zurück. `manual_approved` und bereits abgelehnte Nachweise bleiben.
 
-Direkt danach die Kontrolle: [go-live/03-kontrolle-danach.sql](go-live/03-kontrolle-danach.sql)
+Scheitert genau dieser Schritt, ist Datei 01 schon live. Datei 02 nicht noch einmal ausführen, Datei 01 nicht wiederholen, nicht publishen und die Funktion nicht deployen, bis die Qualitätskontrolle es sagt. Den Fehler an die Qualitätskontrolle schicken.
+
+Direkt danach die Kontrolle, nur wenn Datei 02 ohne Fehler durch ist: [go-live/03-kontrolle-danach.sql](go-live/03-kontrolle-danach.sql)
 
 Du solltest sehen:
 
@@ -97,9 +106,13 @@ Du solltest sehen:
 - `trigger_0100_anzahl` = `9`
 - `trigger_0200_anzahl` = `3`
 
-Steht irgendwo `FEHLT` oder eine andere Zahl: STOPP. Die Dateien 01 und 02 nicht noch einmal ausführen.
+Steht irgendwo `FEHLT` oder eine andere Zahl: STOPP. Die Dateien 01 und 02 nicht noch einmal ausführen. Das Ergebnis an die Qualitätskontrolle schicken.
 
-## 5. Server-Funktion, direkt danach
+## 5. Datei 0300 und Datei 0400, nur wenn freigegeben
+
+Reihenfolge danach: 0300 ([#8](https://github.com/TechRado/inkludly/pull/8)), dann 0400 ([#25](https://github.com/TechRado/inkludly/pull/25)). Jede davon nur, wenn sie auf `main` ist und die Qualitätskontrolle genau diese Datei freigibt. Sonst überspringen und auf die nächste Freigabe warten. Nicht aus dem Gedächtnis ausführen. Scheitert eine freigegebene Datei: nicht wiederholen, nicht publishen, den Fehler an die Qualitätskontrolle schicken.
+
+## 6. Server-Funktion, direkt danach
 
 In den Projektchat, als eigenen Auftrag:
 
@@ -111,30 +124,38 @@ Kontrolle: **More → Database → Manage → Edge functions**. `verify-certific
 
 Die Funktion zu deployen, solange die alte Website noch live ist, ist in Ordnung. Die alte Website schickt die Dokument-Nummer schon mit. Gefährlich ist nur der Publish, bevor diese Funktion deployt ist. Dann trifft die neue Website die alte Funktion, und der Upload bricht.
 
-## 6. Publish, direkt nach der Funktion
+Scheitert genau dieser Schritt, sind die freigegebenen SQL-Dateien schon live, die alte Funktion bedient die Website noch. Nicht publishen. Den Chat nicht ein zweites Mal bitten, die Funktion umzuschreiben. Die Antwort an die Qualitätskontrolle schicken.
+
+## 7. Publish, direkt nach der Funktion
 
 Oben rechts **Publish**, dann **Publish changes**.
 
 Publish nimmt alles mit, was in diesem Moment auf `main` ist. Eine einzelne Änderung kannst du dort nicht auswählen.
 
-Design [#13](https://github.com/TechRado/inkludly/pull/13) liegt auf `main` und geht mit. [#27](https://github.com/TechRado/inkludly/pull/27) ist nur Optik und kein Muss. Ist #27 schon auf `main`, geht es mit. Darauf warten musst du nicht. Die Textkorrektur N1 ist [#32](https://github.com/TechRado/inkludly/pull/32). Sie geht nur mit, wenn sie geprüft auf `main` liegt. Sonst nicht darauf warten. `FeatureCard` und `SpecializationBadge` werden von keiner Seite benutzt. `InclusionDeco` ist in Ordnung.
+Zum Zeitpunkt dieser Anleitung ist `main` `6c7e2e40de82b08de338fc21129561f1048d489b`. Darin liegen [#32](https://github.com/TechRado/inkludly/pull/32) (Texte), [#24](https://github.com/TechRado/inkludly/pull/24) (Rechner, nur Frontend) und [#27](https://github.com/TechRado/inkludly/pull/27) (Optik). Die gehen mit. [#24](https://github.com/TechRado/inkludly/pull/24) hat keine Migration und keine Server-Funktion. Der Rechner zeigt „Der Rechner für 2027 wird gerade aktualisiert.“ statt neuer Euro-Beträge. Das ist so gewollt, kein Fehler des Go-live.
 
-## 7. Klick-Test
+[#26](https://github.com/TechRado/inkludly/pull/26), [#31](https://github.com/TechRado/inkludly/pull/31) und [#28](https://github.com/TechRado/inkludly/pull/28) sind nicht Teil dieses Go-live. Wird [#31](https://github.com/TechRado/inkludly/pull/31) vorher gemergt, muss die Anleitung neu geprüft werden, bevor du publishst.
 
-Testkonto: ein **Sitter-Konto**. Kein Admin. Kein echtes Familienkonto.
+Scheitert genau dieser Schritt, sind die SQL-Dateien und die neue Funktion schon live, die Website zeigt noch die alte Fassung. Das ist unkritisch. Publish nicht noch einmal klicken und nichts selbst zurücksetzen. Die Meldung an die Qualitätskontrolle schicken.
+
+## 8. Klick-Test
+
+Testkonto: ein **Sitter-Konto**. Kein Admin. Kein echtes Familienkonto. Nie ein echtes Dokument hochladen.
 
 1. Auf https://inkludly.de einloggen.
 2. Profil öffnen: https://inkludly.de/sitter/profil
-3. Ein Dummy-PDF hochladen, ohne Namen und ohne echte Daten. Kein Führungszeugnis.
-4. Lesen, was auf dem Bildschirm steht.
+3. Unter Zertifikate die Liste öffnen. Zuerst **Weitere Dokumente**, dann **Erste Hilfe am Kind**. Nie **Erweitertes Führungszeugnis**. Ohne Auswahl ist die Upload-Fläche blass und nimmt keine Datei an. Kommt „Bitte wähle zuerst einen Dokumenttyp aus“, war nichts ausgewählt.
+4. Ein Dummy-PDF hochladen, ohne Namen und ohne echte Daten.
 
-Du solltest sinngemäß sehen: ein KI-Vorschlag wird erstellt, das Profil ist noch nicht verifiziert, die Freigabe macht das Team. Das Profil darf nicht als verifiziert umspringen.
+Du solltest zuerst sehen: „KI-Vorschlag wird erstellt…“ und „Das Ergebnis ist nur ein Vorschlag. Verifiziert wird das Profil erst nach Freigabe durch das Team.“ Danach entweder „Mögliche Kompetenzen erkannt“ oder „KI-Vorschlag gespeichert“, jeweils mit dem Hinweis, dass noch nicht verifiziert ist. In der Liste steht „Erste Hilfe am Kind“ mit dem gelben Schild „In Prüfung“, nicht „Geprüft“.
 
-STOPP und einen Screenshot schicken, wenn du „Hokus Pokus“ siehst, das Profil verifiziert wird, oder „Prüfung fehlgeschlagen“ kommt.
+„Zur manuellen Prüfung eingereicht“ wäre das Führungszeugnis. Das darf nicht kommen. STOPP und einen Screenshot an die Qualitätskontrolle schicken, wenn du das siehst, oder „Hokus Pokus“, oder das Profil verifiziert wird, oder „Prüfung fehlgeschlagen“ kommt.
+
+Screenshot machen, bevor du aufräumst. Danach den Dummy über den Papierkorb an der Zeile löschen. Die Frage „Zertifikat wirklich löschen?“ mit **Löschen** bestätigen. Du solltest „Zertifikat gelöscht“ sehen. Danach das Testkonto löschen: mit einem Admin-Konto https://inkludly.de/admin öffnen, Reiter **Nutzer**, nur dieses Testkonto, Dialog „Nutzer wirklich löschen?“. Nie ein echtes Konto. Das Ergebnis des Klick-Tests an die Qualitätskontrolle schicken und auf ihre Freigabe warten.
 
 ## Betroffene Sitter
 
-Die Zahl `profile_werden_pending` aus Datei 00 ist die Warteschlange. Diese Profile stehen nach Datei 02 auf „in Prüfung“. Ein Mensch sieht sie an. Nicht automatisch wieder freigeben.
+Die Zahl `profile_werden_pending` aus Datei 00 ist die Warteschlange. Diese Sitter-Profile stehen nach Datei 02 auf „in Prüfung“. Ein Mensch sieht sie an. Nicht automatisch wieder freigeben.
 
 Textentwurf, **nicht versenden**:
 
@@ -144,11 +165,11 @@ Hallo, wir haben die automatische Prüfung von Nachweisen abgeschaltet. Dein Pro
 
 ## Rückweg
 
-Nur wenn die Prüfung es sagt.
+Nur wenn die Qualitätskontrolle es sagt.
 
 Zuerst den Rückweg der zweiten Änderung, danach den der ersten. Der Rückweg der ersten Änderung macht die alten, zu offenen Regeln wieder an. Nutzer können dann wieder Dinge setzen, die sie nicht setzen sollen. Dateien: `supabase/rollbacks/20261216000200_rollback.sql`, danach `supabase/rollbacks/20261216000100_rollback.sql`.
 
-Website zurück: oben **History**, oder Menü neben dem Chat, **Project → History**. Die Zeile mit dem Schild **Published** ist die heute live sichtbare Fassung. Eine ältere Zeile öffnen, **Revert**, bestätigen. Das setzt die Website zurück und spielt die Server-Funktionen dieser alten Fassung wieder ein. Die Datenbank macht das nicht rückgängig.
+Website und Server-Funktion nur gemeinsam zurück. Ziel ist die Fassung, die vor diesem Publish das Schild **Published** trug. Oben **History**, oder Menü neben dem Chat, **Project → History**. Diese ältere Zeile öffnen, **Revert**, bestätigen. Danach wahrscheinlich noch einmal **Publish**, dann **Publish changes**, sonst bleibt die alte Live-Seite stehen. Revert setzt den Code zurück und spielt die Server-Funktionen dieser Fassung wieder ein. Die Datenbank macht das nicht rückgängig. Nicht die Website zurücksetzen und die neue Funktion liegen lassen, und nicht umgekehrt.
 
 Sieht das Menü anders aus:
 
@@ -158,8 +179,4 @@ Wie stelle ich eine frühere Projektversion wieder her? Bitte nur den Klickpfad 
 
 ## Sicherungstabelle, erst in 30 Tagen
 
-Datei 02 legt `verification_reset_backup_20261216` an. Die alten Stände liegen dort, damit man sie zurückholen kann. Alex löscht sie im SQL-Editor, frühestens 30 Tage nach dem erfolgreichen Klick-Test. Datum und Auftrag: [loeschfrist-backup-20261216.md](loeschfrist-backup-20261216.md). Die Datei [go-live/99-backup-loeschen-nach-30-tagen.sql](go-live/99-backup-loeschen-nach-30-tagen.sql) heute nicht ausführen.
-
-## Später, nicht in diesem Lauf
-
-0300 ([#8](https://github.com/TechRado/inkludly/pull/8)) und 0400 ([#25](https://github.com/TechRado/inkludly/pull/25)) erst, wenn sie auf `main` sind und die Prüfung sie freigibt. Die Lücke in der Versionsliste ist so in Ordnung. [#11](https://github.com/TechRado/inkludly/pull/11) hat die Datei `20261216000700`, nicht `0400`.
+Datei 02 legt `verification_reset_backup_20261216` an. Die alten Stände liegen dort, damit man sie zurückholen kann. Das ist nicht die Regel aus [#31](https://github.com/TechRado/inkludly/pull/31) zu Führungszeugnissen. Alex löscht die Tabelle im SQL-Editor, frühestens 30 Tage nach dem erfolgreichen Klick-Test, und nur nach Freigabe der Qualitätskontrolle. Datum und Auftrag: [loeschfrist-backup-20261216.md](loeschfrist-backup-20261216.md). Die Datei [go-live/99-backup-loeschen-nach-30-tagen.sql](go-live/99-backup-loeschen-nach-30-tagen.sql) heute nicht ausführen.

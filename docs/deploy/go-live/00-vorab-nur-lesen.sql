@@ -1,7 +1,11 @@
 -- Datei 00. Nur lesen. Nichts ändern.
 -- Gesamten Inhalt kopieren, im SQL-Editor einfügen, einmal ausführen.
 -- Eine Tabelle mit den Spalten pruefung und ergebnis.
--- Bei einer Fehlermeldung: STOPP. Nicht noch einmal ausführen. Den Text schicken.
+-- Wenn supabase_migrations.schema_migrations oder eine gelesene Tabelle
+-- (sitter_profiles, sitter_documents, sitter_care_competencies) fehlt,
+-- bricht die Datei mit einem Fehler ab. Der Zweig tabelle_fehlt kommt dann
+-- nicht als Zeile. STOPP. Den Fehler an die Qualitätskontrolle schicken.
+-- Nicht noch einmal ausführen.
 
 SELECT 'datenbank_nutzer' AS pruefung, current_user::text AS ergebnis
 UNION ALL

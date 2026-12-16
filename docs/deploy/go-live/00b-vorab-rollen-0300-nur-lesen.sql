@@ -41,14 +41,18 @@ funktion_zeilen AS (
   SELECT
     'funktion_schreibt_rollen'::text AS abschnitt,
     (n.nspname || '.' || p.proname) AS name,
-    'schreibt user_roles per insert oder update'::text AS detail
+    'schreibt user_roles per insert, update, delete oder dynamischem SQL'::text AS detail
   FROM pg_proc p
   JOIN pg_namespace n ON n.oid = p.pronamespace
   WHERE p.prokind IN ('f', 'p')
     AND p.prosrc ~* 'user_roles'
     AND (
-      p.prosrc ~* 'insert[[:space:]]+into[[:space:]]+(public[[:space:]]*\.)?user_roles'
-      OR p.prosrc ~* 'update[[:space:]]+(only[[:space:]]+)?(public[[:space:]]*\.)?user_roles'
+      p.prosrc ~* '(insert[[:space:]]+into|update([[:space:]]+only)?|delete[[:space:]]+from)[[:space:]]+("?public"?[[:space:]]*\.)?("user_roles"|user_roles)([^[:alnum:]_]|$)'
+      OR (
+        p.prosrc ~* '(execute|format[[:space:]]*\()'
+        AND p.prosrc ~* '(^|[^[:alnum:]_])(insert|update|delete)([^[:alnum:]_]|$)'
+        AND p.prosrc ~* '("user_roles"|user_roles)([^[:alnum:]_]|$)'
+      )
     )
 ),
 rule_zeilen AS (
@@ -68,6 +72,14 @@ view_zeilen AS (
   FROM information_schema.view_table_usage
   WHERE table_schema = 'public'
     AND table_name = 'user_roles'
+),
+matview_zeilen AS (
+  SELECT
+    'matview'::text AS abschnitt,
+    (schemaname || '.' || matviewname) AS name,
+    'materialisierte Sicht, Definition enthält user_roles'::text AS detail
+  FROM pg_matviews
+  WHERE definition ~* '("user_roles"|user_roles)([^[:alnum:]_]|$)'
 ),
 admin_zeilen AS (
   SELECT
@@ -102,23 +114,13 @@ mehrere_zeilen AS (
 )
 SELECT abschnitt, name, detail FROM trigger_zeilen
 UNION ALL
-SELECT 'trigger', 'keine', 'kein Trigger auf public.user_roles oder auth.users'
-WHERE NOT EXISTS (SELECT 1 FROM trigger_zeilen)
-UNION ALL
 SELECT abschnitt, name, detail FROM funktion_zeilen
-UNION ALL
-SELECT 'funktion_schreibt_rollen', 'keine', 'keine Funktion mit insert oder update auf user_roles'
-WHERE NOT EXISTS (SELECT 1 FROM funktion_zeilen)
 UNION ALL
 SELECT abschnitt, name, detail FROM rule_zeilen
 UNION ALL
-SELECT 'rule', 'keine', 'keine Rule auf user_roles'
-WHERE NOT EXISTS (SELECT 1 FROM rule_zeilen)
-UNION ALL
 SELECT abschnitt, name, detail FROM view_zeilen
 UNION ALL
-SELECT 'view', 'keine', 'keine Sicht auf user_roles'
-WHERE NOT EXISTS (SELECT 1 FROM view_zeilen)
+SELECT abschnitt, name, detail FROM matview_zeilen
 UNION ALL
 SELECT abschnitt, name, detail FROM admin_zeilen
 UNION ALL

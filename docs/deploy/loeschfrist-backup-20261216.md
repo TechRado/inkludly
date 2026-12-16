@@ -1,6 +1,6 @@
 # Löschfrist Sicherungstabelle 20261216
 
-Im Repo gibt es keine eigene Löschkonzept-Datei. Dieser Eintrag gilt für die interne Sicherung, die der Go-live anlegt. Die öffentliche Datenschutzseite ist nicht der Ort dafür.
+Dieser Eintrag gilt nur für die interne Sicherung, die Datei 02 anlegt. Die Regel, kein Führungszeugnis als Kopie zu behalten, ist ein eigener Punkt in [#31](https://github.com/TechRado/inkludly/pull/31) und nicht dieser Go-live. Die öffentliche Datenschutzseite ist nicht der Ort für diese Tabelle.
 
 Tabelle: `public.verification_reset_backup_20261216`
 
