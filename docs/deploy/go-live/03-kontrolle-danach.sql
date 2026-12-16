@@ -1,4 +1,5 @@
--- Datei 03. Nur lesen. Nach Datei 01 und Datei 02.
+-- Kontrolldatei. Nur lesen. Nach Datei 01 und Datei 02.
+-- Nicht verwechseln mit 03-rollen-whitelist.sql: die ändert die Datenbank (Schritt 0300).
 -- Eine Tabelle. Bei einer Fehlermeldung: STOPP. Nicht die Änderungsdateien noch einmal ausführen.
 
 SELECT 'versionszeile_0100' AS pruefung,

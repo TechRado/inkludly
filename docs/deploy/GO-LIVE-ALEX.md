@@ -164,7 +164,7 @@ Oben rechts **Publish**, dann **Publish changes**.
 
 Publish nimmt alles mit, was in diesem Moment auf `main` ist. Eine einzelne Änderung kannst du dort nicht auswählen.
 
-Zum Zeitpunkt dieser Anleitung ist `main` `118221c` ([#29](https://github.com/TechRado/inkludly/pull/29)). Darin liegen [#8](https://github.com/TechRado/inkludly/pull/8), [#31](https://github.com/TechRado/inkludly/pull/31) und auch [#32](https://github.com/TechRado/inkludly/pull/32), [#24](https://github.com/TechRado/inkludly/pull/24) und [#27](https://github.com/TechRado/inkludly/pull/27). Die gehen mit. [#24](https://github.com/TechRado/inkludly/pull/24) hat keine Migration und keine Server-Funktion. Der Rechner zeigt „Der Rechner für 2027 wird gerade aktualisiert.“ statt neuer Euro-Beträge. Das ist so gewollt, kein Fehler des Go-live.
+Auf `main` liegen [#42](https://github.com/TechRado/inkludly/pull/42) (Impressum Hilden), [#29](https://github.com/TechRado/inkludly/pull/29), [#8](https://github.com/TechRado/inkludly/pull/8), [#31](https://github.com/TechRado/inkludly/pull/31) und auch [#32](https://github.com/TechRado/inkludly/pull/32), [#24](https://github.com/TechRado/inkludly/pull/24) und [#27](https://github.com/TechRado/inkludly/pull/27). Die gehen mit. [#24](https://github.com/TechRado/inkludly/pull/24) hat keine Migration und keine Server-Funktion. Der Rechner zeigt „Der Rechner für 2027 wird gerade aktualisiert.“ statt neuer Euro-Beträge. Das ist so gewollt, kein Fehler des Go-live.
 
 Wird vor dem Publish noch etwas gemergt, zum Beispiel [#42](https://github.com/TechRado/inkludly/pull/42) (Impressum), geht es auch mit. Kurz vor dem Publish fragt die Qualitätskontrolle deshalb, welcher Stand auf `main` liegt. [#26](https://github.com/TechRado/inkludly/pull/26) und [#28](https://github.com/TechRado/inkludly/pull/28) sind nicht Teil dieses Go-live.
 
@@ -191,9 +191,9 @@ Scheitert der Klick-Test: anhalten. Nichts weiter löschen, nicht noch einmal pu
 
 Screenshot machen, bevor du aufräumst. Das Löschen des Kontos löscht die Dateien im Speicher nicht. Deshalb in dieser Reihenfolge, nur das Testkonto, nie ein echtes Dokument:
 
-1. **More → Storage**, Bucket `sitter-documents`, den Ordner des Testkontos öffnen. Steht die Dummy-Datei noch dort, löschen. Den Ordner neu öffnen: der Dateiname ist weg. Ist der Ordner schon leer, ist das in Ordnung.
+1. **More → Storage**, Bucket `sitter-documents`, den Ordner des Testkontos öffnen. Alle Dummy-Dateien dieses Testkontos löschen, also auch „Erste Hilfe am Kind“. Den Ordner neu öffnen: keine Datei mehr da. Ist der Ordner schon leer, ist das in Ordnung.
 2. **More → Database**, Tabelle `fuehrungszeugnis_sightings`. Die Zeile des Testkontos löschen. Die Tabelle neu laden: keine Zeile zu diesem Konto. Steht sie noch, STOPP. Das Konto nicht löschen. Die Qualitätskontrolle fragen.
-3. Erst dann https://inkludly.de/admin, Reiter **Nutzer**, nur dieses Testkonto, Dialog „Nutzer wirklich löschen?“. Den Reiter neu öffnen: der Name ist weg. Den Bucket noch einmal öffnen: die Dummy-Datei ist weiter weg.
+3. Erst dann https://inkludly.de/admin, Reiter **Nutzer**, nur dieses Testkonto, Dialog „Nutzer wirklich löschen?“. Den Reiter neu öffnen: der Name ist weg. Den Bucket noch einmal öffnen: die Dummy-Dateien sind weiter weg.
 
 Sieht ein Menü anders aus, nur den Klickpfad erfragen und nichts löschen:
 
