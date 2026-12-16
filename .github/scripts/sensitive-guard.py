@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
-"""Erkennt sensible Pfade, setzt Labels und schreibt die Job-Summary.
+"""Erkennt sensible Pfade und prüft das Label `sensitive` nur lesend.
 
-Fehlt das Label `sensitive` an einem PR oder Branch-Push, endet der Job rot.
-Ein Push auf main hat kein PR-Label; dort bleibt der QC-Issue die Meldung.
-Fork-PRs bekommen keine Schreibaktionen,
-weil deren Token nur lesen darf. Es wird kein pull_request_target verwendet
-und kein Code aus dem PR mit einem Schreibtoken ausgeführt, außer diesem
-Skript selbst (bei Forks ist der Token ohnehin read-only).
+Das ist ein automatischer Label-Check, keine menschliche Freigabe.
+Rot wird der Job nur bei `pull_request`, wenn das Label fehlt.
+Ein Push ohne offenen PR schreibt `::warning` und endet mit Exit 0.
+Labels, Kommentare und das QC-Issue setzt der Job `sensitive-apply`.
 """
 
 from __future__ import annotations
@@ -19,7 +17,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import github_api  # noqa: E402
 
-MARKER = "<!-- inkludly-sensitive -->"
 SENSITIVE_EXACT = {
     "supabase/config.toml",
     "src/pages/Auth.tsx",
@@ -111,15 +108,6 @@ def write_summary(text: str) -> None:
             handle.write(text + "\n")
 
 
-def permission_hint(exc: Exception) -> None:
-    write_summary(
-        "GitHub-Schreibzugriff nicht möglich "
-        f"({exc}). Labels, Kommentare und QC-Issues brauchen in "
-        "Settings → Actions → General die Workflow-Berechtigung **Read and write permissions**. "
-        "Ohne das Label `sensitive` endet der Job danach trotzdem rot."
-    )
-
-
 def main() -> int:
     diff = load_diff()
     rows = parse(diff)
@@ -155,7 +143,7 @@ def main() -> int:
 
     summary = [
         "### Sensible Änderungen",
-        "Ohne Label `sensitive` endet dieser Job rot. Ein Push auf main ist die Ausnahme.",
+        "Automatischer Label-Check: nur ein Pull Request ohne Label `sensitive` ist rot. Ein Push ohne offenen PR warnt.",
         "",
         "Neue Migrationen:",
         bullet(new_migrations, "keine"),
@@ -179,141 +167,41 @@ def main() -> int:
     repo = os.environ.get("REPO") or os.environ.get("GITHUB_REPOSITORY", "")
     pr = os.environ.get("PR_NUMBER", "")
     sha = os.environ.get("HEAD_SHA") or os.environ.get("GITHUB_SHA", "")
-    server = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
-    run_url = os.environ.get("RUN_URL", "")
-
-    if pr and repo and github_api.token() and github_api.same_repo():
-        try:
-            github_api.ensure_label(
-                repo,
-                "sensitive",
-                "FBCA04",
-                "Sensibler Bereich. Blockiert den Merge nicht. QC prüft nach dem Merge.",
-            )
-            github_api.ensure_label(
-                repo,
-                "safe-to-merge",
-                "0E8A16",
-                "Dieser PR ändert keine sensiblen Pfade.",
-            )
-            if sensitive:
-                github_api.add_labels(repo, pr, ["sensitive"])
-                github_api.remove_label(repo, pr, "safe-to-merge")
-                body = "\n".join(
-                    [
-                        MARKER,
-                        "Sensibel – Qualitätskontrolle prüft nach dem Merge.",
-                        "",
-                        "Ohne das Label `sensitive` ist dieser Job rot.",
-                        "",
-                        "Neue Migrationen:",
-                        bullet(new_migrations, "keine"),
-                        "",
-                        "Edge Functions (manueller Deploy nötig, kein automatisches db push):",
-                        bullet(functions, "keine"),
-                        "",
-                        deploy_note if functions else "Keine Edge Function geändert.",
-                        "",
-                        "Pfade:",
-                        bullet(sensitive_paths, "keine"),
-                        "",
-                        f"Lauf: {run_url}" if run_url else "",
-                    ]
-                ).strip() + "\n"
-                github_api.upsert_comment(repo, pr, MARKER, body)
-            else:
-                github_api.add_labels(repo, pr, ["safe-to-merge"])
-                github_api.remove_label(repo, pr, "sensitive")
-                if github_api.comment_exists(repo, pr, MARKER):
-                    github_api.upsert_comment(
-                        repo,
-                        pr,
-                        MARKER,
-                        "\n".join(
-                            [
-                                MARKER,
-                                "Keine sensiblen Pfade mehr in diesem PR.",
-                                "",
-                                "Label: `safe-to-merge`.",
-                                "",
-                                f"Lauf: {run_url}" if run_url else "",
-                            ]
-                        ).strip()
-                        + "\n",
-                    )
-        except github_api.GitHubWriteError as exc:
-            permission_hint(exc)
-    elif pr and not github_api.same_repo():
-        write_summary(
-            "Fork-PR: Labels und Kommentare werden nicht gesetzt. "
-            "Der Workflow läuft mit `pull_request` und einem read-only Token, nicht mit `pull_request_target`."
-        )
-
-    if event == "push" and ref == "refs/heads/main" and sensitive and repo and sha and github_api.token():
-        try:
-            github_api.ensure_label(
-                repo,
-                "sensitive",
-                "FBCA04",
-                "Sensibler Bereich. Blockiert den Merge nicht. QC prüft nach dem Merge.",
-            )
-            if github_api.issue_exists_for_sha(repo, sha):
-                write_summary(f"QC-Issue für `{sha}` existiert bereits.")
-            else:
-                short = sha[:7]
-                issue_body = "\n".join(
-                    [
-                        "Sensibel – Qualitätskontrolle prüft nach dem Merge.",
-                        "",
-                        f"Commit: {server}/{repo}/commit/{sha}",
-                        "",
-                        "Neue Migrationen:",
-                        bullet(new_migrations, "keine"),
-                        "",
-                        "Edge Functions (manueller Deploy nötig):",
-                        bullet(functions, "keine"),
-                        "",
-                        "Pfade:",
-                        bullet(sensitive_paths, "keine"),
-                        "",
-                        f"Lauf: {run_url}" if run_url else "",
-                        "",
-                        f"SHA: {sha}",
-                    ]
-                ).strip() + "\n"
-                github_api.create_issue(repo, f"QC-Prüfung nötig ({short})", issue_body, ["sensitive"])
-                write_summary(f"QC-Issue für `{short}` angelegt.")
-        except github_api.GitHubWriteError as exc:
-            permission_hint(exc)
-
     on_main = ref == "refs/heads/main"
     labels: list[str] | None = []
     if "PR_LABELS" in os.environ:
         labels = [item for item in os.environ["PR_LABELS"].split(",") if item]
+    elif sensitive and not on_main and event == "pull_request":
+        if not pr or not repo or not github_api.token():
+            print("Label sensitive ist auf diesem Pull Request nicht lesbar.", file=sys.stderr)
+            return 1
+        try:
+            labels = github_api.pull_labels(repo, pr)
+        except github_api.GitHubWriteError as exc:
+            print(f"Labels nicht lesbar ({exc}).", file=sys.stderr)
+            return 1
     elif sensitive and not on_main:
         number = pr
         if not number and repo and sha and github_api.token():
             try:
                 number = github_api.open_pull_number(repo, sha)
-            except github_api.GitHubWriteError as exc:
-                print(f"PR zur SHA nicht lesbar ({exc}).", file=sys.stderr)
-                return 1
-        if not number:
-            labels = None
-        elif not github_api.token():
-            print("Kein Token, Label sensitive kann nicht geprüft werden.", file=sys.stderr)
-            return 1
-        else:
+            except github_api.GitHubWriteError:
+                number = ""
+        if number and repo and github_api.token():
             try:
                 labels = github_api.pull_labels(repo, number)
-            except github_api.GitHubWriteError as exc:
-                print(f"Labels nicht lesbar ({exc}).", file=sys.stderr)
-                return 1
+            except github_api.GitHubWriteError:
+                labels = None
+        else:
+            labels = None
     message = label_failure(sensitive_paths, labels, on_main=on_main)
-    if message:
+    if message and event == "pull_request":
         print(message, file=sys.stderr)
         write_summary(message)
         return 1
+    if message:
+        print(f"::warning::{message}")
+        write_summary(message)
     return 0
 
 

@@ -101,27 +101,38 @@ class RequiredJobsTest(unittest.TestCase):
         self.assertIsNone(label_failure(migration, [], on_main=True))
         self.assertIsNone(label_failure([], [], on_main=False))
 
-    def test_sensitive_job_exits_1_without_label(self) -> None:
+    def test_push_without_pr_warns_and_pull_request_fails(self) -> None:
         env = os.environ.copy()
-        for key in ("GH_TOKEN", "GITHUB_TOKEN", "PR_NUMBER", "REPO", "HEAD_REPO"):
+        for key in ("GH_TOKEN", "GITHUB_TOKEN", "PR_NUMBER", "REPO", "HEAD_REPO", "PR_LABELS"):
             env.pop(key, None)
         env.update(
             {
                 "CHANGED_NAME_STATUS": "A\tsupabase/migrations/20261216000500_accept_ai_skill_suggestion.sql\n",
-                "PR_LABELS": "",
                 "GITHUB_REF": "refs/heads/feature",
                 "GITHUB_EVENT_NAME": "push",
             }
         )
-        result = subprocess.run(
+        warned = subprocess.run(
             [sys.executable, str(ROOT / ".github/scripts/sensitive-guard.py")],
             env=env,
             text=True,
             capture_output=True,
             check=False,
         )
-        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        self.assertIn("ohne Label sensitive", result.stderr)
+        self.assertEqual(warned.returncode, 0, warned.stdout + warned.stderr)
+        self.assertIn("::warning::", warned.stdout)
+        self.assertIn("kein PR", warned.stdout)
+
+        env["GITHUB_EVENT_NAME"] = "pull_request"
+        env["PR_LABELS"] = ""
+        failed = subprocess.run(
+            [sys.executable, str(ROOT / ".github/scripts/sensitive-guard.py")],
+            env=env,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(failed.returncode, 1, failed.stdout + failed.stderr)
 
         env["PR_LABELS"] = "sensitive"
         ok = subprocess.run(
@@ -132,6 +143,12 @@ class RequiredJobsTest(unittest.TestCase):
             check=False,
         )
         self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
+
+    def test_preview_job_is_skipped_without_secrets(self) -> None:
+        text = (ROOT / ".github/workflows/preview.yml").read_text()
+        self.assertIn("needs.preview-secrets.outputs.ready == 'true'", text)
+        self.assertIn("::warning::Preview übersprungen", text)
+        self.assertNotIn("skip=true", text)
 
 
 if __name__ == "__main__":

@@ -50,8 +50,10 @@ jobs:
       - uses: ./.github/actions/setup-bun
       - name: Test
         run: bun run test
-      - name: Status and sensitive gates
-        run: python3 .github/scripts/test_required_jobs.py
+      - name: Status, label check, and migration base
+        run: |
+          python3 .github/scripts/test_required_jobs.py
+          bash .github/scripts/check-migrations.test.sh
 
   build:
     name: build
@@ -96,7 +98,8 @@ jobs:
           persist-credentials: false
       - name: Migrations are append-only
         env:
-          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          ON_MAIN: ${{ github.ref == 'refs/heads/main' && 'true' || 'false' }}
+          BASE_SHA: ${{ github.ref == 'refs/heads/main' && github.event.before || '' }}
           HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
         run: bash .github/scripts/check-migrations.sh
 
@@ -240,7 +243,7 @@ jobs:
                       api("PATCH" if existing else "POST", path, {"body": body})
                   elif existing:
                       api("PATCH", f"/repos/{repo}/issues/comments/{existing['id']}", {"body": f"{marker}\nKeine sensiblen Pfade mehr. Label: `safe-to-merge`.\n"})
-          if sensitive and not on_main:
+          if sensitive and not on_main and event == "pull_request":
               if not pr_number or not token or head_repo != repo:
                   print("Sensible Pfade ohne Label sensitive.")
                   raise SystemExit(1)
@@ -248,6 +251,8 @@ jobs:
               if names is None or "sensitive" not in names:
                   print(f"Label sensitive fehlt an #{pr_number}.")
                   raise SystemExit(1)
+          elif sensitive and not on_main and not pr_number:
+              print("::warning::Sensible Pfade, noch kein offener PR. Der Label-Check wird beim Pull Request rot, falls das Label sensitive fehlt.")
           if event == "push" and ref == "refs/heads/main" and sensitive and token and sha:
               query = urllib.parse.quote(f"repo:{repo} {sha} in:body")
               code, found = api("GET", f"/search/issues?q={query}&per_page=1")
