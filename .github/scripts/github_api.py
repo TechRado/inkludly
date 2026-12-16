@@ -31,13 +31,26 @@ def same_repo() -> bool:
     return bool(repo) and head == repo
 
 
-def _request(method: str, path: str, payload: dict | None = None, allow: tuple[int, ...] = ()):
+def next_link(header: str) -> str | None:
+    for part in header.split(","):
+        section, _, rel = part.partition(";")
+        if 'rel="next"' not in rel:
+            continue
+        url = section.strip().strip("<>")
+        if url.startswith(API):
+            return url[len(API):]
+        return url or None
+    return None
+
+
+def _request_raw(method: str, path: str, payload: dict | None = None, allow: tuple[int, ...] = ()):
     tok = token()
     if not tok:
         raise GitHubWriteError(0, "kein Token")
+    url = path if path.startswith("https://") else API + path
     data = None if payload is None else json.dumps(payload).encode()
     req = urllib.request.Request(
-        API + path,
+        url,
         data=data,
         method=method,
         headers={
@@ -50,16 +63,34 @@ def _request(method: str, path: str, payload: dict | None = None, allow: tuple[i
     try:
         with urllib.request.urlopen(req) as res:
             raw = res.read().decode()
-            return res.status, json.loads(raw) if raw else None
+            return res.status, json.loads(raw) if raw else None, dict(res.headers)
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode()[:300]
         if exc.code in allow:
-            return exc.code, detail
+            return exc.code, detail, dict(exc.headers)
         raise GitHubWriteError(exc.code, detail) from exc
 
 
+def _request(method: str, path: str, payload: dict | None = None, allow: tuple[int, ...] = ()):
+    status, payload_out, _headers = _request_raw(method, path, payload, allow)
+    return status, payload_out
+
+
+def list_all(path: str) -> tuple[int, list | None]:
+    items: list = []
+    seen: set[str] = set()
+    while path and path not in seen:
+        seen.add(path)
+        status, payload, headers = _request_raw("GET", path)
+        if status != 200 or not isinstance(payload, list):
+            return status, None
+        items.extend(payload)
+        path = next_link(headers.get("Link", "")) or ""
+    return 200, items
+
+
 def upsert_comment(repo: str, pr: str, marker: str, body: str) -> str:
-    status, comments = _request("GET", f"/repos/{repo}/issues/{pr}/comments?per_page=100")
+    status, comments = list_all(f"/repos/{repo}/issues/{pr}/comments?per_page=100")
     if status != 200 or not isinstance(comments, list):
         raise GitHubWriteError(status, "Kommentare konnten nicht gelesen werden")
     existing = next((c for c in comments if marker in (c.get("body") or "")), None)
@@ -71,7 +102,7 @@ def upsert_comment(repo: str, pr: str, marker: str, body: str) -> str:
 
 
 def comment_exists(repo: str, pr: str, marker: str) -> bool:
-    status, comments = _request("GET", f"/repos/{repo}/issues/{pr}/comments?per_page=100")
+    status, comments = list_all(f"/repos/{repo}/issues/{pr}/comments?per_page=100")
     if status != 200 or not isinstance(comments, list):
         return False
     return any(marker in (c.get("body") or "") for c in comments)
