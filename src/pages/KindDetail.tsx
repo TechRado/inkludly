@@ -282,7 +282,7 @@ const KindDetail = () => {
             gemäß Art. 9 Abs. 2 lit. a DSGVO.
           </p>
           <p className="text-sm text-muted-foreground">
-            Die Einwilligung kannst du jederzeit in deinem Profil widerrufen.
+            Die Einwilligung kannst du jederzeit hier auf der Seite deines Kindes widerrufen.
           </p>
         </div>
         <HealthDataConsentDialog
@@ -807,8 +807,8 @@ const KindDetail = () => {
               Einwilligung &amp; Gesundheitsdaten widerrufen
             </button>
             <p className="text-xs text-muted-foreground text-center mt-1 leading-relaxed">
-              Löscht Krankenkasse, Versichertennummer, Diagnosen und Notizen
-              dieses Kindes (DSGVO Art. 17).
+              Löscht Krankenkasse, Versichertennummer, Diagnosen, Förderbedarfe,
+              Pflegegrad und Notizen dieses Kindes (DSGVO Art. 17).
             </p>
           </div>
         )}
@@ -821,7 +821,7 @@ const KindDetail = () => {
                 Die Einwilligung zur Verarbeitung der Gesundheitsdaten von{" "}
                 <strong>{child.first_name}</strong> wird widerrufen und alle
                 gespeicherten Gesundheitsdaten (Krankenkasse,
-                Versichertennummer, Diagnosen, Notizen) werden unwiderruflich
+                Versichertennummer, Diagnosen, Förderbedarfe, Pflegegrad, Notizen) werden unwiderruflich
                 gelöscht (DSGVO Art. 17).
               </AlertDialogDescription>
             </AlertDialogHeader>
