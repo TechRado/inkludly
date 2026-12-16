@@ -16,6 +16,7 @@ Ja, eine Sache: Go-live Teil 2 abschließen, also Datei 04, Datei 07, Publish un
 | Go-live Teil 2 (04, 07, Publish, Klick-Test) | Alex mit Claude | offen |
 | Status-Datei und Dashboard | Claude | dieser PR |
 | #64 Specs: Selbstangaben "eingesehen" statt "geprüft" | Coder | PR #65 offen, wartet auf QK |
+| #41 Führungszeugnis-Kopien nach 7 Tagen löschen, Erinnerung nach 3 Tagen | Coder | PR offen, wartet auf QK, danach Deploy durch Alex (GO-LIVE-ALEX.md Teil 3) |
 
 ## Als Nächstes
 
@@ -43,6 +44,7 @@ Ja, eine Sache: Go-live Teil 2 abschließen, also Datei 04, Datei 07, Publish un
 | #37 | Ungenutzten EntlastungsbetragGuard entfernen | QK |
 | #39 | Spec: cn-Import | QK |
 | #65 | Docs: Selbstangaben "eingesehen" statt "geprüft" | QK |
+| PR_NR | Führungszeugnis-Kopien nach 7 Tagen löschen, Erinnerung nach 3 Tagen (#41) | QK, dann Alex: Migration 0900 und Function im Lovable-Chat |
 | #14, #16, #17 | Design v1.1 (Komponenten, App-Shell, Startseite) | warten auf Design PR 1 (Januar) |
 | #5 | Nachtbetreuung 23 bis 07 Uhr | prüfen, ob noch gebraucht |
 
