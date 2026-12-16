@@ -86,6 +86,23 @@ def ensure_label(repo: str, name: str, color: str, description: str) -> None:
     )
 
 
+def pull_labels(repo: str, pr: str) -> list[str]:
+    status, payload = _request("GET", f"/repos/{repo}/issues/{pr}/labels?per_page=100")
+    if status != 200 or not isinstance(payload, list):
+        raise GitHubWriteError(status, "Labels konnten nicht gelesen werden")
+    return [str(item.get("name", "")) for item in payload if isinstance(item, dict)]
+
+
+def open_pull_number(repo: str, sha: str) -> str:
+    status, payload = _request("GET", f"/repos/{repo}/commits/{sha}/pulls")
+    if status != 200 or not isinstance(payload, list):
+        return ""
+    for item in payload:
+        if isinstance(item, dict) and item.get("state") == "open" and item.get("number"):
+            return str(item["number"])
+    return ""
+
+
 def add_labels(repo: str, pr: str, names: list[str]) -> None:
     _request("POST", f"/repos/{repo}/issues/{pr}/labels", {"labels": names})
 

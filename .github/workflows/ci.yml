@@ -50,6 +50,8 @@ jobs:
       - uses: ./.github/actions/setup-bun
       - name: Test
         run: bun run test
+      - name: Status and sensitive gates
+        run: python3 .github/scripts/test_required_jobs.py
 
   build:
     name: build
@@ -69,6 +71,7 @@ jobs:
             bash .github/scripts/refuse-live-supabase.sh scan-dist .env.ci-live
           fi
 
+  # Nur bei push. Auf pull_request ist skipped gewollt und kein benötigter Check.
   push-before:
     name: push-before
     if: github.event_name == 'push'
@@ -97,10 +100,18 @@ jobs:
           HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
         run: bash .github/scripts/check-migrations.sh
 
+  # Läuft nach sensitive-apply. Ohne Label sensitive ist der Job rot.
+  # Ausnahme: Push auf main, dort gibt es kein PR-Label.
+  # cancelled von sensitive-apply bricht den ganzen Lauf ab und ist kein grünes Skip.
   sensitive:
     name: sensitive
+    needs: [sensitive-apply]
+    if: always() && needs.sensitive-apply.result != 'cancelled'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -111,6 +122,9 @@ jobs:
           BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: python3 .github/scripts/sensitive-guard.py
 
@@ -153,7 +167,10 @@ jobs:
               "src/pages/AGB.tsx", "src/pages/Impressum.tsx", "src/pages/PasswortZuruecksetzen.tsx",
               "src/hooks/useAuth.tsx", "src/components/ProtectedRoute.tsx",
           }
-          prefixes = ("supabase/migrations/", "supabase/functions/", "src/integrations/supabase/", ".github/workflows/")
+          prefixes = (
+              "supabase/migrations/", "supabase/rollbacks/", "supabase/functions/",
+              "src/integrations/supabase/", ".github/workflows/",
+          )
 
           def api(method, path, payload=None):
               data = None if payload is None else json.dumps(payload).encode()
@@ -185,27 +202,52 @@ jobs:
           paths = [path for path in files() if path in exact or path.startswith(prefixes)]
           sensitive = bool(paths)
           print("sensitive" if sensitive else "safe")
-          if event == "pull_request" and pr and token and head_repo == repo:
+          on_main = ref == "refs/heads/main"
+
+          def label_names(number):
+              code, payload = api("GET", f"/repos/{repo}/issues/{number}/labels?per_page=100")
+              if code != 200 or not isinstance(payload, list):
+                  return None
+              return [item.get("name", "") for item in payload if isinstance(item, dict)]
+
+          pr_number = pr if event == "pull_request" else ""
+          if event == "push" and not on_main and sensitive and token and sha:
+              code, pulls = api("GET", f"/repos/{repo}/commits/{sha}/pulls")
+              if code == 200 and isinstance(pulls, list):
+                  for item in pulls:
+                      if isinstance(item, dict) and item.get("state") == "open" and item.get("number"):
+                          pr_number = str(item["number"])
+                          break
+          if pr_number and token and head_repo == repo and (event == "pull_request" or sensitive):
               for name, color, desc in (
-                  ("sensitive", "FBCA04", "Blockiert den Merge nicht. QC prüft nach dem Merge."),
+                  ("sensitive", "FBCA04", "QC prüft nach dem Merge. Fehlt das Label, ist der Job sensitive rot."),
                   ("safe-to-merge", "0E8A16", "Keine sensiblen Pfade."),
               ):
                   api("POST", f"/repos/{repo}/labels", {"name": name, "color": color, "description": desc})
               keep, drop = ("sensitive", "safe-to-merge") if sensitive else ("safe-to-merge", "sensitive")
-              api("POST", f"/repos/{repo}/issues/{pr}/labels", {"labels": [keep]})
-              api("DELETE", f"/repos/{repo}/issues/{pr}/labels/{urllib.parse.quote(drop)}")
-              marker = "<!-- inkludly-sensitive -->"
-              listed = "\n".join(f"- `{path}`" for path in paths) or "- keine"
-              body = f"{marker}\nSensibel – Qualitätskontrolle prüft nach dem Merge.\n\nDas Label blockiert nichts.\n\nPfade:\n{listed}\n\nLauf: {run_url}\n" if sensitive else ""
-              code, comments = api("GET", f"/repos/{repo}/issues/{pr}/comments?per_page=100")
-              existing = None
-              if code == 200 and isinstance(comments, list):
-                  existing = next((c for c in comments if marker in (c.get("body") or "")), None)
-              if sensitive:
-                  path = f"/repos/{repo}/issues/comments/{existing['id']}" if existing else f"/repos/{repo}/issues/{pr}/comments"
-                  api("PATCH" if existing else "POST", path, {"body": body})
-              elif existing:
-                  api("PATCH", f"/repos/{repo}/issues/comments/{existing['id']}", {"body": f"{marker}\nKeine sensiblen Pfade mehr. Label: `safe-to-merge`.\n"})
+              api("POST", f"/repos/{repo}/issues/{pr_number}/labels", {"labels": [keep]})
+              api("DELETE", f"/repos/{repo}/issues/{pr_number}/labels/{urllib.parse.quote(drop)}")
+              if event == "pull_request":
+                  marker = "<!-- inkludly-sensitive -->"
+                  listed = "\n".join(f"- `{path}`" for path in paths) or "- keine"
+                  body = f"{marker}\nSensibel – Qualitätskontrolle prüft nach dem Merge.\n\nOhne Label `sensitive` ist der Job sensitive rot.\n\nPfade:\n{listed}\n\nLauf: {run_url}\n" if sensitive else ""
+                  code, comments = api("GET", f"/repos/{repo}/issues/{pr_number}/comments?per_page=100")
+                  existing = None
+                  if code == 200 and isinstance(comments, list):
+                      existing = next((c for c in comments if marker in (c.get("body") or "")), None)
+                  if sensitive:
+                      path = f"/repos/{repo}/issues/comments/{existing['id']}" if existing else f"/repos/{repo}/issues/{pr_number}/comments"
+                      api("PATCH" if existing else "POST", path, {"body": body})
+                  elif existing:
+                      api("PATCH", f"/repos/{repo}/issues/comments/{existing['id']}", {"body": f"{marker}\nKeine sensiblen Pfade mehr. Label: `safe-to-merge`.\n"})
+          if sensitive and not on_main:
+              if not pr_number or not token or head_repo != repo:
+                  print("Sensible Pfade ohne Label sensitive.")
+                  raise SystemExit(1)
+              names = label_names(pr_number)
+              if names is None or "sensitive" not in names:
+                  print(f"Label sensitive fehlt an #{pr_number}.")
+                  raise SystemExit(1)
           if event == "push" and ref == "refs/heads/main" and sensitive and token and sha:
               query = urllib.parse.quote(f"repo:{repo} {sha} in:body")
               code, found = api("GET", f"/search/issues?q={query}&per_page=1")
@@ -218,6 +260,9 @@ jobs:
                   })
           PY
 
+  # Nur auf pull_request. Auf push ist skipped gewollt.
+  # lint, typecheck, test, build und migrations haben kein gewolltes Skip:
+  # cancelled, skipped, failure und leer beenden diesen Job mit exit 1.
   ci-status:
     name: ci-status
     needs: [lint, typecheck, test, build, migrations]
@@ -249,10 +294,17 @@ jobs:
           marker = "<!-- inkludly-ci-status -->"
           run_url = os.environ.get("RUN_URL", "")
           results = {name: os.environ.get(name.upper(), "") for name in ("lint", "typecheck", "test", "build", "migrations")}
+          failed = [name for name, value in results.items() if value != "success"]
+
+          def finish():
+              if failed:
+                  print("CI ist rot: " + ", ".join(failed))
+                  raise SystemExit(1)
+              raise SystemExit(0)
+
           if not pr or not token or head != repo:
               print("Kommentar übersprungen.")
-              raise SystemExit(0)
-          failed = [name for name, value in results.items() if value != "success"]
+              finish()
           if failed:
               body = marker + "\nCI ist rot.\n\nNicht erfolgreich: " + ", ".join(f"`{name}`" for name in failed) + f"\n\nLauf: {run_url}\n"
           else:
@@ -272,11 +324,13 @@ jobs:
 
           status, comments = api("GET", f"/repos/{repo}/issues/{pr}/comments?per_page=100")
           if status != 200 or not isinstance(comments, list):
-              raise SystemExit(0)
+              print("Kommentar übersprungen.")
+              finish()
           existing = next((c for c in comments if marker in (c.get("body") or "")), None)
           if not failed and not existing:
               print("CI ist grün, kein vorheriger Kommentar.")
-              raise SystemExit(0)
+              finish()
           path = f"/repos/{repo}/issues/comments/{existing['id']}" if existing else f"/repos/{repo}/issues/{pr}/comments"
           api("PATCH" if existing else "POST", path, {"body": body})
+          finish()
           PY

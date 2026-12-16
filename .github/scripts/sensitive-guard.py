@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Erkennt sensible Pfade, setzt Labels und schreibt die Job-Summary.
 
-Das Label `sensitive` blockiert nichts. Fork-PRs bekommen keine Schreibaktionen,
+Fehlt das Label `sensitive` an einem PR oder Branch-Push, endet der Job rot.
+Ein Push auf main hat kein PR-Label; dort bleibt der QC-Issue die Meldung.
+Fork-PRs bekommen keine Schreibaktionen,
 weil deren Token nur lesen darf. Es wird kein pull_request_target verwendet
 und kein Code aus dem PR mit einem Schreibtoken ausgeführt, außer diesem
 Skript selbst (bei Forks ist der Token ohnehin read-only).
@@ -30,6 +32,7 @@ SENSITIVE_EXACT = {
 }
 SENSITIVE_PREFIXES = (
     "supabase/migrations/",
+    "supabase/rollbacks/",
     "supabase/functions/",
     "src/integrations/supabase/",
     ".github/workflows/",
@@ -40,6 +43,21 @@ def is_sensitive(path: str) -> bool:
     if path in SENSITIVE_EXACT:
         return True
     return any(path.startswith(prefix) for prefix in SENSITIVE_PREFIXES)
+
+
+def label_failure(paths: list[str], labels: list[str] | None, *, on_main: bool) -> str | None:
+    """None, wenn kein Label nötig ist oder `sensitive` bereits steht.
+
+    RLS-Policies liegen in supabase/migrations und supabase/rollbacks.
+    Auth-Dateien stehen in SENSITIVE_EXACT. Ein Push auf main ist ausgenommen.
+    """
+    if on_main or not paths:
+        return None
+    if labels is None:
+        return "Sensible Pfade ohne Label sensitive: kein PR, an dem das Label stehen kann."
+    if "sensitive" not in labels:
+        return "Sensible Pfade ohne Label sensitive."
+    return None
 
 
 def load_diff() -> str:
@@ -98,7 +116,7 @@ def permission_hint(exc: Exception) -> None:
         "GitHub-Schreibzugriff nicht möglich "
         f"({exc}). Labels, Kommentare und QC-Issues brauchen in "
         "Settings → Actions → General die Workflow-Berechtigung **Read and write permissions**. "
-        "Der Job bleibt grün, das Label blockiert den Merge nicht."
+        "Ohne das Label `sensitive` endet der Job danach trotzdem rot."
     )
 
 
@@ -137,7 +155,7 @@ def main() -> int:
 
     summary = [
         "### Sensible Änderungen",
-        "Das Label `sensitive` blockiert nichts. Qualitätskontrolle prüft nach dem Merge.",
+        "Ohne Label `sensitive` endet dieser Job rot. Ein Push auf main ist die Ausnahme.",
         "",
         "Neue Migrationen:",
         bullet(new_migrations, "keine"),
@@ -186,7 +204,7 @@ def main() -> int:
                         MARKER,
                         "Sensibel – Qualitätskontrolle prüft nach dem Merge.",
                         "",
-                        "Das Label `sensitive` blockiert den Merge nicht.",
+                        "Ohne das Label `sensitive` ist dieser Job rot.",
                         "",
                         "Neue Migrationen:",
                         bullet(new_migrations, "keine"),
@@ -268,6 +286,34 @@ def main() -> int:
         except github_api.GitHubWriteError as exc:
             permission_hint(exc)
 
+    on_main = ref == "refs/heads/main"
+    labels: list[str] | None = []
+    if "PR_LABELS" in os.environ:
+        labels = [item for item in os.environ["PR_LABELS"].split(",") if item]
+    elif sensitive and not on_main:
+        number = pr
+        if not number and repo and sha and github_api.token():
+            try:
+                number = github_api.open_pull_number(repo, sha)
+            except github_api.GitHubWriteError as exc:
+                print(f"PR zur SHA nicht lesbar ({exc}).", file=sys.stderr)
+                return 1
+        if not number:
+            labels = None
+        elif not github_api.token():
+            print("Kein Token, Label sensitive kann nicht geprüft werden.", file=sys.stderr)
+            return 1
+        else:
+            try:
+                labels = github_api.pull_labels(repo, number)
+            except github_api.GitHubWriteError as exc:
+                print(f"Labels nicht lesbar ({exc}).", file=sys.stderr)
+                return 1
+    message = label_failure(sensitive_paths, labels, on_main=on_main)
+    if message:
+        print(message, file=sys.stderr)
+        write_summary(message)
+        return 1
     return 0
 
 
