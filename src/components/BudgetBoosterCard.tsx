@@ -353,7 +353,7 @@ export default function BudgetBoosterCard({ profile }: Props) {
                       />
                       <PillarInfo
                         title="3. Rentenversicherung (§ 44 SGB XI)"
-                        desc="Wenn du unter 30h/Woche arbeitest, zahlt die Pflegekasse Rentenbeiträge für dich — so als hättest du einen Job."
+                        desc="Wenn du unter 30 Stunden pro Woche arbeitest, kann die Pflegekasse Rentenbeiträge für dich zahlen. Den Antrag stellst du selbst."
                         color="bg-violet-100 text-violet-700"
                       />
                     </div>

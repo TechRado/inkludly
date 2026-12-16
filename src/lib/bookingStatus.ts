@@ -49,7 +49,7 @@ export const BOOKING_STATUS_META: Record<BookingStatus, BookingStatusMeta> = {
   },
   completed: {
     label: "Abgeschlossen",
-    description: "Einsatz beendet, abrechnungsfähig",
+    description: "Einsatz beendet, von beiden bestätigt",
     badgeClasses: "bg-success-muted text-success",
     icon: CheckCheck,
     tone: "success",

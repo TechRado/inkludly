@@ -226,7 +226,7 @@ const Dashboard = () => {
       toast.error("Fehler: " + error.message);
     } else {
       if (sitterAlreadyEnded) {
-        toast.success("Einsatz abgeschlossen! ✅ Bereit zur Abrechnung.");
+        toast.success("Einsatz abgeschlossen! ✅");
       } else {
         toast.success("Ende bestätigt ✓ — Warte auf Bestätigung der Fachkraft.");
       }
