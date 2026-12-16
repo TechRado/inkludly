@@ -35,3 +35,46 @@ export function fuehrungszeugnisSeenOnLabel(viewedOn: string | null | undefined)
   return fuehrungszeugnisSitterStatusLabel(viewedOn);
 }
 
+
+/*
+ * Sichtbare Texte zu Sitter-Nachweisen und Referenzen (#66).
+ * Regel: inkludly sieht Nachweise nur ein. Nie "geprüft" oder "verifiziert"
+ * für Sitter, Referenzen oder Nachweise schreiben.
+ */
+function formatGermanDate(value: string | null | undefined): string | null {
+  const match = typeof value === "string" ? /^(\d{4})-(\d{2})-(\d{2})/.exec(value) : null;
+  return match ? `${match[3]}.${match[2]}.${match[1]}` : null;
+}
+
+export const REFERENCE_SEEN_LABEL = "Referenz eingesehen";
+
+export function referenceSeenLabel(seenOn: string | null | undefined): string {
+  const date = formatGermanDate(seenOn);
+  return date ? `${REFERENCE_SEEN_LABEL} am ${date}` : REFERENCE_SEEN_LABEL;
+}
+
+export const DOCUMENT_STATUS_SEEN = "Eingesehen ✓";
+export const DOCUMENT_STATUS_REJECTED = "Abgelehnt";
+export const DOCUMENT_STATUS_PENDING = "Wartet auf Einsicht";
+
+export function documentStatusLabel(status: string | null | undefined): string {
+  if (status === "validated") return DOCUMENT_STATUS_SEEN;
+  if (status === "rejected") return DOCUMENT_STATUS_REJECTED;
+  return DOCUMENT_STATUS_PENDING;
+}
+
+export const CHECKLIST_DOCUMENT_SEEN = "Dokument eingesehen";
+export const SITTER_STEP_SUBMIT_DOCUMENTS = "Nachweise zur Einsicht einreichen (macht dich 3× attraktiver)";
+export const TRUST_SCORE_HINT = "Vertrauensscore aus eingesehenen Nachweisen + Erfahrung";
+
+export const AI_SUGGESTION_RELEASE_HINT =
+  "Das Ergebnis ist nur ein Vorschlag. Freigegeben wird das Profil erst, wenn das Team die Unterlagen eingesehen hat.";
+export const AI_COMPETENCE_RELEASE_HINT =
+  "Freigegeben wird erst, wenn das inkludly-Team die Unterlagen eingesehen hat.";
+export const AI_NOT_YET_SEEN = "Noch nicht vom Team eingesehen.";
+export const DOCUMENT_DELETE_HINT =
+  "Das Dokument wird dauerhaft entfernt. Eltern sehen es nicht mehr und der KI-Vorschlag dazu geht verloren.";
+
+/** Admin-Benutzerliste: Spalte und Badge für die Sitter-Freigabe. */
+export const ADMIN_SITTER_RELEASE_COLUMN = "Führungszeugnis eingesehen";
+export const ADMIN_SITTER_RELEASE_BADGE = "Eingesehen";
