@@ -46,7 +46,7 @@ const steps: OnboardingStep[] = [
     iconBg: "from-blue-200 to-indigo-200",
     title: "Verhinderungspflege",
     subtitle: "",
-    body: "Über die Verhinderungspflege kann die Pflegekasse Kosten erstatten. Wir zeigen dir, wie das geht.",
+    body: "Über die Verhinderungspflege kann die Pflegekasse Kosten erstatten.",
     accent: "hsl(var(--rainbow-blue))",
   },
   {
