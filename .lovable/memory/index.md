@@ -3,7 +3,7 @@
 ## Core
 SpezialSitter: Managed Marketplace für neurodivergente Kinder-Betreuung. Deutsch-sprachig.
 Primary #4A7FB5 (sanftes Blau), Secondary Salbeigrün. DM Sans headings, Inter body.
-Fair-Pay (kein Abo), Stripe Connect, Trust-Score 0-100, PDF-Export §39 SGB XI.
+Kostenlos, nur Vermittlung, kein Stripe (siehe mem://features/pricing). Trust-Score 0-100, PDF-Export §39 SGB XI.
 Art. 9 DSGVO für Gesundheitsdaten. RLS required.
 
 ## Memories
