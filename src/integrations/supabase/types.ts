@@ -1622,6 +1622,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_ai_skill_suggestion: {
+        Args: { _suggestion_id: string }
+        Returns: undefined
+      }
       calculate_booking_price: {
         Args: {
           _duration_hours: number

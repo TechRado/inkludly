@@ -4,9 +4,14 @@ import { Wand2, ShieldCheck, Check, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CARE_NEEDS_CATALOG, type CareNeedType } from "@/components/CareNeedsSelector";
 
+export interface AiSkillSuggestionItem {
+  id: string;
+  care_need_type: CareNeedType;
+}
+
 interface AiSkillSuggestionsProps {
-  suggestions: CareNeedType[];
-  onAccept: (skill: CareNeedType) => void;
+  suggestions: AiSkillSuggestionItem[];
+  onAccept: (suggestionId: string) => void;
   onAcceptAll: () => void;
 }
 
@@ -52,13 +57,13 @@ const AiSkillSuggestions = ({ suggestions, onAccept, onAcceptAll }: AiSkillSugge
         <AnimatePresence mode="popLayout">
           {suggestions.map((skill, index) => (
             <motion.button
-              key={skill}
+              key={skill.id}
               layout
               initial={{ opacity: 0, scale: 0.7 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.7 }}
               transition={{ duration: 0.25, delay: index * 0.08 }}
-              onClick={() => onAccept(skill)}
+              onClick={() => onAccept(skill.id)}
               className="group flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-semibold
                 bg-violet-100/90 text-violet-700 border border-violet-200/70
                 hover:bg-violet-200 hover:border-violet-300 hover:scale-105
@@ -66,7 +71,7 @@ const AiSkillSuggestions = ({ suggestions, onAccept, onAcceptAll }: AiSkillSugge
                 shadow-[0_0_12px_rgba(139,92,246,0.25)]"
             >
               <ShieldCheck className="w-3.5 h-3.5 text-violet-500" />
-              {getLabel(skill)}
+              {getLabel(skill.care_need_type)}
               <Check className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-violet-600" />
             </motion.button>
           ))}
