@@ -1,6 +1,7 @@
 // Pflegebudgets 2026 für Pflegegrade 2-5.
-// Pflegegeld und Sachleistung: BMG-Übersicht Leistungsansprüche 2026.
-// Entlastungsbetrag: § 45b SGB XI, 131 Euro monatlich.
+// Quelle: BMG, Leistungsansprüche 2026, Stand 11.12.2025
+// https://www.bundesgesundheitsministerium.de/fileadmin/Dateien/3_Downloads/P/Pflegeversicherung_Leistungsbeitraege/Uebersicht_Leistungsbetraege_2026_VA.pdf
+// Entlastungsbetrag: § 45b SGB XI, bis zu 131 Euro monatlich, Erstattung gegen Beleg.
 // Hinweis: Dies ist eine unverbindliche Simulation. Die finale Prüfung obliegt
 // der jeweiligen Pflegekasse. inkludly bietet keine Rechtsberatung.
 
