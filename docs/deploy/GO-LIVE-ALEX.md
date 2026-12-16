@@ -129,7 +129,7 @@ Danach kann sich niemand selbst zum Admin machen. Die Anmeldung vergibt nur „e
 
 ## 6. Datei 0600, Teil dieses Go-live
 
-[#31](https://github.com/TechRado/inkludly/pull/31), Stand `e70f7ca`. Datei: [go-live/06-fuehrungszeugnis-sichtvermerk.sql](go-live/06-fuehrungszeugnis-sichtvermerk.sql)
+[#31](https://github.com/TechRado/inkludly/pull/31) ist gemergt (`3d332c3`, Code gleich mit dem geprüften Stand `e70f7ca`). Datei: [go-live/06-fuehrungszeugnis-sichtvermerk.sql](go-live/06-fuehrungszeugnis-sichtvermerk.sql)
 
 Die Versionszeile steckt in der Datei:
 
@@ -164,9 +164,9 @@ Oben rechts **Publish**, dann **Publish changes**.
 
 Publish nimmt alles mit, was in diesem Moment auf `main` ist. Eine einzelne Änderung kannst du dort nicht auswählen.
 
-Zum Zeitpunkt dieser Anleitung ist `main` `eb69461` ([#8](https://github.com/TechRado/inkludly/pull/8)). Darin liegen auch [#32](https://github.com/TechRado/inkludly/pull/32), [#24](https://github.com/TechRado/inkludly/pull/24) und [#27](https://github.com/TechRado/inkludly/pull/27). Die gehen mit. [#24](https://github.com/TechRado/inkludly/pull/24) hat keine Migration und keine Server-Funktion. Der Rechner zeigt „Der Rechner für 2027 wird gerade aktualisiert.“ statt neuer Euro-Beträge. Das ist so gewollt, kein Fehler des Go-live.
+Zum Zeitpunkt dieser Anleitung ist `main` `118221c` ([#29](https://github.com/TechRado/inkludly/pull/29)). Darin liegen [#8](https://github.com/TechRado/inkludly/pull/8), [#31](https://github.com/TechRado/inkludly/pull/31) und auch [#32](https://github.com/TechRado/inkludly/pull/32), [#24](https://github.com/TechRado/inkludly/pull/24) und [#27](https://github.com/TechRado/inkludly/pull/27). Die gehen mit. [#24](https://github.com/TechRado/inkludly/pull/24) hat keine Migration und keine Server-Funktion. Der Rechner zeigt „Der Rechner für 2027 wird gerade aktualisiert.“ statt neuer Euro-Beträge. Das ist so gewollt, kein Fehler des Go-live.
 
-[#31](https://github.com/TechRado/inkludly/pull/31) ist Teil dieses Go-live und geht mit, sobald es auf `main` liegt. [#26](https://github.com/TechRado/inkludly/pull/26) und [#28](https://github.com/TechRado/inkludly/pull/28) sind nicht Teil dieses Go-live.
+Wird vor dem Publish noch etwas gemergt, zum Beispiel [#42](https://github.com/TechRado/inkludly/pull/42) (Impressum), geht es auch mit. Kurz vor dem Publish fragt die Qualitätskontrolle deshalb, welcher Stand auf `main` liegt. [#26](https://github.com/TechRado/inkludly/pull/26) und [#28](https://github.com/TechRado/inkludly/pull/28) sind nicht Teil dieses Go-live.
 
 Scheitert genau dieser Schritt, sind die SQL-Dateien und die neue Funktion schon live, die Website zeigt noch die alte Fassung. Das ist unkritisch. Publish nicht noch einmal klicken und nichts selbst zurücksetzen. Die Meldung an die Qualitätskontrolle schicken.
 
