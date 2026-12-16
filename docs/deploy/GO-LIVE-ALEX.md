@@ -55,8 +55,8 @@ Du solltest eine Tabelle sehen. Die Zeile `pruefung` sagt, was geprüft wurde. `
 | jede Zeile `spalte_…` | `ja`. Steht irgendwo `nein`, STOPP |
 | `darf_versionsliste_schreiben` | `ja`. Steht dort `nein`, STOPP |
 | `profile_werden_pending` | eine Zahl. So viele Sitter-Profile verlieren die KI-Vorprüfung und stehen danach auf „in Prüfung“ |
-| `davon_gerade_als_geprueft_markiert` | eine Zahl. So viele davon sind gerade als geprüft markiert |
-| `dokumente_fuehrungszeugnis_ki` | eine Zahl. So viele Führungszeugnisse gehen von „KI geprüft“ auf „in Prüfung“ |
+| `davon_gerade_als_geprueft_markiert` | eine Zahl. So viele davon haben gerade `is_verified = true` aus der alten KI-Vorprüfung. Ein Mensch hat sie nicht eingesehen |
+| `dokumente_fuehrungszeugnis_ki` | eine Zahl. So viele Führungszeugnisse verlieren den alten KI-Status `ai_checked` und stehen danach auf `pending`, bis jemand sie einsieht |
 | `kompetenzen_mit_ki_markierung` | eine Zahl. So viele Kompetenz-Zeilen verlieren die KI-Markierung |
 
 Das Ergebnis an die Qualitätskontrolle schicken. Die Zahlen sind die Warteschlange für das Team: so viele Profile muss danach ein Mensch ansehen. Nichts davon jetzt ändern.
