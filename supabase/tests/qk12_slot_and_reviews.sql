@@ -1,0 +1,73 @@
+-- Belegt booking_slot_start fuer spaetere und wiederkehrende Buchungen
+-- und dass eine Bewertung ohne Familien-Abschluss scheitert.
+
+DO $$
+DECLARE
+  tuesday timestamptz := timestamptz '2026-03-10 15:00:00+01';
+  friday_evening timestamptz := timestamptz '2026-03-13 18:00:00+01';
+  next_tuesday timestamptz := timestamptz '2026-03-17 12:00:00+01';
+  got timestamptz;
+  first_week timestamptz;
+  later_week timestamptz;
+BEGIN
+  IF EXTRACT(DOW FROM tuesday AT TIME ZONE 'Europe/Berlin')::int <> 2 THEN
+    RAISE EXCEPTION 'Fixture ist kein Dienstag: %', tuesday;
+  END IF;
+
+  got := public.booking_slot_start(tuesday, 5, time '10:00');
+  IF got <> timestamptz '2026-03-13 10:00:00+01' THEN
+    RAISE EXCEPTION 'Spaeterer Wochentag derselben Woche falsch: %', got;
+  END IF;
+
+  got := public.booking_slot_start(friday_evening, 5, time '10:00');
+  IF got <> timestamptz '2026-03-20 10:00:00+01' THEN
+    RAISE EXCEPTION 'Slot am Erstellungstag schon vorbei, falsch: %', got;
+  END IF;
+
+  first_week := public.booking_slot_start(tuesday, 5, time '10:00');
+  later_week := public.booking_slot_start(next_tuesday, 5, time '10:00');
+  IF later_week <> timestamptz '2026-03-20 10:00:00+01' THEN
+    RAISE EXCEPTION 'Wiederkehrende spaetere Buchung falsch: %', later_week;
+  END IF;
+  IF later_week = first_week THEN
+    RAISE EXCEPTION 'Wiederkehrende Buchung faellt auf die erste Woche';
+  END IF;
+END $$;
+
+SELECT public.qk_clear_jwt();
+INSERT INTO public.bookings (
+  id, parent_id, sitter_profile_id, day_of_week, start_time, end_time, status,
+  parent_confirmed_at, sitter_confirmed_at, created_at
+) VALUES (
+  'cccccccc-cccc-cccc-cccc-ccccccccccc8',
+  '11111111-1111-1111-1111-111111111111',
+  'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1',
+  5, '10:00', '12:00', 'completed',
+  now(), now(), now() - interval '30 days'
+);
+
+SELECT public.qk_as_user('11111111-1111-1111-1111-111111111111');
+SELECT public.qk_expect_fail(
+  'review ohne familien-abschluss',
+  $$INSERT INTO public.reviews (booking_id, parent_id, sitter_profile_id, rating)
+    VALUES ('cccccccc-cccc-cccc-cccc-ccccccccccc8', '11111111-1111-1111-1111-111111111111', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1', 5)$$
+);
+
+UPDATE public.bookings
+SET parent_completion_confirmed_at = now()
+WHERE id = 'cccccccc-cccc-cccc-cccc-ccccccccccc8';
+
+INSERT INTO public.reviews (booking_id, parent_id, sitter_profile_id, rating)
+VALUES (
+  'cccccccc-cccc-cccc-cccc-ccccccccccc8',
+  '11111111-1111-1111-1111-111111111111',
+  'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1',
+  5
+);
+
+SELECT public.qk_as_user('22222222-2222-2222-2222-222222222222');
+SELECT public.qk_expect_fail(
+  'sitter setzt familien-abschluss',
+  $$UPDATE public.bookings SET parent_completion_confirmed_at = now()
+    WHERE id = 'cccccccc-cccc-cccc-cccc-ccccccccccc1'$$
+);

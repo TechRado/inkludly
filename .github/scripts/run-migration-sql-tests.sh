@@ -17,4 +17,6 @@ fi
 "${psql_base[@]}" -d hotfix_qk -f supabase/migrations/20261216000100_protect_verification_profiles_bookings.sql
 "${psql_base[@]}" -d hotfix_qk -f supabase/migrations/20261216000400_onboarding_booking_rules.sql
 "${psql_base[@]}" -d hotfix_qk -f supabase/tests/qk10_forbidden_writes.sql
+"${psql_base[@]}" -d hotfix_qk -f supabase/migrations/20261216000800_family_confirms_completion.sql
+"${psql_base[@]}" -d hotfix_qk -f supabase/tests/qk12_slot_and_reviews.sql
 echo "SQL-Negativtests ok."

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { bookingWriteError } from "@/lib/bookingWriteError";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -87,7 +88,7 @@ const BookingRequest = ({ sitterProfileId, sitterName, sitterUserId }: BookingRe
       message,
     });
     if (error) {
-      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+      toast({ title: "Fehler", description: bookingWriteError(error), variant: "destructive" });
     } else {
       toast({ title: "Anfrage gesendet!", description: `${sitterName} wird benachrichtigt.` });
       // Send in-app notification message to sitter

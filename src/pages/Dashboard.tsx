@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { bookingWriteError } from "@/lib/bookingWriteError";
 import {
   Loader2,
   ChevronRight,
@@ -191,7 +192,7 @@ const Dashboard = () => {
     const { error } = await supabase.from("bookings").update(updateData).eq("id", bookingId).eq("parent_id", user.id);
 
     if (error) {
-      toast.error("Fehler: " + error.message);
+      toast.error(bookingWriteError(error));
     } else {
       if (sitterAlreadyStarted) {
         toast.success("Einsatz gestartet! ⏱️ Beide Seiten haben bestätigt.");
@@ -223,7 +224,7 @@ const Dashboard = () => {
     const { error } = await supabase.from("bookings").update(updateData).eq("id", bookingId).eq("parent_id", user.id);
 
     if (error) {
-      toast.error("Fehler: " + error.message);
+      toast.error(bookingWriteError(error));
     } else {
       if (sitterAlreadyEnded) {
         toast.success("Einsatz abgeschlossen! ✅ Bereit zur Abrechnung.");

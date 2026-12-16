@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { bookingWriteError } from "@/lib/bookingWriteError";
 
 /**
  * Zentrale Booking-Mutationen, damit Detailseite und Listen die GLEICHE Logik nutzen.
@@ -20,7 +21,7 @@ export async function respondToBooking(
     .update({ status, response_note: responseNote })
     .eq("id", bookingId);
 
-  if (error) return { ok: false, message: error.message };
+  if (error) return { ok: false, message: bookingWriteError(error) };
   return { ok: true };
 }
 
@@ -58,7 +59,7 @@ export async function confirmBookingTimes(
         ? "Dieser Einsatz wurde bereits bestätigt."
         : code === "42501"
           ? "Du bist nicht berechtigt, diese Buchung zu bestätigen."
-          : error.message,
+          : bookingWriteError(error),
     };
   }
 

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { bookingWriteError } from "@/lib/bookingWriteError";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { CalendarDays, Loader2, Ban, AlertTriangle, Play, Square, CheckCircle2 } from "lucide-react";
@@ -114,7 +115,7 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
       .eq("id", bookingId);
 
     if (error) {
-      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+      toast({ title: "Fehler", description: bookingWriteError(error), variant: "destructive" });
     } else {
       toast({ title: "Buchung storniert." });
       fetchBookings();
@@ -130,7 +131,7 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
       .eq("id", bookingId);
 
     if (error) {
-      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+      toast({ title: "Fehler", description: bookingWriteError(error), variant: "destructive" });
     } else {
       toast({ title: "Als nicht erschienen markiert.", description: "Dies wirkt sich auf die Zuverlässigkeitswertung der Fachkraft aus." });
       fetchBookings();
@@ -156,7 +157,7 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
       .eq("id", bookingId);
 
     if (error) {
-      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+      toast({ title: "Fehler", description: bookingWriteError(error), variant: "destructive" });
     } else {
       if (sitterAlreadyStarted) {
         toast({ title: "Einsatz gestartet! ⏱️", description: "Beide Seiten haben bestätigt – die Zeit wird erfasst." });
@@ -185,7 +186,7 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
       .eq("id", bookingId);
 
     if (error) {
-      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+      toast({ title: "Fehler", description: bookingWriteError(error), variant: "destructive" });
     } else {
       if (sitterAlreadyEnded) {
         toast({ title: "Einsatz beendet ✅", description: "Bitte abschließend die Zeiten gegenzeichnen." });
@@ -258,8 +259,8 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
         code === "PGRST000" ||
         /network|fetch|timeout|503|504/i.test(msg);
 
-      let message = msg || "Unbekannter Fehler beim Speichern.";
-      if (code === "42501" || /row-level security|permission/i.test(message)) {
+      let message = bookingWriteError(error);
+      if (code === "42501" || /row-level security|permission/i.test(msg)) {
         message = "Du bist nicht berechtigt, diese Buchung zu bestätigen. Bitte neu anmelden.";
       } else if (retryable) {
         message = "Verbindung zum Server fehlgeschlagen. Bitte erneut versuchen.";
@@ -398,7 +399,7 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
       .eq("id", billingDialogBookingId);
 
     if (error) {
-      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+      toast({ title: "Fehler", description: bookingWriteError(error), variant: "destructive" });
     } else {
       toast({ title: "Auswahl gespeichert." });
       setBillingDialogBookingId(null);
