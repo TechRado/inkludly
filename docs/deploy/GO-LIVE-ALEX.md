@@ -142,6 +142,19 @@ Wahrscheinlich kommen mehrere Rückfragen. Jede nur bestätigen, wenn sie diese 
 
 Scheitert genau dieser Schritt, ist alles live, was davor ohne Fehler durch ist: Datei 01, Datei 02 und Datei 0300, und Datei 0400 nur, wenn sie gelaufen ist. Datei 0600 ist nicht live. Nicht noch einmal ausführen, die Funktion nicht deployen, nicht publishen. Den Fehler an die Qualitätskontrolle schicken.
 
+Direkt danach die Kontrolle, nur wenn Datei 0600 ohne Fehler durch ist: [go-live/06b-kontrolle-0300-0600-nur-lesen.sql](go-live/06b-kontrolle-0300-0600-nur-lesen.sql). Sie ändert nichts.
+
+Du solltest sehen:
+
+- `versionszeile_0300` = `signup_role_whitelist`
+- `versionszeile_0600` = `fuehrungszeugnis_sighting`
+- `trigger_0300_anzahl` = `2`
+- `alte_rollen_policies_anzahl` = `0`
+- `tabelle_sichtvermerk` = `ja`, `tabelle_pruefversuche` = `ja`
+- `trigger_0600_anzahl` = `3`
+
+Steht irgendwo `FEHLT` oder eine andere Zahl: STOPP. Nichts wiederholen, die Funktion nicht deployen, nicht publishen. Das Ergebnis an die Qualitätskontrolle schicken.
+
 ## 7. Server-Funktion, Stand von #31, direkt danach
 
 In den Projektchat:
