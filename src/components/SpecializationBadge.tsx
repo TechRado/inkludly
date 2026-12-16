@@ -1,4 +1,5 @@
 import { Brain, Hand, AlertTriangle, MessageSquare } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 
 const iconMap = {
   "autismus-buddy": Brain,
@@ -18,19 +19,19 @@ type BadgeType = keyof typeof iconMap;
 
 interface SpecializationBadgeProps {
   type: BadgeType;
+  /** Bleibt in der API. Darstellung ist immer Outline mit Icon. */
   variant?: "trust" | "sage" | "warm";
 }
 
-const SpecializationBadge = ({ type, variant = "trust" }: SpecializationBadgeProps) => {
+const SpecializationBadge = ({ type }: SpecializationBadgeProps) => {
   const Icon = iconMap[type];
   const label = labelMap[type];
-  const className = variant === "sage" ? "badge-sage" : variant === "warm" ? "badge-warm" : "badge-trust";
 
   return (
-    <span className={className}>
-      <Icon className="w-3.5 h-3.5" />
+    <Badge variant="outline">
+      <Icon className="h-4 w-4" aria-hidden="true" />
       {label}
-    </span>
+    </Badge>
   );
 };
 

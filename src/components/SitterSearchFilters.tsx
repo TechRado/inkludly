@@ -1,4 +1,6 @@
 import { Button } from "@/components/ui/button";
+import { CategoryChip } from "@/components/CategoryChip";
+import { groupForCareNeed } from "@/lib/careCategories";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { CigaretteOff, PawPrint, MapPin, Home, RotateCcw, Heart } from "lucide-react";
@@ -144,19 +146,16 @@ function FilterGroup({
             <div className="p-2 flex flex-wrap gap-1.5">
               {group.needs.map((need) => {
                 const active = selectedNeeds.includes(need.value);
+                const careGroup = groupForCareNeed(need.value);
+                if (!careGroup) return null;
                 return (
-                  <button
+                  <CategoryChip
                     key={need.value}
-                    onClick={() => onToggle(need.value)}
-                    className={`px-2.5 py-1 rounded-lg text-xs 
-                    font-bold transition-all border ${
-                      active
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "bg-background text-muted-foreground border-border hover:border-primary/50"
-                    }`}
-                  >
-                    {need.label}
-                  </button>
+                    group={careGroup}
+                    selected={active}
+                    onToggle={() => onToggle(need.value)}
+                    label={need.label}
+                  />
                 );
               })}
             </div>

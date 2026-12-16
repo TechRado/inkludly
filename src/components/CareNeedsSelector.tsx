@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Brain, Accessibility, Eye, Stethoscope, ChevronDown, AlertTriangle, Check } from "lucide-react";
+import { ChevronDown, AlertTriangle } from "lucide-react";
+import { CARE_GROUPS, type CareGroupId } from "@/lib/careCategories";
+import { CategoryChip } from "@/components/CategoryChip";
 import { logAccess } from "@/lib/auditLog";
 import type { Severity } from "@/lib/diagnosisHierarchy";
 import { SEVERITY_LABELS } from "@/lib/diagnosisHierarchy";
@@ -13,18 +15,16 @@ interface DiagnosisItem {
   hint?: string;
 }
 
+const SELECTOR_GROUP: Record<string, CareGroupId> = {
+  neuro: "neurodivergence",
+  koerper: "physical",
+  sinne: "senses",
+  medizin: "medical",
+};
+
 interface Group {
   id: string;
   label: string;
-  Icon: React.ElementType;
-  colorClasses: {
-    header: string;
-    iconBg: string;
-    iconText: string;
-    chipActive: string;
-    chipBorder: string;
-    count: string;
-  };
   items: DiagnosisItem[];
   medicalWarning?: boolean;
 }
@@ -56,15 +56,6 @@ const GROUPS: Group[] = [
   {
     id: "neuro",
     label: "Neurodivergenz & Entwicklung",
-    Icon: Brain,
-    colorClasses: {
-      header: "bg-sky-50 border-sky-100",
-      iconBg: "bg-sky-100",
-      iconText: "text-sky-600",
-      chipActive: "bg-sky-500 text-white border-sky-500",
-      chipBorder: "border-sky-200 hover:border-sky-400",
-      count: "bg-sky-100 text-sky-700",
-    },
     items: [
       { key: "autismus_spektrum", label: "Autismus-Spektrum (allgemein)" },
       { key: "autismus_asperger", label: "Asperger-Autismus" },
@@ -85,15 +76,6 @@ const GROUPS: Group[] = [
   {
     id: "koerper",
     label: "Körper & Mobilität",
-    Icon: Accessibility,
-    colorClasses: {
-      header: "bg-amber-50 border-amber-100",
-      iconBg: "bg-amber-100",
-      iconText: "text-amber-600",
-      chipActive: "bg-amber-500 text-white border-amber-500",
-      chipBorder: "border-amber-200 hover:border-amber-400",
-      count: "bg-amber-100 text-amber-700",
-    },
     items: [
       { key: "cerebralparese", label: "Cerebralparese" },
       { key: "rollstuhl_nutzer", label: "Rollstuhlnutzer:in" },
@@ -106,15 +88,6 @@ const GROUPS: Group[] = [
   {
     id: "sinne",
     label: "Sinne & Kommunikation",
-    Icon: Eye,
-    colorClasses: {
-      header: "bg-violet-50 border-violet-100",
-      iconBg: "bg-violet-100",
-      iconText: "text-violet-600",
-      chipActive: "bg-violet-500 text-white border-violet-500",
-      chipBorder: "border-violet-200 hover:border-violet-400",
-      count: "bg-violet-100 text-violet-700",
-    },
     items: [
       { key: "hoerschaedigung_gehoerlosigkeit", label: "Hörschädigung / Gehörlosigkeit" },
       { key: "sehbehinderung_blindheit", label: "Sehbehinderung / Blindheit" },
@@ -125,15 +98,6 @@ const GROUPS: Group[] = [
   {
     id: "medizin",
     label: "Medizinische Begleitung",
-    Icon: Stethoscope,
-    colorClasses: {
-      header: "bg-rose-50 border-rose-100",
-      iconBg: "bg-rose-100",
-      iconText: "text-rose-600",
-      chipActive: "bg-rose-500 text-white border-rose-500",
-      chipBorder: "border-rose-200 hover:border-rose-400",
-      count: "bg-rose-100 text-rose-700",
-    },
     medicalWarning: true,
     items: [
       { key: "chronische_erkrankungen", label: "Chronische Erkrankung" },
@@ -159,7 +123,7 @@ interface DiagnosisChipProps {
   isSelected: boolean;
   onToggle: () => void;
   disabled: boolean;
-  colorClasses: Group["colorClasses"];
+  group: CareGroupId;
   severity?: Severity | null;
   onSeverityChange?: (s: Severity | null) => void;
 }
@@ -171,25 +135,12 @@ const DiagnosisChip = ({
   isSelected,
   onToggle,
   disabled,
-  colorClasses,
+  group,
   severity,
   onSeverityChange,
 }: DiagnosisChipProps) => (
-  <div className="flex items-center gap-1">
-    <motion.button
-      type="button"
-      onClick={onToggle}
-      disabled={disabled}
-      whileHover={disabled ? {} : { scale: 1.02 }}
-      whileTap={disabled ? {} : { scale: 0.97 }}
-      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border
-      text-xs font-bold transition-all select-none
-      ${isSelected ? colorClasses.chipActive : `bg-white text-slate-600 ${colorClasses.chipBorder}`}
-      ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
-    >
-      {isSelected && <Check className="w-3 h-3 shrink-0" />}
-      {item.label}
-    </motion.button>
+  <div className={`flex items-center gap-2 ${disabled ? "pointer-events-none opacity-50" : ""}`}>
+    <CategoryChip group={group} selected={isSelected} onToggle={onToggle} label={item.label} />
     {isSelected && onSeverityChange && (
       <select
         value={severity ?? ""}
@@ -220,25 +171,24 @@ interface GroupSectionProps {
 
 const GroupSection = ({ group, selected, onToggle, disabled, severityMap, onSeverityChange }: GroupSectionProps) => {
   const [open, setOpen] = useState(true);
-  const { Icon, colorClasses } = group;
+  const visual = CARE_GROUPS[SELECTOR_GROUP[group.id]];
+  const Icon = visual.icon;
   const selectedCount = group.items.filter((i) => selected.includes(i.key)).length;
 
   return (
-    <div className={`rounded-2xl border overflow-hidden ${colorClasses.header}`}>
+    <div className={`overflow-hidden rounded-lg border ${visual.cls.border} ${visual.cls.subtle}`}>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="w-full flex items-center gap-3 px-4 py-3 text-left"
+        className="flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left"
       >
-        <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${colorClasses.iconBg}`}>
-          <Icon className={`w-4 h-4 ${colorClasses.iconText}`} />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-bold text-slate-800 leading-tight">{group.label}</p>
-          <p className="text-xs text-slate-500 mt-0.5">{group.items.length} Diagnosen</p>
+        <Icon className={`h-5 w-5 shrink-0 ${visual.cls.text}`} aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          <p className={`text-body font-semibold leading-tight ${visual.cls.text}`}>{group.label}</p>
+          <p className="mt-0.5 text-body-s text-muted-foreground">{group.items.length} Diagnosen</p>
         </div>
         {selectedCount > 0 && (
-          <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${colorClasses.count}`}>
+          <span className={`rounded-sm px-2 py-0.5 text-label ${visual.cls.text}`}>
             {selectedCount} gewählt
           </span>
         )}
@@ -282,7 +232,7 @@ const GroupSection = ({ group, selected, onToggle, disabled, severityMap, onSeve
                     isSelected={selected.includes(item.key)}
                     onToggle={() => onToggle(item.key)}
                     disabled={!!disabled}
-                    colorClasses={colorClasses}
+                    group={SELECTOR_GROUP[group.id]}
                     severity={severityMap?.[item.key] ?? null}
                     onSeverityChange={
                       onSeverityChange ? (s) => onSeverityChange(item.key, s) : undefined
