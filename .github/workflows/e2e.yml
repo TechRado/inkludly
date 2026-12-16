@@ -52,6 +52,8 @@ jobs:
       - name: Playwright
         run: bun run test:e2e
 
+  # Nur auf pull_request. Auf push ist skipped gewollt.
+  # Der Job e2e hat kein gewolltes Skip. cancelled, skipped und failure sind rot.
   e2e-comment:
     name: e2e-comment
     needs: [e2e]
@@ -79,16 +81,21 @@ jobs:
           token = os.environ.get("GH_TOKEN", "")
           marker = "<!-- inkludly-e2e-status -->"
           run_url = os.environ.get("RUN_URL", "")
+          failed = result != "success"
+
+          def finish():
+              if failed:
+                  print(f"E2E ist rot: {result or 'leer'}")
+                  raise SystemExit(1)
+              raise SystemExit(0)
+
           if not pr or not token or head != repo:
               print("Kommentar übersprungen.")
-              raise SystemExit(0)
+              finish()
           if result == "success":
               body = f"{marker}\nE2E ist grün.\n\nLauf: {run_url}\n"
-          elif result in ("failure", "cancelled"):
-              body = f"{marker}\nE2E ist rot.\n\nJob-Ergebnis: `{result}`\n\nLauf: {run_url}\n"
           else:
-              print(f"Kein Grün-Kommentar, Ergebnis ist {result}.")
-              raise SystemExit(0)
+              body = f"{marker}\nE2E ist rot.\n\nJob-Ergebnis: `{result or 'leer'}`\n\nLauf: {run_url}\n"
 
           def api(method, path, payload=None):
               data = None if payload is None else json.dumps(payload).encode()
@@ -114,13 +121,14 @@ jobs:
           status, comments = api("GET", f"/repos/{repo}/issues/{pr}/comments?per_page=100")
           if status != 200 or not isinstance(comments, list):
               print("Kommentar übersprungen.")
-              raise SystemExit(0)
+              finish()
           existing = next((c for c in comments if marker in (c.get("body") or "")), None)
           if result == "success" and not existing:
               print("E2E ist grün, kein vorheriger Kommentar.")
-              raise SystemExit(0)
+              finish()
           path = f"/repos/{repo}/issues/comments/{existing['id']}" if existing else f"/repos/{repo}/issues/{pr}/comments"
           method = "PATCH" if existing else "POST"
           code, _ = api(method, path, {"body": body})
           print("Kommentar geschrieben." if code in (200, 201) else "Kommentar übersprungen.")
+          finish()
           PY

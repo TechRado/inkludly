@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""PR-Kommentar, wenn CI rot ist. Bei einem späteren grünen Lauf wird derselbe Kommentar aktualisiert."""
+"""PR-Kommentar, wenn CI rot ist. Bei einem späteren grünen Lauf wird derselbe Kommentar aktualisiert.
+
+Die Workflows entscheiden dasselbe inline, ohne diesen Checkout auszuführen.
+Nur success ist grün. Der Kommentar darf einen roten Lauf nicht auf exit 0 heben.
+"""
 
 from __future__ import annotations
 
@@ -9,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import github_api  # noqa: E402
+from required_jobs import failing_jobs  # noqa: E402
 
 MARKER = "<!-- inkludly-ci-status -->"
 JOBS = ("lint", "typecheck", "test", "build", "migrations")
@@ -18,17 +23,18 @@ def main() -> int:
     pr = os.environ.get("PR_NUMBER", "")
     repo = os.environ.get("REPO") or os.environ.get("GITHUB_REPOSITORY", "")
     run_url = os.environ.get("RUN_URL", "")
-    if not pr or not repo:
-        print("Kein PR-Kontext.")
-        return 0
-    if not github_api.same_repo():
-        print("Fork-PR: CI-Kommentar übersprungen (read-only Token, kein pull_request_target).")
-        return 0
-    if not github_api.token():
-        print("Kein Token, Kommentar übersprungen.")
+    failed = failing_jobs({name: os.environ.get(name.upper(), "") for name in JOBS})
+
+    def finish() -> int:
+        if failed:
+            print("CI ist rot: " + ", ".join(failed))
+            return 1
         return 0
 
-    failed = [name for name in JOBS if os.environ.get(name.upper(), "") == "failure"]
+    if not pr or not repo or not github_api.same_repo() or not github_api.token():
+        print("Kommentar übersprungen.")
+        return finish()
+
     if failed:
         body = "\n".join(
             [
@@ -45,10 +51,10 @@ def main() -> int:
         try:
             if not github_api.comment_exists(repo, pr, MARKER):
                 print("CI ist grün und es gibt keinen vorherigen Fehler-Kommentar.")
-                return 0
+                return finish()
         except github_api.GitHubWriteError as exc:
             print(f"Kommentar übersprungen: {exc}")
-            return 0
+            return finish()
         body = "\n".join(
             [
                 MARKER,
@@ -65,10 +71,9 @@ def main() -> int:
         result = github_api.upsert_comment(repo, pr, MARKER, body)
     except github_api.GitHubWriteError as exc:
         print(f"Kommentar konnte nicht {action} werden: {exc}")
-        print("Workflow permissions müssen Read and write sein. Der Job bleibt grün.")
-        return 0
+        return finish()
     print(f"CI-Kommentar {result}.")
-    return 0
+    return finish()
 
 
 if __name__ == "__main__":
