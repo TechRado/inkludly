@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
  */
 const RouteSkeleton = () => {
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6 space-y-6 animate-fade-in">
+    <div className="max-w-2xl mx-auto px-4 py-6 space-y-6">
       {/* PageHeader-Skeleton */}
       <div className="space-y-3">
         <Skeleton className="h-7 w-1/2" />

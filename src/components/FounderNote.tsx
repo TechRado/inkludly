@@ -92,7 +92,7 @@ export const FounderNote = ({ storageKey, footer, className }: FounderNoteProps)
               <p className="text-slate-500 text-xs uppercase tracking-widest font-semibold mb-1">
                 Danke für dein Vertrauen
               </p>
-              <p className="font-handwritten text-[2.25rem] sm:text-[2.5rem] md:text-[2.75rem] leading-none text-rose-500/90 font-semibold -ml-0.5">
+              <p className="font-display text-[2.25rem] sm:text-[2.5rem] md:text-[2.75rem] leading-none text-rose-500/90 font-semibold -ml-0.5">
                 Alex
               </p>
             </div>

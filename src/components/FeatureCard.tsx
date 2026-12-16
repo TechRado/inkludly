@@ -16,7 +16,7 @@ const FeatureCard = ({ icon: Icon, title, description, index = 0, accentColor, g
     whileInView={{ opacity: 1, y: 0 }}
     viewport={{ once: true, margin: "-60px" }}
     transition={{ duration: 0.5, delay: index * 0.1 }}
-    className="bg-card rounded-3xl p-6 card-elevated border border-border overflow-hidden relative group hover:-translate-y-1 transition-all duration-300"
+    className="bg-card rounded-3xl p-6 shadow-none border border-border overflow-hidden relative group hover:-translate-y-1 transition-all duration-300"
     style={!gradient && accentColor ? { borderTopWidth: "3px", borderTopColor: accentColor } : undefined}
   >
     <div
