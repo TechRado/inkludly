@@ -166,7 +166,7 @@ Publish nimmt alles mit, was in diesem Moment auf `main` ist. Eine einzelne Änd
 
 Auf `main` liegen [#42](https://github.com/TechRado/inkludly/pull/42) (Impressum Hilden), [#29](https://github.com/TechRado/inkludly/pull/29), [#8](https://github.com/TechRado/inkludly/pull/8), [#31](https://github.com/TechRado/inkludly/pull/31) und auch [#32](https://github.com/TechRado/inkludly/pull/32), [#24](https://github.com/TechRado/inkludly/pull/24) und [#27](https://github.com/TechRado/inkludly/pull/27). Die gehen mit. [#24](https://github.com/TechRado/inkludly/pull/24) hat keine Migration und keine Server-Funktion. Der Rechner zeigt „Der Rechner für 2027 wird gerade aktualisiert.“ statt neuer Euro-Beträge. Das ist so gewollt, kein Fehler des Go-live.
 
-Wird vor dem Publish noch etwas gemergt, zum Beispiel [#42](https://github.com/TechRado/inkludly/pull/42) (Impressum), geht es auch mit. Kurz vor dem Publish fragt die Qualitätskontrolle deshalb, welcher Stand auf `main` liegt. [#26](https://github.com/TechRado/inkludly/pull/26) und [#28](https://github.com/TechRado/inkludly/pull/28) sind nicht Teil dieses Go-live.
+Wird vor dem Publish noch etwas gemergt, geht es auch mit. Kurz vor dem Publish fragt die Qualitätskontrolle deshalb, welcher Stand auf `main` liegt. [#26](https://github.com/TechRado/inkludly/pull/26) und [#28](https://github.com/TechRado/inkludly/pull/28) sind nicht Teil dieses Go-live.
 
 Scheitert genau dieser Schritt, sind die SQL-Dateien und die neue Funktion schon live, die Website zeigt noch die alte Fassung. Das ist unkritisch. Publish nicht noch einmal klicken und nichts selbst zurücksetzen. Die Meldung an die Qualitätskontrolle schicken.
 
