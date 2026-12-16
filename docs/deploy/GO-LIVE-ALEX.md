@@ -4,6 +4,8 @@ Die technische Fassung steht in [GO-LIVE-2026-12.md](GO-LIVE-2026-12.md). Hier s
 
 Ein Merge auf `main` ändert die Live-Datenbank nicht. Publish schaltet die Website um. Publish führt kein SQL aus und schaltet die Server-Funktion nicht scharf.
 
+Solange die Repository-Variable `FUNCTIONS_AUTODEPLOY` nicht auf `true` steht, deployt GitHub keine Server-Funktionen (der Lauf „Deploy Edge Functions“ zeigt dann „skipped“), und der Deploy passiert nur über den Lovable-Chat.
+
 ## Wer macht was
 
 Vorschlag. Alex entscheidet das am Ende selbst.
