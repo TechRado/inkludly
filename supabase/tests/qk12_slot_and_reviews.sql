@@ -106,6 +106,25 @@ SELECT public.qk_expect_fail_msg(
   'Fachkraefte duerfen Eltern-Felder nicht aendern'
 );
 
+-- Fehlende Unterschrift hat einen eigenen Code, auch wenn das Terminende schon vorbei ist.
+SELECT public.qk_clear_jwt();
+INSERT INTO public.bookings (
+  id, parent_id, sitter_profile_id, day_of_week, start_time, end_time, status, created_at
+) VALUES (
+  'cccccccc-cccc-cccc-cccc-ccccccccccc7',
+  '11111111-1111-1111-1111-111111111111',
+  'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1',
+  5, '10:00', '12:00', 'confirmed',
+  now() - interval '30 days'
+);
+SELECT public.qk_as_user('22222222-2222-2222-2222-222222222222');
+SELECT public.qk_expect_fail_msg(
+  'abschluss ohne unterschrift',
+  $$UPDATE public.bookings SET status = 'completed'
+    WHERE id = 'cccccccc-cccc-cccc-cccc-ccccccccccc7'$$,
+  'INKLUDLY_SIGNATURE_MISSING'
+);
+
 -- Sitter schliesst allein ab, beide Seiten bestaetigen die Zeiten,
 -- die Familie bestaetigt den Abschluss, danach ist die Bewertung moeglich.
 -- Die DB verlangt weiter alle drei Zeitstempel.

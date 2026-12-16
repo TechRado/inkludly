@@ -218,11 +218,16 @@ BEGIN
 
       IF OLD.status = 'confirmed'::public.booking_status
          AND NEW.status = 'completed'::public.booking_status
-         AND (
-           NEW.sitter_signature_confirmed_at IS NULL
-           OR now() < public.booking_slot_end(
-             OLD.created_at, OLD.day_of_week, OLD.start_time, OLD.end_time, OLD.ends_next_day
-           )
+         AND NEW.sitter_signature_confirmed_at IS NULL
+      THEN
+        RAISE EXCEPTION 'INKLUDLY_SIGNATURE_MISSING'
+          USING ERRCODE = 'check_violation';
+      END IF;
+
+      IF OLD.status = 'confirmed'::public.booking_status
+         AND NEW.status = 'completed'::public.booking_status
+         AND now() < public.booking_slot_end(
+           OLD.created_at, OLD.day_of_week, OLD.start_time, OLD.end_time, OLD.ends_next_day
          )
       THEN
         RAISE EXCEPTION 'INKLUDLY_BOOKING_END_NOT_REACHED'

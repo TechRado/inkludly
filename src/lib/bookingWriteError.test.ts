@@ -8,6 +8,12 @@ describe("bookingWriteError", () => {
     );
   });
 
+  it("translates a missing signature separately from the appointment end", () => {
+    expect(bookingWriteError({ message: "INKLUDLY_SIGNATURE_MISSING" })).toBe(
+      "Abschluss braucht die Unterschrift der Fachkraft",
+    );
+  });
+
   it("does not pass through an unknown database message", () => {
     expect(bookingWriteError({ message: "column hourly_rate_at_booking does not exist" })).toBe(
       "Das hat nicht geklappt. Bitte später erneut versuchen.",
