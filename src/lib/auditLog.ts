@@ -10,29 +10,10 @@ import { supabase } from "@/integrations/supabase/client";
  *
  * Schema-Hinweis: `audit_logs` hat (action, target_type, target_id, user_id,
  * metadata jsonb, timestamp). Zusatzfelder (user_role, user_agent, app_version,
- * reason, success, ip_address) werden in `metadata` mitgeschrieben — kein
- * Schema-Change nötig.
+ * reason, success) werden in `metadata` mitgeschrieben — kein Schema-Change nötig.
  */
 
 export const APP_VERSION = "2026.05.14";
-
-/**
- * SHA-256 Hash eines Blobs als hex-String.
- * Wird in audit_logs.metadata.pdfHash protokolliert, um Manipulation
- * eines exportierten Dokuments nachträglich erkennen zu können
- * (Best-Practice §126b BGB / DSGVO Art. 32).
- */
-export async function sha256Hex(blob: Blob): Promise<string> {
-  try {
-    const buf = await blob.arrayBuffer();
-    const digest = await crypto.subtle.digest("SHA-256", buf);
-    return Array.from(new Uint8Array(digest))
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("");
-  } catch {
-    return "";
-  }
-}
 
 export type AuditAction =
   // Legacy / spezifische Aktionen (bleiben weiter unterstützt)
