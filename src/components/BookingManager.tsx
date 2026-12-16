@@ -182,7 +182,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
     setUpdating(true);
     const booking = completeDialogBooking;
 
-    // Abschluss aus einem bestätigten Termin, zusammen mit der Unterschrift.
+    // Abschluss aus einem bestätigten Termin, bestätigt per Haken.
     // Dieses Frontend schickt hourly_rate_at_booking und total_price nicht mehr.
     // Ein älteres Frontend darf sie noch mitsenden: der Trigger behält die
     // gespeicherten Werte und lehnt den Abschluss deswegen nicht ab.
