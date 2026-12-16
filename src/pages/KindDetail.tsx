@@ -807,8 +807,8 @@ const KindDetail = () => {
               Einwilligung &amp; Gesundheitsdaten widerrufen
             </button>
             <p className="text-xs text-muted-foreground text-center mt-1 leading-relaxed">
-              Löscht Krankenkasse, Versichertennummer, Diagnosen und Notizen
-              dieses Kindes (DSGVO Art. 17).
+              Löscht Krankenkasse, Versichertennummer, Diagnosen, Förderbedarfe,
+              Pflegegrad und Notizen dieses Kindes (DSGVO Art. 17).
             </p>
           </div>
         )}
