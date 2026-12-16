@@ -162,8 +162,12 @@ describe("AI review flag", () => {
     expect(user).not.toMatch(/Diagnosen/);
     expect(user).not.toMatch(/Behinderungsbilder/);
     expect(source.indexOf("certificateAiReviewEnabled(")).toBeGreaterThan(-1);
+    expect(source.indexOf("manual_review: true")).toBeLessThan(source.indexOf("ai.gateway.lovable.dev"));
     expect(source.indexOf("certificateAiReviewEnabled(")).toBeLessThan(source.indexOf("ai.gateway.lovable.dev"));
-    expect(source).toMatch(/Die KI-Prüfung ist aus/);
+    expect(source).toMatch(/Wird manuell geprüft/);
+    for (const documentType of ["qualification", "arbeitszeugnis", "erste_hilfe_kind", "spezial_zertifikat", "fuehrungszeugnis"]) {
+      expect(reviewRoute({ aiEnabled: false, documentType })).toBe("manual_review");
+    }
   });
 
   it("hides AI skill accept controls while the frontend flag is off", () => {
@@ -173,7 +177,9 @@ describe("AI review flag", () => {
     expect(flags).toMatch(/export const aiVerificationEnabled = false/);
     expect(flags).toMatch(/accept_ai_skill_suggestion/);
     expect(flags).toMatch(/AiSkillSuggestions/);
-    expect(profile).toMatch(/Die automatische KI-Prüfung ist aus/);
+    const copy = readFileSync(resolve("src/lib/verificationCopy.ts"), "utf8");
+    expect(copy).toMatch(/Wird manuell geprüft/);
+    expect(profile).toMatch(/MANUAL_REVIEW_LABEL/);
     expect(profile).toMatch(/aiVerificationEnabled && aiSuggestions\.length > 0/);
     expect(profile).not.toMatch(/accept_ai_skill_suggestion/);
     expect(suggestions).toMatch(/if \(!aiVerificationEnabled/);

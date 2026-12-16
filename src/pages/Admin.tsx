@@ -10,6 +10,15 @@ import {
   sightingIsRecordable,
   utcToday,
 } from "@/lib/fuehrungszeugnisSighting";
+import {
+  FUEHRUNGSZEUGNIS_ADMIN_ARIA,
+  FUEHRUNGSZEUGNIS_ADMIN_BUTTON,
+  FUEHRUNGSZEUGNIS_CANCEL,
+  FUEHRUNGSZEUGNIS_CONFIRM,
+  FUEHRUNGSZEUGNIS_DIALOG_BODY,
+  FUEHRUNGSZEUGNIS_DIALOG_TITLE,
+  FUEHRUNGSZEUGNIS_TOAST_DELETED,
+} from "@/lib/verificationCopy";
 import { saveSightingThenRemoveCopy } from "../../supabase/functions/_shared/fuehrungszeugnisCopy";
 import AppShell from "@/components/AppShell";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -531,7 +540,7 @@ const Admin = () => {
         delete next[doc.id];
         return next;
       });
-      toast.success("Die Kopie wurde aus dem Speicher gelöscht.");
+      toast.success(FUEHRUNGSZEUGNIS_TOAST_DELETED);
     } else {
       const message = outcome.deleteError || "unbekannt";
       setPurgeErrors((prev) => ({ ...prev, [doc.id]: message }));
@@ -557,7 +566,7 @@ const Admin = () => {
         delete next[doc.id];
         return next;
       });
-      toast.success("Die Kopie wurde aus dem Speicher gelöscht.");
+      toast.success(FUEHRUNGSZEUGNIS_TOAST_DELETED);
       fetchData();
     }
     setSubmitting(false);
@@ -776,8 +785,14 @@ const Admin = () => {
                             )}
                             {isFuehrungszeugnis(d.document_type, d.education_label, d.file_path) ? (
                               <>
-                                <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => openSighting(d)}>
-                                  Eingesehen
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-8 text-xs"
+                                  aria-label={FUEHRUNGSZEUGNIS_ADMIN_ARIA}
+                                  onClick={() => openSighting(d)}
+                                >
+                                  {FUEHRUNGSZEUGNIS_ADMIN_BUTTON}
                                 </Button>
                                 {!d.copy_purged_at && sightings.some((s) => s.document_id === d.id) && (
                                   <Button
@@ -1074,9 +1089,9 @@ const Admin = () => {
       <Dialog open={!!sightingDoc} onOpenChange={() => setSightingDoc(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Führungszeugnis eingesehen</DialogTitle>
+            <DialogTitle>{FUEHRUNGSZEUGNIS_DIALOG_TITLE}</DialogTitle>
             <DialogDescription>
-              {sightingDoc && `${sitterNameMap[sightingDoc.sitter_profile_id] || "Sitter"}. Eine bestehende KI-Zeile ist nicht nötig. Die Freigabe setzt gültig bis heute oder später voraus. Die Datei wird nach dem Erfassen aus dem Speicher gelöscht.`}
+              {FUEHRUNGSZEUGNIS_DIALOG_BODY}
             </DialogDescription>
           </DialogHeader>
           <label className="block text-sm">
@@ -1098,10 +1113,10 @@ const Admin = () => {
             />
           </label>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setSightingDoc(null)}>Abbrechen</Button>
+            <Button variant="outline" onClick={() => setSightingDoc(null)}>{FUEHRUNGSZEUGNIS_CANCEL}</Button>
             <Button onClick={handleFuehrungszeugnisSighting} disabled={submitting}>
               {submitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              Erfassen
+              {FUEHRUNGSZEUGNIS_CONFIRM}
             </Button>
           </DialogFooter>
         </DialogContent>

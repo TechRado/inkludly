@@ -72,7 +72,7 @@ Dokumentkategorie:
 - "formal": Staatliche Urkunden, Diplome, IHK-Zertifikate, Berufsabschlüsse
 - "informal": Arbeitszeugnisse, Beurteilungen, Fortbildungsnachweise, Teilnahmebescheinigungen
 
-Bei informellen Dokumenten: Lies den gesamten Text sorgfältig und extrahiere ALLE erwähnten Fachkompetenzen, Behinderungsbilder und Praxiserfahrungen als kommagetrennte Stichpunkte für skills_summary.
+Bei informellen Dokumenten: Lies den gesamten Text und fasse fachliche Tätigkeiten und Fortbildungen als kommagetrennte Stichpunkte für skills_summary. Übernimm keine Gesundheitsdaten.
 Bei formalen Dokumenten: skills_summary kann leer bleiben oder die Fachrichtung enthalten.
 
 Bewerte mit dem confidence_score wie sicher du bist, dass das Dokument echt und lesbar ist:
@@ -118,7 +118,7 @@ ${educationLabel ? `WICHTIG: Der/die Fachkraft gibt an, dieses Dokument belege d
 
 2. Extrahiere die Basisdaten (Name, Qualifikation, Datum, Institution).
 
-3. Deep Analysis – Suche gezielt nach Praxiserfahrungen mit spezifischen Behinderungsbildern und Fachkompetenzen:
+3. Deep Analysis – Fasse fachliche Tätigkeiten und Fortbildungen zusammen, ohne Gesundheitsdaten:
    - Autismus-Spektrum, Down-Syndrom/Trisomie 21, ADHS/ADS
    - Cerebralparese, Epilepsie, Spina bifida
    - Magensonden-/PEG-Erfahrung, Tracheostoma-Versorgung
@@ -263,6 +263,26 @@ serve(async (req) => {
       return json(req, { error: "Forbidden" }, 403);
     }
 
+    const educationLabel = doc.education_label || undefined;
+    const aiEnabled = certificateAiReviewEnabled(Deno.env.get("CERTIFICATE_AI_REVIEW_ENABLED"));
+    // Flag off blocks every document type. No rate-limit call and no gateway.
+    if (!aiEnabled || reviewRoute({
+      aiEnabled,
+      documentType: doc.document_type,
+      educationLabel,
+      filePath,
+    }) === "manual_review") {
+      return json(req, {
+        success: true,
+        manual_review: true,
+        suggestion_only: false,
+        idempotent: true,
+        message: !aiEnabled
+          ? "Wird manuell geprüft."
+          : "Erweiterte Führungszeugnisse werden manuell geprüft und nicht an die KI übermittelt.",
+      });
+    }
+
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     if (!serviceRoleKey || !supabaseUrl) {
@@ -280,33 +300,11 @@ serve(async (req) => {
       return json(req, { error: "Zu viele Prüfungen. Bitte später erneut versuchen." }, 429);
     }
 
-    const educationLabel = doc.education_label || undefined;
     const docType = storedDocumentType({
       documentType: doc.document_type,
       educationLabel,
       filePath,
     });
-    const aiEnabled = certificateAiReviewEnabled(Deno.env.get("CERTIFICATE_AI_REVIEW_ENABLED"));
-
-    // The stored upload row decides the type. A client value of qualification
-    // cannot pull a Führungszeugnis into the model. With the flag off, nothing
-    // is sent to the model.
-    if (reviewRoute({
-      aiEnabled,
-      documentType: doc.document_type,
-      educationLabel,
-      filePath,
-    }) === "manual_review") {
-      return json(req, {
-        success: true,
-        manual_review: true,
-        suggestion_only: false,
-        idempotent: true,
-        message: !aiEnabled
-          ? "Die KI-Prüfung ist aus. Das Dokument geht in die manuelle Admin-Prüfung."
-          : "Erweiterte Führungszeugnisse werden manuell geprüft und nicht an die KI übermittelt.",
-      });
-    }
 
     const { data: existingVerification, error: existingErr } = await authClient
       .from("sitter_verifications")
