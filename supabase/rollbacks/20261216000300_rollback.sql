@@ -30,6 +30,7 @@ CREATE TRIGGER on_auth_user_created
 
 DROP TRIGGER IF EXISTS trg_user_role_whitelist_constraint ON public.user_roles;
 DROP FUNCTION IF EXISTS public.enforce_user_role_whitelist();
+DROP FUNCTION IF EXISTS public.role_from_signup_metadata(text);
 
 DROP TRIGGER IF EXISTS trg_guard_user_role_assignment ON public.user_roles;
 DROP FUNCTION IF EXISTS public.guard_user_role_assignment();
