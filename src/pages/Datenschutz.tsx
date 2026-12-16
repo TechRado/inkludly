@@ -1,6 +1,6 @@
 import AppShell from "@/components/AppShell";
 import { useState } from "react";
-import { ChevronDown, ChevronUp, Download, Mail } from "lucide-react";
+import { ChevronDown, ChevronUp, Mail } from "lucide-react";
 
 const Datenschutz = () => {
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -29,7 +29,7 @@ const Datenschutz = () => {
                 datenschutz@inkludly.de
               </a>
               <p className="text-muted-foreground">Telefon: 01726 857260</p>
-              <p className="text-muted-foreground">Bearbeitungszeit: 30 Tage (DSGVO Standard)</p>
+              <p className="text-muted-foreground">Bearbeitungszeit: innerhalb eines Monats (Art. 12 DSGVO)</p>
             </div>
           </div>
         </div>
@@ -46,18 +46,34 @@ const Datenschutz = () => {
           <div>
             <p className="font-semibold text-foreground mb-2">Stammdaten (immer erforderlich):</p>
             <ul className="space-y-1 ml-3 text-muted-foreground text-sm">
-              <li>✓ Name, E-Mail, Telefon</li>
-              <li>✓ Wohnort (PLZ, Stadt)</li>
+              <li>✓ Name, E-Mail</li>
+              <li>✓ Wohnort (PLZ, Stadt), bei Eltern optional Straße und Hausnummer</li>
               <li>✓ Passwort (gehashed, nicht einsehbar)</li>
             </ul>
           </div>
           <div>
             <p className="font-semibold text-foreground mb-2">Kinddaten & Profil:</p>
             <ul className="space-y-1 ml-3 text-muted-foreground text-sm">
-              <li>✓ Name, Geburtsdatum, Foto (optional)</li>
-              <li>✓ Diagnosen, Pflegegrad, Beeinträchtigungen</li>
-              <li>✓ Medizinische Informationen (Allergien, Medikation)</li>
-              <li>✓ Betreuungshinweise & Notfallpläne</li>
+              <li>✓ Vorname, Geburtsjahr, Avatar (optional)</li>
+              <li>✓ Diagnosen, Förderbedarfe, Pflegegrad, Kommunikationsform</li>
+              <li>✓ Tierhaarallergie, Rauchempfindlichkeit, Sprachen</li>
+              <li>✓ Krankenkasse, Versicherungsnummer, Betreuungshinweise (Notizen)</li>
+            </ul>
+          </div>
+          <div>
+            <p className="font-semibold text-foreground mb-2">Betreuungspersonen (Sitter):</p>
+            <ul className="space-y-1 ml-3 text-muted-foreground text-sm">
+              <li>✓ Profilangaben: Erfahrung, Qualifikationen (Selbstangabe), Sprachen, Umkreis, Stundensatz, Haustiere, Raucher</li>
+              <li>✓ Hochgeladene Nachweise und der Vermerk zur Einsicht ins Führungszeugnis</li>
+            </ul>
+          </div>
+          <div>
+            <p className="font-semibold text-foreground mb-2">Bei der Nutzung (alle):</p>
+            <ul className="space-y-1 ml-3 text-muted-foreground text-sm">
+              <li>✓ Nachrichten, Anfragen und Buchungen</li>
+              <li>✓ Bewertungen und Feedback</li>
+              <li>✓ Aufrufe von Sitter-Profilen: Zeitpunkt und, falls eingeloggt, Ihre Nutzer-ID, sonst eine zufällige Geräte-ID (im Browser gespeichert). Die Betreuungsperson sieht ihre Aufrufe.</li>
+              <li>✓ Budget-Check (optional): Pflegegrad, geplante Leistungen, Arbeitszeit unter 30 Stunden</li>
             </ul>
           </div>
         </div>
@@ -76,22 +92,26 @@ const Datenschutz = () => {
           </div>
 
           <p className="text-muted-foreground">
-            Folgende Felder werden als besonders schützenswert behandelt und clientseitig verschlüsselt:
+            Folgende Angaben zu Ihrem Kind sind Gesundheitsdaten:
           </p>
           <ul className="list-disc pl-5 space-y-0.5 text-muted-foreground">
-            <li>🔒 Diagnosen & Förderbedarfe</li>
-            <li>🔒 Pflegegrad und Beeinträchtigungsgrad</li>
-            <li>🔒 Krankenkasse und Versicherungsnummer</li>
-            <li>🔒 Besondere Betreuungshinweise (Notizen)</li>
-            <li>🔒 Medizinische Daten (Epilepsie, Diabetes, Allergien)</li>
-            <li>🔒 Notfallpläne und Medikationsdaten</li>
+            <li>Diagnosen, Förderbedarfe und Pflegegrad</li>
+            <li>Krankenkasse und Versicherungsnummer</li>
+            <li>Besondere Betreuungshinweise (Notizen)</li>
           </ul>
+          <p className="text-muted-foreground">
+            Krankenkasse, Versicherungsnummer und Notizen werden zusätzlich verschlüsselt gespeichert
+            (siehe Abschnitt 4). Diagnosen, Förderbedarfe und Pflegegrad werden derzeit nicht zusätzlich
+            verschlüsselt. Sie sind durch Zugriffsregeln in der Datenbank geschützt: Sehen können sie nur
+            Sie selbst und die Administratoren von inkludly. Betreuungspersonen erhalten über inkludly
+            keinen Zugriff darauf.
+          </p>
 
           <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3 mt-2">
             <p className="font-semibold text-emerald-900 mb-1">✅ Ihre Einwilligung</p>
             <p className="text-emerald-800 text-xs">
-              Beim Anlegen Ihres Profils werden Sie gefragt: "Darf inkludly diese Gesundheitsdaten speichern?" 
-              Sie können diese Einwilligung jederzeit widerrufen.
+              Bevor Sie ein Kind anlegen, bitten wir Sie um Ihre ausdrückliche Einwilligung
+              (Dialog „Einwilligung Gesundheitsdaten“). Sie können sie jederzeit auf der Seite Ihres Kindes widerrufen.
             </p>
           </div>
         </div>
@@ -99,36 +119,22 @@ const Datenschutz = () => {
     },
     {
       id: "4-verschlüsselung",
-      title: "4. AES-256-GCM Verschlüsselung",
+      title: "4. Verschlüsselung",
       content: (
         <div className="space-y-3 text-sm text-slate-700">
-          <div className="bg-blue-50 border border-sky-200 rounded-lg p-3">
-            <p className="font-semibold text-sky-900 mb-2">🔐 Wie funktioniert die Verschlüsselung?</p>
-            <ol className="space-y-1 text-sky-800 text-xs ml-3 list-decimal">
-              <li><strong>Im Browser:</strong> Sie geben Ihre Diagnose ein → wird sofort verschlüsselt</li>
-              <li><strong>Transport:</strong> Nur die verschlüsselte Version verlässt Ihr Gerät</li>
-              <li><strong>Speichern:</strong> Datenbank speichert <code className="bg-sky-900/10 px-1 py-0.5 rounded">enc:v1:AgE2nM...</code></li>
-              <li><strong>Abruf:</strong> Nur Sie können es mit Ihrem persönlichen Schlüssel entschlüsseln</li>
-            </ol>
-          </div>
-
           <p className="text-muted-foreground">
-            Alle sensiblen Daten werden vor der Speicherung mit dem Standard <strong>AES-256-GCM</strong> 
-            (Advanced Encryption Standard, 256-Bit-Schlüssel, Galois/Counter Mode) clientseitig verschlüsselt:
+            Alle Verbindungen zwischen Ihrem Gerät und inkludly sind per TLS verschlüsselt.
           </p>
-          <ul className="list-disc pl-5 space-y-0.5 text-muted-foreground text-sm">
-            <li>Die Verschlüsselung erfolgt direkt auf Ihrem Gerät, bevor die Daten unseren Server erreichen.</li>
-            <li>Der Schlüssel wird aus Ihrer Benutzer-ID abgeleitet und ist nur für Sie zugänglich.</li>
-            <li>Selbst bei einem hypothetischen Datenbankzugriff durch Dritte bleiben die Daten unlesbar.</li>
-            <li>Verschlüsselte Werte sind am Präfix <code className="text-xs bg-muted px-1 py-0.5 rounded">enc:</code> erkennbar.</li>
-          </ul>
-
-          <div className="bg-slate-100 rounded p-2 mt-2">
-            <p className="text-slate-700 text-xs">
-              <strong>Automatische Migration:</strong> Bestehende Altdaten werden beim nächsten Login 
-              automatisch neu verschlüsselt – Sie müssen nichts tun.
-            </p>
-          </div>
+          <p className="text-muted-foreground">
+            Krankenkasse, Versicherungsnummer und Notizen zu Ihrem Kind werden zusätzlich auf unserem
+            Server mit AES-256-GCM verschlüsselt, bevor sie gespeichert werden. Der Schlüssel liegt
+            nur auf dem Server und nicht im Browser. In der Datenbank stehen diese Werte nur
+            verschlüsselt (erkennbar am Präfix <code className="text-xs bg-muted px-1 py-0.5 rounded">enc:</code>).
+          </p>
+          <p className="text-muted-foreground">
+            Andere Angaben, auch Diagnosen und Pflegegrad, werden nicht zusätzlich verschlüsselt.
+            Wir arbeiten daran, diesen Schutz zu erweitern, und passen diese Erklärung dann an.
+          </p>
         </div>
       ),
     },
@@ -147,33 +153,15 @@ const Datenschutz = () => {
             <tbody className="space-y-1">
               <tr className="border-b border-slate-200">
                 <td className="py-1 text-muted-foreground">Gesundheitsdaten (Diagnosen, Pflegegrad)</td>
-                <td className="py-1 text-muted-foreground">10 Jahre nach letztem Kontakt</td>
-              </tr>
-              <tr className="border-b border-slate-200">
-                <td className="py-1 text-muted-foreground">Rechnungen & Zahlungen</td>
-                <td className="py-1 text-muted-foreground">10 Jahre (Steuerpflicht)</td>
-              </tr>
-              <tr className="border-b border-slate-200">
-                <td className="py-1 text-muted-foreground">Support-Tickets</td>
-                <td className="py-1 text-muted-foreground">3 Jahre</td>
-              </tr>
-              <tr className="border-b border-slate-200">
-                <td className="py-1 text-muted-foreground">Nachrichten</td>
-                <td className="py-1 text-muted-foreground">Solange Beziehung + 2 Jahre</td>
+                <td className="py-1 text-muted-foreground">Bis Sie sie löschen, die Einwilligung widerrufen oder Ihr Konto gelöscht wird</td>
               </tr>
               <tr>
-                <td className="py-1 text-muted-foreground">Website-Logs</td>
-                <td className="py-1 text-muted-foreground">30 Tage</td>
+                <td className="py-1 text-muted-foreground">Nachrichten, Buchungen, Feedback, Bestätigungen, Protokolle</td>
+                <td className="py-1 text-muted-foreground">Derzeit keine automatische Löschung. Auf Anfrage löschen wir sie, soweit keine Aufbewahrungspflicht besteht.</td>
               </tr>
             </tbody>
           </table>
 
-          <div className="bg-slate-100 rounded p-2 mt-2">
-            <p className="text-slate-700 text-xs">
-              <strong>Automatische Löschung:</strong> Nach 2 Jahren Inaktivität werden Ihre Daten 
-              automatisch gelöscht – Sie müssen nichts tun.
-            </p>
-          </div>
         </div>
       ),
     },
@@ -185,7 +173,7 @@ const Datenschutz = () => {
           <div className="space-y-2">
             <div>
               <p className="font-semibold text-foreground">📥 Auskunftsrecht (Art. 15)</p>
-              <p className="text-muted-foreground text-xs">Sie können alle Ihre Daten exportieren – als CSV/JSON zum Download.</p>
+              <p className="text-muted-foreground text-xs">Schreiben Sie an datenschutz@inkludly.de. Sie erhalten eine Kopie Ihrer gespeicherten Daten.</p>
             </div>
             <div>
               <p className="font-semibold text-foreground">✏️ Berichtigungsrecht (Art. 16)</p>
@@ -194,23 +182,26 @@ const Datenschutz = () => {
             <div>
               <p className="font-semibold text-foreground">🗑️ Löschungsrecht (Art. 17 – „Recht auf Vergessen")</p>
               <p className="text-muted-foreground text-xs">
-                Klick auf „Konto löschen" → 30 Tage Bedenkzeit → automatische Löschung. 
-                Ausnahme: Zahlungshistorie (10 Jahre wegen Steuern).
+                Schreiben Sie an datenschutz@inkludly.de. Wir löschen Ihr Konto, Ihr Profil und die Daten
+                Ihrer Kinder. Nachrichten, Buchungen, Bestätigungs- und Protokolleinträge sowie hochgeladene
+                Dateien werden derzeit nicht automatisch mitgelöscht. Auf Anfrage löschen wir auch diese,
+                soweit keine Aufbewahrungspflicht besteht. Wird das Konto einer Betreuungsperson gelöscht, werden
+                ihre Buchungen, Bewertungen und Nachweis-Einträge mitgelöscht. inkludly wickelt keine Zahlungen ab.
               </p>
             </div>
             <div>
               <p className="font-semibold text-foreground">🛑 Einschränkungsrecht (Art. 18)</p>
-              <p className="text-muted-foreground text-xs">Ihre Daten werden nicht verarbeitet, während wir prüfen.</p>
+              <p className="text-muted-foreground text-xs">Sie können verlangen, dass wir die Verarbeitung Ihrer Daten einschränken.</p>
             </div>
             <div>
               <p className="font-semibold text-foreground">📤 Datenübertragbarkeit (Art. 20)</p>
-              <p className="text-muted-foreground text-xs">Ihre Daten in Standard-Format zu anderem Service exportieren.</p>
+              <p className="text-muted-foreground text-xs">Auf Anfrage erhalten Sie Ihre Daten in einem gängigen maschinenlesbaren Format (z. B. JSON).</p>
             </div>
             <div>
               <p className="font-semibold text-foreground">⏮️ Widerruf der Einwilligung (Art. 7)</p>
               <p className="text-muted-foreground text-xs">
-                Einwilligung zu Gesundheitsdaten jederzeit widerrufen. 
-                Ihre Daten werden dann nicht mehr mit Sitter geteilt.
+                Sie können Ihre Einwilligung jederzeit auf der Seite Ihres Kindes widerrufen. Beim Widerruf für ein Kind löschen wir
+                Krankenkasse, Versicherungsnummer, Notizen, Diagnosen, Förderbedarfe und Pflegegrad dieses Kindes.
               </p>
             </div>
           </div>
@@ -221,7 +212,7 @@ const Datenschutz = () => {
               Schreiben Sie an <a href="mailto:datenschutz@inkludly.de" className="underline">datenschutz@inkludly.de</a>
             </p>
             <p className="text-emerald-800 text-xs mt-2">
-              <strong>Antwort innerhalb von 30 Tagen (DSGVO-Frist).</strong>
+              <strong>Antwort innerhalb eines Monats (Art. 12 DSGVO).</strong>
             </p>
           </div>
         </div>
@@ -233,14 +224,12 @@ const Datenschutz = () => {
       content: (
         <div className="space-y-2 text-sm text-slate-700">
           <ul className="space-y-1 ml-3">
-            <li>✅ <strong>AES-256-GCM Verschlüsselung</strong> für sensible Daten (clientseitig)</li>
-            <li>✅ <strong>TLS 1.3+</strong> für alle Verbindungen (Transport-Verschlüsselung)</li>
-            <li>✅ <strong>Row-Level Security (RLS)</strong> – jeder sieht nur eigene Daten</li>
-            <li>✅ <strong>Zugriffsprotokollierung</strong> – Wer, wann, was auf Gesundheitsdaten zugegriffen hat</li>
-            <li>✅ <strong>Automatische Backups</strong> mit Verschlüsselung</li>
-            <li>✅ <strong>Passwort-Hashing</strong> mit bcrypt (nicht umkehrbar)</li>
-            <li>✅ <strong>Session-Timeout</strong> nach 30 Minuten Inaktivität</li>
-            <li>✅ <strong>Penetrationstesting</strong> (geplant vor Live-Start)</li>
+            <li>✅ <strong>TLS</strong> für alle Verbindungen (Transport-Verschlüsselung)</li>
+            <li>✅ <strong>AES-256-GCM</strong> für Krankenkasse, Versicherungsnummer und Notizen (serverseitig)</li>
+            <li>✅ <strong>Row-Level Security (RLS)</strong>: Zugriffsregeln in der Datenbank, jeder sieht nur, was er sehen darf</li>
+            <li>✅ <strong>Protokoll für Admin-Aktionen</strong>, zum Beispiel beim Löschen von Konten</li>
+            <li>✅ <strong>Passwörter</strong> werden nur als Hash gespeichert (nicht umkehrbar)</li>
+            <li>✅ <strong>Führungszeugnis:</strong> Nach der Einsicht speichern wir Einsichtsdatum, „gültig bis“ und wer eingesehen hat, und löschen die hochgeladene Datei. Bis zur Einsicht liegt sie in einem geschützten Speicher.</li>
           </ul>
         </div>
       ),
@@ -256,21 +245,12 @@ const Datenschutz = () => {
 
           <div className="space-y-2 text-xs">
             <div className="border-l-4 border-emerald-500 pl-3">
-              <p className="font-semibold text-foreground">Supabase (Datenbank, Irland)</p>
-              <p className="text-muted-foreground">Speichert alle Ihre Daten mit Verschlüsselung & Backups</p>
-              <p className="text-slate-500">✅ DPA unterzeichnet</p>
-            </div>
-            <div className="border-l-4 border-sky-500 pl-3">
-              <p className="font-semibold text-foreground">Stripe (Zahlungen, USA)</p>
-              <p className="text-muted-foreground">Verarbeitet Zahlungen – erhält NUR Transaktions-ID & Rechnungsadresse</p>
-              <p className="text-slate-500">✅ DPA vorhanden | SCCs eingerichtet</p>
-              <p className="text-slate-500">Grundlage der Übermittlung: EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO)</p>
+              <p className="font-semibold text-foreground">Lovable (Hosting und Datenbank über Lovable Cloud auf Basis von Supabase)</p>
+              <p className="text-muted-foreground">Betreibt die Website und speichert Ihre Daten</p>
             </div>
             <div className="border-l-4 border-violet-500 pl-3">
-              <p className="font-semibold text-foreground">SendGrid/Email (E-Mail, USA)</p>
-              <p className="text-muted-foreground">Sendet Buchungsbestätigungen – erhält NUR Name & E-Mail, KEINE Gesundheitsdaten</p>
-              <p className="text-slate-500">✅ DPA vorhanden</p>
-              <p className="text-slate-500">Grundlage der Übermittlung: EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO)</p>
+              <p className="font-semibold text-foreground">E-Mail-Versand über Lovable</p>
+              <p className="text-muted-foreground">Sendet Anmelde-Mails (Bestätigung, Passwort, E-Mail-Änderung). Erhält Ihre E-Mail-Adresse, keine Gesundheitsdaten.</p>
             </div>
           </div>
 
@@ -284,116 +264,89 @@ const Datenschutz = () => {
       ),
     },
     {
+      id: "8a-ki",
+      title: "8a. KI-Prüfung (Lovable AI Gateway)",
+      content: (
+        <div className="space-y-3 text-sm text-slate-700">
+          <p className="text-muted-foreground">
+            Erweiterte Führungszeugnisse werden nicht an das Lovable AI Gateway übermittelt.
+            Sie bleiben in der manuellen Prüfung.
+          </p>
+          <p className="text-muted-foreground">
+            Die automatische KI-Vorprüfung anderer Nachweise ist ausgeschaltet. Hochgeladene
+            Nachweise werden derzeit nicht an das Lovable AI Gateway übermittelt und nur von
+            Menschen geprüft. Schalten wir eine KI-Prüfung wieder ein, passen wir diese Erklärung
+            vorher an und fragen nach Ihrer Einwilligung.
+          </p>
+        </div>
+      ),
+    },
+    {
       id: "9-notfallplan",
       title: "9. Notfallpläne bei Epilepsie & Diabetes Typ 1",
       content: (
         <div className="space-y-2 text-sm text-slate-700">
-          <div className="bg-rose-50 border border-rose-200 rounded-lg p-3">
-            <p className="font-semibold text-rose-900 mb-2">⚠️ Diese Daten sind lebensrettend</p>
-            <p className="text-rose-800 text-xs mb-2">
-              Falls Ihr Kind an Epilepsie oder Diabetes Typ 1 leidet, 
-              <strong> muss ein schriftlicher Notfallplan vorliegen</strong>.
-            </p>
-            <p className="text-rose-800 text-xs">
-              <strong>Ohne diesen Plan:</strong> Wir können keine Buchung bestätigen. 
-              Das ist zum Schutz Ihres Kindes.
-            </p>
-          </div>
-
-          <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3 mt-2">
-            <p className="font-semibold text-emerald-900 mb-1">✅ So funktioniert's</p>
-            <ol className="text-emerald-800 text-xs ml-3 list-decimal space-y-0.5">
-              <li>Sie laden den Notfallplan als PDF hoch</li>
-              <li>Wir speichern ihn verschlüsselt</li>
-              <li>Nur authentifizierte Sitter sehen ihn (nach Ihrer Freigabe)</li>
-              <li>Die Sitter erhalten eine Kopie vor jeder Betreuung</li>
-            </ol>
-          </div>
+          <p className="text-muted-foreground">
+            Bei Epilepsie, Diabetes Typ 1, Anaphylaxie oder Beatmung braucht es einen schriftlichen
+            Notfallplan. Bitte geben Sie ihn der Betreuungsperson direkt und besprechen Sie ihn vor
+            dem ersten Einsatz.
+          </p>
+          <p className="text-muted-foreground">
+            inkludly speichert keine Notfallpläne und prüft sie nicht.
+          </p>
         </div>
       ),
     },
     {
       id: "9b-signaturen",
-      title: "9b. Digitale Signaturen & Abrechnungs-PDFs",
+      title: "9b. Digitale Unterschrift und Bestätigung",
       content: (
         <div className="space-y-3 text-sm text-slate-700">
           <p className="text-muted-foreground">
-            Für Verhinderungspflege- und Sitter-Abrechnungen erfassen wir digitale Signaturen
-            (Eltern und Sitter:in) und erzeugen daraus PDFs für die Pflegekasse.
+            Wenn Sie in der App eine Unterschrift speichern oder eine Erklärung bestätigen,
+            speichern wir die unten genannten Angaben. Die Unterschrift bleibt in Ihrem Konto.
+            inkludly übermittelt sie nicht an eine Pflegekasse.
           </p>
 
           <div>
             <p className="font-semibold text-foreground mb-1">Was wird gespeichert</p>
             <ul className="space-y-1 ml-3 text-muted-foreground text-xs list-disc">
-              <li>Signatur als PNG (in <code>profiles_private.signature_data</code> bzw. pro Buchung in <code>bookings.sitter_signature_confirmed_at</code>)</li>
-              <li>Audit-Eintrag mit User-ID, Zeitstempel, IP-Adresse, User-Agent, App-Version</li>
-              <li>SHA-256-Hash jedes erzeugten PDFs (Manipulations­schutz)</li>
-              <li>Bestätigungs-Log (<code>confirmation_logs</code>) mit Klartextname und Pfad zur archivierten PDF</li>
+              <li>Unterschriftsbild (PNG) in <code>profiles_private.signature_data</code></li>
+              <li>
+                Audit-Eintrag in <code>audit_logs</code>, geschrieben über <code>log_audit_event</code>:
+                Nutzer-ID, Zeitpunkt, Aktion und Bezug. In den Metadaten stehen die App-Version
+                und der User-Agent. Die IP-Adresse wird bei diesem Speichervorgang nicht mitgeschrieben.
+              </li>
+              <li>
+                Aus früheren Versionen der App können Bestätigungen in <code>confirmation_logs</code>
+                gespeichert sein (Name, Art der Bestätigung, Zeitpunkt, App-Version, PDF-Pfad). Die
+                IP-Adressen darin löschen wir. Neue Einträge entstehen nicht mehr.
+              </li>
             </ul>
+            <p className="text-muted-foreground text-xs mt-2">
+              Dieselben Angaben nennt der Hinweis an der Unterschrift: Unterschriftsbild sowie im
+              Protokoll Zeitpunkt, App-Version und Browser-Kennung (User-Agent). Eine IP-Adresse wird
+              nicht erfasst.
+            </p>
           </div>
 
           <div>
             <p className="font-semibold text-foreground mb-1">Rechtsgrundlage</p>
-            <ul className="space-y-1 ml-3 text-muted-foreground text-xs list-disc">
-              <li>Art. 6 Abs. 1 lit. b DSGVO — Vertragserfüllung (Abrechnung mit Pflegekasse)</li>
-              <li>Art. 6 Abs. 1 lit. c DSGVO — rechtliche Verpflichtung nach §39 SGB XI</li>
-              <li>Art. 9 Abs. 2 lit. h DSGVO — Gesundheitsdaten zur Sozial­leistungs­erbringung</li>
-              <li>§126b BGB — Textform mit eindeutiger Zuordnung zum Erklärenden</li>
-            </ul>
-          </div>
-
-          <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3">
-            <p className="font-semibold text-emerald-900 mb-1">✅ Pflegekassen-Abrechnung (§39 SGB XI)</p>
-            <p className="text-emerald-800 text-xs">
-              Die digitale Bestätigung mit Audit-Trail und PDF-Hash ist hier rechtsgültig.
-              Pflegekassen akzeptieren elektronische Unterschriften, sofern sie eindeutig
-              zuzuordnen, mit Zeitstempel versehen und im Original abrufbar sind — alle vier
-              Bedingungen erfüllen wir.
-            </p>
-          </div>
-
-          <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
-            <p className="font-semibold text-amber-900 mb-1">⚠ DRV-Rentenantrag V0060</p>
-            <p className="text-amber-900 text-xs">
-              Für die Anerkennung von Pflege­zeiten als Renten­beiträge verlangt die Deutsche
-              Renten­versicherung nach §126a BGB eine <strong>handschriftliche</strong> Unterschrift
-              auf dem ausgedruckten Formular — oder eine qualifizierte elektronische Signatur
-              (QES) über das DRV-Online-Portal mit ELSTER bzw. AusweisApp. Unsere App-interne
-              digitale Bestätigung allein reicht hier nicht.
-            </p>
-          </div>
-
-          <div>
-            <p className="font-semibold text-foreground mb-1">Sicherheit (Art. 32 DSGVO)</p>
-            <ul className="space-y-1 ml-3 text-muted-foreground text-xs list-disc">
-              <li>Verschlüsselung at-rest: AES-256 in Lovable Cloud (PostgreSQL)</li>
-              <li>Transport: HTTPS / TLS 1.3</li>
-              <li>Zugriffs­kontrolle: Row-Level-Security — nur du siehst deine Signatur</li>
-              <li>Audit-Logs sind <em>append-only</em> (RLS verbietet UPDATE/DELETE)</li>
-            </ul>
-          </div>
-
-          <div>
-            <p className="font-semibold text-foreground mb-1">Empfänger</p>
             <p className="text-muted-foreground text-xs">
-              Signierte Abrechnungs-PDFs werden von dir als Versicherte:r an die zuständige
-              Pflegekasse übermittelt. inkludly leitet die Daten nicht eigenständig weiter.
+              Die Speicherung erfolgt zur Durchführung der Nutzung und zum Nachweis,
+              dass die Bestätigung abgegeben wurde (Art. 6 Abs. 1 lit. b und lit. f DSGVO).
             </p>
           </div>
 
           <div>
             <p className="font-semibold text-foreground mb-1">Speicherdauer</p>
             <p className="text-muted-foreground text-xs">
-              10 Jahre ab Erstellung (steuer- und sozial­rechtliche Aufbewahrungs­frist).
-              Danach werden Signatur und Audit-Eintrag gelöscht oder pseudonymisiert.
-              Solange Abrechnungen noch laufen, besteht kein Recht auf vorzeitige Löschung
-              (Art. 17 Abs. 3 lit. b DSGVO).
+              Derzeit keine automatische Löschung. Auf Anfrage löschen wir diese Einträge, soweit keine Aufbewahrungspflicht besteht.
             </p>
           </div>
 
           <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-700">
-            Du kannst jederzeit Auskunft (Art. 15) oder — nach Ablauf der Aufbewahrungsfrist
-            — Löschung (Art. 17) verlangen: <a href="mailto:datenschutz@inkludly.de" className="text-emerald-600 underline">datenschutz@inkludly.de</a>
+            Auskunft zu diesen Angaben: <a href="mailto:datenschutz@inkludly.de" className="text-emerald-600 underline">datenschutz@inkludly.de</a>
           </div>
         </div>
       ),
@@ -444,7 +397,7 @@ const Datenschutz = () => {
               datenschutz@inkludly.de
             </a>
             <p className="text-emerald-800 text-xs mt-2">
-              Bearbeitungszeit: 30 Tage (DSGVO Standard), meist schneller.
+              Bearbeitungszeit: innerhalb eines Monats (Art. 12 DSGVO), meist schneller.
             </p>
           </div>
 
@@ -457,8 +410,8 @@ const Datenschutz = () => {
 
           <div className="bg-slate-100 rounded p-2 mt-2">
             <p className="text-slate-700 text-xs">
-              <strong>Sicherheitsmeldung:</strong> Falls wir einen Datenschutzverstoß entdecken, 
-              informieren wir Sie per E-Mail innerhalb von 72 Stunden.
+              <strong>Sicherheitsmeldung:</strong> Falls eine Datenpanne ein hohes Risiko für Sie bedeutet,
+              informieren wir Sie unverzüglich.
             </p>
           </div>
         </div>
@@ -473,7 +426,7 @@ const Datenschutz = () => {
         <div className="mb-6 pb-4 border-b border-slate-200">
           <h1 className="text-2xl font-bold text-foreground mb-1">Datenschutzerklärung</h1>
           <p className="text-sm text-muted-foreground">inkludly – Transparent über Ihre Daten</p>
-          <p className="text-xs text-slate-500 mt-2">Stand: Mai 2026 | Gültig ab: [EINFÜGUNGSDATUM]</p>
+          <p className="text-xs text-slate-500 mt-2">Stand: Dezember 2026</p>
         </div>
 
         {/* Intro Alert */}
