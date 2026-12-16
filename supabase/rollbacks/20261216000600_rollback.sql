@@ -71,6 +71,16 @@ DROP POLICY IF EXISTS "Admins can read fuehrungszeugnis sightings"
 DROP POLICY IF EXISTS "Admins can insert fuehrungszeugnis sightings"
   ON public.fuehrungszeugnis_sightings;
 
+DROP TRIGGER IF EXISTS trg_block_document_delete_after_sighting
+  ON public.sitter_documents;
+DROP FUNCTION IF EXISTS public.block_document_delete_after_sighting();
+
+-- View und Funktionen zuerst loesen, sonst zeigen sie nach dem Umbenennen
+-- auf eine fehlende Tabelle.
+DROP VIEW IF EXISTS public.sitter_verification_effective;
+DROP FUNCTION IF EXISTS public.sitter_verification_ranking_points(uuid);
+DROP FUNCTION IF EXISTS public.sitter_fuehrungszeugnis_current(uuid);
+
 DO $$
 BEGIN
   IF to_regclass('public.fuehrungszeugnis_sightings') IS NOT NULL
@@ -78,5 +88,71 @@ BEGIN
   THEN
     ALTER TABLE public.fuehrungszeugnis_sightings
       RENAME TO fuehrungszeugnis_sightings_backup_20261216000600;
+  END IF;
+END $$;
+
+CREATE OR REPLACE FUNCTION public.sitter_fuehrungszeugnis_current(_sitter_profile_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.fuehrungszeugnis_sightings_backup_20261216000600 s
+    WHERE s.sitter_profile_id = _sitter_profile_id
+      AND s.valid_until >= CURRENT_DATE
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.sitter_verification_ranking_points(_sitter_profile_id uuid)
+RETURNS integer
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+  SELECT CASE
+    WHEN public.sitter_fuehrungszeugnis_current(_sitter_profile_id) THEN 50
+    ELSE 0
+  END;
+$$;
+
+CREATE OR REPLACE VIEW public.sitter_verification_effective
+WITH (security_invoker = false) AS
+SELECT
+  sp.id AS sitter_profile_id,
+  public.sitter_fuehrungszeugnis_current(sp.id) AS is_verified,
+  public.sitter_verification_ranking_points(sp.id) AS ranking_points,
+  CASE
+    WHEN public.sitter_fuehrungszeugnis_current(sp.id) THEN 'manual_approved'
+    ELSE 'pending'
+  END AS verification_status,
+  (
+    SELECT max(s.viewed_at)
+    FROM public.fuehrungszeugnis_sightings_backup_20261216000600 s
+    WHERE s.sitter_profile_id = sp.id
+      AND s.valid_until >= CURRENT_DATE
+  ) AS viewed_at
+FROM public.sitter_profiles sp;
+
+REVOKE ALL ON TABLE public.sitter_verification_effective FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.sitter_fuehrungszeugnis_current(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.sitter_verification_ranking_points(uuid) FROM PUBLIC;
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE 'REVOKE ALL ON TABLE public.sitter_verification_effective FROM anon';
+    EXECUTE 'GRANT SELECT ON TABLE public.sitter_verification_effective TO anon';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.sitter_fuehrungszeugnis_current(uuid) TO anon';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.sitter_verification_ranking_points(uuid) TO anon';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE 'REVOKE ALL ON TABLE public.sitter_verification_effective FROM authenticated';
+    EXECUTE 'GRANT SELECT ON TABLE public.sitter_verification_effective TO authenticated';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.sitter_fuehrungszeugnis_current(uuid) TO authenticated';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.sitter_verification_ranking_points(uuid) TO authenticated';
   END IF;
 END $$;

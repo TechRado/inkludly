@@ -71,7 +71,7 @@ import {
   FUEHRUNGSZEUGNIS_STATUS_WAITING,
   FUEHRUNGSZEUGNIS_UPLOAD,
   MANUAL_REVIEW_LABEL,
-  fuehrungszeugnisSeenOnLabel,
+  fuehrungszeugnisSitterStatusLabel,
 } from "@/lib/verificationCopy";
 import LanguagePicker from "@/components/LanguagePicker";
 import ManualTrackingDialog from "@/components/ManualTrackingDialog";
@@ -1222,7 +1222,7 @@ const SitterProfile = () => {
                       || String(doc.education_label || "").toLowerCase().includes("fuehrungszeugnis"),
                     );
                     if (!submitted) return FUEHRUNGSZEUGNIS_STATUS_NONE;
-                    if (fuehrungszeugnisViewedOn) return fuehrungszeugnisSeenOnLabel(fuehrungszeugnisViewedOn);
+                    if (fuehrungszeugnisViewedOn) return fuehrungszeugnisSitterStatusLabel(fuehrungszeugnisViewedOn);
                     return FUEHRUNGSZEUGNIS_STATUS_WAITING;
                   })()}
                 </p>

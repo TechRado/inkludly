@@ -13,11 +13,35 @@ CREATE TABLE IF NOT EXISTS public.fuehrungszeugnis_sightings (
   valid_until date NOT NULL,
   recorded_by uuid,
   created_at timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT fuehrungszeugnis_sightings_valid_after_view CHECK (valid_until >= viewed_at)
+  CONSTRAINT fuehrungszeugnis_sightings_valid_after_view CHECK (valid_until >= viewed_at),
+  CONSTRAINT fuehrungszeugnis_sightings_viewed_not_future CHECK (viewed_at <= CURRENT_DATE),
+  CONSTRAINT fuehrungszeugnis_sightings_max_five_years CHECK (valid_until <= (viewed_at + INTERVAL '5 years')::date)
 );
 
 CREATE INDEX IF NOT EXISTS fuehrungszeugnis_sightings_sitter_idx
   ON public.fuehrungszeugnis_sightings (sitter_profile_id, valid_until);
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'fuehrungszeugnis_sightings_viewed_not_future'
+      AND conrelid = 'public.fuehrungszeugnis_sightings'::regclass
+  ) THEN
+    ALTER TABLE public.fuehrungszeugnis_sightings
+      ADD CONSTRAINT fuehrungszeugnis_sightings_viewed_not_future
+      CHECK (viewed_at <= CURRENT_DATE);
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'fuehrungszeugnis_sightings_max_five_years'
+      AND conrelid = 'public.fuehrungszeugnis_sightings'::regclass
+  ) THEN
+    ALTER TABLE public.fuehrungszeugnis_sightings
+      ADD CONSTRAINT fuehrungszeugnis_sightings_max_five_years
+      CHECK (valid_until <= (viewed_at + INTERVAL '5 years')::date);
+  END IF;
+END $$;
 
 ALTER TABLE public.fuehrungszeugnis_sightings ENABLE ROW LEVEL SECURITY;
 
@@ -143,6 +167,11 @@ BEGIN
       USING ERRCODE = 'check_violation';
   END IF;
 
+  IF NEW.viewed_at > CURRENT_DATE THEN
+    RAISE EXCEPTION 'eingesehen am darf nicht in der Zukunft liegen'
+      USING ERRCODE = 'check_violation';
+  END IF;
+
   NEW.recorded_by := auth.uid();
 
   IF auth.uid() IS NOT NULL THEN
@@ -171,6 +200,37 @@ CREATE TRIGGER trg_enforce_fuehrungszeugnis_sighting
   BEFORE INSERT ON public.fuehrungszeugnis_sightings
   FOR EACH ROW
   EXECUTE FUNCTION public.enforce_fuehrungszeugnis_sighting();
+
+CREATE OR REPLACE FUNCTION public.block_document_delete_after_sighting()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+BEGIN
+  IF public.is_db_migration_actor() THEN
+    RETURN OLD;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM public.fuehrungszeugnis_sightings s
+    WHERE s.document_id = OLD.id
+  ) THEN
+    RAISE EXCEPTION 'Ein Dokument mit Sichtvermerk darf nicht geloescht werden'
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  RETURN OLD;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_block_document_delete_after_sighting
+  ON public.sitter_documents;
+CREATE TRIGGER trg_block_document_delete_after_sighting
+  BEFORE DELETE ON public.sitter_documents
+  FOR EACH ROW
+  EXECUTE FUNCTION public.block_document_delete_after_sighting();
 
 
 -- ---------------------------------------------------------------------------
@@ -261,11 +321,17 @@ REVOKE ALL ON TABLE public.sitter_verification_effective FROM PUBLIC;
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.sitter_fuehrungszeugnis_current(uuid) FROM anon';
+    EXECUTE 'REVOKE ALL ON FUNCTION public.sitter_verification_ranking_points(uuid) FROM anon';
+    EXECUTE 'REVOKE ALL ON TABLE public.sitter_verification_effective FROM anon';
     EXECUTE 'GRANT EXECUTE ON FUNCTION public.sitter_fuehrungszeugnis_current(uuid) TO anon';
     EXECUTE 'GRANT EXECUTE ON FUNCTION public.sitter_verification_ranking_points(uuid) TO anon';
     EXECUTE 'GRANT SELECT ON TABLE public.sitter_verification_effective TO anon';
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.sitter_fuehrungszeugnis_current(uuid) FROM authenticated';
+    EXECUTE 'REVOKE ALL ON FUNCTION public.sitter_verification_ranking_points(uuid) FROM authenticated';
+    EXECUTE 'REVOKE ALL ON TABLE public.sitter_verification_effective FROM authenticated';
     EXECUTE 'GRANT EXECUTE ON FUNCTION public.sitter_fuehrungszeugnis_current(uuid) TO authenticated';
     EXECUTE 'GRANT EXECUTE ON FUNCTION public.sitter_verification_ranking_points(uuid) TO authenticated';
     EXECUTE 'GRANT SELECT ON TABLE public.sitter_verification_effective TO authenticated';

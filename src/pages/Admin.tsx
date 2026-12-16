@@ -17,6 +17,7 @@ import {
   FUEHRUNGSZEUGNIS_CONFIRM,
   FUEHRUNGSZEUGNIS_DIALOG_BODY,
   FUEHRUNGSZEUGNIS_DIALOG_TITLE,
+  FUEHRUNGSZEUGNIS_ISSUE_HINT,
   FUEHRUNGSZEUGNIS_TOAST_DELETED,
 } from "@/lib/verificationCopy";
 import { saveSightingThenRemoveCopy } from "../../supabase/functions/_shared/fuehrungszeugnisCopy";
@@ -1091,7 +1092,7 @@ const Admin = () => {
           <DialogHeader>
             <DialogTitle>{FUEHRUNGSZEUGNIS_DIALOG_TITLE}</DialogTitle>
             <DialogDescription>
-              {FUEHRUNGSZEUGNIS_DIALOG_BODY}
+              {FUEHRUNGSZEUGNIS_DIALOG_BODY} {FUEHRUNGSZEUGNIS_ISSUE_HINT} Gültig bis höchstens 5 Jahre nach dem Ausstellungsdatum setzen.
             </DialogDescription>
           </DialogHeader>
           <label className="block text-sm">

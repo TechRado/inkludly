@@ -7,7 +7,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { CheckCircle2, XCircle } from "lucide-react";
-import { fuehrungszeugnisSeenOnLabel } from "@/lib/verificationCopy";
+import { fuehrungszeugnisPublicBadgeLabel } from "@/lib/verificationCopy";
 
 export type VerificationStatus = "pending" | "ai_pre_verified" | "manual_approved";
 
@@ -71,7 +71,7 @@ export default function VerifiedBadge({
         </TooltipTrigger>
         <TooltipContent side="bottom" className="max-w-[240px]">
           <p className="font-bold text-xs mb-1.5">
-            {fuehrungszeugnisSeenOnLabel(viewedOn)}
+            {fuehrungszeugnisPublicBadgeLabel(viewedOn)}
           </p>
           <ul className="space-y-0.5">
             {criteria.map((c) => (
