@@ -29,7 +29,7 @@ const steps: OnboardingStep[] = [
     icon: Users,
     iconBg: "from-orange-200 to-amber-200",
     title: "Ihr seid nicht allein.",
-    subtitle: "Hunderte Familien suchen das Gleiche.",
+    subtitle: "",
     body: "Jede Familie mit einem besonderen Kind kennt dieses Gefühl: Man möchte abends mal raus, aber wem vertraut man sein Kind an? Hier findest du Fachkräfte, die Erfahrung mit Autismus, Epilepsie, Trisomie 21 und vielen weiteren Besonderheiten haben.",
     accent: "hsl(var(--rainbow-orange))",
   },
