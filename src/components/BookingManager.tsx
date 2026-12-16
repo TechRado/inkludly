@@ -25,7 +25,6 @@ import {
   Square,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import SignaturePad from "@/components/SignaturePad";
 import { useAuth } from "@/hooks/useAuth";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
@@ -66,8 +65,6 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
   const [updating, setUpdating] = useState(false);
   const [completeDialogBooking, setCompleteDialogBooking] = useState<Booking | null>(null);
   const [signatureConfirmed, setSignatureConfirmed] = useState(false);
-  const [sitterSignature, setSitterSignature] = useState<string | null>(null);
-  const [loadingSignature, setLoadingSignature] = useState(false);
 
   useEffect(() => {
     fetchBookings();
@@ -178,12 +175,6 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
   const openCompleteDialog = async (booking: Booking) => {
     setCompleteDialogBooking(booking);
     setSignatureConfirmed(false);
-    setLoadingSignature(true);
-    if (user) {
-      const { data } = await supabase.from("profiles").select("signature_data").eq("user_id", user.id).single();
-      setSitterSignature((data as any)?.signature_data ?? null);
-    }
-    setLoadingSignature(false);
   };
 
   const handleComplete = async () => {
@@ -191,7 +182,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
     setUpdating(true);
     const booking = completeDialogBooking;
 
-    // Abschluss aus einem bestätigten Termin, zusammen mit der Unterschrift.
+    // Abschluss aus einem bestätigten Termin, bestätigt per Haken.
     // Dieses Frontend schickt hourly_rate_at_booking und total_price nicht mehr.
     // Ein älteres Frontend darf sie noch mitsenden: der Trigger behält die
     // gespeicherten Werte und lehnt den Abschluss deswegen nicht ab.
@@ -587,7 +578,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
         <DialogContent className="rounded-2xl max-w-md">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold">Einsatz abschließen</DialogTitle>
-            <DialogDescription>Bestätige mit deiner Unterschrift, dass der Einsatz stattgefunden hat.</DialogDescription>
+            <DialogDescription>Bestätige, dass der Einsatz stattgefunden hat.</DialogDescription>
           </DialogHeader>
 
           {completeDialogBooking && (
@@ -598,29 +589,6 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
                   {DAYS[completeDialogBooking.day_of_week]}, {fmt(completeDialogBooking.start_time)} – {fmt(completeDialogBooking.end_time)}
                 </p>
               </div>
-
-              {loadingSignature ? (
-                <div className="flex justify-center py-4"><Loader2 className="w-6 h-6 animate-spin text-slate-500" /></div>
-              ) : sitterSignature ? (
-                <div className="space-y-2">
-                  <p className="text-sm font-bold text-slate-600">Deine Unterschrift:</p>
-                  <div className="bg-white border-2 border-slate-100 rounded-xl p-3 inline-block">
-                    <img src={sitterSignature} alt="Unterschrift" className="max-h-[60px]" />
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <p className="text-sm text-slate-500">Noch keine Unterschrift hinterlegt. Zeichne jetzt:</p>
-                  <SignaturePad
-                    onSave={async (base64) => {
-                      if (!user) return;
-                      await supabase.from("profiles").update({ signature_data: base64 } as any).eq("user_id", user.id);
-                      setSitterSignature(base64);
-                      toast({ title: "Unterschrift gespeichert ✍️" });
-                    }}
-                  />
-                </div>
-              )}
 
               <label className="flex items-start gap-3 cursor-pointer">
                 <Checkbox
@@ -635,7 +603,7 @@ const BookingManager = ({ sitterProfileId }: BookingManagerProps) => {
 
               <Button
                 onClick={handleComplete}
-                disabled={!signatureConfirmed || !sitterSignature || updating}
+                disabled={!signatureConfirmed || updating}
                 className="w-full rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold"
               >
                 {updating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
