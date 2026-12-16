@@ -23,7 +23,7 @@ const steps: OnboardingStep[] = [
     title: "Hallo, ich bin Jan.",
     subtitle: "Vater eines wunderbaren Jungen.",
     body: "Mein Sohn ist non-verbaler Autist. Er lacht mit den Augen, liebt Züge über alles – und braucht Menschen, die ihn wirklich verstehen. Diese Plattform habe ich gebaut, weil ich weiß, wie es sich anfühlt, keinen passenden Babysitter zu finden.",
-    accent: "hsl(var(--destructive))",
+    accent: "hsl(var(--primary))",
   },
   {
     icon: Users,
