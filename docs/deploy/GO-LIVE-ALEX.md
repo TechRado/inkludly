@@ -110,23 +110,33 @@ Steht irgendwo `FEHLT` oder eine andere Zahl: STOPP. Die Dateien 01 und 02 nicht
 
 ## 5. Datei 0300 und Datei 0400, nur wenn freigegeben
 
-Reihenfolge danach: 0300 ([#8](https://github.com/TechRado/inkludly/pull/8)), dann 0400 ([#25](https://github.com/TechRado/inkludly/pull/25)). Jede davon nur, wenn sie auf `main` ist und die Qualitätskontrolle genau diese Datei freigibt. Sonst überspringen und auf die nächste Freigabe warten. Nicht aus dem Gedächtnis ausführen. Scheitert eine freigegebene Datei: nicht wiederholen, nicht publishen, den Fehler an die Qualitätskontrolle schicken.
+Reihenfolge: 0300 ([#8](https://github.com/TechRado/inkludly/pull/8)), dann 0400 ([#25](https://github.com/TechRado/inkludly/pull/25)). 0400 nur, wenn sie auf `main` ist und die Qualitätskontrolle sie freigibt. 0300 ebenfalls nur, wenn #8 auf `main` ist und die Qualitätskontrolle sie freigibt. Sonst überspringen. Nicht aus dem Gedächtnis ausführen. Scheitert eine freigegebene Datei: das davor Freigegebene ist live, diese Datei nicht. Nicht wiederholen, nicht publishen, den Fehler an die Qualitätskontrolle schicken.
 
-## 6. Server-Funktion, direkt danach
+## 6. Datei 0600, Teil dieses Go-live
 
-In den Projektchat, als eigenen Auftrag:
+[#31](https://github.com/TechRado/inkludly/pull/31) gehört dazu. Datei auf `main`: `supabase/migrations/20261216000600_fuehrungszeugnis_sighting.sql`. Stand der PR: `f80a1d0`. Liegt die Datei noch nicht auf `main`, STOPP und die Qualitätskontrolle fragen. Nicht selbst aus dem Nebenbranch kopieren.
+
+Ganze Datei in den SQL-Editor. Wahrscheinlich kommen mehrere Rückfragen. Jede nur bestätigen, wenn sie diese Datei zeigt, sonst STOPP.
+
+Scheitert genau dieser Schritt, sind Datei 01 und Datei 02 live. Datei 0600 ist nicht live. Nicht noch einmal ausführen, die Funktion nicht deployen, nicht publishen. Den Fehler an die Qualitätskontrolle schicken.
+
+## 7. Server-Funktion, Stand von #31, direkt danach
+
+In den Projektchat:
 
 ```text
-Bitte deploye die Edge Function verify-certificate aus supabase/functions/verify-certificate unverändert. Erzeuge keine neue Function und ändere den Code nicht.
+Bitte deploye die bestehenden Edge Functions verify-certificate und purge-fuehrungszeugnis-copies unverändert. Erzeuge keine neue Function und ändere den Code nicht. Setze CERTIFICATE_AI_REVIEW_ENABLED nicht.
 ```
 
-Kontrolle: **More → Database → Manage → Edge functions**. `verify-certificate` steht dort, die Zeit liegt nach diesem Chat.
+`CERTIFICATE_AI_REVIEW_ENABLED` bleibt ungesetzt. Die KI ist aus.
 
-Die Funktion zu deployen, solange die alte Website noch live ist, ist in Ordnung. Die alte Website schickt die Dokument-Nummer schon mit. Gefährlich ist nur der Publish, bevor diese Funktion deployt ist. Dann trifft die neue Website die alte Funktion, und der Upload bricht.
+Kontrolle: **More → Database → Manage → Edge functions**. Beide Namen stehen dort, die Zeit liegt nach diesem Chat.
 
-Scheitert genau dieser Schritt, sind die freigegebenen SQL-Dateien schon live, die alte Funktion bedient die Website noch. Nicht publishen. Den Chat nicht ein zweites Mal bitten, die Funktion umzuschreiben. Die Antwort an die Qualitätskontrolle schicken.
+Die Funktion zu deployen, solange die alte Website noch live ist, ist in Ordnung. Gefährlich ist nur der Publish, bevor diese Funktion deployt ist.
 
-## 7. Publish, direkt nach der Funktion
+Scheitert genau dieser Schritt, ist Datei 0600 schon live, die alte Funktion bedient die Website noch. Nicht publishen. Den Chat nicht bitten, den Code zu ändern. Das Flag nicht setzen. Die Antwort an die Qualitätskontrolle schicken.
+
+## 8. Publish, direkt nach der Funktion
 
 Oben rechts **Publish**, dann **Publish changes**.
 
@@ -134,11 +144,11 @@ Publish nimmt alles mit, was in diesem Moment auf `main` ist. Eine einzelne Änd
 
 Zum Zeitpunkt dieser Anleitung ist `main` `6c7e2e40de82b08de338fc21129561f1048d489b`. Darin liegen [#32](https://github.com/TechRado/inkludly/pull/32) (Texte), [#24](https://github.com/TechRado/inkludly/pull/24) (Rechner, nur Frontend) und [#27](https://github.com/TechRado/inkludly/pull/27) (Optik). Die gehen mit. [#24](https://github.com/TechRado/inkludly/pull/24) hat keine Migration und keine Server-Funktion. Der Rechner zeigt „Der Rechner für 2027 wird gerade aktualisiert.“ statt neuer Euro-Beträge. Das ist so gewollt, kein Fehler des Go-live.
 
-[#26](https://github.com/TechRado/inkludly/pull/26), [#31](https://github.com/TechRado/inkludly/pull/31) und [#28](https://github.com/TechRado/inkludly/pull/28) sind nicht Teil dieses Go-live. Wird [#31](https://github.com/TechRado/inkludly/pull/31) vorher gemergt, muss die Anleitung neu geprüft werden, bevor du publishst.
+[#31](https://github.com/TechRado/inkludly/pull/31) ist Teil dieses Go-live und geht mit, sobald es auf `main` liegt. [#26](https://github.com/TechRado/inkludly/pull/26) und [#28](https://github.com/TechRado/inkludly/pull/28) sind nicht Teil dieses Go-live.
 
 Scheitert genau dieser Schritt, sind die SQL-Dateien und die neue Funktion schon live, die Website zeigt noch die alte Fassung. Das ist unkritisch. Publish nicht noch einmal klicken und nichts selbst zurücksetzen. Die Meldung an die Qualitätskontrolle schicken.
 
-## 8. Klick-Test
+## 9. Klick-Test
 
 Testkonto: ein **Sitter-Konto**. Kein Admin. Kein echtes Familienkonto. Nie ein echtes Dokument hochladen.
 
@@ -147,11 +157,15 @@ Testkonto: ein **Sitter-Konto**. Kein Admin. Kein echtes Familienkonto. Nie ein 
 3. Unter Zertifikate die Liste öffnen. Zuerst **Weitere Dokumente**, dann **Erste Hilfe am Kind**. Nie **Erweitertes Führungszeugnis**. Ohne Auswahl ist die Upload-Fläche blass und nimmt keine Datei an. Kommt „Bitte wähle zuerst einen Dokumenttyp aus“, war nichts ausgewählt.
 4. Ein Dummy-PDF hochladen, ohne Namen und ohne echte Daten.
 
-Du solltest zuerst sehen: „KI-Vorschlag wird erstellt…“ und „Das Ergebnis ist nur ein Vorschlag. Verifiziert wird das Profil erst nach Freigabe durch das Team.“ Danach entweder „Mögliche Kompetenzen erkannt“ oder „KI-Vorschlag gespeichert“, jeweils mit dem Hinweis, dass noch nicht verifiziert ist. In der Liste steht „Erste Hilfe am Kind“ mit dem gelben Schild „In Prüfung“, nicht „Geprüft“.
+Die KI ist aus. Du solltest „Wird manuell geprüft“ sehen, keinen KI-Vorschlag. In der Liste steht „Erste Hilfe am Kind“ mit dem gelben Schild „In Prüfung“, nicht „Geprüft“. Das Profil darf nicht als verifiziert umspringen.
 
-„Zur manuellen Prüfung eingereicht“ wäre das Führungszeugnis. Das darf nicht kommen. STOPP und einen Screenshot an die Qualitätskontrolle schicken, wenn du das siehst, oder „Hokus Pokus“, oder das Profil verifiziert wird, oder „Prüfung fehlgeschlagen“ kommt.
+STOPP und einen Screenshot an die Qualitätskontrolle schicken, wenn du „KI-Vorschlag“, „Hokus Pokus“ oder „Prüfung fehlgeschlagen“ siehst, oder das Profil verifiziert wird.
 
-Screenshot machen, bevor du aufräumst. Danach den Dummy über den Papierkorb an der Zeile löschen. Die Frage „Zertifikat wirklich löschen?“ mit **Löschen** bestätigen. Du solltest „Zertifikat gelöscht“ sehen. Danach das Testkonto löschen: mit einem Admin-Konto https://inkludly.de/admin öffnen, Reiter **Nutzer**, nur dieses Testkonto, Dialog „Nutzer wirklich löschen?“. Nie ein echtes Konto. Das Ergebnis des Klick-Tests an die Qualitätskontrolle schicken und auf ihre Freigabe warten.
+Danach der Admin-Dialog, mit einem zweiten Dummy, nie mit einem echten Führungszeugnis. Dieselbe Testperson lädt ein leeres PDF über **Führungszeugnis zur Einsicht hochladen** hoch. Die Datei enthält keine Namen und keine echten Daten. Du solltest „Wartet auf Einsicht durch inkludly“ sehen.
+
+Mit dem Admin-Konto, nicht mit dem Testkonto: https://inkludly.de/admin, Reiter **Dokumente prüfen**. In der Zeile dieses Dummys auf **Eingesehen**. Der Dialog heißt „Als eingesehen markieren?“ und sagt, die Datei wird gelöscht und nur der Vermerk bleibt. Button **Eingesehen, Datei löschen**. Du solltest „Vermerkt. Die Datei wurde gelöscht.“ sehen. Steht danach **Erneut löschen**: STOPP, nicht noch einmal klicken, Screenshot an die Qualitätskontrolle.
+
+Screenshot machen, bevor du aufräumst. Die Erste-Hilfe-Datei über den Papierkorb an der Zeile löschen. Die Frage „Zertifikat wirklich löschen?“ mit **Löschen** bestätigen. Du solltest „Zertifikat gelöscht“ sehen. Danach das Testkonto löschen: mit einem Admin-Konto https://inkludly.de/admin öffnen, Reiter **Nutzer**, nur dieses Testkonto, Dialog „Nutzer wirklich löschen?“. Nie ein echtes Konto. Das Ergebnis des Klick-Tests an die Qualitätskontrolle schicken und auf ihre Freigabe warten.
 
 ## Betroffene Sitter
 
@@ -179,4 +193,4 @@ Wie stelle ich eine frühere Projektversion wieder her? Bitte nur den Klickpfad 
 
 ## Sicherungstabelle, erst in 30 Tagen
 
-Datei 02 legt `verification_reset_backup_20261216` an. Die alten Stände liegen dort, damit man sie zurückholen kann. Das ist nicht die Regel aus [#31](https://github.com/TechRado/inkludly/pull/31) zu Führungszeugnissen. Alex löscht die Tabelle im SQL-Editor, frühestens 30 Tage nach dem erfolgreichen Klick-Test, und nur nach Freigabe der Qualitätskontrolle. Datum und Auftrag: [loeschfrist-backup-20261216.md](loeschfrist-backup-20261216.md). Die Datei [go-live/99-backup-loeschen-nach-30-tagen.sql](go-live/99-backup-loeschen-nach-30-tagen.sql) heute nicht ausführen.
+Datei 02 legt `verification_reset_backup_20261216` an. Die alten Stände liegen dort, damit man sie zurückholen kann. Die Führungszeugnis-Datei löscht der Sichtvermerk aus [#31](https://github.com/TechRado/inkludly/pull/31), nicht diese Tabelle. Alex löscht die Tabelle im SQL-Editor, frühestens 30 Tage nach dem erfolgreichen Klick-Test, und nur nach Freigabe der Qualitätskontrolle. Datum und Auftrag: [loeschfrist-backup-20261216.md](loeschfrist-backup-20261216.md). Die Datei [go-live/99-backup-loeschen-nach-30-tagen.sql](go-live/99-backup-loeschen-nach-30-tagen.sql) heute nicht ausführen.
