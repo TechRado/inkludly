@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Wand2, ShieldCheck, Check, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CARE_NEEDS_CATALOG, type CareNeedType } from "@/components/CareNeedsSelector";
+import { aiVerificationEnabled } from "@/config/flags";
 
 interface AiSkillSuggestionsProps {
   suggestions: CareNeedType[];
@@ -11,7 +12,7 @@ interface AiSkillSuggestionsProps {
 }
 
 const AiSkillSuggestions = ({ suggestions, onAccept, onAcceptAll }: AiSkillSuggestionsProps) => {
-  if (suggestions.length === 0) return null;
+  if (!aiVerificationEnabled || suggestions.length === 0) return null;
 
   const getLabel = (type: CareNeedType) =>
     CARE_NEEDS_CATALOG.find((c) => c.need_type === type)?.label || type;
