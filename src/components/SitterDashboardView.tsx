@@ -27,6 +27,7 @@ import { toast } from "sonner";
 import FeedbackDialog from "@/components/FeedbackDialog";
 import { DAYS_SHORT as DAYS, toIsoWeekday } from "@/lib/dateUtils";
 import { Mascot } from "@/components/Mascot";
+import { SITTER_STEP_SUBMIT_DOCUMENTS } from "@/lib/verificationCopy";
 
 
 interface PendingBooking {
@@ -639,7 +640,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="text-slate-400 font-bold">☐</span>
-                    <span>Verifizierung (macht dich 3× attraktiver)</span>
+                    <span>{SITTER_STEP_SUBMIT_DOCUMENTS}</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="text-slate-400 font-bold">☐</span>

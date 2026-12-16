@@ -11,6 +11,8 @@ import {
   utcToday,
 } from "@/lib/fuehrungszeugnisSighting";
 import {
+  ADMIN_SITTER_RELEASE_BADGE,
+  ADMIN_SITTER_RELEASE_COLUMN,
   FUEHRUNGSZEUGNIS_ADMIN_ARIA,
   FUEHRUNGSZEUGNIS_ADMIN_BUTTON,
   FUEHRUNGSZEUGNIS_CANCEL,
@@ -863,7 +865,7 @@ const Admin = () => {
                     <TableRow>
                       <TableHead>Name</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead>Verifiziert</TableHead>
+                      <TableHead>{ADMIN_SITTER_RELEASE_COLUMN}</TableHead>
                       <TableHead>Typ</TableHead>
                       <TableHead className="text-right">Aktionen</TableHead>
                     </TableRow>
@@ -888,7 +890,7 @@ const Admin = () => {
                           {u.sitter_profile_id ? (
                             u.is_verified ? (
                               <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200">
-                                <ShieldCheck className="w-3 h-3 mr-1" /> Verifiziert
+                                <ShieldCheck className="w-3 h-3 mr-1" /> {ADMIN_SITTER_RELEASE_BADGE}
                               </Badge>
                             ) : (
                               <Badge className="bg-amber-100 text-amber-800 border-amber-200">

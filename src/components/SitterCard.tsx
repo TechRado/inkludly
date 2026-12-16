@@ -25,7 +25,7 @@ interface SitterCardProps {
 
 import { CARE_NEED_LABELS } from "@/lib/careNeedLabels";
 import { showVerifiedBadge, verificationRankingPoints } from "@/lib/fuehrungszeugnisSighting";
-import { fuehrungszeugnisPublicBadgeLabel } from "@/lib/verificationCopy";
+import { REFERENCE_SEEN_LABEL, TRUST_SCORE_HINT, fuehrungszeugnisPublicBadgeLabel } from "@/lib/verificationCopy";
 
 function calcTrustScore(sitter: any): number {
   return Math.min(
@@ -218,7 +218,7 @@ export default function SitterCard({
                   </span>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">
-                  <p className="text-xs">Vertrauensscore aus Verifizierung + Erfahrung</p>
+                  <p className="text-xs">{TRUST_SCORE_HINT}</p>
                 </TooltipContent>
               </Tooltip>
             </div>
@@ -269,7 +269,7 @@ export default function SitterCard({
             flex items-center gap-1"
             >
               <Heart className="w-3 h-3 fill-rose-400" />
-              Durch Referenz verifiziert
+              {REFERENCE_SEEN_LABEL}
             </Badge>
           )}
         </div>
