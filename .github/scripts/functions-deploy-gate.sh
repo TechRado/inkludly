@@ -13,6 +13,8 @@ OUT="${GITHUB_OUTPUT:-/dev/null}"
 write_skip() {
   {
     echo "### Edge Functions"
+    echo "Deployt: **nein**. Commit: \`${HEAD}\`"
+    echo ""
     echo "$1"
     echo ""
     echo "\`supabase db push\` wird von diesem Workflow nicht ausgeführt."
@@ -20,15 +22,28 @@ write_skip() {
   echo "deploy=false" >> "$OUT"
 }
 
+# Dieses Skript läuft nur, wenn vars.FUNCTIONS_AUTODEPLOY == 'true' ist
+# (job-level if im Workflow). Fehlen dann die Secrets, ist das ein Fehler
+# in der Einrichtung und soll sichtbar rot werden statt still zu überspringen.
 if [ "$HAS_SECRETS" != "true" ]; then
-  write_skip "Deploy übersprungen: \`SUPABASE_ACCESS_TOKEN\` oder \`SUPABASE_PROJECT_REF\` ist nicht gesetzt. Es wird kein Supabase-Projekt kontaktiert."
-  exit 0
+  msg="FUNCTIONS_AUTODEPLOY ist 'true', aber SUPABASE_ACCESS_TOKEN oder SUPABASE_PROJECT_REF fehlt. Secrets setzen oder die Variable entfernen."
+  {
+    echo "### Edge Functions"
+    echo "Deployt: **nein**. Commit: \`${HEAD}\`"
+    echo ""
+    echo "Fehler: $msg Es wird kein Supabase-Projekt kontaktiert."
+  } >> "$SUMMARY"
+  echo "deploy=false" >> "$OUT"
+  echo "::error title=Edge-Functions-Deploy::$msg"
+  exit 1
 fi
 
 if [ "$EVENT" = "workflow_dispatch" ]; then
   {
     echo "### Edge Functions"
-    echo "Manueller Deploy. \`supabase db push\` wird nicht ausgeführt."
+    echo "Manueller Deploy für Commit \`${HEAD}\` freigegeben. Ob er durchlief, steht unter dem Job \`functions-deploy\`."
+    echo ""
+    echo "\`supabase db push\` wird nicht ausgeführt."
   } >> "$SUMMARY"
   echo "deploy=true" >> "$OUT"
   exit 0
@@ -75,6 +90,8 @@ if [ -n "$migrations_changed" ]; then
   commit_url="${GITHUB_SERVER_URL:-https://github.com}/${REPO}/commit/${HEAD}"
   {
     echo "### Edge Functions"
+    echo "Deployt: **nein**. Commit: \`${HEAD}\`"
+    echo ""
     echo "Functions und Migrationen stecken im selben Push. Es wird nicht deployed."
     echo ""
     echo "Issue: Functions manuell deployen nach Migration"
@@ -93,7 +110,7 @@ fi
 
 {
   echo "### Edge Functions"
-  echo "Deploy aller Functions unter \`supabase/functions\`."
+  echo "Deploy aller Functions unter \`supabase/functions\` für Commit \`${HEAD}\` freigegeben. Ob er durchlief, steht unter dem Job \`functions-deploy\`."
   echo ""
   echo "\`supabase db push\` wird nicht ausgeführt."
 } >> "$SUMMARY"

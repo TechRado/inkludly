@@ -67,6 +67,12 @@ import {
   FUEHRUNGSZEUGNIS_STATUS_WAITING,
   FUEHRUNGSZEUGNIS_UPLOAD,
   MANUAL_REVIEW_LABEL,
+  AI_COMPETENCE_RELEASE_HINT,
+  AI_NOT_YET_SEEN,
+  AI_SUGGESTION_RELEASE_HINT,
+  CHECKLIST_DOCUMENT_SEEN,
+  DOCUMENT_DELETE_HINT,
+  documentStatusLabel,
   fuehrungszeugnisSitterStatusLabel,
 } from "@/lib/verificationCopy";
 import LanguagePicker from "@/components/LanguagePicker";
@@ -383,7 +389,7 @@ const SitterProfile = () => {
       } else {
         toast({
           title: "KI-Vorschlag wird erstellt…",
-          description: "Das Ergebnis ist nur ein Vorschlag. Verifiziert wird das Profil erst nach Freigabe durch das Team.",
+          description: AI_SUGGESTION_RELEASE_HINT,
         });
       }
       supabase.functions.invoke("verify-certificate", {
@@ -403,12 +409,12 @@ const SitterProfile = () => {
           if (sugCount > 0) {
             toast({
               title: "Mögliche Kompetenzen erkannt",
-              description: `${sugCount} Kompetenz${sugCount !== 1 ? "en" : ""} als Vorschlag erkannt. Eine Verifizierung erfolgt erst durch das inkludly-Team.`,
+              description: `${sugCount} Kompetenz${sugCount !== 1 ? "en" : ""} als Vorschlag erkannt. ${AI_COMPETENCE_RELEASE_HINT}`,
             });
           } else {
             toast({
               title: "KI-Vorschlag gespeichert",
-              description: `Qualifikation: ${data.data?.qualification_type || "–"} (Confidence: ${data.data?.confidence_score || 0}%). Noch nicht verifiziert.`,
+              description: `Qualifikation: ${data.data?.qualification_type || "–"} (Confidence: ${data.data?.confidence_score || 0}%). ${AI_NOT_YET_SEEN}`,
             });
           }
           fetchData();
@@ -1080,7 +1086,7 @@ const SitterProfile = () => {
                         <span
                           className={`text-xs font-bold px-3 py-1.5 rounded-full ${doc.validation_status === "validated" ? "bg-emerald-100 text-emerald-700" : doc.validation_status === "rejected" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"}`}
                         >
-                          {doc.validation_status === "validated" ? "Geprüft ✓" : doc.validation_status === "rejected" ? "Abgelehnt" : "In Prüfung"}
+                          {documentStatusLabel(doc.validation_status)}
                         </span>
                         <button
                           onClick={() => setDeleteDocId(doc.id)}
@@ -1159,7 +1165,7 @@ const SitterProfile = () => {
                         { label: "Name", points: 10, done: hasName },
                         { label: "Profilbild", points: 10, done: hasAvatar },
                         { label: "Bio (>20 Zeichen)", points: 20, done: hasBio },
-                        { label: "Dokument geprüft", points: 40, done: hasDocs },
+                        { label: CHECKLIST_DOCUMENT_SEEN, points: 40, done: hasDocs },
                         { label: "Erfahrung", points: 20, done: experienceYears > 0 },
                       ].map((item) => (
                         <div
@@ -1204,7 +1210,7 @@ const SitterProfile = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Zertifikat wirklich löschen?</AlertDialogTitle>
             <AlertDialogDescription>
-              Das Dokument wird dauerhaft entfernt. Eltern sehen es nicht mehr und die KI-Verifizierung geht verloren.
+              {DOCUMENT_DELETE_HINT}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

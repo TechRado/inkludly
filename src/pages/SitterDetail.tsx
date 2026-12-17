@@ -17,6 +17,7 @@ import { motion } from "framer-motion";
 
 import { CARE_NEED_LABELS } from "@/lib/careNeedLabels";
 import { showVerifiedBadge } from "@/lib/fuehrungszeugnisSighting";
+import { referenceSeenLabel } from "@/lib/verificationCopy";
 import { fromPending } from "@/lib/pendingTables";
 
 const SitterDetail = () => {
@@ -104,7 +105,7 @@ const SitterDetail = () => {
         supabase.from("reviews").select("rating, comment, created_at").eq("sitter_profile_id", id!),
         supabase.from("sitter_time_slots").select("day_of_week, time_slot").eq("sitter_profile_id", id!),
         supabase.from("sitter_educations").select("education_type, label").eq("sitter_profile_id", id!),
-        supabase.from("sitter_verifications").select("verification_source, skills_summary, qualification_type, status").eq("sitter_profile_id", id!),
+        supabase.from("sitter_verifications").select("verification_source, skills_summary, qualification_type, status, verified_at").eq("sitter_profile_id", id!),
         supabase.from("sitter_care_competencies").select("care_need_type").eq("sitter_profile_id", id!),
       ]);
       setReviews(revRes.data || []);
@@ -340,7 +341,16 @@ const SitterDetail = () => {
             )}
             {verifications.filter((v: any) => v.verification_source === "referenz" && v.status === "admin_confirmed").length > 0 && (
               <div className="space-y-1.5 mt-2">
-                <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Durch Referenz verifiziert</p>
+                <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
+                  {referenceSeenLabel(
+                    verifications
+                      .filter((v: any) => v.verification_source === "referenz" && v.status === "admin_confirmed")
+                      .map((v: any) => v.verified_at as string | null)
+                      .filter(Boolean)
+                      .sort()
+                      .pop(),
+                  )}
+                </p>
                 <div className="flex flex-wrap gap-1.5">
                   {verifications
                     .filter((v: any) => v.verification_source === "referenz" && v.status === "admin_confirmed")

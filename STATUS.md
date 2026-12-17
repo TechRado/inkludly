@@ -1,58 +1,78 @@
 # inkludly Status
 
-Stand: 16.12.2026, 17:30. Zuletzt geändert von: Claude.
+Stand: 17.12.2026, 11:20. Zuletzt geändert von: Claude.
 
 Diese Datei ist die eine Wahrheit zum Projektstand. Claude und Grok lesen sie zu Beginn jeder Sitzung und aktualisieren sie nach jedem Merge. Das Dashboard in Claude zeigt denselben Inhalt.
 
 ## Muss Alex etwas tun?
 
-Ja, eine Sache: Go-live Teil 2 abschließen, also Datei 04, Datei 07, Publish und danach der Klick-Test. Anleitung: `docs/deploy/GO-LIVE-ALEX.md`, Abschnitt "Teil 2". Teil 1 ist laut Anleitung seit 16.12. live.
+Heute ab 21 Uhr: kurze Liste zu den DB-Änderungen aus #71, #82, #84, #86, #88, #91 lesen, "ok" geben, im SQL-Editor auf Run klicken.
+
+## Was ist wo?
+
+| Ebene | Stand |
+| --- | --- |
+| main (GitHub) | alles bis #83, #74, #73 (17.12.) |
+| Live-Datenbank | Teil 1 (01, 02, 0300, 0600) und Teil 2 (04, 07) eingespielt, beide Kontrollen bestanden (16.12.) |
+| Live-Server-Funktionen | Stand Teil 1. Der GitHub-Workflow deployt nichts (keine Secrets) und meldet das jetzt als "skipped" (#74). Deployt wird nur über den Lovable-Chat. |
+| Live-Website | offline seit 17.12. (Unpublish in Lovable). Bleibt offline bis zur Launch-Freigabe durch Alex. Getestet wird in der Lovable-Vorschau. |
+| Nur in PRs | siehe "Offene Pull Requests" |
+
+Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), z. B. die Typdatei nach SQL-Änderungen. Agenten pushen nie direkt auf main.
 
 ## Läuft gerade
 
 | Was | Wer | Stand |
 | --- | --- | --- |
-| Go-live Teil 1 (01, 02, 0300, 0600, Server-Funktionen) | Alex | laut Anleitung am 16.12. live |
-| Go-live Teil 2 (04, 07, Publish, Klick-Test) | Alex mit Claude | offen |
-| Status-Datei und Dashboard | Claude | dieser PR |
-| #64 Specs: Selbstangaben "eingesehen" statt "geprüft" | Coder | PR #65 offen, wartet auf QK |
-| #41 Führungszeugnis-Kopien nach 7 Tagen löschen, Erinnerung nach 3 Tagen | Coder | PR #71 offen, wartet auf QK, danach Deploy durch Alex (GO-LIVE-ALEX.md Teil 3) |
+| QK der Nacht-PRs #71, #82, #84, #86, #88, #91 (alle mit Migration) | Claude | heute |
+| DB-Paket daraus für den SQL-Editor | Claude | heute, Alex klickt ab 21 Uhr |
+| Klick-Test in der Lovable-Vorschau | Claude | nach dem DB-Paket |
 
 ## Als Nächstes
 
 | Termin | Was | Wer |
 | --- | --- | --- |
-| nächster freier Abend | Go-live Teil 2: Datei 04, Datei 07, Publish, Klick-Test | Alex, Claude begleitet |
-| Tag nach Teil 2 | Supabase Security Advisor, Screenshot an Claude | Alex |
+| 17.12., ab 21 Uhr | DB-Paket einspielen, danach Klick-Test in der Vorschau | Alex klickt, Claude prüft |
+| Tag danach | Supabase Security Advisor, Screenshot an Claude | Alex |
 | 19.12. bis 30.12. | RLS-Prüfung aller Tabellen, Optionen-Papier Gesundheitsdaten, Rechner-Kern 2027 | Claude, Alex frei |
 | 19.12. | Bundesratsbeschluss vom 18.12. gegen Rechnerwerte prüfen | Claude |
-| 22.12. | Übergabe an das Grok-Team | Claude |
+| 22.12. | Übergabe an das Grok-Team (Entwurf im Claude-Projekt: "Übergabe Grok 2026-12-17") | Claude |
 | 23.12. bis 01.01. | frei | |
 | 02.01. | Entscheidung Gesundheitsdaten, Rechtstexte lesen | Alex |
 | ab 05.01. | Sitter-Akquise-Plan (Wachstum) | Team |
 | 20.01. | Termin Anwältin | Alex |
 | 12.03. | Go/No-go: 50 Sitter, 100 Familien, 1.000 Besucher pro Monat, 10 Anfragen | Alex |
+| Launch | erst nach Freigabe durch Alex: Publish in Lovable, Klick-Test live | Alex |
 
 ## Offene Pull Requests
 
-| Nr | Thema | Nächster Schritt |
+| Nr | Thema | Empfehlung |
 | --- | --- | --- |
-| #21 | Functions-Deploy: Migrationssperre | QK, Merge vor dem Setzen der Deploy-Secrets |
-| #26 | KI-Vorschlag serverseitig annehmen | QK |
-| #28 | DB-Hotfix Familien-Abschluss und Terminende | QK |
-| #35 | CI: Label-Check, Seiten, Status-Skript | QK |
-| #37 | Ungenutzten EntlastungsbetragGuard entfernen | QK |
-| #39 | Spec: cn-Import | QK |
-| #65 | Docs: Selbstangaben "eingesehen" statt "geprüft" | QK |
-| #71 | Führungszeugnis-Kopien nach 7 Tagen löschen, Erinnerung nach 3 Tagen (#41) | QK, dann Alex: Migration 0900 und Function im Lovable-Chat |
-| #14, #16, #17 | Design v1.1 (Komponenten, App-Shell, Startseite) | warten auf Design PR 1 (Januar) |
-| #5 | Nachtbetreuung 23 bis 07 Uhr | prüfen, ob noch gebraucht |
+| #37 | ungenutzten Code entfernen | Branch aktualisiert, nach grüner CI mergen |
+| #71 | Führungszeugnis-Kopien nach 7 Tagen löschen, Erinnerung nach 3 Tagen | QK heute, Migration |
+| #82 | Suche: nur passende Sitter bis 50 km, Vorauswahl 5 | QK heute, Migration |
+| #84 | Matching: Fähigkeiten-Katalog für Kind und Sitter | QK heute, Migration |
+| #86 | Nachweise einsehen: Ausweis, Praxis, Ausbildung | QK heute, Migration |
+| #88 | Sitter mit Sichtvermerk lässt sich löschen (Art. 17 DSGVO) | QK heute, Migration |
+| #91 | Haken nur mit Ausweis, Führungszeugnis und Praxis | QK heute, Migration, hängt an #86 |
+| #21 | Functions-Deploy: Migrationssperre | warten, solange keine Deploy-Secrets gesetzt werden |
+| #28 | DB-Hotfix Familien-Abschluss und Terminende (Migration) | neu aufsetzen und QK |
+| #26 | KI-Vorschlag serverseitig annehmen (Migration, CI rot, Konflikte) | später |
+| #14, #16, #17 | Design v1.1 | warten auf Design PR 1 (Januar), #14 hat Konflikte |
 
 ## Erledigt
 
+### 17.12.2026
+
+Gemergt: #73, #74, #83. Geschlossen: #5 (Idee Nachtbetreuung als Issue gesichert).
+
+- Website offline bis zum Launch (Entscheidung Alex).
+- `npm ci` läuft wieder, altes Lockfile `bun.lockb` entfernt.
+- Deploy-Workflow meldet "skipped" statt "success", wenn er nichts deployt.
+
 ### 16.12.2026
 
-Gemergt: #8, #9, #10, #11, #12, #13, #19, #24, #25, #27, #29, #30, #31, #32, #36, #42, #43, #45, #46, #48, #49, #53, #55, #56, #58.
+Gemergt: #8, #9, #10, #11, #12, #13, #19, #24, #25, #27, #29, #30, #31, #32, #36, #42, #43, #45, #46, #48, #49, #53, #55, #56, #58, #60, #65, #67, #35, #39.
 
 Was die App jetzt anders macht (vollständig nach Teil 2 und Publish):
 
@@ -86,6 +106,7 @@ Was die App jetzt anders macht (vollständig nach Teil 2 und Publish):
 
 Format: Datum, Uhrzeit, wer, drei Zeilen (erledigt, offen, muss Alex etwas tun).
 
+- 17.12., 11:20, Claude: #73, #74, #83 gemergt, #5 geschlossen. Website offline bis Launch. Offen: QK der sechs Nacht-PRs, DB-Paket. Alex: ab 21 Uhr DB-Paket freigeben und Run klicken.
 - 16.12., 17:30, Claude: 25 PRs gemergt, vor allem Sicherheit und Rechtstexte. Go-live Teil 1 live, Teil 2 offen. Alex: Teil 2 abschließen.
 
 ## Regeln für alle Agenten
