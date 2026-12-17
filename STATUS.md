@@ -1,6 +1,6 @@
 # inkludly Status
 
-Stand: 17.12.2026, 18:40. Zuletzt geändert von: Claude.
+Stand: 17.12.2026, 19:35. Zuletzt geändert von: Claude.
 
 Diese Datei ist die eine Wahrheit zum Projektstand. Claude und Grok lesen sie zu Beginn jeder Sitzung und aktualisieren sie nach jedem Merge. Das Dashboard in Claude zeigt denselben Inhalt.
 
@@ -10,7 +10,7 @@ Heute ab 21 Uhr: Go-live Teil 3 (17.12. abends) in `docs/deploy/GO-LIVE-ALEX.md`
 
 ## Letzte Übergabe
 
-17.12., 18:55, Claude (Coder). Erledigt: RLS-Übersicht und Rechner-Kern gemergt; PRs offen für Suche nur mit Login (#126), Live-Prüfung pausiert (#125), Lücken #114/#115/#117/#119 (#127, #129, #130, #132), Test-Timeout (#134). Offen: QK dieser PRs, Lücken #116, #118, #120 bis #122, Sitterprofil-Anlage (#131). Nächster Schritt: Rechnerwerte nach dem Bundesrat 18.12. prüfen, dann restliche Lücken.
+17.12., 19:35, Claude (Coder). Erledigt: RLS-Übersicht, Rechner-Kern 2027, F1 Kontakt ohne Sperre, F7 Support persönlich (alles gemergt). Offen: 9 Sicherheitslücken #114 bis #122, F2/F4/F6 brauchen Migrationen. Nächster Schritt: Rechnerwerte nach dem Bundesrat 18.12. prüfen, dann Lücken abarbeiten.
 
 ## Was ist wo?
 
@@ -30,9 +30,8 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 | --- | --- | --- |
 | Go-live Teil 3: Datei 08, Funktionen, Kontrolle 08b | Alex klickt, Claude prüft | heute ab 21 Uhr |
 | Klick-Test in der Lovable-Vorschau | Claude | nach Teil 3 |
-| Suche nur mit Login (#97), Live-Prüfung pausiert (#105) | Coder | PRs #126, #125 offen, warten auf QK |
-| RLS-Lücken: Einsätze (#114), Gespräche (#115), Protokolle (#117), Rollen (#119) | Coder | PRs #127, #129, #130, #132 offen, warten auf QK |
-| Restliche RLS-Lücken #116, #118, #120 bis #122, Sitterprofil-Anlage (#131) | Coder | offen |
+| #97 Suche nur mit Login, #105 live-smoke aussetzen | Coder | offen |
+| 9 Sicherheitslücken aus der RLS-Übersicht (#114 bis #122) | Coder | offen |
 
 ## Als Nächstes
 
@@ -55,7 +54,6 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 | Nr | Thema | Empfehlung |
 | --- | --- | --- |
 | #107 | Go-live Teil 3: Datenbank-Paket 08 | mergen vor 21 Uhr |
-| neu | F1: Familien können Sittern direkt schreiben, Satz "Kostenlos für Familien und Sitter. Kein Abo." (#63) | QK, dann mergen |
 | #21 | Functions-Deploy: Migrationssperre | warten, solange keine Deploy-Secrets gesetzt werden |
 | #28 | DB-Hotfix Familien-Abschluss und Terminende (Migration) | neu aufsetzen und QK |
 | #26 | KI-Vorschlag serverseitig annehmen (Migration, CI rot, Konflikte) | später |
@@ -65,15 +63,16 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 
 ### 17.12.2026
 
-Gemergt: #37, #71, #73, #74, #82, #83, #84, #86, #88, #91, #93, #123, #124. Geschlossen: #5 (Idee Nachtbetreuung als Issue #94).
+Gemergt: #37, #71, #73, #74, #82, #83, #84, #86, #88, #91, #93, #123, #124, #136, #138. Geschlossen: #5 (Idee Nachtbetreuung als Issue #94).
 
 - Website offline bis zum Launch (Entscheidung Alex).
 - `npm ci` läuft wieder, altes Lockfile `bun.lockb` entfernt.
 - Deploy-Workflow meldet "skipped" statt "success", wenn er nichts deployt.
 - Code auf main, live erst nach Teil 3: Nachweise (Ausweis, Praxis, Ausbildung) werden eingesehen und gelöscht, unbearbeitete nach 7 Tagen (Entscheidung Alex 17.12.). Führungszeugnis ebenfalls 7 Tage, Erinnerung nach 3 Tagen. Suche nur passende Sitter bis 50 km, Vorauswahl 5. Fähigkeiten-Katalog für Kind und Sitter. Haken nur mit Ausweis, Führungszeugnis und Praxis. Sitter mit Sichtvermerk lässt sich löschen.
-- Bekannt: live-smoke auf main ist rot, weil die Website offline ist. Fix im PR zu #105: Test läuft erst wieder mit Variable `LIVE_SMOKE_ENABLED = true` (Launch-Schritt in GO-LIVE-ALEX.md).
 - Neu: Übersicht, wer welche Tabelle lesen und ändern darf (`docs/sicherheit/rls-uebersicht.md`). 9 Lücken als Issues #114 bis #122.
 - Neu: Rechner-Kern 2027 mit Tests, für Nutzer unsichtbar (Flag aus). Pflegegrad 5: 4.572 Euro für Betreuung, nicht 5.111. Werte vorläufig bis Bundesrat 18.12.
+- Neu: Familien können Sittern direkt aus dem Profil schreiben. Startseite und Registrierung sagen "Kostenlos für Familien und Sitter. Kein Abo."
+- Neu: Feedback-Dialog mit Alex' Text, ohne Antwortzeit-Versprechen. Alex wird bei neuem Feedback noch nicht benachrichtigt, nur im Admin-Bereich sichtbar.
 - Bekannt: live-smoke auf main ist rot, weil die Website offline ist (#105).
 
 ### 16.12.2026
@@ -95,13 +94,13 @@ Was die App jetzt anders macht (vollständig nach Teil 2 und Publish):
 
 | Nr | Feature | Stand |
 | --- | --- | --- |
-| F1 | Keine Paywall vor dem Kontakt | PR offen (#63): Chat ohne Sperre per Test belegt, Knopf "Nachricht schreiben" im Sitter-Profil, Satz auf Startseite und Registrierung |
+| F1 | Keine Paywall vor dem Kontakt | erledigt (#136): Chat ohne Sperre per Test belegt, Knopf "Nachricht schreiben" im Sitter-Profil, Satz auf Startseite und Registrierung |
 | F2 | "Zuletzt aktiv", inaktive Profile ausblenden | nicht gebaut, geplant als Q1-5 (Februar) |
 | F3 | Prüf-Badges mit Datum | teilweise: Badge "Führungszeugnis eingesehen am" mit Datum da, weitere Badges Q1-4 |
 | F4 | Antwortquote, Antwortzeit, Erinnerung | nicht gebaut |
 | F5 | Matching nach Diagnose und Erfahrung | teilweise: Matching nach Pflegebedarf da, Diagnose und Erfahrung fehlen, Q1-3 |
 | F6 | Meldefunktion, Kennenlern-Hinweis | nicht gebaut, Kennenlerntermin ist Q1-6 |
-| F7 | Support mit Antwortversprechen | nicht gebaut |
+| F7 | Support ohne Antwortzeit, persönlich von Alex (Entscheidung 17.12.) | erledigt (#138) |
 | G1 | Regeln für spätere Bezahlung | nur Regeln, ab Q2 |
 
 ## Später wieder einbauen

@@ -350,7 +350,7 @@ const Dashboard = () => {
                   onClick={() => setShowFeedback(true)}
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-rose-500 text-white text-xs font-bold hover:bg-rose-600 transition-colors"
                 >
-                  ✉️ Feedback direkt an mich
+                  Fragen und Ideen: Schreibt mir
                 </button>
               }
             />
@@ -456,7 +456,7 @@ const Dashboard = () => {
         >
           <div className="flex items-center gap-3">
             <MessageCircle className="w-5 h-5 text-emerald-500" />
-            <span>✉️ Feedback direkt an mich</span>
+            <span>Fragen und Ideen: Schreibt mir</span>
           </div>
           <ChevronRight className="w-5 h-5 text-slate-600" />
         </motion.button>
