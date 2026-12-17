@@ -33,6 +33,8 @@ SENSITIVE_PREFIXES = (
     "supabase/functions/",
     "src/integrations/supabase/",
     ".github/workflows/",
+    ".github/scripts/",
+    ".github/actions/",
 )
 
 
@@ -62,10 +64,11 @@ def load_diff() -> str:
         return os.environ["CHANGED_NAME_STATUS"]
     base = os.environ.get("BASE_SHA", "")
     head = os.environ.get("HEAD_SHA") or "HEAD"
-    if not base or base == "0" * 40:
+    on_main = os.environ.get("GITHUB_REF", "") == "refs/heads/main"
+    if not on_main or not base or base == "0" * 40:
         subprocess.check_call(["git", "fetch", "--no-tags", "origin", "main"])
         base = subprocess.check_output(
-            ["git", "merge-base", "HEAD", "origin/main"], text=True
+            ["git", "merge-base", head, "origin/main"], text=True
         ).strip()
     elif subprocess.call(["git", "cat-file", "-e", f"{base}^{{commit}}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) != 0:
         subprocess.call(["git", "fetch", "--no-tags", "origin", base])

@@ -107,7 +107,7 @@ const BookingStatusTimeline = ({ booking }: { booking: TimelineBooking }) => {
       number: 4,
       title: "Zeiten gegengezeichnet",
       description: bothSigned
-        ? "Beide Seiten haben bestätigt – abrechnungsfähig."
+        ? "Beide Seiten haben bestätigt."
         : sessionDone
           ? booking.parent_confirmed_at
             ? "Warten auf Bestätigung der Fachkraft…"

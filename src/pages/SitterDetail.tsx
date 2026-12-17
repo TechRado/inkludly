@@ -16,6 +16,9 @@ import { toast } from "sonner";
 import { motion } from "framer-motion";
 
 import { CARE_NEED_LABELS } from "@/lib/careNeedLabels";
+import { showVerifiedBadge } from "@/lib/fuehrungszeugnisSighting";
+import { referenceSeenLabel } from "@/lib/verificationCopy";
+import { fromPending } from "@/lib/pendingTables";
 
 const SitterDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -85,13 +88,24 @@ const SitterDetail = () => {
         .eq("id", id!)
         .single();
       if (sitterErr) throw sitterErr;
-      setSitter(sitterData);
+      const { data: release } = await fromPending("sitter_verification_effective")
+        .select("is_verified, verification_status, ranking_points, viewed_at")
+        .eq("sitter_profile_id", id!)
+        .maybeSingle();
+      setSitter({
+        ...sitterData,
+        is_verified: false,
+        fuehrungszeugnis_current: release?.is_verified === true,
+        ranking_points: release?.ranking_points === 50 ? 50 : 0,
+        verification_status: release?.verification_status === "manual_approved" ? "manual_approved" : "pending",
+        fuehrungszeugnis_viewed_at: release?.viewed_at ?? null,
+      });
 
       const [revRes, tsRes, eduRes, verifRes, compRes] = await Promise.all([
         supabase.from("reviews").select("rating, comment, created_at").eq("sitter_profile_id", id!),
         supabase.from("sitter_time_slots").select("day_of_week, time_slot").eq("sitter_profile_id", id!),
         supabase.from("sitter_educations").select("education_type, label").eq("sitter_profile_id", id!),
-        supabase.from("sitter_verifications").select("verification_source, skills_summary, qualification_type, status").eq("sitter_profile_id", id!),
+        supabase.from("sitter_verifications").select("verification_source, skills_summary, qualification_type, status, verified_at").eq("sitter_profile_id", id!),
         supabase.from("sitter_care_competencies").select("care_need_type").eq("sitter_profile_id", id!),
       ]);
       setReviews(revRes.data || []);
@@ -171,7 +185,8 @@ const SitterDetail = () => {
             </div>
             <div className="absolute -bottom-1 -right-1">
               <VerifiedBadge
-                verificationStatus={sitter.verification_status === "manual_approved" ? "manual_approved" : "pending"}
+                verificationStatus={showVerifiedBadge(sitter) ? "manual_approved" : "pending"}
+                viewedOn={sitter.fuehrungszeugnis_viewed_at}
                 fullName={sitter.profiles?.full_name}
                 experienceYears={sitter.experience_years}
                 size="md"
@@ -326,7 +341,16 @@ const SitterDetail = () => {
             )}
             {verifications.filter((v: any) => v.verification_source === "referenz" && v.status === "admin_confirmed").length > 0 && (
               <div className="space-y-1.5 mt-2">
-                <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Durch Referenz verifiziert</p>
+                <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
+                  {referenceSeenLabel(
+                    verifications
+                      .filter((v: any) => v.verification_source === "referenz" && v.status === "admin_confirmed")
+                      .map((v: any) => v.verified_at as string | null)
+                      .filter(Boolean)
+                      .sort()
+                      .pop(),
+                  )}
+                </p>
                 <div className="flex flex-wrap gap-1.5">
                   {verifications
                     .filter((v: any) => v.verification_source === "referenz" && v.status === "admin_confirmed")

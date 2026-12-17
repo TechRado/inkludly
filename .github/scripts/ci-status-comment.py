@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """PR-Kommentar, wenn CI rot ist. Bei einem späteren grünen Lauf wird derselbe Kommentar aktualisiert.
 
-Die Workflows entscheiden dasselbe inline, ohne diesen Checkout auszuführen.
-Nur success ist grün. Der Kommentar darf einen roten Lauf nicht auf exit 0 heben.
+Der Job ci-status checkt dieses Skript aus und führt es aus.
+Nur success ist grün. cancelled zählt als Fehler, auch bei Label setzen.
+Der Kommentar darf einen roten Lauf nicht auf exit 0 heben.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ import github_api  # noqa: E402
 from required_jobs import failing_jobs  # noqa: E402
 
 MARKER = "<!-- inkludly-ci-status -->"
-JOBS = ("lint", "typecheck", "test", "build", "migrations")
+JOBS = ("lint", "typecheck", "test", "build", "migrations", "label_setzen")
 
 
 def main() -> int:
