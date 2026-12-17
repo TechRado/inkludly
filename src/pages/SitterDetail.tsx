@@ -5,12 +5,13 @@ import { useAuth } from "@/hooks/useAuth";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useChildMatching } from "@/hooks/useChildMatching";
 import AppShell from "@/components/AppShell";
-import { MapPin, Languages, PawPrint, CigaretteOff, Clock, Calendar, Star, Briefcase, MessageCircle, Loader2, Heart, Sparkles, CheckCircle2, Navigation } from "lucide-react";
+import { MapPin, Languages, PawPrint, CigaretteOff, Clock, Calendar, Star, Briefcase, Loader2, Heart, Sparkles, CheckCircle2, Navigation } from "lucide-react";
 import { NachweisHakenButton, NachweisSymbole } from "@/components/NachweisHaken";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import TimeSlotGrid, { type TimeSlotEntry, type TimeSlotType } from "@/components/TimeSlotGrid";
 import SlotBookingDialog from "@/components/SlotBookingDialog";
+import ContactSitterButton from "@/components/ContactSitterButton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
@@ -45,7 +46,6 @@ const SitterDetail = () => {
   const [competencies, setCompetencies] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [contactLoading, setContactLoading] = useState(false);
   const [bookingSlot, setBookingSlot] = useState<{ day: number; slot: TimeSlotType } | null>(null);
   const [bookingDialogOpen, setBookingDialogOpen] = useState(false);
   const [availabilityDialogOpen, setAvailabilityDialogOpen] = useState(false);
@@ -124,25 +124,6 @@ const SitterDetail = () => {
       setError("Profil konnte nicht geladen werden.");
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleContact = async () => {
-    if (!user) { toast.error("Bitte melde dich an."); navigate("/auth"); return; }
-    if (!sitter?.profiles?.user_id) return;
-    setContactLoading(true);
-    try {
-      const { data: existing } = await supabase
-        .from("conversations").select("id").eq("parent_id", user.id).eq("sitter_user_id", sitter.profiles.user_id).maybeSingle();
-      if (existing) { navigate("/nachrichten"); return; }
-      const { error: convErr } = await supabase.from("conversations").insert({ parent_id: user.id, sitter_user_id: sitter.profiles.user_id });
-      if (convErr) throw convErr;
-      navigate("/nachrichten");
-    } catch (e: any) {
-      console.error(e);
-      toast.error("Konversation konnte nicht erstellt werden.");
-    } finally {
-      setContactLoading(false);
     }
   };
 
@@ -305,6 +286,8 @@ const SitterDetail = () => {
           Jetzt anfragen
         </Button>
 
+        <ContactSitterButton sitterUserId={sitter.profiles?.user_id} />
+
         {/* Bio */}
         {sitter.profiles?.bio && (
           <div className="bg-card rounded-card border border-border p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
@@ -455,7 +438,7 @@ const SitterDetail = () => {
           )}
         </div>
 
-        <p className="text-xs text-muted-foreground text-center">Anfrage ist kostenlos {"&"} unverbindlich.</p>
+        <p className="text-xs text-muted-foreground text-center">Nachricht und Anfrage sind kostenlos und unverbindlich.</p>
       </div>
 
       {/* Verfügbarkeits-Popup */}
