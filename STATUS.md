@@ -30,7 +30,7 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 | --- | --- | --- |
 | Go-live Teil 3: Datei 08, Funktionen, Kontrolle 08b | Alex klickt, Claude prüft | heute ab 21 Uhr |
 | Klick-Test in der Lovable-Vorschau | Claude | nach Teil 3 |
-| #97 Suche nur mit Login, #105 live-smoke aussetzen | Coder | offen |
+| #97 Suche nur mit Login, #105 live-smoke aussetzen | Coder | PRs offen, warten auf QK |
 
 ## Als Nächstes
 
