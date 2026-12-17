@@ -15,6 +15,10 @@ permissions:
 # unkritisch: der Gate vergleicht mit dem letzten Commit, dessen Job
 # functions-deploy wirklich success war, und nimmt damit alle Änderungen seit
 # dem letzten echten Deploy mit.
+# Freischaltung: Ohne die Repository-Variable FUNCTIONS_AUTODEPLOY = "true"
+# wird schon der Gate-Job übersprungen und damit jeder Job. Der Lauf endet dann
+# als "skipped" und nicht als "success". Secrets sind im if nicht lesbar, deshalb
+# die Variable. Ist sie "true" und fehlen die Secrets, schlägt der Gate-Job fehl.
 concurrency:
   group: functions-deploy-${{ github.ref }}
   cancel-in-progress: false
@@ -23,12 +27,13 @@ jobs:
   gate:
     name: functions-gate
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      vars.FUNCTIONS_AUTODEPLOY == 'true' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'workflow_run' &&
        github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
        github.event.workflow_run.head_branch == 'main' &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
+       github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -100,3 +105,18 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
         run: supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF"
+      - name: Summary
+        if: always()
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          if [ "$JOB_STATUS" = "success" ]; then
+            result="Deployt: **ja**."
+          else
+            result="Deployt: **nein**, Deploy-Schritt endete mit \`$JOB_STATUS\`."
+          fi
+          {
+            echo "### Edge Functions Deploy"
+            echo "$result Commit: \`$HEAD_SHA\`"
+          } >> "$GITHUB_STEP_SUMMARY"
