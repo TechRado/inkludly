@@ -1,18 +1,18 @@
 # inkludly Status
 
-Stand: 17.12.2026, 11:20. Zuletzt geändert von: Claude.
+Stand: 17.12.2026, 12:55. Zuletzt geändert von: Claude.
 
 Diese Datei ist die eine Wahrheit zum Projektstand. Claude und Grok lesen sie zu Beginn jeder Sitzung und aktualisieren sie nach jedem Merge. Das Dashboard in Claude zeigt denselben Inhalt.
 
 ## Muss Alex etwas tun?
 
-Heute ab 21 Uhr: kurze Liste zu den DB-Änderungen aus #71, #82, #84, #86, #88, #91 lesen, "ok" geben, im SQL-Editor auf Run klicken.
+Heute ab 21 Uhr: Go-live Teil 3 (17.12. abends) in `docs/deploy/GO-LIVE-ALEX.md`. Datei 08 im SQL-Editor, zwei Server-Funktionen im Lovable-Chat, Kontrolle 08b.
 
 ## Was ist wo?
 
 | Ebene | Stand |
 | --- | --- |
-| main (GitHub) | alles bis #83, #74, #73 (17.12.) |
+| main (GitHub) | alles bis #91 (17.12.). Code für Nachweise, Matching und 7-Tage-Frist ist auf main, die Datenbank dazu kommt heute Abend mit Datei 08. Bis dahin zeigt die Lovable-Vorschau Fehler. |
 | Live-Datenbank | Teil 1 (01, 02, 0300, 0600) und Teil 2 (04, 07) eingespielt, beide Kontrollen bestanden (16.12.) |
 | Live-Server-Funktionen | Stand Teil 1. Der GitHub-Workflow deployt nichts (keine Secrets) und meldet das jetzt als "skipped" (#74). Deployt wird nur über den Lovable-Chat. |
 | Live-Website | offline seit 17.12. (Unpublish in Lovable). Bleibt offline bis zur Launch-Freigabe durch Alex. Getestet wird in der Lovable-Vorschau. |
@@ -24,9 +24,9 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 
 | Was | Wer | Stand |
 | --- | --- | --- |
-| QK der Nacht-PRs #71, #82, #84, #86, #88, #91 (alle mit Migration) | Claude | heute |
-| DB-Paket daraus für den SQL-Editor | Claude | heute, Alex klickt ab 21 Uhr |
-| Klick-Test in der Lovable-Vorschau | Claude | nach dem DB-Paket |
+| Go-live Teil 3: Datei 08, Funktionen, Kontrolle 08b | Alex klickt, Claude prüft | heute ab 21 Uhr |
+| Klick-Test in der Lovable-Vorschau | Claude | nach Teil 3 |
+| #97 Suche nur mit Login, #105 live-smoke aussetzen | Coder | offen |
 
 ## Als Nächstes
 
@@ -48,13 +48,7 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 
 | Nr | Thema | Empfehlung |
 | --- | --- | --- |
-| #37 | ungenutzten Code entfernen | Branch aktualisiert, nach grüner CI mergen |
-| #71 | Führungszeugnis-Kopien nach 7 Tagen löschen, Erinnerung nach 3 Tagen | QK heute, Migration |
-| #82 | Suche: nur passende Sitter bis 50 km, Vorauswahl 5 | QK heute, Migration |
-| #84 | Matching: Fähigkeiten-Katalog für Kind und Sitter | QK heute, Migration |
-| #86 | Nachweise einsehen: Ausweis, Praxis, Ausbildung | QK heute, Migration |
-| #88 | Sitter mit Sichtvermerk lässt sich löschen (Art. 17 DSGVO) | QK heute, Migration |
-| #91 | Haken nur mit Ausweis, Führungszeugnis und Praxis | QK heute, Migration, hängt an #86 |
+| #107 | Go-live Teil 3: Datenbank-Paket 08 | mergen vor 21 Uhr |
 | #21 | Functions-Deploy: Migrationssperre | warten, solange keine Deploy-Secrets gesetzt werden |
 | #28 | DB-Hotfix Familien-Abschluss und Terminende (Migration) | neu aufsetzen und QK |
 | #26 | KI-Vorschlag serverseitig annehmen (Migration, CI rot, Konflikte) | später |
@@ -64,11 +58,13 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 
 ### 17.12.2026
 
-Gemergt: #73, #74, #83. Geschlossen: #5 (Idee Nachtbetreuung als Issue gesichert).
+Gemergt: #37, #71, #73, #74, #82, #83, #84, #86, #88, #91, #93. Geschlossen: #5 (Idee Nachtbetreuung als Issue #94).
 
 - Website offline bis zum Launch (Entscheidung Alex).
 - `npm ci` läuft wieder, altes Lockfile `bun.lockb` entfernt.
 - Deploy-Workflow meldet "skipped" statt "success", wenn er nichts deployt.
+- Code auf main, live erst nach Teil 3: Nachweise (Ausweis, Praxis, Ausbildung) werden eingesehen und gelöscht, unbearbeitete nach 7 Tagen (Entscheidung Alex 17.12.). Führungszeugnis ebenfalls 7 Tage, Erinnerung nach 3 Tagen. Suche nur passende Sitter bis 50 km, Vorauswahl 5. Fähigkeiten-Katalog für Kind und Sitter. Haken nur mit Ausweis, Führungszeugnis und Praxis. Sitter mit Sichtvermerk lässt sich löschen.
+- Bekannt: live-smoke auf main ist rot, weil die Website offline ist (#105).
 
 ### 16.12.2026
 
@@ -106,6 +102,7 @@ Was die App jetzt anders macht (vollständig nach Teil 2 und Publish):
 
 Format: Datum, Uhrzeit, wer, drei Zeilen (erledigt, offen, muss Alex etwas tun).
 
+- 17.12., 12:55, Claude: Sechs Nacht-PRs geprüft und gemergt, Datenbank-Paket 08 gebaut (#107). Alex: heute ab 21 Uhr Teil 3.
 - 17.12., 11:20, Claude: #73, #74, #83 gemergt, #5 geschlossen. Website offline bis Launch. Offen: QK der sechs Nacht-PRs, DB-Paket. Alex: ab 21 Uhr DB-Paket freigeben und Run klicken.
 - 16.12., 17:30, Claude: 25 PRs gemergt, vor allem Sicherheit und Rechtstexte. Go-live Teil 1 live, Teil 2 offen. Alex: Teil 2 abschließen.
 
