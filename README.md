@@ -19,6 +19,12 @@ Jeder Push (alle Branches) und jeder Pull Request gegen `main` startet [`.github
 
 Bun wird über `oven-sh/setup-bun` mit Lockfile-Cache installiert (`bun install --frozen-lockfile`). Alte Läufe desselben Branches werden abgebrochen.
 
+### Paketmanager und Lockfiles
+
+- **Bun gilt.** Die CI installiert mit Bun 1.4.5 aus `bun.lock`. Wer eine Abhängigkeit ändert, führt `bun install` aus und committet `bun.lock`.
+- **`package-lock.json` bleibt im Repo**, damit `npm ci` lokal und für Agenten funktioniert. Bei jeder Änderung an `package.json` auch `npm install --package-lock-only` ausführen und die Datei mitcommitten. Beide Lockfiles müssen zu `package.json` passen.
+- **`bun.lockb` gibt es nicht mehr.** Das alte Binärformat stammte aus der Vorlage und war veraltet. Bun ab 1.2 nutzt `bun.lock`.
+
 Die Checks `Label setzen` und `Label prüfen` sind keine Sicherheitsprüfung und keine QK-Freigabe. `Label setzen` hängt bei eigenen PRs das Label `sensitive` an, `Label prüfen` liest es danach nur. Bei einem PR aus diesem Repo ist die Prüfung deshalb grün, sobald das Setzen geklappt hat. Das Label markiert Änderungen an Migrationen, Edge Functions, `supabase/config.toml`, Auth (`src/pages/Auth.tsx`, `src/hooks/useAuth.tsx`, `src/components/ProtectedRoute.tsx`, `src/pages/PasswortZuruecksetzen.tsx`, `src/integrations/supabase/**`), Datenschutz, AGB, Impressum und `.github/workflows/**`. Nach einem Push auf `main` legt der Lauf ein Issue `QC-Prüfung nötig` an. Sonst setzt der Lauf `safe-to-merge`. Pflicht-Checks bleiben `lint`, `typecheck`, `test`, `build`, `migrations` und `e2e`.
 
 Auto-Merge ist der normale Weg, sobald die Required Checks grün sind:
