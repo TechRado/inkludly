@@ -1,6 +1,6 @@
 # inkludly Status
 
-Stand: 16.12.2026, 17:30. Zuletzt geändert von: Claude.
+Stand: 16.12.2026, 18:40. Zuletzt geändert von: Claude.
 
 Diese Datei ist die eine Wahrheit zum Projektstand. Claude und Grok lesen sie zu Beginn jeder Sitzung und aktualisieren sie nach jedem Merge. Das Dashboard in Claude zeigt denselben Inhalt.
 
@@ -8,15 +8,25 @@ Diese Datei ist die eine Wahrheit zum Projektstand. Claude und Grok lesen sie zu
 
 Ja, eine Sache: Go-live Teil 2 abschließen, also Datei 04, Datei 07, Publish und danach der Klick-Test. Anleitung: `docs/deploy/GO-LIVE-ALEX.md`, Abschnitt "Teil 2". Teil 1 ist laut Anleitung seit 16.12. live.
 
+## Was ist wo?
+
+| Ebene | Stand |
+| --- | --- |
+| main (GitHub) | alles bis #67, CI, E2E und Live-Smoke grün auf 015159e |
+| Live-Datenbank | Teil 1 eingespielt (01, 02, 0300, 0600). 0400 (#25) und 0700 sehr wahrscheinlich noch nicht: Lovable hat die Typen zuletzt um 14:35 Uhr erzeugt, darin fehlen die Funktionen aus 0400. Sicher sagt es erst die Kontrolldatei 04b. |
+| Live-Server-Funktionen | Stand Teil 1. Der GitHub-Workflow "Deploy Edge Functions" deployt nichts, weil keine Supabase-Secrets gesetzt sind (Job functions-deploy: skipped). Deployt wird nur über den Lovable-Chat. |
+| Live-Website | Stand des letzten Publish in Lovable, vor Teil 2. Alles ab #11 wird erst mit dem Publish in Teil 2 sichtbar. |
+| Nur in PRs | siehe "Offene Pull Requests" |
+
+Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), z. B. die Typdatei nach SQL-Änderungen. Agenten pushen nie direkt auf main.
+
 ## Läuft gerade
 
 | Was | Wer | Stand |
 | --- | --- | --- |
-| Go-live Teil 1 (01, 02, 0300, 0600, Server-Funktionen) | Alex | laut Anleitung am 16.12. live |
 | Go-live Teil 2 (04, 07, Publish, Klick-Test) | Alex mit Claude | offen |
-| Status-Datei und Dashboard | Claude | dieser PR |
-| #64 Specs: Selbstangaben "eingesehen" statt "geprüft" | Coder | PR #65 offen, wartet auf QK |
-| #66 App-Texte: Sitter-Nachweise "eingesehen" statt "verifiziert" | Coder | PR #67 offen, wartet auf QK |
+| #41 Führungszeugnis-Kopien nach 7 Tagen löschen | Coder | in Arbeit |
+| #72 Deploy-Workflow meldet "skipped", wenn er nichts deployt | Coder | in Arbeit |
 
 ## Als Nächstes
 
@@ -35,24 +45,22 @@ Ja, eine Sache: Go-live Teil 2 abschließen, also Datei 04, Datei 07, Publish un
 
 ## Offene Pull Requests
 
-| Nr | Thema | Nächster Schritt |
+| Nr | Thema | Empfehlung |
 | --- | --- | --- |
-| #21 | Functions-Deploy: Migrationssperre | QK, Merge vor dem Setzen der Deploy-Secrets |
-| #26 | KI-Vorschlag serverseitig annehmen | QK |
-| #28 | DB-Hotfix Familien-Abschluss und Terminende | QK |
-| #35 | CI: Label-Check, Seiten, Status-Skript | QK |
-| #37 | Ungenutzten EntlastungsbetragGuard entfernen | QK |
-| #39 | Spec: cn-Import | QK |
-| #65 | Docs: Selbstangaben "eingesehen" statt "geprüft" | QK |
-| #67 | App-Texte: Sitter-Nachweise "eingesehen" statt "verifiziert" (#66) | QK |
-| #14, #16, #17 | Design v1.1 (Komponenten, App-Shell, Startseite) | warten auf Design PR 1 (Januar) |
-| #5 | Nachtbetreuung 23 bis 07 Uhr | prüfen, ob noch gebraucht |
+| #39 | Spec: cn-Import, 1 Zeile | mergen nach Aktualisierung und QK |
+| #37 | ungenutzten Code entfernen | mergen nach Aktualisierung und QK |
+| #35 | CI: Label-Check, Seiten, Status-Skript | QK, dann mergen, diese Woche |
+| #21 | Functions-Deploy: Migrationssperre | warten, solange keine Deploy-Secrets gesetzt werden |
+| #28 | DB-Hotfix Familien-Abschluss und Terminende (Migration) | warten bis nach Go-live Teil 2, dann neu aufsetzen und QK |
+| #26 | KI-Vorschlag serverseitig annehmen (Migration, CI rot, Konflikte) | warten bis nach Go-live Teil 2 |
+| #14, #16, #17 | Design v1.1 | warten auf Design PR 1 (Januar), #14 hat Konflikte |
+| #5 | Nachtbetreuung, von September, Konflikte, Migration | schließen, Idee als Issue sichern |
 
 ## Erledigt
 
 ### 16.12.2026
 
-Gemergt: #8, #9, #10, #11, #12, #13, #19, #24, #25, #27, #29, #30, #31, #32, #36, #42, #43, #45, #46, #48, #49, #53, #55, #56, #58.
+Gemergt: #8, #9, #10, #11, #12, #13, #19, #24, #25, #27, #29, #30, #31, #32, #36, #42, #43, #45, #46, #48, #49, #53, #55, #56, #58, #60, #65, #67.
 
 Was die App jetzt anders macht (vollständig nach Teil 2 und Publish):
 
