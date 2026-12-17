@@ -1,6 +1,8 @@
 import { expect, type Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
+// Test-PLZ fuer Eltern und Sitter, nur auf dem lokalen Stack mit Geodaten.
+const E2E_PLZ = "40210";
 export const password = "Inkludly-E2E-1!";
 
 type StoredSession = { access_token: string; refresh_token: string };
@@ -135,9 +137,17 @@ export async function prepareAccounts(parentPage: Page, sitterPage: Page) {
     throw new Error(`Sitter-Rolle (Fixture): ${sitterRoleError.message}`);
   }
 
+  // Die Suche braucht Geodaten zur PLZ (#75). Der lokale Stack hat keine,
+  // darum eine Test-PLZ mit Mittelpunkt Düsseldorf. Eltern und Sitter
+  // wohnen am selben PLZ-Mittelpunkt (0 km).
+  const { error: geoError } = await admin
+    .from("plz_geodata")
+    .upsert({ plz: E2E_PLZ, lat: 51.2277, lon: 6.7735 }, { onConflict: "plz" });
+  if (geoError) throw new Error(`PLZ-Geodaten (Fixture): ${geoError.message}`);
+
   const { error: parentNameError } = await admin
     .from("profiles")
-    .update({ full_name: "E2E Eltern", city: "Teststadt" })
+    .update({ full_name: "E2E Eltern", city: "Teststadt", postal_code: E2E_PLZ })
     .eq("user_id", parentUserId);
   if (parentNameError) throw new Error(`Eltern-Profil: ${parentNameError.message}`);
 
@@ -149,7 +159,7 @@ export async function prepareAccounts(parentPage: Page, sitterPage: Page) {
 
   const { error: sitterNameError } = await admin
     .from("profiles")
-    .update({ full_name: "E2E Sitter", city: "Teststadt" })
+    .update({ full_name: "E2E Sitter", city: "Teststadt", postal_code: E2E_PLZ })
     .eq("user_id", sitterUserId);
   if (sitterNameError) throw new Error(`Sitter-Profilname: ${sitterNameError.message}`);
 

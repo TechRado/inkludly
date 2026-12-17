@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { decryptField } from "@/lib/encryption";
 import { fromPending } from "@/lib/pendingTables";
+import { roundedDistanceKm } from "@/lib/sitterSearch";
 
 interface ChildWithNeeds {
   id: string;
@@ -19,17 +20,21 @@ interface ChildWithNeeds {
 
 export interface MatchedSitter {
   sitter: any;
-  score: number;
   matchedNeeds: string[];
-  radiusOk: boolean;
-  skillsOk: boolean;
-  isFullMatch: boolean;
+  // PLZ-Mittelpunkt zu PLZ-Mittelpunkt, ganze km. Der Server liefert nur
+  // Sitter, die alle Bedarfe abdecken und höchstens 50 km entfernt sind.
+  distanceKm: number | null;
   languageMatch: {
     sharedLanguages: string[];
     sharedNative: string[];
     hasMatch: boolean;
   };
 }
+
+// ok: Ergebnis da (auch leer). missing_plz: keine PLZ im Profil oder die PLZ
+// fehlt in plz_geodata, der Server kann dann keine Entfernung rechnen.
+// error: Geodaten oder Suche konnten nicht geladen werden.
+export type SearchStatus = "ok" | "missing_plz" | "error";
 
 export function useChildMatching() {
   const { user, profile } = useAuth();
@@ -40,8 +45,15 @@ export function useChildMatching() {
   const [matchedSitters, setMatchedSitters] = useState<MatchedSitter[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
+  const [searchStatus, setSearchStatus] = useState<SearchStatus>("ok");
+  const [searchReloadKey, setSearchReloadKey] = useState(0);
 
   const isParentWithChildren = !!user && children.length > 0;
+
+  const retrySearch = () => {
+    setSearchStatus("ok");
+    setSearchReloadKey((k) => k + 1);
+  };
 
   const reloadChildren = () => {
     setChildrenError(null);
@@ -150,7 +162,38 @@ export function useChildMatching() {
     const fetchMatches = async () => {
       setLoading(true);
 
-      const parentPlz = selectedChild?.parentPostalCode || profile?.postal_code || "";
+      const parentPlz = (selectedChild?.parentPostalCode || profile?.postal_code || "").trim();
+
+      // Ohne PLZ oder ohne Geodaten liefert der Server immer null Treffer.
+      // Das ist kein "niemand in eurer Nähe", sondern ein fehlendes Profilfeld.
+      if (!parentPlz) {
+        setMatchedSitters([]);
+        setSearchStatus("missing_plz");
+        setLoading(false);
+        return;
+      }
+
+      const { data: geoRow, error: geoError } = await supabase
+        .from("plz_geodata")
+        .select("plz")
+        .eq("plz", parentPlz)
+        .maybeSingle();
+
+      if (geoError) {
+        console.error("PLZ geodata error:", geoError.code ?? "unknown");
+        setMatchedSitters([]);
+        setSearchStatus("error");
+        setLoading(false);
+        return;
+      }
+
+      if (!geoRow) {
+        setMatchedSitters([]);
+        setSearchStatus("missing_plz");
+        setLoading(false);
+        return;
+      }
+
       const parentCity = profile?.city || "";
       const careNeeds = selectedChild?.care_needs || [];
 
@@ -171,8 +214,10 @@ export function useChildMatching() {
       });
 
       if (rpcError) {
-        console.error("Matching RPC error:", rpcError);
+        // Nur der Fehlercode, keine Parameter: Bedarfe sind Gesundheitsdaten.
+        console.error("Matching RPC error:", rpcError.code ?? "unknown");
         setMatchedSitters([]);
+        setSearchStatus("error");
         setLoading(false);
         return;
       }
@@ -260,11 +305,8 @@ export function useChildMatching() {
             sitter_educations: eduBySitter[r.sitter_profile_id] || [],
             sitter_care_competencies: compBySitter[r.sitter_profile_id] || [],
           },
-          score: r.match_score,
           matchedNeeds: r.matched_needs || [],
-          radiusOk: r.radius_ok,
-          skillsOk: r.skills_ok,
-          isFullMatch: r.is_full_match,
+          distanceKm: roundedDistanceKm(r.distance_km),
           languageMatch: {
             sharedLanguages: [...new Set(sharedLanguages)],
             sharedNative: [...new Set(sharedNative)],
@@ -274,11 +316,17 @@ export function useChildMatching() {
       });
 
       setMatchedSitters(results);
+      setSearchStatus("ok");
       setLoading(false);
     };
 
-    fetchMatches();
-  }, [user, profile, selectedChild, children.length]);
+    fetchMatches().catch((err: any) => {
+      console.error("Matching error:", err?.code ?? "unknown");
+      setMatchedSitters([]);
+      setSearchStatus("error");
+      setLoading(false);
+    });
+  }, [user, profile, selectedChild, children.length, searchReloadKey]);
 
   return {
     children,
@@ -290,5 +338,7 @@ export function useChildMatching() {
     childrenLoaded,
     childrenError,
     reloadChildren,
+    searchStatus,
+    retrySearch,
   };
 }

@@ -85,6 +85,7 @@ import LanguagePicker from "@/components/LanguagePicker";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { fromPending } from "@/lib/pendingTables";
+import { clampRadiusKm } from "@/lib/sitterSearch";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -286,7 +287,7 @@ const SitterProfile = () => {
       setFuehrungszeugnisViewedOn(release?.viewed_at ?? null);
       setExperienceYears(sitterData.experience_years ?? 0);
       setHourlyRate(sitterData.hourly_rate?.toString() ?? "");
-      setMaxRadius(sitterData.max_radius_km ?? 10);
+      setMaxRadius(clampRadiusKm(sitterData.max_radius_km));
       setSelectedLanguages(sitterData.languages || []);
       setSelectedNativeLanguages(sitterData.native_languages || []);
       setSettingPreference(sitterData.setting_preference || []);
@@ -542,7 +543,7 @@ const SitterProfile = () => {
         setting_preference: settingPreference,
         is_smoker: isSmoker === "yes",
         has_pets: isPetFriendly === "yes",
-        max_radius_km: maxRadius,
+        max_radius_km: clampRadiusKm(maxRadius),
         is_career_changer: isCareerChanger,
       };
 
@@ -848,6 +849,9 @@ const SitterProfile = () => {
                           <SelectItem value="50">50 km</SelectItem>
                         </SelectContent>
                       </Select>
+                      <p className="text-xs text-muted-foreground">
+                        Familien sehen dich, wenn sie in diesem Umkreis wohnen. Höchstens 50 km.
+                      </p>
                     </div>
                     <div className="space-y-2">
                       <Label>Stundensatz (€)</Label>
