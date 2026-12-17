@@ -8,6 +8,10 @@ Diese Datei ist die eine Wahrheit zum Projektstand. Claude und Grok lesen sie zu
 
 Heute ab 21 Uhr: Go-live Teil 3 (17.12. abends) in `docs/deploy/GO-LIVE-ALEX.md`. Datei 08 im SQL-Editor, zwei Server-Funktionen im Lovable-Chat, Kontrolle 08b.
 
+## Letzte Übergabe
+
+17.12., 11:30, Claude. Erledigt: Suche mit Vorauswahl bis 50 km, gemeinsamer Fähigkeiten-Katalog, Nachweise einsehen, Sitter-Konten löschbar (alles gemergt). Offen: Haken mit Erklärung (#91) hat einen Konflikt. Nächster Schritt: #91 auflösen, dann Ranking nach Praxis (#78).
+
 ## Was ist wo?
 
 | Ebene | Stand |
@@ -115,3 +119,4 @@ Format: Datum, Uhrzeit, wer, drei Zeilen (erledigt, offen, muss Alex etwas tun).
 5. Bei der Wochenübergabe zwischen Claude und Grok reicht der Verweis auf diese Datei plus offene Fragen.
 6. Nichts als erledigt eintragen, was nicht gemergt und, wo nötig, live geprüft ist.
 7. Aufgaben laufen als GitHub-Issues. Label `coder`: Coder-Agent setzt um. `in-arbeit`: läuft. `qk-offen`: PR wartet auf QK. `alex`: braucht Alex. `idee`: noch nicht eingeplant.
+8. Am Ende jeder Sitzung "Letzte Übergabe" oben ersetzen (drei Zeilen). Regeln und Arbeitsweise stehen in AGENTS.md.

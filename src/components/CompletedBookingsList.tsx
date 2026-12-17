@@ -1,5 +1,4 @@
 import { useState, useEffect, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -10,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { MapPin, Baby, Loader2, CheckCircle2, Search, Filter, Undo2 } from "lucide-react";
 import StarRating from "@/components/StarRating";
 import BookingCard from "@/components/booking/BookingCard";
+import PflegekasseBelegeDialog from "@/components/PflegekasseBelegeDialog";
 import { toast } from "sonner";
 
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
@@ -28,6 +28,8 @@ interface CompletedBooking {
   sitter_profile_id: string;
   parent_confirmed_at?: string | null;
   sitter_confirmed_at?: string | null;
+  actual_start?: string | null;
+  actual_end?: string | null;
 }
 
 interface Review {
@@ -52,7 +54,6 @@ const TIME_PERIOD_LABELS: Record<TimePeriod, string> = {
 };
 
 const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
-  const navigate = useNavigate();
   const [bookings, setBookings] = useState<CompletedBooking[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
@@ -117,7 +118,7 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
         .from("bookings")
         .select(`
           id, day_of_week, start_time, end_time, total_price, hourly_rate_at_booking, created_at,
-          sitter_profile_id, parent_confirmed_at, sitter_confirmed_at,
+          sitter_profile_id, parent_confirmed_at, sitter_confirmed_at, actual_start, actual_end,
           sitter_profiles!bookings_sitter_profile_id_fkey (
             profiles!sitter_profiles_profile_id_fkey ( full_name, city )
           )
@@ -150,6 +151,8 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
             sitter_profile_id: b.sitter_profile_id,
             parent_confirmed_at: b.parent_confirmed_at,
             sitter_confirmed_at: b.sitter_confirmed_at,
+            actual_start: b.actual_start,
+            actual_end: b.actual_end,
           };
         });
         setBookings(mapped);
@@ -349,7 +352,7 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
                   key={b.id}
                   viewerRole={isParent ? "parent" : "sitter"}
                   density="default"
-                  onClick={() => navigate(`/buchungen/${b.id}`)}
+                  href={`/buchungen/${b.id}`}
                   booking={{
                     id: b.id,
                     status: "completed",
@@ -390,6 +393,20 @@ const CompletedBookingsList = ({ role, id }: CompletedBookingsListProps) => {
                         <span>{b.hourly_rate_at_booking.toFixed(2)} €/h</span>
                       )}
                     </div>
+
+                    {isParent && (
+                      <PflegekasseBelegeDialog
+                        buchung={{
+                          start_time: b.start_time,
+                          end_time: b.end_time,
+                          hourly_rate_at_booking: b.hourly_rate_at_booking,
+                          actual_start: b.actual_start,
+                          actual_end: b.actual_end,
+                        }}
+                        sitterName={b.counterpart_name}
+                        childName={b.child_name}
+                      />
+                    )}
 
                     <div className="pt-2 border-t border-border space-y-2">
                       {reviewLocked ? (
