@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { FREE_PROMISE } from "@/content/freePromise";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -256,6 +257,12 @@ const Auth = () => {
             {isSignUp && (
               <p className="text-xs text-slate-500 text-center -mt-2">
                 inkludly ist aktuell in einer geschlossenen Beta. Du brauchst einen Einladungscode.
+              </p>
+            )}
+
+            {isSignUp && (
+              <p className="text-sm font-bold text-slate-600 text-center">
+                {FREE_PROMISE}
               </p>
             )}
 
