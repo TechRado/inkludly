@@ -51,10 +51,64 @@ class RequiredJobsTest(unittest.TestCase):
             ["build", "migrations"],
         )
 
-    def test_ci_status_exits_1_before_any_green_exit(self) -> None:
-        script = _job_script(ROOT / ".github/workflows/ci.yml", "ci-status")
-        self.assertIn('value != "success"', script)
-        self.assertLess(script.index("SystemExit(1)"), script.index("SystemExit(0)"))
+    def test_ci_status_calls_the_script(self) -> None:
+        text = (ROOT / ".github/workflows/ci.yml").read_text()
+        job = text[text.index("  ci-status:"):]
+        self.assertIn("python3 .github/scripts/ci-status-comment.py", job)
+        self.assertNotIn("python3 - <<'PY'", job)
+
+    def test_required_check_names_stay_put(self) -> None:
+        text = (ROOT / ".github/workflows/ci.yml").read_text()
+        for name in ("lint", "typecheck", "test", "build", "migrations"):
+            self.assertIn(f"name: {name}\n", text)
+        e2e = (ROOT / ".github/workflows/e2e.yml").read_text()
+        self.assertIn("name: e2e\n", e2e)
+        self.assertIn("name: Label setzen\n", text)
+        self.assertIn("name: Label prüfen\n", text)
+        self.assertNotIn("name: sensitive\n", text)
+        self.assertNotIn("name: sensitive-apply\n", text)
+
+    def test_sensitive_runs_when_apply_is_cancelled(self) -> None:
+        text = (ROOT / ".github/workflows/ci.yml").read_text()
+        job = text[text.index("  sensitive:\n"): text.index("  sensitive-apply:")]
+        self.assertIn("!cancelled()", job)
+        self.assertNotIn("if: always()", job)
+        self.assertIn("needs.sensitive-apply.result == 'cancelled'", job)
+        self.assertIn("exit 1", job)
+        status = text[text.index("  ci-status:"):]
+        self.assertIn("LABEL_SETZEN:", status)
+        self.assertIn("sensitive-apply", status)
+
+    def test_sensitive_apply_compares_branch_pushes_with_main(self) -> None:
+        text = (ROOT / ".github/workflows/ci.yml").read_text()
+        job = text[text.index("  sensitive-apply:"): text.index("  ci-status:")]
+        self.assertIn("|| 'main'", job)
+        self.assertIn("page += 1", job)
+
+    def test_comment_pages_follow_the_next_link(self) -> None:
+        import github_api
+
+        self.assertEqual(
+            github_api.next_link('<https://api.github.com/items?page=2>; rel="next"'),
+            "/items?page=2",
+        )
+        pages = {
+            "/items?per_page=100": ([{"id": 1}], '<https://api.github.com/items?page=2>; rel="next"'),
+            "/items?page=2": ([{"id": 2}], ""),
+        }
+
+        def fake(method, path, payload=None, allow=()):
+            body, link = pages[path]
+            return 200, body, {"Link": link}
+
+        original = github_api._request_raw
+        github_api._request_raw = fake
+        try:
+            status, items = github_api.list_all("/items?per_page=100")
+        finally:
+            github_api._request_raw = original
+        self.assertEqual(status, 200)
+        self.assertEqual([item["id"] for item in items or []], [1, 2])
 
     def test_e2e_comment_exits_1_before_any_green_exit(self) -> None:
         script = _job_script(ROOT / ".github/workflows/e2e.yml", "e2e-comment")
@@ -73,6 +127,7 @@ class RequiredJobsTest(unittest.TestCase):
                 "TEST": "skipped",
                 "BUILD": "success",
                 "MIGRATIONS": "success",
+                "LABEL_SETZEN": "cancelled",
             }
         )
         result = subprocess.run(
@@ -85,12 +140,15 @@ class RequiredJobsTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("lint", result.stdout)
         self.assertIn("test", result.stdout)
+        self.assertIn("label_setzen", result.stdout)
 
     def test_rls_and_auth_paths_are_sensitive(self) -> None:
         self.assertTrue(is_sensitive("supabase/migrations/20261216000500_accept_ai_skill_suggestion.sql"))
         self.assertTrue(is_sensitive("supabase/rollbacks/20261216000500_rollback.sql"))
         self.assertTrue(is_sensitive("supabase/functions/verify-certificate/index.ts"))
         self.assertTrue(is_sensitive("src/pages/Auth.tsx"))
+        self.assertTrue(is_sensitive(".github/scripts/ci-status-comment.py"))
+        self.assertTrue(is_sensitive(".github/actions/setup-bun/action.yml"))
         self.assertFalse(is_sensitive("src/pages/Suche.tsx"))
 
     def test_missing_label_fails_and_main_push_does_not(self) -> None:

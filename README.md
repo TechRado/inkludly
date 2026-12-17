@@ -19,7 +19,7 @@ Jeder Push (alle Branches) und jeder Pull Request gegen `main` startet [`.github
 
 Bun wird über `oven-sh/setup-bun` mit Lockfile-Cache installiert (`bun install --frozen-lockfile`). Alte Läufe desselben Branches werden abgebrochen.
 
-Das Label `sensitive` blockiert nichts. Es markiert Änderungen an Migrationen, Edge Functions, `supabase/config.toml`, Auth (`src/pages/Auth.tsx`, `src/hooks/useAuth.tsx`, `src/components/ProtectedRoute.tsx`, `src/pages/PasswortZuruecksetzen.tsx`, `src/integrations/supabase/**`), Datenschutz, AGB, Impressum und `.github/workflows/**`. Die Job-Summary listet neue Migrationen und geänderte Edge Functions. Nach einem Push auf `main` legt der Lauf ein Issue `QC-Prüfung nötig` an. Sonst setzt der Lauf `safe-to-merge`.
+Die Checks `Label setzen` und `Label prüfen` sind keine Sicherheitsprüfung und keine QK-Freigabe. `Label setzen` hängt bei eigenen PRs das Label `sensitive` an, `Label prüfen` liest es danach nur. Bei einem PR aus diesem Repo ist die Prüfung deshalb grün, sobald das Setzen geklappt hat. Das Label markiert Änderungen an Migrationen, Edge Functions, `supabase/config.toml`, Auth (`src/pages/Auth.tsx`, `src/hooks/useAuth.tsx`, `src/components/ProtectedRoute.tsx`, `src/pages/PasswortZuruecksetzen.tsx`, `src/integrations/supabase/**`), Datenschutz, AGB, Impressum und `.github/workflows/**`. Nach einem Push auf `main` legt der Lauf ein Issue `QC-Prüfung nötig` an. Sonst setzt der Lauf `safe-to-merge`. Pflicht-Checks bleiben `lint`, `typecheck`, `test`, `build`, `migrations` und `e2e`.
 
 Auto-Merge ist der normale Weg, sobald die Required Checks grün sind:
 
