@@ -216,10 +216,10 @@ export default function SitterSearchFilters({ filters, onChange, onReset, showFa
             <SelectValue placeholder="Entfernung" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Überall</SelectItem>
+            <SelectItem value="all">Bis 50 km</SelectItem>
             <SelectItem value="5">Bis 5 km</SelectItem>
             <SelectItem value="15">Bis 15 km</SelectItem>
-            <SelectItem value="50">Bis 50 km</SelectItem>
+            <SelectItem value="30">Bis 30 km</SelectItem>
           </SelectContent>
         </Select>
       </div>

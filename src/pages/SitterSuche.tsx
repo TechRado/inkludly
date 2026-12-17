@@ -1,11 +1,11 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useAuth } from "@/hooks/useAuth";
 import { useChildMatching } from "@/hooks/useChildMatching";
 import AppShell from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, Filter, SlidersHorizontal, X, ArrowUpDown, Sparkles, Info, AlertTriangle, RotateCw } from "lucide-react";
+import { Search, Filter, SlidersHorizontal, X, ArrowUpDown, Sparkles, AlertTriangle, RotateCw, Users, MapPin } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AnimatePresence, motion } from "framer-motion";
@@ -13,6 +13,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 import SitterSearchFilters, { type SitterFilters, INITIAL_FILTERS } from "@/components/SitterSearchFilters";
 import SitterCard from "@/components/SitterCard";
 import { verificationRankingPoints } from "@/lib/fuehrungszeugnisSighting";
+import {
+  SEARCH_EMPTY_TEXT,
+  SEARCH_ERROR_TEXT,
+  SEARCH_MISSING_PLZ_LINK,
+  SEARCH_MISSING_PLZ_TEXT,
+  SEARCH_MISSING_PLZ_TITLE,
+  SEARCH_RETRY_LABEL,
+  SEARCH_PAGE_SIZE,
+  SEARCH_SHOW_MORE_LABEL,
+  withinRadiusFilter,
+} from "@/lib/sitterSearch";
 
 type SortOption = "match" | "price_asc" | "price_desc" | "trust";
 
@@ -29,12 +40,20 @@ const SitterSearch = () => {
     childrenLoaded,
     childrenError,
     reloadChildren,
+    searchStatus,
+    retrySearch,
   } = useChildMatching();
 
   const [searchTerm, setSearchTerm] = useState("");
   const [filters, setFilters] = useState<SitterFilters>(INITIAL_FILTERS);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>("match");
+  const [visibleCount, setVisibleCount] = useState(SEARCH_PAGE_SIZE);
+
+  // Neue Auswahl, neue Filter: wieder mit den ersten 5 beginnen.
+  useEffect(() => {
+    setVisibleCount(SEARCH_PAGE_SIZE);
+  }, [selectedChildId, searchTerm, filters, sortBy]);
 
   const selectedChild = children.find((c) => c.id === selectedChildId);
 
@@ -53,6 +72,10 @@ const SitterSearch = () => {
           m.sitter.profiles?.full_name?.toLowerCase().includes(term) ||
           m.sitter.profiles?.city?.toLowerCase().includes(term),
       );
+    }
+
+    if (filters.radius !== "all") {
+      results = results.filter((m) => withinRadiusFilter(m.distanceKm, filters.radius));
     }
 
     if (filters.careNeeds.length > 0) {
@@ -100,13 +123,18 @@ const SitterSearch = () => {
         }
         case "match":
         default:
-          if (b.score !== a.score) return b.score - a.score;
-          return (b.sitter.experience_years || 0) - (a.sitter.experience_years || 0);
+          // Reihenfolge vom Server (stabile Sortierung).
+          return 0;
       }
     });
 
     return sorted;
   }, [matchedSitters, searchTerm, filters, sortBy, isFavorite, childrenLoaded]);
+
+  const visibleSitters = displaySitters.slice(0, visibleCount);
+  const hasMore = displaySitters.length > visibleCount;
+  const searchOk = searchStatus === "ok";
+  const noMatchesNearby = searchOk && matchedSitters.length === 0;
 
   const activeFilterCount =
     (filters.radius !== "all" ? 1 : 0) +
@@ -131,11 +159,11 @@ const SitterSearch = () => {
                 </div>
                 <div>
                   <h1 className="text-base font-bold text-slate-800 leading-tight">
-                    Passende Fachkräfte für {selectedChild?.first_name || "dein Kind"}
+                    Passende Fachkräfte für {selectedChild?.first_name || "euer Kind"}
                   </h1>
                   <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                    Unsere KI hat automatisch die Fachkräfte gefunden, die am besten zu den Bedürfnissen deines Kindes
-                    passen!
+                    Ihr seht nur Fachkräfte bis 50 km von euch. Sie haben alle Bedürfnisse eures Kindes als Erfahrung
+                    angegeben.
                   </p>
                 </div>
               </div>
@@ -158,15 +186,6 @@ const SitterSearch = () => {
                   ))}
                 </div>
               )}
-
-              {/* 100% Match Erklärung */}
-              <div className="mt-3 flex items-start gap-2 p-2.5 bg-white/60 rounded-xl border border-emerald-100">
-                <Info className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
-                <p className="text-xs text-slate-500 leading-snug">
-                  <strong className="text-slate-700">100% Match</strong> = Fachkraft deckt alle Bedürfnisse deines
-                  Kindes ab und ist in deiner Nähe. Teilmatches werden ebenfalls angezeigt.
-                </p>
-              </div>
             </div>
 
             {/* Warning: Kind ohne Diagnosen */}
@@ -309,8 +328,8 @@ const SitterSearch = () => {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="match">Match-Score</SelectItem>
-                      <SelectItem value="trust">Trust-Score</SelectItem>
+                      <SelectItem value="match">Passend</SelectItem>
+                      <SelectItem value="trust">Vertrauen</SelectItem>
                       <SelectItem value="price_asc">Preis ↑</SelectItem>
                       <SelectItem value="price_desc">Preis ↓</SelectItem>
                     </SelectContent>
@@ -408,8 +427,8 @@ const SitterSearch = () => {
             {/* Sitter Cards */}
             {childrenLoaded && !matchLoading && (
               <AnimatePresence>
-                {displaySitters.map(
-                  ({ sitter, score, matchedNeeds, isFullMatch, radiusOk, skillsOk, languageMatch }, index) => (
+                {visibleSitters.map(
+                  ({ sitter, matchedNeeds, distanceKm, languageMatch }, index) => (
                     <motion.div
                       key={sitter.id}
                       initial={{ opacity: 0, y: 12 }}
@@ -419,11 +438,8 @@ const SitterSearch = () => {
                     >
                       <SitterCard
                         sitter={sitter}
-                        matchScore={score}
                         matchedNeeds={matchedNeeds}
-                        isFullMatch={isFullMatch}
-                        radiusOk={radiusOk}
-                        skillsOk={skillsOk}
+                        distanceKm={distanceKm}
                         isFavorite={isFavorite(sitter.id)}
                         onToggleFavorite={toggleFavorite}
                         languageMatch={languageMatch}
@@ -434,8 +450,77 @@ const SitterSearch = () => {
               </AnimatePresence>
             )}
 
-            {/* Empty State */}
-            {childrenLoaded && !matchLoading && displaySitters.length === 0 && (
+            {/* Weitere 5 */}
+            {childrenLoaded && !matchLoading && hasMore && (
+              <Button
+                variant="outline"
+                onClick={() => setVisibleCount((n) => n + SEARCH_PAGE_SIZE)}
+                className="w-full rounded-xl text-sm h-10 border-slate-200"
+              >
+                {SEARCH_SHOW_MORE_LABEL}
+              </Button>
+            )}
+
+            {/* Eltern ohne PLZ oder PLZ ohne Geodaten */}
+            {childrenLoaded && !matchLoading && !childrenError && searchStatus === "missing_plz" && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                role="status"
+                className="flex items-start gap-3 p-4 bg-amber-50 border border-amber-200 rounded-2xl"
+              >
+                <div className="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center shrink-0">
+                  <MapPin className="w-4 h-4 text-amber-700" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-bold text-amber-800">{SEARCH_MISSING_PLZ_TITLE}</p>
+                  <p className="text-xs text-amber-700 mt-1 leading-relaxed">{SEARCH_MISSING_PLZ_TEXT}</p>
+                  <a
+                    href="/eltern/profil"
+                    className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-amber-800 underline"
+                  >
+                    {SEARCH_MISSING_PLZ_LINK} →
+                  </a>
+                </div>
+              </motion.div>
+            )}
+
+            {/* Fehler bei Geodaten oder Suche */}
+            {childrenLoaded && !matchLoading && !childrenError && searchStatus === "error" && (
+              <motion.div
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                role="alert"
+                className="flex items-start gap-3 p-4 bg-rose-50 border border-rose-200 rounded-2xl"
+              >
+                <div className="w-9 h-9 rounded-xl bg-rose-100 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-4 h-4 text-rose-600" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-bold text-rose-800">{SEARCH_ERROR_TEXT}</p>
+                  <Button
+                    size="sm"
+                    onClick={retrySearch}
+                    className="mt-3 h-8 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs"
+                  >
+                    <RotateCw className="w-3.5 h-3.5 mr-1.5" /> {SEARCH_RETRY_LABEL}
+                  </Button>
+                </div>
+              </motion.div>
+            )}
+
+            {/* Leer: der Server hat niemanden in der Nähe gefunden */}
+            {childrenLoaded && !matchLoading && !childrenError && noMatchesNearby && (
+              <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="text-center py-16">
+                <div className="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3">
+                  <Users className="w-6 h-6 text-slate-600" />
+                </div>
+                <p className="text-sm text-slate-600 max-w-sm mx-auto leading-relaxed">{SEARCH_EMPTY_TEXT}</p>
+              </motion.div>
+            )}
+
+            {/* Leer nach eigenen Filtern */}
+            {childrenLoaded && !matchLoading && !noMatchesNearby && displaySitters.length === 0 && (
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="text-center py-16">
                 <div className="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3">
                   <Filter className="w-6 h-6 text-slate-600" />
