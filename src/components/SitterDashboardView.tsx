@@ -24,6 +24,7 @@ import AppShell from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import KennenlernenListe from "@/components/KennenlernenListe";
 import FeedbackDialog from "@/components/FeedbackDialog";
 import { DAYS_SHORT as DAYS, toIsoWeekday } from "@/lib/dateUtils";
 import { Mascot } from "@/components/Mascot";
@@ -472,6 +473,9 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
             )}
           </motion.div>
         )}
+
+        {/* KENNENLERNEN (#81) */}
+        <KennenlernenListe />
 
         {/* OFFENE ANFRAGEN */}
         {!loading && pending.length > 0 && (
