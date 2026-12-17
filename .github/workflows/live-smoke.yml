@@ -15,6 +15,9 @@ permissions:
 jobs:
   live-smoke:
     name: live-smoke
+    # Website ist bis zum Launch offline (#105). Erst mit der
+    # Repository-Variable LIVE_SMOKE_ENABLED = true läuft der Test wieder.
+    if: vars.LIVE_SMOKE_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

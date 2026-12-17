@@ -10,7 +10,7 @@ Heute ab 21 Uhr: Go-live Teil 3 (17.12. abends) in `docs/deploy/GO-LIVE-ALEX.md`
 
 ## Letzte Übergabe
 
-17.12., 11:30, Claude. Erledigt: Suche mit Vorauswahl bis 50 km, gemeinsamer Fähigkeiten-Katalog, Nachweise einsehen, Sitter-Konten löschbar (alles gemergt). Offen: Haken mit Erklärung (#91) hat einen Konflikt. Nächster Schritt: #91 auflösen, dann Ranking nach Praxis (#78).
+17.12., 18:30, Claude. Erledigt: RLS-Übersicht mit 9 Lücken als Issues (PR #123), Rechner-Kern 2027 mit Flag aus (PR #124), Live-Prüfung pausiert bis zum Launch (PR zu #105). Offen: QK für diese drei PRs. Nächster Schritt: Suche nur mit Login (#97), dann RLS-Lücken #114 bis #122.
 
 ## Was ist wo?
 
@@ -30,7 +30,8 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 | --- | --- | --- |
 | Go-live Teil 3: Datei 08, Funktionen, Kontrolle 08b | Alex klickt, Claude prüft | heute ab 21 Uhr |
 | Klick-Test in der Lovable-Vorschau | Claude | nach Teil 3 |
-| #97 Suche nur mit Login, #105 live-smoke aussetzen | Coder | offen |
+| #97 Suche nur mit Login | Coder | offen |
+| Live-Prüfung pausiert, bis die Website wieder online ist (#105) | Coder | PR offen, wartet auf QK |
 
 ## Als Nächstes
 
@@ -68,7 +69,7 @@ Gemergt: #37, #71, #73, #74, #82, #83, #84, #86, #88, #91, #93. Geschlossen: #5 
 - `npm ci` läuft wieder, altes Lockfile `bun.lockb` entfernt.
 - Deploy-Workflow meldet "skipped" statt "success", wenn er nichts deployt.
 - Code auf main, live erst nach Teil 3: Nachweise (Ausweis, Praxis, Ausbildung) werden eingesehen und gelöscht, unbearbeitete nach 7 Tagen (Entscheidung Alex 17.12.). Führungszeugnis ebenfalls 7 Tage, Erinnerung nach 3 Tagen. Suche nur passende Sitter bis 50 km, Vorauswahl 5. Fähigkeiten-Katalog für Kind und Sitter. Haken nur mit Ausweis, Führungszeugnis und Praxis. Sitter mit Sichtvermerk lässt sich löschen.
-- Bekannt: live-smoke auf main ist rot, weil die Website offline ist (#105).
+- Bekannt: live-smoke auf main ist rot, weil die Website offline ist. Fix im PR zu #105: Test läuft erst wieder mit Variable `LIVE_SMOKE_ENABLED = true` (Launch-Schritt in GO-LIVE-ALEX.md).
 
 ### 16.12.2026
 
