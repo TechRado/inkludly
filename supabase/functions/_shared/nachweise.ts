@@ -1,7 +1,7 @@
 /**
  * Nachweise, die inkludly nur einsieht (#77): Führungszeugnis, Ausweis,
  * Praxisnachweis, Ausbildungsnachweis. Von allen bleibt nur ein Vermerk.
- * Die Datei wird nach dem Vermerk gelöscht, unbearbeitete nach 30 Tagen.
+ * Die Datei wird nach dem Vermerk gelöscht, unbearbeitete nach 7 Tagen.
  *
  * Wird von der Edge Function (Deno) und vom Frontend (Vite) importiert.
  */
@@ -17,7 +17,7 @@ export const AUSWEIS_DOCUMENT_TYPE = "ausweis";
 export const PRAXIS_DOCUMENT_TYPES = ["praxisnachweis", "arbeitszeugnis"] as const;
 export const AUSBILDUNG_DOCUMENT_TYPE = "qualification";
 
-export const UNPROCESSED_NACHWEIS_RETENTION_DAYS = 30;
+export const UNPROCESSED_NACHWEIS_RETENTION_DAYS = 7;
 
 /**
  * Art des Nachweises aus der gespeicherten Zeile. Gleiche Regel wie
@@ -56,7 +56,7 @@ export type RetentionDoc = {
 };
 
 /**
- * Dateien, die niemand bearbeitet hat und die mindestens 30 Tage liegen.
+ * Dateien, die niemand bearbeitet hat und die mindestens 7 Tage liegen.
  * Bearbeitet heißt: es gibt einen Vermerk (Führungszeugnis oder Nachweis)
  * zu dieser document_id, egal ob "eingesehen" oder "nicht ausreichend".
  *

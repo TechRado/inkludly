@@ -239,7 +239,7 @@ describe("Ablauf: Upload, Eingesehen, Datei weg (#77)", () => {
   });
 });
 
-describe("Unbearbeitete Dateien: Löschung nach 30 Tagen", () => {
+describe("Unbearbeitete Dateien: Löschung nach 7 Tagen", () => {
   const now = new Date("2026-12-16T03:15:00Z");
   const daysAgo = (d: number) => new Date(now.getTime() - d * 24 * 60 * 60 * 1000).toISOString();
   const doc = (id: string, document_type: string, age: number, extra: Partial<{ copy_purged_at: string }> = {}) => ({
@@ -252,18 +252,18 @@ describe("Unbearbeitete Dateien: Löschung nach 30 Tagen", () => {
     ...extra,
   });
 
-  it("uses 30 days", () => {
-    expect(UNPROCESSED_NACHWEIS_RETENTION_DAYS).toBe(30);
+  it("uses 7 days", () => {
+    expect(UNPROCESSED_NACHWEIS_RETENTION_DAYS).toBe(7);
   });
 
-  it("deletes a Nachweis lying 31 days unprocessed, keeps younger, sighted, purged and other documents", () => {
+  it("deletes a Nachweis lying 8 days unprocessed, keeps younger, sighted, purged and other documents", () => {
     const docs = [
-      doc("ausweis-31", "ausweis", 31),
-      doc("praxis-31", "praxisnachweis", 31),
-      doc("alt-31", "arbeitszeugnis", 31),
-      doc("ausbildung-31", "qualification", 31),
+      doc("ausweis-8", "ausweis", 8),
+      doc("praxis-8", "praxisnachweis", 8),
+      doc("alt-8", "arbeitszeugnis", 8),
+      doc("ausbildung-8", "qualification", 8),
       doc("fz-31", "fuehrungszeugnis", 31),
-      doc("ausweis-29", "ausweis", 29),
+      doc("ausweis-6", "ausweis", 6),
       doc("praxis-sighted", "praxisnachweis", 40),
       doc("ausweis-purged", "ausweis", 40, { copy_purged_at: daysAgo(5) }),
       doc("erste-hilfe-60", "erste_hilfe_kind", 60),
@@ -274,10 +274,10 @@ describe("Unbearbeitete Dateien: Löschung nach 30 Tagen", () => {
       now,
       nachweisRetentionStart: new Date(daysAgo(365)),
     });
-    expect(due.map((d) => d.id).sort()).toEqual(["alt-31", "ausbildung-31", "ausweis-31", "fz-31", "praxis-31"]);
+    expect(due.map((d) => d.id).sort()).toEqual(["alt-8", "ausbildung-8", "ausweis-8", "fz-31", "praxis-8"]);
   });
 
-  it("Übergangsfrist: alte Uploads bleiben bis Stichtag + 30 Tage, das Führungszeugnis nicht", () => {
+  it("Übergangsfrist: alte Uploads bleiben bis Stichtag + 7 Tage, das Führungszeugnis nicht", () => {
     const docs = [
       doc("ausbildung-alt", "qualification", 400),
       doc("alt-zeugnis", "arbeitszeugnis", 200),
@@ -293,23 +293,23 @@ describe("Unbearbeitete Dateien: Löschung nach 30 Tagen", () => {
       }).map((d) => d.id).sort();
     // Migration heute eingespielt: nur das Führungszeugnis ist fällig.
     expect(ids(0)).toEqual(["fz-alt"]);
-    // 29 Tage nach dem Einspielen: noch immer nur das Führungszeugnis.
-    expect(ids(29)).toEqual(["fz-alt"]);
-    // 30 Tage nach dem Einspielen: jetzt auch die alten Nachweise.
-    expect(ids(30)).toEqual(["alt-zeugnis", "ausbildung-alt", "ausweis-alt", "fz-alt"]);
+    // 6 Tage nach dem Einspielen: noch immer nur das Führungszeugnis.
+    expect(ids(6)).toEqual(["fz-alt"]);
+    // 7 Tage nach dem Einspielen: jetzt auch die alten Nachweise.
+    expect(ids(7)).toEqual(["alt-zeugnis", "ausbildung-alt", "ausweis-alt", "fz-alt"]);
     // Ohne Stichtag (Tabelle fehlt): von Ausweis, Praxis, Ausbildung nichts.
     expect(ids(null)).toEqual(["fz-alt"]);
   });
 
-  it("a new upload after the cutover still waits its own 30 days", () => {
-    const docs = [doc("ausweis-10", "ausweis", 10), doc("ausweis-31", "ausweis", 31)];
+  it("a new upload after the cutover still waits its own 7 days", () => {
+    const docs = [doc("ausweis-5", "ausweis", 5), doc("ausweis-8", "ausweis", 8)];
     const due = selectUnprocessedCopiesDue({
       docs,
       sightedDocumentIds: new Set(),
       now,
       nachweisRetentionStart: new Date(daysAgo(60)),
     });
-    expect(due.map((d) => d.id)).toEqual(["ausweis-31"]);
+    expect(due.map((d) => d.id)).toEqual(["ausweis-8"]);
   });
 
   it("the Edge Function uses the shared selection and stops when the Vermerke cannot be read", () => {
