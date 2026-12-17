@@ -12,7 +12,6 @@ interface SitterCardProps {
   isFavorite?: boolean;
   onToggleFavorite?: (sitterProfileId: string) => void;
   showFavorite?: boolean;
-  hasReferenceVerification?: boolean;
   languageMatch?: {
     sharedLanguages: string[];
     sharedNative: string[];
@@ -22,7 +21,7 @@ interface SitterCardProps {
 
 import { matchSummaryLine } from "@/lib/sitterSearch";
 import { verificationRankingPoints } from "@/lib/fuehrungszeugnisSighting";
-import { REFERENCE_SEEN_LABEL, TRUST_SCORE_HINT } from "@/lib/verificationCopy";
+import { TRUST_SCORE_HINT } from "@/lib/verificationCopy";
 import { NachweisHakenButton, NachweisSymbole } from "@/components/NachweisHaken";
 
 function calcTrustScore(sitter: any): number {
@@ -43,7 +42,6 @@ export default function SitterCard({
   isFavorite = false,
   onToggleFavorite,
   showFavorite = true,
-  hasReferenceVerification = false,
   languageMatch,
 }: SitterCardProps) {
   const navigate = useNavigate();
@@ -190,16 +188,6 @@ export default function SitterCard({
             bg-violet-50 text-violet-700 border-violet-200"
             >
               ⭐ Hohe Praxiserfahrung
-            </Badge>
-          )}
-          {hasReferenceVerification && (
-            <Badge
-              className="text-xs px-2 py-0.5 rounded-lg 
-            bg-rose-50 text-rose-600 border-rose-200 
-            flex items-center gap-1"
-            >
-              <Heart className="w-3 h-3 fill-rose-400" />
-              {REFERENCE_SEEN_LABEL}
             </Badge>
           )}
         </div>
