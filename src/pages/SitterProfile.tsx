@@ -1,5 +1,6 @@
 import DsgvoNotice from "@/components/DsgvoNotice";
-import VerifiedBadge from "@/components/VerifiedBadge";
+import { NachweisHakenButton, NachweisSymbole } from "@/components/NachweisHaken";
+import { fetchNachweisHaken, KEIN_NACHWEIS, type NachweisHaken } from "@/lib/nachweisHaken";
 import { Camera } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
@@ -188,7 +189,7 @@ const SitterProfile = () => {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   const [sitterProfile, setSitterProfile] = useState<any>(null);
-  const [fuehrungszeugnisCurrent, setFuehrungszeugnisCurrent] = useState(false);
+  const [nachweisHaken, setNachweisHaken] = useState<NachweisHaken>(KEIN_NACHWEIS);
   const [fuehrungszeugnisViewedOn, setFuehrungszeugnisViewedOn] = useState<string | null>(null);
   const fzFileRef = useRef<HTMLInputElement>(null);
   const [documents, setDocuments] = useState<any[]>([]);
@@ -282,7 +283,8 @@ const SitterProfile = () => {
         .select("is_verified, viewed_at")
         .eq("sitter_profile_id", sp.id)
         .maybeSingle();
-      setFuehrungszeugnisCurrent(release?.is_verified === true);
+      const hakenBySitter = await fetchNachweisHaken([sp.id]);
+      setNachweisHaken(hakenBySitter[sp.id] ?? KEIN_NACHWEIS);
       setFuehrungszeugnisViewedOn(release?.viewed_at ?? null);
       setExperienceYears(sitterData.experience_years ?? 0);
       setHourlyRate(sitterData.hourly_rate?.toString() ?? "");
@@ -671,20 +673,15 @@ const SitterProfile = () => {
                     </div>
                   )}
                 </button>
-                {/* Verified Badge */}
-                {fuehrungszeugnisCurrent && (
+                {/* Haken (#79): nur mit Ausweis, Führungszeugnis und Praxis eingesehen */}
+                {nachweisHaken.haken && (
                   <div className="absolute -bottom-1 -right-1 z-10">
-                    <VerifiedBadge
-                      verificationStatus="manual_approved"
-                      viewedOn={fuehrungszeugnisViewedOn}
-                      fullName={fullName}
-                      experienceYears={experienceYears}
-                      size="lg"
-                    />
+                    <NachweisHakenButton nachweis={nachweisHaken} size="lg" />
                   </div>
                 )}
               </div>
               <h2 className="text-2xl lg:text-3xl font-bold text-slate-800 mt-4 lg:mt-6 tracking-tight">{fullName || "Dein Name"}</h2>
+              <NachweisSymbole nachweis={nachweisHaken} className="mt-2 justify-center" />
               {(profile as any)?.is_pioneer && (
                 <span className="inline-flex items-center gap-1 mt-2 bg-violet-100 text-violet-700 border border-violet-200 rounded-full px-3 py-1 text-xs font-bold">
                   🛡️ Pionier der ersten Stunde

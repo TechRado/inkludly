@@ -140,3 +140,29 @@ export const NACHWEIS_ERROR_TEXT: Record<string, string> = {
   abschluss_required: "Bitte den Abschluss wählen.",
   abschluss_status_required: "Bitte angeben, ob abgeschlossen oder laufend.",
 };
+
+/*
+ * Haken (#79). Nur mit Ausweis, Führungszeugnis und Praxis eingesehen.
+ * Eltern: "ihr/euch". Nie "geprüft" oder "verifiziert", auch nicht im
+ * Aria-Label. Wortlaut der Erklärung aus #79, wörtlich. Steht auf der Liste
+ * für den Anwaltstermin am 20.01.
+ */
+export const HAKEN_ERKLAERUNG =
+  "Der Haken bedeutet: Wir haben den Ausweis, das erweiterte Führungszeugnis und einen Nachweis über Berufserfahrung gesehen. Die Dokumente haben wir danach gelöscht. Wir können Fälschungen nicht ausschließen und geben keine Garantie für die Person. Lernt euch vor dem ersten Einsatz immer persönlich kennen.";
+export const HAKEN_TITEL = "Ausweis, Führungszeugnis und Praxis eingesehen";
+export const HAKEN_ARIA = "Haken: Ausweis, Führungszeugnis und Praxis eingesehen. Erklärung öffnen";
+
+export const NACHWEIS_SYMBOL_LABELS = {
+  ausweis: "Ausweis",
+  fuehrungszeugnis: "Führungszeugnis",
+  praxis: "Praxis",
+} as const;
+
+export function nachweisSymbolLabel(
+  kind: keyof typeof NACHWEIS_SYMBOL_LABELS,
+  viewedOn: string | null | undefined,
+): string {
+  const date = formatGermanDate(viewedOn);
+  const name = NACHWEIS_SYMBOL_LABELS[kind];
+  return date ? `${name} eingesehen am ${date}` : `${name} eingesehen`;
+}

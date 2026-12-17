@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MapPin, CheckCircle2, Heart, BadgeCheck, Languages } from "lucide-react";
+import { MapPin, CheckCircle2, Heart, Languages } from "lucide-react";
 import { motion } from "framer-motion";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -24,8 +24,9 @@ interface SitterCardProps {
 }
 
 import { CARE_NEED_LABELS } from "@/lib/careNeedLabels";
-import { showVerifiedBadge, verificationRankingPoints } from "@/lib/fuehrungszeugnisSighting";
-import { REFERENCE_SEEN_LABEL, TRUST_SCORE_HINT, fuehrungszeugnisPublicBadgeLabel } from "@/lib/verificationCopy";
+import { verificationRankingPoints } from "@/lib/fuehrungszeugnisSighting";
+import { REFERENCE_SEEN_LABEL, TRUST_SCORE_HINT } from "@/lib/verificationCopy";
+import { NachweisHakenButton, NachweisSymbole } from "@/components/NachweisHaken";
 
 function calcTrustScore(sitter: any): number {
   return Math.min(
@@ -90,7 +91,8 @@ export default function SitterCard({
   const trustScore = calcTrustScore(sitter);
   const educations: { label: string; education_type: string }[] = sitter.sitter_educations || [];
   const validEducations = educations.filter((e) => e.label);
-  const isManualApproved = showVerifiedBadge(sitter);
+  // Haken (#79) zählt nicht zusätzlich im Trust-Score oder Ranking.
+  const nachweis = sitter.nachweis_haken;
   const isCareerChanger = sitter.is_career_changer === true;
   const expYears = sitter.experience_years || 0;
   const isDemo = (sitter.profiles?.full_name as string | undefined)?.startsWith("[DEMO]") ?? false;
@@ -165,20 +167,10 @@ export default function SitterCard({
                 className="w-full h-full object-cover"
               />
             </div>
-            {isManualApproved && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span
-                    className="absolute -bottom-1 -right-1 
-                  inline-flex bg-white rounded-full p-[2px] shadow-md"
-                  >
-                    <BadgeCheck className="w-4 h-4 text-primary" fill="currentColor" stroke="white" strokeWidth={1.5} />
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent side="bottom">
-                  <p className="text-xs">{fuehrungszeugnisPublicBadgeLabel(sitter.fuehrungszeugnis_viewed_at)}</p>
-                </TooltipContent>
-              </Tooltip>
+            {nachweis?.haken && (
+              <span className="absolute -bottom-1 -right-1">
+                <NachweisHakenButton nachweis={nachweis} size="sm" />
+              </span>
             )}
           </div>
 
@@ -273,6 +265,9 @@ export default function SitterCard({
             </Badge>
           )}
         </div>
+
+        {/* ── NACHWEISE ohne Haken (#79) ── */}
+        <NachweisSymbole nachweis={nachweis} className="mt-2" />
 
         {/* ── DIAGNOSE MATCH ── */}
         {matchedNeeds.length > 0 && matchScore > 0 && (
