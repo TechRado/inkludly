@@ -10,7 +10,7 @@ Heute ab 21 Uhr: Go-live Teil 3 (17.12. abends) in `docs/deploy/GO-LIVE-ALEX.md`
 
 ## Letzte Übergabe
 
-17.12., 11:30, Claude. Erledigt: Suche mit Vorauswahl bis 50 km, gemeinsamer Fähigkeiten-Katalog, Nachweise einsehen, Sitter-Konten löschbar (alles gemergt). Offen: Haken mit Erklärung (#91) hat einen Konflikt. Nächster Schritt: #91 auflösen, dann Ranking nach Praxis (#78).
+17.12., Claude (Desktop). Erledigt: Design-Critique der Landingpage abgelegt (`docs/critique/2026-12-15-landing-critique.md`, 31 Findings), Hinweis in AGENTS.md. Offen aus der Sitzung davor: Haken mit Erklärung (#91) hat einen Konflikt; Entscheidungen von Alex zu Beta-Code (F3), Logo (F9), Rollenname (F14). Nächster Schritt: #91 auflösen, Ranking nach Praxis (#78), vor dem Launch die P0-Findings F1, F2, F4 der Critique.
 
 ## Was ist wo?
 

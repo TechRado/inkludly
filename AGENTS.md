@@ -44,5 +44,8 @@ inkludly ist eine kostenlose Vermittlungsplattform in NRW. Familien mit Kindern 
 - Eltern: "ihr/euch". Sitter: "du". Kurze Sätze, einfache Sprache.
 - Klar sagen: inkludly vermittelt nur.
 
+## Design-Critique Landingpage
+Vor Arbeit an Landingpage, Registrierung (Auth), Footer oder AppShell lesen: `docs/critique/2026-12-15-landing-critique.md`. 31 Findings (F1 bis F31) nach P0 bis P3, mit Ort, Problem und Fix. Zeilennummern können veraltet sein, vor dem Fix im aktuellen Code prüfen. F3 (Beta-Code), F9 (Logo) und F14 (Rollenname) brauchen erst eine Entscheidung von Alex. Erledigte Findings in der Datei auf `fixed` setzen. Impeccable-Snapshot für `/impeccable polish`: `.impeccable/critique/`.
+
 ## Berichte an Alex
 Inhalt statt Nummern. Nicht "#82 gemergt", sondern "Die Suche zeigt nur noch passende Sitter bis 50 km (#82)". Kein Fettdruck, keine Emojis, kurze Sätze.
