@@ -6,7 +6,13 @@
 import { filePathBelongsToUser } from "./certificateVerification.ts";
 import { nachweisKindForDocument } from "./nachweise.ts";
 
-export const UNPROCESSED_COPY_RETENTION_DAYS = 30;
+/** Nicht eingesehene Kopien: Löschung 7 Tage nach Upload (Entscheidung 16.12., Weg B, #41). */
+export const UNPROCESSED_COPY_RETENTION_DAYS = 7;
+
+/** Erinnerung an die Admins, wenn nach 3 Tagen noch kein Sichtvermerk da ist. */
+export const SIGHTING_REMINDER_AFTER_DAYS = 3;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function copyMayBePurged(input: {
   documentType: string | null | undefined;
@@ -32,7 +38,77 @@ export function unprocessedCopyIsDue(input: {
 }): boolean {
   if (!input.isFuehrungszeugnis || input.sighted || input.alreadyPurged) return false;
   const ageMs = input.now.getTime() - input.createdAt.getTime();
-  return ageMs >= UNPROCESSED_COPY_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+  return ageMs >= UNPROCESSED_COPY_RETENTION_DAYS * DAY_MS;
+}
+
+/**
+ * Erinnerung fällig: Führungszeugnis, kein Sichtvermerk, noch nicht gelöscht,
+ * noch keine Erinnerung verschickt, älter als 3 Tage und noch nicht fällig
+ * für die Löschung.
+ */
+export function sightingReminderIsDue(input: {
+  isFuehrungszeugnis: boolean;
+  createdAt: Date;
+  now: Date;
+  sighted: boolean;
+  alreadyPurged: boolean;
+  reminderSentAt: Date | null;
+}): boolean {
+  if (!input.isFuehrungszeugnis || input.sighted || input.alreadyPurged) return false;
+  if (input.reminderSentAt) return false;
+  const ageMs = input.now.getTime() - input.createdAt.getTime();
+  return ageMs >= SIGHTING_REMINDER_AFTER_DAYS * DAY_MS && ageMs < UNPROCESSED_COPY_RETENTION_DAYS * DAY_MS;
+}
+
+/**
+ * Text der Erinnerung. Enthält nur eine Anzahl: keinen Namen, keine
+ * Dokument-ID, keinen Inhalt des Zeugnisses und keine Gesundheitsdaten.
+ */
+export function sightingReminderNotification(count: number): {
+  title: string;
+  body: string;
+  link: string;
+} {
+  const n = Math.max(1, Math.floor(count));
+  const subject = n === 1
+    ? "1 Führungszeugnis wartet"
+    : `${n} Führungszeugnisse warten`;
+  return {
+    title: "Führungszeugnis wartet auf Einsicht",
+    body: `${subject} seit mindestens ${SIGHTING_REMINDER_AFTER_DAYS} Tagen auf Einsicht. Nicht eingesehene Dateien werden ${UNPROCESSED_COPY_RETENTION_DAYS} Tage nach dem Hochladen automatisch gelöscht.`,
+    link: "/admin",
+  };
+}
+
+/**
+ * Zeitplan-Aufruf erlaubt? Entweder mit dem Service-Role-Key oder mit dem
+ * Zeitplan-Geheimnis aus dem Vault (Prüfung per RPC, siehe Migration
+ * 20261216000900). Der Vergleich mit dem Service-Role-Key läuft in
+ * konstanter Zeit.
+ */
+export async function retentionCallAllowed(input: {
+  authHeader: string;
+  serviceRoleKey: string;
+  cronSecretHeader: string | null;
+  cronSecretMatches: (candidate: string) => Promise<boolean>;
+}): Promise<boolean> {
+  if (constantTimeEqual(input.authHeader, `Bearer ${input.serviceRoleKey}`)) return true;
+  const candidate = input.cronSecretHeader?.trim() ?? "";
+  if (candidate.length < 32) return false;
+  try {
+    return (await input.cronSecretMatches(candidate)) === true;
+  } catch {
+    return false;
+  }
+}
+
+export function constantTimeEqual(a: string, b: string): boolean {
+  const length = Math.max(a.length, b.length);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < length; i += 1) {
+    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  }
+  return diff === 0;
 }
 
 export type StorageRemoveClient = {

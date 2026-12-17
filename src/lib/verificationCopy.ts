@@ -1,7 +1,7 @@
 /** Finale Texte. Design, 16.12.2026. */
 export const FUEHRUNGSZEUGNIS_HEADING = "Erweitertes Führungszeugnis";
 export const FUEHRUNGSZEUGNIS_HINT =
-  "Wir sehen dein erweitertes Führungszeugnis einmal ein und löschen die Datei danach sofort. Gespeichert bleibt nur der Vermerk, dass es eingesehen wurde.";
+  "Wir sehen dein erweitertes Führungszeugnis einmal ein und löschen die Datei danach sofort. Gespeichert bleibt nur der Vermerk, dass es eingesehen wurde. Sehen wir es nicht innerhalb von 7 Tagen ein, löschen wir die Datei automatisch.";
 export const FUEHRUNGSZEUGNIS_UPLOAD = "Führungszeugnis zur Einsicht hochladen";
 export const FUEHRUNGSZEUGNIS_STATUS_NONE = "Noch nicht eingereicht";
 export const FUEHRUNGSZEUGNIS_STATUS_WAITING = "Wartet auf Einsicht durch inkludly";

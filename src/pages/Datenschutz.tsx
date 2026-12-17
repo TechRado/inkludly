@@ -155,6 +155,10 @@ const Datenschutz = () => {
                 <td className="py-1 text-muted-foreground">Gesundheitsdaten (Diagnosen, Pflegegrad)</td>
                 <td className="py-1 text-muted-foreground">Bis Sie sie löschen, die Einwilligung widerrufen oder Ihr Konto gelöscht wird</td>
               </tr>
+              <tr className="border-b border-slate-200">
+                <td className="py-1 text-muted-foreground">Hochgeladenes Führungszeugnis (Datei)</td>
+                <td className="py-1 text-muted-foreground">Bis zur Einsicht, höchstens 7 Tage nach dem Hochladen. Danach automatische Löschung. Nach der Einsicht bleibt nur der Vermerk (Einsichtsdatum, „gültig bis“, wer eingesehen hat).</td>
+              </tr>
               <tr>
                 <td className="py-1 text-muted-foreground">Nachrichten, Buchungen, Feedback, Bestätigungen, Protokolle</td>
                 <td className="py-1 text-muted-foreground">Derzeit keine automatische Löschung. Auf Anfrage löschen wir sie, soweit keine Aufbewahrungspflicht besteht.</td>
@@ -229,7 +233,7 @@ const Datenschutz = () => {
             <li>✅ <strong>Row-Level Security (RLS)</strong>: Zugriffsregeln in der Datenbank, jeder sieht nur, was er sehen darf</li>
             <li>✅ <strong>Protokoll für Admin-Aktionen</strong>, zum Beispiel beim Löschen von Konten</li>
             <li>✅ <strong>Passwörter</strong> werden nur als Hash gespeichert (nicht umkehrbar)</li>
-            <li>✅ <strong>Führungszeugnis:</strong> Nach der Einsicht speichern wir Einsichtsdatum, „gültig bis“ und wer eingesehen hat, und löschen die hochgeladene Datei. Bis zur Einsicht liegt sie in einem geschützten Speicher.</li>
+            <li>✅ <strong>Führungszeugnis:</strong> Nach der Einsicht speichern wir Einsichtsdatum, „gültig bis“ und wer eingesehen hat, und löschen die hochgeladene Datei. Bis zur Einsicht liegt sie in einem geschützten Speicher, höchstens 7 Tage. Danach wird sie automatisch gelöscht.</li>
           </ul>
         </div>
       ),
