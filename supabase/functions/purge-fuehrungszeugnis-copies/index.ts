@@ -2,9 +2,13 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { corsHeadersFor } from "../_shared/certificateVerification.ts";
 import {
+  SIGHTING_REMINDER_AFTER_DAYS,
   UNPROCESSED_COPY_RETENTION_DAYS,
   copyMayBePurged,
   purgeDocumentCopy,
+  retentionCallAllowed,
+  sightingReminderIsDue,
+  sightingReminderNotification,
 } from "../_shared/fuehrungszeugnisCopy.ts";
 import {
   nachweisKindForDocument,
@@ -26,7 +30,10 @@ type DocRow = {
   sitter_profile_id: string;
   created_at: string;
   copy_purged_at: string | null;
+  sighting_reminder_sent_at?: string | null;
 };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 function json(req: Request, body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -48,6 +55,62 @@ async function ownerUserId(service: SupabaseClient, sitterProfileId: string): Pr
     .eq("id", sitter.profile_id)
     .maybeSingle();
   return profile?.user_id ?? null;
+}
+
+/**
+ * Eine Sammel-Erinnerung je Admin über den vorhandenen Weg (Tabelle
+ * notifications, Glocke im Header). Nur die Anzahl, keine Namen, keine
+ * Dokument-IDs, keine Inhalte. sighting_reminder_sent_at verhindert eine
+ * zweite Erinnerung für dasselbe Dokument.
+ */
+async function remindAdmins(
+  service: SupabaseClient,
+  now: Date,
+  sighted: Set<string | null>,
+): Promise<{ reminded: number; error: string | null }> {
+  const reminderCutoff = new Date(now.getTime() - SIGHTING_REMINDER_AFTER_DAYS * DAY_MS).toISOString();
+  const { data: docs, error } = await service
+    .from("sitter_documents")
+    .select("id, file_path, document_type, education_label, created_at, copy_purged_at, sighting_reminder_sent_at")
+    .is("copy_purged_at", null)
+    .is("sighting_reminder_sent_at", null)
+    .lt("created_at", reminderCutoff);
+  if (error) return { reminded: 0, error: "reminder_list_failed" };
+
+  const dueIds = ((docs ?? []) as DocRow[])
+    .filter((doc) =>
+      sightingReminderIsDue({
+        isFuehrungszeugnis: isFuehrungszeugnis(doc.document_type, doc.education_label, doc.file_path),
+        createdAt: new Date(doc.created_at),
+        now,
+        sighted: sighted.has(doc.id),
+        alreadyPurged: Boolean(doc.copy_purged_at),
+        reminderSentAt: doc.sighting_reminder_sent_at ? new Date(doc.sighting_reminder_sent_at) : null,
+      })
+    )
+    .map((doc) => doc.id);
+  if (dueIds.length === 0) return { reminded: 0, error: null };
+
+  const { data: admins, error: adminError } = await service
+    .from("user_roles")
+    .select("user_id")
+    .eq("role", "admin");
+  if (adminError) return { reminded: 0, error: "admin_list_failed" };
+  const adminIds = [...new Set((admins ?? []).map((row: { user_id: string }) => row.user_id))];
+  if (adminIds.length === 0) return { reminded: 0, error: "no_admin" };
+
+  const message = sightingReminderNotification(dueIds.length);
+  const { error: insertError } = await service
+    .from("notifications")
+    .insert(adminIds.map((userId) => ({ user_id: userId, ...message })));
+  if (insertError) return { reminded: 0, error: "notification_failed" };
+
+  const { error: markError } = await service
+    .from("sitter_documents")
+    .update({ sighting_reminder_sent_at: now.toISOString() })
+    .in("id", dueIds);
+  if (markError) return { reminded: dueIds.length, error: "reminder_mark_failed" };
+  return { reminded: dueIds.length, error: null };
 }
 
 async function purgeOne(service: SupabaseClient, doc: DocRow) {
@@ -102,10 +165,22 @@ serve(async (req) => {
     const service = createClient(supabaseUrl, serviceRoleKey);
 
     if (body.mode === "retention") {
-      if (authHeader !== `Bearer ${serviceRoleKey}`) {
+      const allowed = await retentionCallAllowed({
+        authHeader,
+        serviceRoleKey,
+        cronSecretHeader: req.headers.get("x-purge-cron-secret"),
+        cronSecretMatches: async (candidate) => {
+          const { data, error } = await service.rpc("fuehrungszeugnis_purge_cron_secret_ok", {
+            _candidate: candidate,
+          });
+          return !error && data === true;
+        },
+      });
+      if (!allowed) {
         return json(req, { file_deleted: false, error: "Forbidden" }, 403);
       }
-      const cutoff = new Date(Date.now() - UNPROCESSED_COPY_RETENTION_DAYS * 24 * 60 * 60 * 1000).toISOString();
+      const now = new Date();
+      const cutoff = new Date(now.getTime() - UNPROCESSED_COPY_RETENTION_DAYS * DAY_MS).toISOString();
       const { data: docs, error: listError } = await service
         .from("sitter_documents")
         .select("id, file_path, document_type, education_label, sitter_profile_id, created_at, copy_purged_at")
@@ -114,9 +189,12 @@ serve(async (req) => {
       if (listError) {
         return json(req, { file_deleted: false, error: listError.message }, 500);
       }
-      const { data: sightings } = await service
+      const { data: sightings, error: sightingError } = await service
         .from("fuehrungszeugnis_sightings")
         .select("document_id");
+      if (sightingError) {
+        return json(req, { file_deleted: false, error: "sightings_unavailable" }, 500);
+      }
       // Ohne Nachweis-Vermerke (Migration 20261216001200 fehlt) nichts löschen,
       // sonst wären bearbeitete Nachweise nicht von unbearbeiteten zu trennen.
       const { data: nachweisSightings, error: nachweisError } = await service
@@ -143,7 +221,7 @@ serve(async (req) => {
       const due = selectUnprocessedCopiesDue({
         docs: (docs ?? []) as DocRow[],
         sightedDocumentIds: sighted,
-        now: new Date(),
+        now,
         nachweisRetentionStart: startedAt && !Number.isNaN(startedAt.getTime()) ? startedAt : null,
       });
       let removed = 0;
@@ -157,11 +235,14 @@ serve(async (req) => {
         .from("certificate_review_attempts")
         .delete({ count: "exact" })
         .lt("created_at", cutoff);
+      const reminder = await remindAdmins(service, now, sighted);
       return json(req, {
         removed,
         failed,
         attempts_deleted: attemptError ? 0 : count ?? 0,
         attempts_error: attemptError?.message ?? null,
+        reminded: reminder.reminded,
+        reminder_error: reminder.error,
       });
     }
 

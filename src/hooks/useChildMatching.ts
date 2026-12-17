@@ -4,6 +4,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { decryptField } from "@/lib/encryption";
 import { fromPending } from "@/lib/pendingTables";
 import { fetchNachweisHaken, KEIN_NACHWEIS } from "@/lib/nachweisHaken";
+import { roundedDistanceKm } from "@/lib/sitterSearch";
+import { normalizeSkillKeys } from "@/lib/matchingCatalog";
 
 interface ChildWithNeeds {
   id: string;
@@ -11,6 +13,8 @@ interface ChildWithNeeds {
   parent_id: string;
   diagnoses: string[];
   care_needs: string[];
+  // #76: Fähigkeiten aus SPECIAL_SKILLS_OPTIONS, die das Kind braucht.
+  required_skills: string[];
   parentPostalCode: string | null;
   nativeLanguages: string[];
   languages: string[];
@@ -20,17 +24,21 @@ interface ChildWithNeeds {
 
 export interface MatchedSitter {
   sitter: any;
-  score: number;
   matchedNeeds: string[];
-  radiusOk: boolean;
-  skillsOk: boolean;
-  isFullMatch: boolean;
+  // PLZ-Mittelpunkt zu PLZ-Mittelpunkt, ganze km. Der Server liefert nur
+  // Sitter, die alle Bedarfe abdecken und höchstens 50 km entfernt sind.
+  distanceKm: number | null;
   languageMatch: {
     sharedLanguages: string[];
     sharedNative: string[];
     hasMatch: boolean;
   };
 }
+
+// ok: Ergebnis da (auch leer). missing_plz: keine PLZ im Profil oder die PLZ
+// fehlt in plz_geodata, der Server kann dann keine Entfernung rechnen.
+// error: Geodaten oder Suche konnten nicht geladen werden.
+export type SearchStatus = "ok" | "missing_plz" | "error";
 
 export function useChildMatching() {
   const { user, profile } = useAuth();
@@ -41,8 +49,15 @@ export function useChildMatching() {
   const [matchedSitters, setMatchedSitters] = useState<MatchedSitter[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
+  const [searchStatus, setSearchStatus] = useState<SearchStatus>("ok");
+  const [searchReloadKey, setSearchReloadKey] = useState(0);
 
   const isParentWithChildren = !!user && children.length > 0;
+
+  const retrySearch = () => {
+    setSearchStatus("ok");
+    setSearchReloadKey((k) => k + 1);
+  };
 
   const reloadChildren = () => {
     setChildrenError(null);
@@ -60,9 +75,10 @@ export function useChildMatching() {
 
     const fetchChildren = async () => {
       try {
-        const [childrenRes, careNeedsRes] = await Promise.all([
+        const [childrenRes, careNeedsRes, skillsRes] = await Promise.all([
           supabase.from("children").select("id, first_name, parent_id, diagnoses, native_languages, languages, allergic_to_pets, smoke_sensitive").eq("parent_id", user.id),
           supabase.from("child_care_needs").select("child_id, care_need_type"),
+          supabase.from("child_required_skills").select("child_id, skill_key"),
         ]);
 
         // Debug: log parent_id + filter + raw result for RLS troubleshooting
@@ -77,6 +93,7 @@ export function useChildMatching() {
 
         if (childrenRes.error) throw childrenRes.error;
         if (careNeedsRes.error) throw careNeedsRes.error;
+        if (skillsRes.error) throw skillsRes.error;
 
         if ((childrenRes.data?.length ?? 0) === 0) {
           console.warn(
@@ -95,6 +112,12 @@ export function useChildMatching() {
           needsByChild[n.child_id].push(n.care_need_type);
         }
 
+        const skillsByChild: Record<string, string[]> = {};
+        for (const r of skillsRes.data || []) {
+          if (!skillsByChild[r.child_id]) skillsByChild[r.child_id] = [];
+          skillsByChild[r.child_id].push(r.skill_key);
+        }
+
         const parentPLZ = profile?.postal_code || null;
 
         const childrenWithNeeds: ChildWithNeeds[] = await Promise.all(
@@ -109,6 +132,7 @@ export function useChildMatching() {
               parent_id: c.parent_id,
               diagnoses: decryptedDiagnoses,
               care_needs: needsByChild[c.id] || [],
+              required_skills: normalizeSkillKeys(skillsByChild[c.id]),
               parentPostalCode: parentPLZ,
               nativeLanguages: (c as any).native_languages || [],
               languages: (c as any).languages || [],
@@ -151,7 +175,38 @@ export function useChildMatching() {
     const fetchMatches = async () => {
       setLoading(true);
 
-      const parentPlz = selectedChild?.parentPostalCode || profile?.postal_code || "";
+      const parentPlz = (selectedChild?.parentPostalCode || profile?.postal_code || "").trim();
+
+      // Ohne PLZ oder ohne Geodaten liefert der Server immer null Treffer.
+      // Das ist kein "niemand in eurer Nähe", sondern ein fehlendes Profilfeld.
+      if (!parentPlz) {
+        setMatchedSitters([]);
+        setSearchStatus("missing_plz");
+        setLoading(false);
+        return;
+      }
+
+      const { data: geoRow, error: geoError } = await supabase
+        .from("plz_geodata")
+        .select("plz")
+        .eq("plz", parentPlz)
+        .maybeSingle();
+
+      if (geoError) {
+        console.error("PLZ geodata error:", geoError.code ?? "unknown");
+        setMatchedSitters([]);
+        setSearchStatus("error");
+        setLoading(false);
+        return;
+      }
+
+      if (!geoRow) {
+        setMatchedSitters([]);
+        setSearchStatus("missing_plz");
+        setLoading(false);
+        return;
+      }
+
       const parentCity = profile?.city || "";
       const careNeeds = selectedChild?.care_needs || [];
 
@@ -162,6 +217,10 @@ export function useChildMatching() {
       ];
 
       // Call server-side matching function
+      // #76: Fähigkeiten nur mitschicken, wenn das Kind welche braucht. So
+      // funktioniert die Suche für alle anderen Kinder auch vor der Migration
+      // 20261216001100. Parameter gehen im POST-Body, nie in die URL.
+      const requiredSkills = selectedChild?.required_skills || [];
       const { data: rpcData, error: rpcError } = await supabase.rpc("get_matching_sitters", {
         _parent_plz: parentPlz,
         _care_needs: careNeeds,
@@ -169,11 +228,14 @@ export function useChildMatching() {
         _child_languages: childLangs,
         _allergic_to_pets: !!selectedChild?.allergicToPets,
         _smoke_sensitive: !!selectedChild?.smokeSensitive,
+        ...(requiredSkills.length > 0 ? { _required_skills: requiredSkills } : {}),
       });
 
       if (rpcError) {
-        console.error("Matching RPC error:", rpcError);
+        // Nur der Fehlercode, keine Parameter: Bedarfe sind Gesundheitsdaten.
+        console.error("Matching RPC error:", rpcError.code ?? "unknown");
         setMatchedSitters([]);
+        setSearchStatus("error");
         setLoading(false);
         return;
       }
@@ -264,11 +326,8 @@ export function useChildMatching() {
             sitter_educations: eduBySitter[r.sitter_profile_id] || [],
             sitter_care_competencies: compBySitter[r.sitter_profile_id] || [],
           },
-          score: r.match_score,
           matchedNeeds: r.matched_needs || [],
-          radiusOk: r.radius_ok,
-          skillsOk: r.skills_ok,
-          isFullMatch: r.is_full_match,
+          distanceKm: roundedDistanceKm(r.distance_km),
           languageMatch: {
             sharedLanguages: [...new Set(sharedLanguages)],
             sharedNative: [...new Set(sharedNative)],
@@ -278,11 +337,17 @@ export function useChildMatching() {
       });
 
       setMatchedSitters(results);
+      setSearchStatus("ok");
       setLoading(false);
     };
 
-    fetchMatches();
-  }, [user, profile, selectedChild, children.length]);
+    fetchMatches().catch((err: any) => {
+      console.error("Matching error:", err?.code ?? "unknown");
+      setMatchedSitters([]);
+      setSearchStatus("error");
+      setLoading(false);
+    });
+  }, [user, profile, selectedChild, children.length, searchReloadKey]);
 
   return {
     children,
@@ -294,5 +359,7 @@ export function useChildMatching() {
     childrenLoaded,
     childrenError,
     reloadChildren,
+    searchStatus,
+    retrySearch,
   };
 }

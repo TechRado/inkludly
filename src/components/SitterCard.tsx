@@ -7,11 +7,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 
 interface SitterCardProps {
   sitter: any;
-  matchScore: number;
   matchedNeeds: string[];
-  isFullMatch?: boolean;
-  radiusOk?: boolean;
-  skillsOk?: boolean;
+  distanceKm?: number | null;
   isFavorite?: boolean;
   onToggleFavorite?: (sitterProfileId: string) => void;
   showFavorite?: boolean;
@@ -23,7 +20,7 @@ interface SitterCardProps {
   };
 }
 
-import { CARE_NEED_LABELS } from "@/lib/careNeedLabels";
+import { matchSummaryLine } from "@/lib/sitterSearch";
 import { verificationRankingPoints } from "@/lib/fuehrungszeugnisSighting";
 import { REFERENCE_SEEN_LABEL, TRUST_SCORE_HINT } from "@/lib/verificationCopy";
 import { NachweisHakenButton, NachweisSymbole } from "@/components/NachweisHaken";
@@ -39,48 +36,10 @@ function calcTrustScore(sitter: any): number {
   );
 }
 
-function MatchRing({ score, isFullMatch }: { score: number; isFullMatch: boolean }) {
-  const size = 52;
-  const stroke = 4;
-  const r = (size - stroke) / 2;
-  const circ = 2 * Math.PI * r;
-  const pct = isFullMatch ? 100 : score;
-  const dash = (pct / 100) * circ;
-
-  const color = isFullMatch ? "#10b981" : score >= 75 ? "#0ea5e9" : score >= 50 ? "#f59e0b" : "#94a3b8";
-
-  return (
-    <div className="flex flex-col items-center gap-0.5 shrink-0">
-      <div className="relative" style={{ width: size, height: size }}>
-        <svg width={size} height={size} className="-rotate-90">
-          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#e2e8f0" strokeWidth={stroke} />
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={r}
-            fill="none"
-            stroke={color}
-            strokeWidth={stroke}
-            strokeDasharray={`${dash} ${circ}`}
-            strokeLinecap="round"
-          />
-        </svg>
-        <div className="absolute inset-0 flex items-center justify-center">
-          <span className="text-xs font-bold text-slate-800">{isFullMatch ? "100%" : `${score}%`}</span>
-        </div>
-      </div>
-      <span className="text-xs font-bold text-slate-500 uppercase tracking-wide">Match</span>
-    </div>
-  );
-}
-
 export default function SitterCard({
   sitter,
-  matchScore,
   matchedNeeds,
-  isFullMatch = false,
-  radiusOk = false,
-  skillsOk = false,
+  distanceKm = null,
   isFavorite = false,
   onToggleFavorite,
   showFavorite = true,
@@ -97,16 +56,7 @@ export default function SitterCard({
   const expYears = sitter.experience_years || 0;
   const isDemo = (sitter.profiles?.full_name as string | undefined)?.startsWith("[DEMO]") ?? false;
 
-  // Card accent color based on match
-  const accentBorder = isFullMatch ? "border-emerald-300" : matchScore >= 75 ? "border-sky-200" : "border-border";
-
-  const ctaLabel = isFullMatch ? "✨ Jetzt anfragen" : matchScore >= 75 ? "Profil ansehen" : "Mehr erfahren";
-
-  const ctaClass = isFullMatch
-    ? "bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-200"
-    : matchScore >= 75
-      ? "bg-primary hover:bg-primary/90 text-primary-foreground"
-      : "";
+  const summary = matchSummaryLine(matchedNeeds, distanceKm);
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -115,17 +65,8 @@ export default function SitterCard({
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -8 }}
-        className={`bg-card rounded-card p-4 border-2 
-        ${accentBorder} shadow-sm hover:shadow-md 
-        transition-all relative overflow-hidden`}
+        className="bg-card rounded-card p-4 border-2 border-border shadow-sm hover:shadow-md transition-all relative overflow-hidden"
       >
-        {/* Full-match glow strip */}
-        {isFullMatch && (
-          <div
-            className="absolute top-0 left-0 right-0 h-1 
-          bg-gradient-to-r from-emerald-400 to-sky-400"
-          />
-        )}
 
         {/* Demo-Ribbon */}
         {isDemo && (
@@ -215,9 +156,6 @@ export default function SitterCard({
               </Tooltip>
             </div>
           </div>
-
-          {/* Match Ring */}
-          <MatchRing score={matchScore} isFullMatch={isFullMatch} />
         </div>
 
         {/* ── BADGES ROW ── */}
@@ -269,41 +207,22 @@ export default function SitterCard({
         {/* ── NACHWEISE ohne Haken (#79) ── */}
         <NachweisSymbole nachweis={nachweis} className="mt-2" />
 
-        {/* ── DIAGNOSE MATCH ── */}
-        {matchedNeeds.length > 0 && matchScore > 0 && (
-          <div className="flex flex-wrap gap-1.5 mt-2">
-            {matchedNeeds.map((n) => (
-                <Tooltip key={n}>
-                  <TooltipTrigger asChild>
-                    <div>
-                      <Badge
-                        className="text-xs px-2 py-0.5 rounded-lg flex items-center gap-1 bg-emerald-50/60 text-emerald-600 border-emerald-100"
-                      >
-                        <CheckCircle2 className="w-3 h-3" />
-                        {CARE_NEED_LABELS[n] || n}
-                      </Badge>
-                    </div>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom">
-                    <p className="text-xs">Selbstangabe</p>
-                  </TooltipContent>
-                </Tooltip>
-              ))}
-          </div>
-        )}
-
-        {/* ── PARTIAL MATCH HINT ── */}
-        {!isFullMatch && matchScore > 0 && (
-          <p
-            className="text-xs text-muted-foreground mt-2 
-          leading-snug"
-          >
-            {skillsOk && !radiusOk
-              ? "✓ Alle Skills · außerhalb des Radius"
-              : radiusOk && !skillsOk
-                ? "✓ In deiner Nähe · nicht alle Skills abgedeckt"
-                : "Teilweise Übereinstimmung"}
-          </p>
+        {/* ── PASST ZU ── */}
+        {summary && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <p
+                data-testid="sitter-match-summary"
+                className="text-xs text-emerald-700 mt-2 leading-snug flex items-start gap-1"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-px" />
+                <span>{summary}</span>
+              </p>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              <p className="text-xs">Selbstangabe</p>
+            </TooltipContent>
+          </Tooltip>
         )}
 
         {/* ── SPRACH-MATCH ── */}
@@ -336,11 +255,11 @@ export default function SitterCard({
         {/* ── CTA ── */}
         <Button
           onClick={() => navigate(`/fachkraft/${sitter.id}`)}
-          className={`w-full mt-3 rounded-xl text-xs h-9 ${ctaClass}`}
+          className="w-full mt-3 rounded-xl text-xs h-9"
           size="sm"
-          variant={isFullMatch || matchScore >= 75 ? "default" : "outline"}
+          variant="default"
         >
-          {ctaLabel}
+          Profil ansehen
         </Button>
       </motion.div>
     </TooltipProvider>

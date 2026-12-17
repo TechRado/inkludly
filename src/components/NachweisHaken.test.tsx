@@ -32,7 +32,6 @@ function karte(nachweis: NachweisHaken) {
     <MemoryRouter>
       <SitterCard
         sitter={{ id: "s1", experience_years: 2, sitter_educations: [], profiles: { full_name: "Test Sitter" }, nachweis_haken: nachweis }}
-        matchScore={50}
         matchedNeeds={[]}
       />
     </MemoryRouter>,
