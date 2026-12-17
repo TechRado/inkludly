@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { decryptField } from "@/lib/encryption";
 import { fromPending } from "@/lib/pendingTables";
+import { praxisGrund, type PraxisZeile } from "@/lib/rankingGruende";
 import { fetchNachweisHaken, KEIN_NACHWEIS } from "@/lib/nachweisHaken";
 import { roundedDistanceKm } from "@/lib/sitterSearch";
 import { normalizeSkillKeys } from "@/lib/matchingCatalog";
@@ -243,7 +244,7 @@ export function useChildMatching() {
       const sitterIds = (rpcData || []).map((r: any) => r.sitter_profile_id);
 
       // Fetch educations + competencies for display (single query each)
-      const [eduRes, compRes, releaseRes, hakenBySitter] = await Promise.all([
+      const [eduRes, compRes, releaseRes, hakenBySitter, praxisRes] = await Promise.all([
         sitterIds.length > 0
           ? supabase.from("sitter_educations").select("sitter_profile_id, education_type, label").in("sitter_profile_id", sitterIds)
           : Promise.resolve({ data: [] }),
@@ -255,6 +256,13 @@ export function useChildMatching() {
           : Promise.resolve({ data: [] }),
         // Haken (#79): nur ja/nein und drei Daten, zählt nicht im Ranking.
         fetchNachweisHaken(sitterIds),
+        // #78: eingesehene Praxisjahre je Bedarf, nur für den Grund auf der Karte.
+        sitterIds.length > 0 && careNeeds.length > 0
+          ? fromPending("sitter_nachweise_public")
+              .select("sitter_profile_id, care_need, praxis_jahre")
+              .eq("kind", "praxis")
+              .in("sitter_profile_id", sitterIds)
+          : Promise.resolve({ data: [] }),
       ]);
 
       const eduBySitter: Record<string, any[]> = {};
@@ -266,6 +274,11 @@ export function useChildMatching() {
       const releaseBySitter: Record<string, { is_verified: boolean; viewed_at: string | null; ranking_points: number }> = {};
       for (const row of releaseRes.data || []) {
         releaseBySitter[row.sitter_profile_id] = row;
+      }
+
+      const praxisBySitter: Record<string, PraxisZeile[]> = {};
+      for (const z of (praxisRes?.data || []) as (PraxisZeile & { sitter_profile_id: string })[]) {
+        (praxisBySitter[z.sitter_profile_id] ||= []).push(z);
       }
 
       const compBySitter: Record<string, any[]> = {};
@@ -308,6 +321,7 @@ export function useChildMatching() {
             fuehrungszeugnis_viewed_at: releaseBySitter[r.sitter_profile_id]?.viewed_at ?? null,
             ranking_points: releaseBySitter[r.sitter_profile_id]?.ranking_points === 50 ? 50 : 0,
             nachweis_haken: hakenBySitter[r.sitter_profile_id] ?? KEIN_NACHWEIS,
+            praxis_grund: praxisGrund(praxisBySitter[r.sitter_profile_id] ?? [], careNeeds),
             is_highlighted: r.is_highlighted,
             highlight_expires_at: r.highlight_expires_at,
             has_pets: r.has_pets,
