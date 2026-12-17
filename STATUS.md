@@ -1,6 +1,6 @@
 # inkludly Status
 
-Stand: 17.12.2026, 12:55. Zuletzt geändert von: Claude.
+Stand: 17.12.2026, 18:40. Zuletzt geändert von: Claude.
 
 Diese Datei ist die eine Wahrheit zum Projektstand. Claude und Grok lesen sie zu Beginn jeder Sitzung und aktualisieren sie nach jedem Merge. Das Dashboard in Claude zeigt denselben Inhalt.
 
@@ -10,7 +10,7 @@ Heute ab 21 Uhr: Go-live Teil 3 (17.12. abends) in `docs/deploy/GO-LIVE-ALEX.md`
 
 ## Letzte Übergabe
 
-17.12., 11:30, Claude. Erledigt: Suche mit Vorauswahl bis 50 km, gemeinsamer Fähigkeiten-Katalog, Nachweise einsehen, Sitter-Konten löschbar (alles gemergt). Offen: Haken mit Erklärung (#91) hat einen Konflikt. Nächster Schritt: #91 auflösen, dann Ranking nach Praxis (#78).
+17.12., 18:40, Claude (Coder). Erledigt: RLS-Übersicht aller Tabellen und Rechner-Kern 2027 (QK und Merge). Offen: 9 Sicherheitslücken #114 bis #122, Pflegegrad-1-Betrag nicht belegt. Nächster Schritt: Rechnerwerte nach dem Bundesrat 18.12. prüfen, dann Lücken abarbeiten.
 
 ## Was ist wo?
 
@@ -31,7 +31,7 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 | Go-live Teil 3: Datei 08, Funktionen, Kontrolle 08b | Alex klickt, Claude prüft | heute ab 21 Uhr |
 | Klick-Test in der Lovable-Vorschau | Claude | nach Teil 3 |
 | #97 Suche nur mit Login, #105 live-smoke aussetzen | Coder | offen |
-| Rechner-Kern 2027 (#62), Flag bleibt aus | Coder | PR offen, wartet auf QK und Bundesrat 18.12. |
+| 9 Sicherheitslücken aus der RLS-Übersicht (#114 bis #122) | Coder | offen |
 
 ## Als Nächstes
 
@@ -54,7 +54,6 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 | Nr | Thema | Empfehlung |
 | --- | --- | --- |
 | #107 | Go-live Teil 3: Datenbank-Paket 08 | mergen vor 21 Uhr |
-| neu | Rechner-Kern 2027 mit Tests (#62), für Nutzer unsichtbar | QK, Werte nach dem Bundesrat 18.12. gegenprüfen |
 | #21 | Functions-Deploy: Migrationssperre | warten, solange keine Deploy-Secrets gesetzt werden |
 | #28 | DB-Hotfix Familien-Abschluss und Terminende (Migration) | neu aufsetzen und QK |
 | #26 | KI-Vorschlag serverseitig annehmen (Migration, CI rot, Konflikte) | später |
@@ -64,12 +63,14 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 
 ### 17.12.2026
 
-Gemergt: #37, #71, #73, #74, #82, #83, #84, #86, #88, #91, #93. Geschlossen: #5 (Idee Nachtbetreuung als Issue #94).
+Gemergt: #37, #71, #73, #74, #82, #83, #84, #86, #88, #91, #93, #123, #124. Geschlossen: #5 (Idee Nachtbetreuung als Issue #94).
 
 - Website offline bis zum Launch (Entscheidung Alex).
 - `npm ci` läuft wieder, altes Lockfile `bun.lockb` entfernt.
 - Deploy-Workflow meldet "skipped" statt "success", wenn er nichts deployt.
 - Code auf main, live erst nach Teil 3: Nachweise (Ausweis, Praxis, Ausbildung) werden eingesehen und gelöscht, unbearbeitete nach 7 Tagen (Entscheidung Alex 17.12.). Führungszeugnis ebenfalls 7 Tage, Erinnerung nach 3 Tagen. Suche nur passende Sitter bis 50 km, Vorauswahl 5. Fähigkeiten-Katalog für Kind und Sitter. Haken nur mit Ausweis, Führungszeugnis und Praxis. Sitter mit Sichtvermerk lässt sich löschen.
+- Neu: Übersicht, wer welche Tabelle lesen und ändern darf (`docs/sicherheit/rls-uebersicht.md`). 9 Lücken als Issues #114 bis #122.
+- Neu: Rechner-Kern 2027 mit Tests, für Nutzer unsichtbar (Flag aus). Pflegegrad 5: 4.572 Euro für Betreuung, nicht 5.111. Werte vorläufig bis Bundesrat 18.12.
 - Bekannt: live-smoke auf main ist rot, weil die Website offline ist (#105).
 
 ### 16.12.2026
