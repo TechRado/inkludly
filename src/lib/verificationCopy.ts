@@ -95,7 +95,7 @@ export const PRAXIS_UPLOAD_LABEL = "Praxisnachweis (Arbeitszeugnis, Arbeitsvertr
 
 /** Sitter-Ansicht, "du". */
 export const NACHWEIS_SITTER_HINT =
-  "Ausweis, Praxis- und Ausbildungsnachweise sehen wir einmal ein. Eltern sehen später nur: Bedarf, Jahre Praxis, Abschluss und \"eingesehen am\". Die Datei löschen wir danach, gespeichert bleibt nur der Vermerk. Liegt eine Datei 30 Tage unbearbeitet, löschen wir sie auch.";
+  "Ausweis, Praxis- und Ausbildungsnachweise sehen wir einmal ein. Eltern sehen später nur: Bedarf, Jahre Praxis, Abschluss und \"eingesehen am\". Die Datei löschen wir danach, gespeichert bleibt nur der Vermerk. Liegt eine Datei 7 Tage unbearbeitet, löschen wir sie auch.";
 
 export function nachweisSitterStatusLabel(
   sighting: { outcome: string; viewed_at: string | null; reason?: string | null } | null | undefined,

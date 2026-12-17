@@ -2,7 +2,7 @@
 -- Führungszeugnis (20261216000600). Ein Mensch sieht die Datei, setzt einen
 -- Vermerk, danach wird die Datei über die Storage-API gelöscht
 -- (Edge Function purge-fuehrungszeugnis-copies). Unbearbeitete Dateien
--- löscht dieselbe Function nach 30 Tagen. Keine KI-Freigabe.
+-- löscht dieselbe Function nach 7 Tagen (Entscheidung Alex 17.12.). Keine KI-Freigabe.
 --
 -- Gespeichert wird nur der Vermerk, nie die Datei:
 --   Ausweis:    eingesehen am/von, Name stimmt mit Profil überein.
@@ -16,7 +16,7 @@
 -- (Bedarf, Jahre, eingesehen am). anon liest nichts.
 -- Idempotent: IF NOT EXISTS, CREATE OR REPLACE, DROP ... IF EXISTS.
 -- Löscht keine Zeilen und keine Dateien. Unbearbeitete alte Dateien löscht
--- die Edge Function frühestens 30 Tage nach dem Einspielen.
+-- die Edge Function frühestens 7 Tage nach dem Einspielen.
 
 CREATE TABLE IF NOT EXISTS public.sitter_nachweis_sightings (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -485,9 +485,9 @@ BEGIN
 END $$;
 
 -- ---------------------------------------------------------------------------
--- Übergangsfrist für die 30-Tage-Löschung. Ausweis, Praxis und Ausbildung
+-- Übergangsfrist für die 7-Tage-Löschung. Ausweis, Praxis und Ausbildung
 -- zählen erst seit dieser Migration als Nachweise, die gelöscht werden.
--- Alte Dateien bleiben deshalb bis 30 Tage nach dem Einspielen liegen
+-- Alte Dateien bleiben deshalb bis 7 Tage nach dem Einspielen liegen
 -- (Edge Function: Frist ab max(created_at, started_at)). Ein zweiter Lauf
 -- der Migration ändert den Stichtag nicht. Nur der Service-Key liest das.
 -- ---------------------------------------------------------------------------
