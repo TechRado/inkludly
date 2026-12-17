@@ -32,6 +32,7 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 | Klick-Test in der Lovable-Vorschau | Claude | nach Teil 3 |
 | #97 Suche nur mit Login, #105 live-smoke aussetzen | Coder | offen |
 | 9 Sicherheitslücken aus der RLS-Übersicht (#114 bis #122) | Coder | offen |
+| F1 Chat ohne Sperre, Knopf "Nachricht schreiben" (#63) | Coder | PR offen, wartet auf QK |
 
 ## Als Nächstes
 
@@ -54,6 +55,7 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 | Nr | Thema | Empfehlung |
 | --- | --- | --- |
 | #107 | Go-live Teil 3: Datenbank-Paket 08 | mergen vor 21 Uhr |
+| neu | F1: Familien können Sittern direkt schreiben, Satz "Kostenlos für Familien und Sitter. Kein Abo." (#63) | QK, dann mergen |
 | #21 | Functions-Deploy: Migrationssperre | warten, solange keine Deploy-Secrets gesetzt werden |
 | #28 | DB-Hotfix Familien-Abschluss und Terminende (Migration) | neu aufsetzen und QK |
 | #26 | KI-Vorschlag serverseitig annehmen (Migration, CI rot, Konflikte) | später |
@@ -92,7 +94,7 @@ Was die App jetzt anders macht (vollständig nach Teil 2 und Publish):
 
 | Nr | Feature | Stand |
 | --- | --- | --- |
-| F1 | Keine Paywall vor dem Kontakt | teilweise: Texte sagen "kostenlos" (#32, #49), Chat-Prüfung ohne Sperre fehlt noch |
+| F1 | Keine Paywall vor dem Kontakt | PR offen (#63): Chat ohne Sperre per Test belegt, Knopf "Nachricht schreiben" im Sitter-Profil, Satz auf Startseite und Registrierung |
 | F2 | "Zuletzt aktiv", inaktive Profile ausblenden | nicht gebaut, geplant als Q1-5 (Februar) |
 | F3 | Prüf-Badges mit Datum | teilweise: Badge "Führungszeugnis eingesehen am" mit Datum da, weitere Badges Q1-4 |
 | F4 | Antwortquote, Antwortzeit, Erinnerung | nicht gebaut |
