@@ -30,8 +30,9 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 | --- | --- | --- |
 | Go-live Teil 3: Datei 08, Funktionen, Kontrolle 08b | Alex klickt, Claude prüft | heute ab 21 Uhr |
 | Klick-Test in der Lovable-Vorschau | Claude | nach Teil 3 |
-| #97 Suche nur mit Login | Coder | offen |
-| Live-Prüfung pausiert, bis die Website wieder online ist (#105) | Coder | PR offen, wartet auf QK |
+| Suche nur mit Login (#97), Live-Prüfung pausiert (#105) | Coder | PRs #126, #125 offen, warten auf QK |
+| RLS-Lücken: Einsätze (#114), Gespräche (#115), Protokolle (#117), Rollen (#119) | Coder | PRs #127, #129, #130, #132 offen, warten auf QK |
+| Rechner-Kern 2027 (#62) | Coder | PR #124 offen, wartet auf QK und Bundesrat 18.12. |
 
 ## Als Nächstes
 
@@ -54,6 +55,7 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 | Nr | Thema | Empfehlung |
 | --- | --- | --- |
 | #107 | Go-live Teil 3: Datenbank-Paket 08 | mergen vor 21 Uhr |
+| neu | RLS-Übersicht aus den Migrationen (#61), nur Doku | QK, dann mergen |
 | #21 | Functions-Deploy: Migrationssperre | warten, solange keine Deploy-Secrets gesetzt werden |
 | #28 | DB-Hotfix Familien-Abschluss und Terminende (Migration) | neu aufsetzen und QK |
 | #26 | KI-Vorschlag serverseitig annehmen (Migration, CI rot, Konflikte) | später |
