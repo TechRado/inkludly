@@ -10,7 +10,7 @@ Heute ab 21 Uhr: Go-live Teil 3 (17.12. abends) in `docs/deploy/GO-LIVE-ALEX.md`
 
 ## Letzte Übergabe
 
-17.12., 19:35, Claude (Coder). Erledigt: RLS-Übersicht, Rechner-Kern 2027, F1 Kontakt ohne Sperre, F7 Support persönlich (alles gemergt). Offen: 9 Sicherheitslücken #114 bis #122, F2/F4/F6 brauchen Migrationen. Nächster Schritt: Rechnerwerte nach dem Bundesrat 18.12. prüfen, dann Lücken abarbeiten.
+17.12., 23:20, Claude (Coder, Nachtlauf). Erledigt (alles als PR, nichts live): Sicherheitslücken #116 bis #122 und #131, #69, #78 Ranking im Server, #81 Kennenlernen-Pflicht, #90, #92, #110. Offen: alle diese PRs warten auf QK (#148 bis #159, dazu #125). #70 Löschfrist braucht Alex' Definition von "letzte Tätigkeit". #147 lokal nicht nachstellbar (3 von 3 Läufen grün auf 4 Kernen). Nächster Schritt: QK der PRs, danach Einspiel-Liste der neuen Migrationen 20261217000600 bis 001300 für Alex.
 
 ## Was ist wo?
 
@@ -30,8 +30,10 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 | --- | --- | --- |
 | Go-live Teil 3: Datei 08, Funktionen, Kontrolle 08b | Alex klickt, Claude prüft | heute ab 21 Uhr |
 | Klick-Test in der Lovable-Vorschau | Claude | nach Teil 3 |
-| #97 Suche nur mit Login, #105 live-smoke aussetzen | Coder | offen |
-| 9 Sicherheitslücken aus der RLS-Übersicht (#114 bis #122) | Coder | offen |
+| #105 live-smoke aussetzen | Coder | PR #125, wartet auf QK |
+| Sicherheitslücken #116, #118, #120 bis #122, neue Fachkräfte ohne Sitterprofil #131 | Coder | PRs #148 bis #153, warten auf QK |
+| Ranking im Server #78, Kennenlernen-Pflicht #81, kleinere Punkte #69, #90, #92, #110 | Coder | PRs #154 bis #159, warten auf QK |
+| Löschfrist Führungszeugnis-Vermerke #70 | Alex entscheidet "letzte Tätigkeit", dann Coder | offen |
 
 ## Als Nächstes
 
