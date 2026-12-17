@@ -131,14 +131,15 @@ describe("Sitter-Loeschung mit Sichtvermerk (#87)", () => {
         asJwt(db, "service_role", null, `DELETE FROM public.sitter_profiles WHERE id = '${SITTER}';`),
       ).rejects.toThrow(/Sichtvermerk/);
       expect(await count(db, `public.sitter_profiles WHERE id = '${SITTER}'`)).toBe(1);
-    });
+      // PGlite-Aufbau im Test selbst: auf vollen CI-Runnern dauert er länger als 5 s.
+    }, 30_000);
   });
 
   describe("mit Migration 1300", () => {
     let db: PGlite;
     beforeEach(async () => {
       db = await setup(true);
-    });
+    }, 30_000);
 
     it("Admin-Weg: delete-user loescht sitter_profiles mit service_role, Vermerke gehen mit", async () => {
       await asJwt(db, "service_role", null, `
