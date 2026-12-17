@@ -1207,7 +1207,7 @@ Hinweise:
 ```js
 // src/lib/utils.test.ts – Aufruf im Repo-Root: bun run test
 import { twMerge as defaultTwMerge } from "tailwind-merge";
-import { cn } from "../src/lib/utils.ts";
+import { cn } from "./utils";
 
 const expect = [
   ["border-control border-ink", "border-control border-ink"],
