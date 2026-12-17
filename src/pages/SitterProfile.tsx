@@ -1,6 +1,7 @@
 import DsgvoNotice from "@/components/DsgvoNotice";
 import { NachweisHakenButton, NachweisSymbole } from "@/components/NachweisHaken";
 import { fetchNachweisHaken, KEIN_NACHWEIS, type NachweisHaken } from "@/lib/nachweisHaken";
+import { loadOrCreateOwnSitterProfile } from "@/lib/ownSitterProfile";
 import { Camera } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
@@ -283,7 +284,12 @@ const SitterProfile = () => {
     if (!user || !profile) return;
     setLoading(true);
 
-    const { data: sp } = await supabase.from("sitter_profiles").select("*").eq("profile_id", profile.id).single();
+    let sp: Awaited<ReturnType<typeof loadOrCreateOwnSitterProfile>> = null;
+    try {
+      sp = await loadOrCreateOwnSitterProfile(supabase, profile.id, roles.includes("fachkraft"));
+    } catch (err) {
+      console.error("[SitterProfile] Sitterprofil laden fehlgeschlagen", (err as { code?: string })?.code);
+    }
 
     if (sp) {
       const sitterData = sp as any;
