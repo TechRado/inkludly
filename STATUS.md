@@ -8,6 +8,10 @@ Diese Datei ist die eine Wahrheit zum Projektstand. Claude und Grok lesen sie zu
 
 Heute ab 21 Uhr: kurze Liste zu den DB-Änderungen aus #71, #82, #84, #86, #88, #91 lesen, "ok" geben, im SQL-Editor auf Run klicken.
 
+## Letzte Übergabe
+
+17.12., 11:30, Claude. Erledigt: Suche mit Vorauswahl bis 50 km, gemeinsamer Fähigkeiten-Katalog, Nachweise einsehen, Sitter-Konten löschbar (alles gemergt). Offen: Haken mit Erklärung (#91) hat einen Konflikt. Nächster Schritt: #91 auflösen, dann Ranking nach Praxis (#78).
+
 ## Was ist wo?
 
 | Ebene | Stand |
@@ -118,3 +122,4 @@ Format: Datum, Uhrzeit, wer, drei Zeilen (erledigt, offen, muss Alex etwas tun).
 5. Bei der Wochenübergabe zwischen Claude und Grok reicht der Verweis auf diese Datei plus offene Fragen.
 6. Nichts als erledigt eintragen, was nicht gemergt und, wo nötig, live geprüft ist.
 7. Aufgaben laufen als GitHub-Issues. Label `coder`: Coder-Agent setzt um. `in-arbeit`: läuft. `qk-offen`: PR wartet auf QK. `alex`: braucht Alex. `idee`: noch nicht eingeplant.
+8. Am Ende jeder Sitzung "Letzte Übergabe" oben ersetzen (drei Zeilen). Regeln und Arbeitsweise stehen in AGENTS.md.
