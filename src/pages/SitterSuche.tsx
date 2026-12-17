@@ -5,7 +5,7 @@ import { useChildMatching } from "@/hooks/useChildMatching";
 import AppShell from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, Filter, SlidersHorizontal, X, ArrowUpDown, Sparkles, AlertTriangle, RotateCw, Users } from "lucide-react";
+import { Search, Filter, SlidersHorizontal, X, ArrowUpDown, Sparkles, AlertTriangle, RotateCw, Users, MapPin } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AnimatePresence, motion } from "framer-motion";
@@ -15,6 +15,11 @@ import SitterCard from "@/components/SitterCard";
 import { verificationRankingPoints } from "@/lib/fuehrungszeugnisSighting";
 import {
   SEARCH_EMPTY_TEXT,
+  SEARCH_ERROR_TEXT,
+  SEARCH_MISSING_PLZ_LINK,
+  SEARCH_MISSING_PLZ_TEXT,
+  SEARCH_MISSING_PLZ_TITLE,
+  SEARCH_RETRY_LABEL,
   SEARCH_PAGE_SIZE,
   SEARCH_SHOW_MORE_LABEL,
   withinRadiusFilter,
@@ -35,6 +40,8 @@ const SitterSearch = () => {
     childrenLoaded,
     childrenError,
     reloadChildren,
+    searchStatus,
+    retrySearch,
   } = useChildMatching();
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -126,7 +133,8 @@ const SitterSearch = () => {
 
   const visibleSitters = displaySitters.slice(0, visibleCount);
   const hasMore = displaySitters.length > visibleCount;
-  const noMatchesNearby = matchedSitters.length === 0;
+  const searchOk = searchStatus === "ok";
+  const noMatchesNearby = searchOk && matchedSitters.length === 0;
 
   const activeFilterCount =
     (filters.radius !== "all" ? 1 : 0) +
@@ -451,6 +459,54 @@ const SitterSearch = () => {
               >
                 {SEARCH_SHOW_MORE_LABEL}
               </Button>
+            )}
+
+            {/* Eltern ohne PLZ oder PLZ ohne Geodaten */}
+            {childrenLoaded && !matchLoading && !childrenError && searchStatus === "missing_plz" && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                role="status"
+                className="flex items-start gap-3 p-4 bg-amber-50 border border-amber-200 rounded-2xl"
+              >
+                <div className="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center shrink-0">
+                  <MapPin className="w-4 h-4 text-amber-700" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-bold text-amber-800">{SEARCH_MISSING_PLZ_TITLE}</p>
+                  <p className="text-xs text-amber-700 mt-1 leading-relaxed">{SEARCH_MISSING_PLZ_TEXT}</p>
+                  <a
+                    href="/eltern/profil"
+                    className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-amber-800 underline"
+                  >
+                    {SEARCH_MISSING_PLZ_LINK} →
+                  </a>
+                </div>
+              </motion.div>
+            )}
+
+            {/* Fehler bei Geodaten oder Suche */}
+            {childrenLoaded && !matchLoading && !childrenError && searchStatus === "error" && (
+              <motion.div
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                role="alert"
+                className="flex items-start gap-3 p-4 bg-rose-50 border border-rose-200 rounded-2xl"
+              >
+                <div className="w-9 h-9 rounded-xl bg-rose-100 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-4 h-4 text-rose-600" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-bold text-rose-800">{SEARCH_ERROR_TEXT}</p>
+                  <Button
+                    size="sm"
+                    onClick={retrySearch}
+                    className="mt-3 h-8 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs"
+                  >
+                    <RotateCw className="w-3.5 h-3.5 mr-1.5" /> {SEARCH_RETRY_LABEL}
+                  </Button>
+                </div>
+              </motion.div>
             )}
 
             {/* Leer: der Server hat niemanden in der Nähe gefunden */}

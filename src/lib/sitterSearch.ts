@@ -11,6 +11,16 @@ export const SEARCH_PAGE_SIZE = 5;
 export const SEARCH_EMPTY_TEXT =
   "Gerade gibt es noch keinen passenden Sitter in eurer Nähe. Wir sind neu und wachsen. Schaut in ein paar Tagen wieder rein.";
 
+// Eltern ohne PLZ oder mit PLZ ohne Geodaten: der Server findet dann nie
+// jemanden. Das ist ein fehlendes Profilfeld, kein leerer Markt.
+export const SEARCH_MISSING_PLZ_TITLE = "Bitte tragt eure PLZ im Profil ein.";
+export const SEARCH_MISSING_PLZ_TEXT =
+  "Wir zeigen euch Sitter bis 50 km um eure PLZ. Ohne PLZ können wir keine Entfernung rechnen. Steht sie schon drin, prüft bitte, ob sie stimmt.";
+export const SEARCH_MISSING_PLZ_LINK = "PLZ eintragen";
+
+export const SEARCH_ERROR_TEXT = "Die Suche konnte nicht geladen werden.";
+export const SEARCH_RETRY_LABEL = "Erneut versuchen";
+
 export const SEARCH_SHOW_MORE_LABEL = "Weitere passende Sitter anzeigen";
 
 export function clampRadiusKm(value: number | null | undefined, fallback = 10): number {

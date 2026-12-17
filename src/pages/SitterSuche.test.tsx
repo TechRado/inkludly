@@ -14,6 +14,8 @@ const matching = {
   childrenLoaded: true,
   childrenError: null as string | null,
   reloadChildren: vi.fn(),
+  searchStatus: "ok" as "ok" | "missing_plz" | "error",
+  retrySearch: vi.fn(),
 };
 
 vi.mock("@/hooks/useChildMatching", () => ({ useChildMatching: () => matching }));
@@ -53,6 +55,25 @@ function renderPage() {
 describe("SitterSuche", () => {
   beforeEach(() => {
     matching.matchedSitters = [];
+    matching.searchStatus = "ok";
+    matching.retrySearch.mockClear();
+  });
+
+  it("asks for the postal code instead of the empty text when it is missing", () => {
+    matching.searchStatus = "missing_plz";
+    renderPage();
+    expect(screen.getByText("Bitte tragt eure PLZ im Profil ein.")).toBeInTheDocument();
+    expect(screen.getByText(/PLZ eintragen/).closest("a")).toHaveAttribute("href", "/eltern/profil");
+    expect(screen.queryByText(/keinen passenden Sitter in eurer Nähe/)).not.toBeInTheDocument();
+  });
+
+  it("shows an error with retry when the search fails", () => {
+    matching.searchStatus = "error";
+    renderPage();
+    expect(screen.getByText("Die Suche konnte nicht geladen werden.")).toBeInTheDocument();
+    expect(screen.queryByText(/keinen passenden Sitter in eurer Nähe/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("Erneut versuchen"));
+    expect(matching.retrySearch).toHaveBeenCalledTimes(1);
   });
 
   it("shows the empty text when nobody nearby fits", () => {
