@@ -279,6 +279,10 @@ CREATE TRIGGER trg_enforce_nachweis_sighting
 REVOKE ALL ON FUNCTION public.enforce_nachweis_sighting() FROM PUBLIC;
 
 -- Die Dokument-Zeile bleibt als Beleg, auch wenn die Datei weg ist.
+-- Ausnahme Konto-Loeschung (Art. 17 DSGVO, wie #87/#88 fuer das
+-- Fuehrungszeugnis): Ist das Sitter-Profil schon weg, geht das Dokument per
+-- ON DELETE CASCADE mit. Ein einzelnes Dokument mit Vermerk bleibt gesperrt,
+-- solange das Profil steht.
 CREATE OR REPLACE FUNCTION public.block_document_delete_after_nachweis_sighting()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -287,6 +291,14 @@ SET search_path = pg_catalog, public
 AS $$
 BEGIN
   IF public.is_db_migration_actor() THEN
+    RETURN OLD;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.sitter_profiles sp
+    WHERE sp.id = OLD.sitter_profile_id
+  ) THEN
     RETURN OLD;
   END IF;
 
@@ -311,6 +323,69 @@ CREATE TRIGGER trg_block_document_delete_after_nachweis_sighting
   EXECUTE FUNCTION public.block_document_delete_after_nachweis_sighting();
 
 REVOKE ALL ON FUNCTION public.block_document_delete_after_nachweis_sighting() FROM PUBLIC;
+
+-- Ein Vermerk wird nicht geaendert und nicht einzeln geloescht, auch nicht
+-- mit service_role. Korrektur = neuer Vermerk. Erlaubt sind nur
+--   - DELETE, wenn das Sitter-Profil nicht mehr existiert (Konto geloescht),
+--   - UPDATE, das nur document_id auf NULL setzt, weil das Dokument schon
+--     weg ist (ON DELETE SET NULL),
+--   - Datenbank-Rollen ohne JWT (is_db_migration_actor), also Migrationen,
+--     SQL-Editor und ein spaeterer pg_cron-Job fuer die Loeschfrist (#70).
+-- Gleiche Regel wie protect_fuehrungszeugnis_sighting (20261216001300, #87).
+CREATE OR REPLACE FUNCTION public.protect_nachweis_sighting()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+BEGIN
+  IF public.is_db_migration_actor() THEN
+    IF TG_OP = 'DELETE' THEN
+      RETURN OLD;
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'DELETE' THEN
+    IF NOT EXISTS (
+      SELECT 1
+      FROM public.sitter_profiles sp
+      WHERE sp.id = OLD.sitter_profile_id
+    ) THEN
+      RETURN OLD;
+    END IF;
+
+    RAISE EXCEPTION 'Ein Sichtvermerk darf nicht geloescht werden'
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  -- UPDATE: nur ON DELETE SET NULL auf document_id, wenn das Dokument
+  -- nicht mehr existiert. Alle anderen Spalten muessen gleich bleiben.
+  IF NEW.document_id IS NULL
+     AND OLD.document_id IS NOT NULL
+     AND (to_jsonb(NEW) - 'document_id') = (to_jsonb(OLD) - 'document_id')
+     AND NOT EXISTS (
+       SELECT 1
+       FROM public.sitter_documents d
+       WHERE d.id = OLD.document_id
+     )
+  THEN
+    RETURN NEW;
+  END IF;
+
+  RAISE EXCEPTION 'Ein Sichtvermerk darf nicht geaendert werden'
+    USING ERRCODE = 'check_violation';
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.protect_nachweis_sighting() FROM PUBLIC;
+
+DROP TRIGGER IF EXISTS trg_protect_nachweis_sighting
+  ON public.sitter_nachweis_sightings;
+CREATE TRIGGER trg_protect_nachweis_sighting
+  BEFORE UPDATE OR DELETE ON public.sitter_nachweis_sightings
+  FOR EACH ROW
+  EXECUTE FUNCTION public.protect_nachweis_sighting();
 
 -- ---------------------------------------------------------------------------
 -- Zusammenfassung für eingeloggte Eltern. Grob, damit sich kein betreutes

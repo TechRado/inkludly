@@ -19,6 +19,7 @@ DO $$
 BEGIN
   IF to_regclass('public.sitter_nachweis_sightings') IS NOT NULL THEN
     EXECUTE 'DROP TRIGGER IF EXISTS trg_enforce_nachweis_sighting ON public.sitter_nachweis_sightings';
+    EXECUTE 'DROP TRIGGER IF EXISTS trg_protect_nachweis_sighting ON public.sitter_nachweis_sightings';
     EXECUTE 'DROP POLICY IF EXISTS "Admins can read nachweis sightings" ON public.sitter_nachweis_sightings';
     EXECUTE 'DROP POLICY IF EXISTS "Sitters can read own nachweis sightings" ON public.sitter_nachweis_sightings';
     EXECUTE 'DROP POLICY IF EXISTS "Admins can insert nachweis sightings" ON public.sitter_nachweis_sightings';
@@ -26,6 +27,7 @@ BEGIN
 END $$;
 
 DROP FUNCTION IF EXISTS public.enforce_nachweis_sighting();
+DROP FUNCTION IF EXISTS public.protect_nachweis_sighting();
 DROP FUNCTION IF EXISTS public.nachweis_kind_for_document(text, text, text);
 
 DO $$
