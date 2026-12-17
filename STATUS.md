@@ -30,7 +30,7 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 | --- | --- | --- |
 | Go-live Teil 3: Datei 08, Funktionen, Kontrolle 08b | Alex klickt, Claude prüft | heute ab 21 Uhr |
 | Klick-Test in der Lovable-Vorschau | Claude | nach Teil 3 |
-| #97 Suche nur mit Login, #105 live-smoke aussetzen | Coder | offen |
+| live-smoke bis zum Launch ausgesetzt, Variable LIVE_SMOKE_ENABLED (#105) | Coder | PR #125, wartet auf QK |
 | 9 Sicherheitslücken aus der RLS-Übersicht (#114 bis #122) | Coder | offen |
 
 ## Als Nächstes
@@ -73,7 +73,7 @@ Gemergt: #37, #71, #73, #74, #82, #83, #84, #86, #88, #91, #93, #123, #124, #136
 - Neu: Rechner-Kern 2027 mit Tests, für Nutzer unsichtbar (Flag aus). Pflegegrad 5: 4.572 Euro für Betreuung, nicht 5.111. Werte vorläufig bis Bundesrat 18.12.
 - Neu: Familien können Sittern direkt aus dem Profil schreiben. Startseite und Registrierung sagen "Kostenlos für Familien und Sitter. Kein Abo."
 - Neu: Feedback-Dialog mit Alex' Text, ohne Antwortzeit-Versprechen. Alex wird bei neuem Feedback noch nicht benachrichtigt, nur im Admin-Bereich sichtbar.
-- Bekannt: live-smoke auf main ist rot, weil die Website offline ist (#105).
+- live-smoke ist bis zum Launch ausgesetzt (Variable LIVE_SMOKE_ENABLED, #105). Zum Launch setzt Alex die Variable auf `true`, Schritt in `docs/deploy/GO-LIVE-ALEX.md`.
 
 ### 16.12.2026
 
