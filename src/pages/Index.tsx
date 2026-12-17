@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { FREE_PROMISE } from "@/content/freePromise";
 import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -107,7 +108,7 @@ const Index = () => {
             variants={fadeUp}
             className="text-xs text-muted-foreground text-center pt-1"
           >
-            Kostenlos für die ersten Familien · Keine versteckten Kosten
+            {FREE_PROMISE}
           </motion.p>
         </motion.div>
       </section>
