@@ -250,6 +250,15 @@ Ersetzt Schritt 1 und 3 des alten Teil 3 weiter unten. Die Website bleibt offlin
 
 Was danach anders ist: Nicht eingesehene Nachweise (Führungszeugnis, Ausweis, Praxis, Ausbildung) werden nach 7 Tagen gelöscht, die Admins bekommen nach 3 Tagen eine Erinnerung. Die Suche zeigt nur passende Sitter bis 50 km. Sitter können Fähigkeiten mit "kann ich" oder "mache ich nicht" angeben. Ein Sitter mit Sichtvermerk lässt sich löschen. Den Haken gibt es nur mit Ausweis, Führungszeugnis und Praxis.
 
+### Schritt 0: Postleitzahlen prüfen (nur lesen)
+
+1. In Lovable: **More → Database → Manage → SQL editor**.
+2. Inhalt von [go-live/08a-plz-vorab-nur-lesen.sql](go-live/08a-plz-vorab-nur-lesen.sql) einfügen, **Run**.
+3. Steht in der Spalte `ok` true: weiter mit Schritt 1.
+4. Steht dort false: STOPP. Datei 08 nicht einspielen. Screenshot an Claude. Sonst findet die neue Suche für manche Eltern niemanden.
+
+`eltern_ohne_plz` stoppt nicht. Diese Eltern sehen nach dem Publish den Hinweis "Bitte tragt eure PLZ im Profil ein."
+
 ### Schritt 1: Datei 08 im SQL-Editor
 
 1. In Lovable: **More → Database → Manage → SQL editor**.
