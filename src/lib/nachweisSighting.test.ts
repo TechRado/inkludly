@@ -31,6 +31,8 @@ import {
   NACHWEIS_KIND_LABELS,
   NACHWEIS_REASON_LABEL,
   NACHWEIS_SITTER_HINT,
+  MANUAL_REVIEW_LABEL,
+  UPLOAD_AI_FAILED_LABEL,
   PRAXIS_UPLOAD_LABEL,
   nachweisSitterStatusLabel,
 } from "./verificationCopy";
@@ -266,8 +268,48 @@ describe("Unbearbeitete Dateien: Löschung nach 30 Tagen", () => {
       doc("ausweis-purged", "ausweis", 40, { copy_purged_at: daysAgo(5) }),
       doc("erste-hilfe-60", "erste_hilfe_kind", 60),
     ];
-    const due = selectUnprocessedCopiesDue({ docs, sightedDocumentIds: new Set(["praxis-sighted"]), now });
+    const due = selectUnprocessedCopiesDue({
+      docs,
+      sightedDocumentIds: new Set(["praxis-sighted"]),
+      now,
+      nachweisRetentionStart: new Date(daysAgo(365)),
+    });
     expect(due.map((d) => d.id).sort()).toEqual(["alt-31", "ausbildung-31", "ausweis-31", "fz-31", "praxis-31"]);
+  });
+
+  it("Übergangsfrist: alte Uploads bleiben bis Stichtag + 30 Tage, das Führungszeugnis nicht", () => {
+    const docs = [
+      doc("ausbildung-alt", "qualification", 400),
+      doc("alt-zeugnis", "arbeitszeugnis", 200),
+      doc("ausweis-alt", "ausweis", 90),
+      doc("fz-alt", "fuehrungszeugnis", 90),
+    ];
+    const ids = (startDaysAgo: number | null) =>
+      selectUnprocessedCopiesDue({
+        docs,
+        sightedDocumentIds: new Set(),
+        now,
+        nachweisRetentionStart: startDaysAgo === null ? null : new Date(daysAgo(startDaysAgo)),
+      }).map((d) => d.id).sort();
+    // Migration heute eingespielt: nur das Führungszeugnis ist fällig.
+    expect(ids(0)).toEqual(["fz-alt"]);
+    // 29 Tage nach dem Einspielen: noch immer nur das Führungszeugnis.
+    expect(ids(29)).toEqual(["fz-alt"]);
+    // 30 Tage nach dem Einspielen: jetzt auch die alten Nachweise.
+    expect(ids(30)).toEqual(["alt-zeugnis", "ausbildung-alt", "ausweis-alt", "fz-alt"]);
+    // Ohne Stichtag (Tabelle fehlt): von Ausweis, Praxis, Ausbildung nichts.
+    expect(ids(null)).toEqual(["fz-alt"]);
+  });
+
+  it("a new upload after the cutover still waits its own 30 days", () => {
+    const docs = [doc("ausweis-10", "ausweis", 10), doc("ausweis-31", "ausweis", 31)];
+    const due = selectUnprocessedCopiesDue({
+      docs,
+      sightedDocumentIds: new Set(),
+      now,
+      nachweisRetentionStart: new Date(daysAgo(60)),
+    });
+    expect(due.map((d) => d.id)).toEqual(["ausweis-31"]);
   });
 
   it("the Edge Function uses the shared selection and stops when the Vermerke cannot be read", () => {
@@ -275,6 +317,8 @@ describe("Unbearbeitete Dateien: Löschung nach 30 Tagen", () => {
     expect(fn).toMatch(/selectUnprocessedCopiesDue\(/);
     expect(fn).toMatch(/from\("sitter_nachweis_sightings"\)/);
     expect(fn).toMatch(/sightings_unavailable/);
+    expect(fn).toMatch(/from\("nachweis_retention_cutover"\)/);
+    expect(fn).toMatch(/nachweisRetentionStart:/);
     expect(fn).toMatch(/sightingPurgeAllowed\(/);
     expect(fn).not.toMatch(/DELETE FROM storage\.objects/i);
   });
@@ -289,11 +333,24 @@ describe("Texte: eingesehen, nie geprüft oder verifiziert", () => {
       .toBe("Nicht ausreichend: unleserlich");
   });
 
+  it("tells the sitter before the upload what parents see and that the file is deleted", () => {
+    for (const part of ["Eltern sehen", "Bedarf", "Jahre", "eingesehen am", "löschen"]) {
+      expect(NACHWEIS_SITTER_HINT).toContain(part);
+    }
+  });
+
+  it("upload toasts say 'Einsicht', never 'geprüft'", () => {
+    expect(MANUAL_REVIEW_LABEL).toBe("Wartet auf Einsicht durch inkludly");
+    expect(UPLOAD_AI_FAILED_LABEL).not.toMatch(/prüf/i);
+    const profile = readFileSync(resolve("src/pages/SitterProfile.tsx"), "utf8");
+    expect(profile).not.toMatch(/geprüft|Prüfung fehlgeschlagen/);
+  });
+
   it("new texts contain neither 'geprüft' nor 'verifiziert'", () => {
     const texts = [
       AUSWEIS_DATA_HINT, AUSWEIS_NAME_QUESTION, AUSWEIS_UPLOAD_LABEL, NACHWEIS_ADMIN_ARIA, NACHWEIS_ADMIN_BUTTON,
       NACHWEIS_CONFIRM_INSUFFICIENT, NACHWEIS_CONFIRM_SEEN, NACHWEIS_DIALOG_BODY, NACHWEIS_DIALOG_TITLE,
-      NACHWEIS_REASON_LABEL, NACHWEIS_SITTER_HINT, PRAXIS_UPLOAD_LABEL,
+      NACHWEIS_REASON_LABEL, NACHWEIS_SITTER_HINT, PRAXIS_UPLOAD_LABEL, MANUAL_REVIEW_LABEL, UPLOAD_AI_FAILED_LABEL,
       ...Object.values(NACHWEIS_KIND_LABELS), ...Object.values(NACHWEIS_ERROR_TEXT),
       nachweisSitterStatusLabel({ outcome: "eingesehen", viewed_at: "2026-12-16" }),
     ];

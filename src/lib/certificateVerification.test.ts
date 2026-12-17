@@ -171,7 +171,8 @@ describe("AI review flag", () => {
     expect(source.indexOf("certificateAiReviewEnabled(")).toBeGreaterThan(-1);
     expect(source.indexOf("manual_review: true")).toBeLessThan(source.indexOf("ai.gateway.lovable.dev"));
     expect(source.indexOf("certificateAiReviewEnabled(")).toBeLessThan(source.indexOf("ai.gateway.lovable.dev"));
-    expect(source).toMatch(/Wird manuell geprüft/);
+    expect(source).toMatch(/Wartet auf Einsicht durch inkludly/);
+    expect(source).not.toMatch(/geprüft/);
     for (const documentType of ["qualification", "arbeitszeugnis", "erste_hilfe_kind", "spezial_zertifikat", "fuehrungszeugnis"]) {
       expect(reviewRoute({ aiEnabled: false, documentType })).toBe("manual_review");
     }
@@ -185,7 +186,8 @@ describe("AI review flag", () => {
     expect(flags).toMatch(/accept_ai_skill_suggestion/);
     expect(flags).toMatch(/AiSkillSuggestions/);
     const copy = readFileSync(resolve("src/lib/verificationCopy.ts"), "utf8");
-    expect(copy).toMatch(/Wird manuell geprüft/);
+    expect(copy).toMatch(/MANUAL_REVIEW_LABEL = "Wartet auf Einsicht durch inkludly"/);
+    expect(copy).not.toMatch(/Wird manuell geprüft/);
     expect(profile).toMatch(/MANUAL_REVIEW_LABEL/);
     expect(profile).toMatch(/aiVerificationEnabled && aiSuggestions\.length > 0/);
     expect(profile).not.toMatch(/accept_ai_skill_suggestion/);

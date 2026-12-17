@@ -125,6 +125,17 @@ serve(async (req) => {
       if (nachweisError) {
         return json(req, { file_deleted: false, error: "sightings_unavailable" }, 500);
       }
+      // Übergangsfrist: Stichtag aus der Migration. Fehlt er, löscht die
+      // Function von Ausweis, Praxis und Ausbildung nichts.
+      const { data: cutover, error: cutoverError } = await service
+        .from("nachweis_retention_cutover")
+        .select("started_at")
+        .eq("id", true)
+        .maybeSingle();
+      if (cutoverError) {
+        return json(req, { file_deleted: false, error: "sightings_unavailable" }, 500);
+      }
+      const startedAt = cutover?.started_at ? new Date(cutover.started_at) : null;
       const sighted = new Set<string>();
       for (const row of [...(sightings ?? []), ...(nachweisSightings ?? [])] as { document_id: string | null }[]) {
         if (row.document_id) sighted.add(row.document_id);
@@ -133,6 +144,7 @@ serve(async (req) => {
         docs: (docs ?? []) as DocRow[],
         sightedDocumentIds: sighted,
         now: new Date(),
+        nachweisRetentionStart: startedAt && !Number.isNaN(startedAt.getTime()) ? startedAt : null,
       });
       let removed = 0;
       const failed: { id: string; error: string }[] = [];

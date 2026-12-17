@@ -278,8 +278,8 @@ serve(async (req) => {
         suggestion_only: false,
         idempotent: true,
         message: !aiEnabled
-          ? "Wird manuell geprüft."
-          : "Erweiterte Führungszeugnisse werden manuell geprüft und nicht an die KI übermittelt.",
+          ? "Wartet auf Einsicht durch inkludly."
+          : "Erweiterte Führungszeugnisse sieht nur ein Mensch ein. Sie gehen nicht an die KI.",
       });
     }
 
@@ -297,7 +297,7 @@ serve(async (req) => {
       return internalError(req, "verify-certificate rate limit failed", rateError.message);
     }
     if (allowed !== true) {
-      return json(req, { error: "Zu viele Prüfungen. Bitte später erneut versuchen." }, 429);
+      return json(req, { error: "Zu viele Uploads. Bitte später erneut versuchen." }, 429);
     }
 
     const docType = storedDocumentType({

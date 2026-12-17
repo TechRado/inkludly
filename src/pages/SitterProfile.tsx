@@ -67,6 +67,7 @@ import {
   FUEHRUNGSZEUGNIS_STATUS_WAITING,
   FUEHRUNGSZEUGNIS_UPLOAD,
   MANUAL_REVIEW_LABEL,
+  UPLOAD_AI_FAILED_LABEL,
   AI_COMPETENCE_RELEASE_HINT,
   AI_NOT_YET_SEEN,
   AI_SUGGESTION_RELEASE_HINT,
@@ -402,7 +403,7 @@ const SitterProfile = () => {
       const manual = !aiVerificationEnabled || docType === "fuehrungszeugnis";
       if (manual) {
         toast({
-          title: docType === "fuehrungszeugnis" ? FUEHRUNGSZEUGNIS_STATUS_WAITING : MANUAL_REVIEW_LABEL,
+          title: MANUAL_REVIEW_LABEL,
         });
       } else {
         toast({
@@ -419,7 +420,7 @@ const SitterProfile = () => {
         }
         if (error) {
           console.error("AI verification error:", error);
-          toast({ title: "Prüfung fehlgeschlagen", variant: "destructive" });
+          toast({ title: UPLOAD_AI_FAILED_LABEL, variant: "destructive" });
           return;
         }
         if (data?.success) {

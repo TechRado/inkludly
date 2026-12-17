@@ -59,20 +59,30 @@ export type RetentionDoc = {
  * Dateien, die niemand bearbeitet hat und die mindestens 30 Tage liegen.
  * Bearbeitet heißt: es gibt einen Vermerk (Führungszeugnis oder Nachweis)
  * zu dieser document_id, egal ob "eingesehen" oder "nicht ausreichend".
+ *
+ * Übergangsfrist (#77): Ausweis, Praxis und Ausbildung zählen erst seit der
+ * Migration 20261216001200. Für sie läuft die Frist ab
+ * max(created_at, nachweisRetentionStart). Fehlt der Stichtag (null), wird
+ * von diesen Arten nichts gelöscht. Das Führungszeugnis ist nicht betroffen.
  */
 export function selectUnprocessedCopiesDue<T extends RetentionDoc>(input: {
   docs: T[];
   sightedDocumentIds: Set<string>;
   now: Date;
+  nachweisRetentionStart: Date | null;
 }): T[] {
   const cutoff = input.now.getTime() - UNPROCESSED_NACHWEIS_RETENTION_DAYS * DAY_MS;
+  const start = input.nachweisRetentionStart?.getTime() ?? Number.NaN;
   return input.docs.filter((doc) => {
     if (doc.copy_purged_at) return false;
     if (input.sightedDocumentIds.has(doc.id)) return false;
-    if (!nachweisKindForDocument(doc.document_type, doc.education_label, doc.file_path)) return false;
+    const kind = nachweisKindForDocument(doc.document_type, doc.education_label, doc.file_path);
+    if (!kind) return false;
     const created = new Date(doc.created_at).getTime();
     if (Number.isNaN(created)) return false;
-    return created <= cutoff;
+    if (kind === "fuehrungszeugnis") return created <= cutoff;
+    if (Number.isNaN(start)) return false;
+    return Math.max(created, start) <= cutoff;
   });
 }
 

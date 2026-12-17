@@ -12,9 +12,11 @@
 --   Ausbildung: Abschluss (QUALIFICATION_OPTIONS), abgeschlossen/laufend,
 --               eingesehen am/von.
 --
--- Eltern lesen nur die View sitter_nachweise_public.
+-- Eingeloggte Eltern lesen nur die grobe View sitter_nachweise_public
+-- (Bedarf, Jahre, eingesehen am). anon liest nichts.
 -- Idempotent: IF NOT EXISTS, CREATE OR REPLACE, DROP ... IF EXISTS.
--- Löscht keine Zeilen und keine Dateien.
+-- Löscht keine Zeilen und keine Dateien. Unbearbeitete alte Dateien löscht
+-- die Edge Function frühestens 30 Tage nach dem Einspielen.
 
 CREATE TABLE IF NOT EXISTS public.sitter_nachweis_sightings (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -311,31 +313,88 @@ CREATE TRIGGER trg_block_document_delete_after_nachweis_sighting
 REVOKE ALL ON FUNCTION public.block_document_delete_after_nachweis_sighting() FROM PUBLIC;
 
 -- ---------------------------------------------------------------------------
--- Öffentliche Zusammenfassung für Eltern: Art, Tätigkeit, Bedarfe, Dauer,
--- Abschluss, eingesehen am. Nur "eingesehen", Ausweis nur mit passendem
--- Namen, keine gesperrten Profile. Nicht enthalten: document_id,
--- recorded_by, Grund, Art des Nachweises, Name stimmt (ja/nein).
+-- Zusammenfassung für eingeloggte Eltern. Grob, damit sich kein betreutes
+-- Kind erkennen lässt (Art. 9 DSGVO, Gesundheitsdaten Dritter):
+--   Ausweis:    eine Zeile pro Sitter, eingesehen am (zuletzt).
+--   Ausbildung: Abschluss, Stand, eingesehen am.
+--   Praxis:     eine Zeile pro Bedarf, Dauer in ganzen Jahren (Monate aller
+--               Stellen zusammengezählt, Überschneidungen nur einmal),
+--               eingesehen am (zuletzt). Keine einzelnen Stellen, keine
+--               Monate, keine Tätigkeit.
+-- Nur "eingesehen", Ausweis nur mit passendem Namen, keine gesperrten
+-- Profile. Kein Zugriff für anon. Details bleiben in der Tabelle für Admin
+-- und Sitter. Wer davon was sieht, klären #78/#79.
 -- ---------------------------------------------------------------------------
 
-CREATE OR REPLACE VIEW public.sitter_nachweise_public
+DROP VIEW IF EXISTS public.sitter_nachweise_public;
+CREATE VIEW public.sitter_nachweise_public
 WITH (security_invoker = false) AS
+WITH seen AS (
+  SELECT s.*
+  FROM public.sitter_nachweis_sightings s
+  JOIN public.sitter_profiles sp ON sp.id = s.sitter_profile_id
+  JOIN public.profiles p ON p.id = sp.profile_id
+  WHERE s.outcome = 'eingesehen'
+    AND (s.kind <> 'ausweis' OR s.name_matches IS TRUE)
+    AND coalesce(p.is_blocked, false) = false
+),
+praxis_monate AS (
+  SELECT DISTINCT
+    s.sitter_profile_id,
+    need AS care_need,
+    m::date AS monat
+  FROM seen s
+  CROSS JOIN LATERAL unnest(s.care_needs) AS need
+  CROSS JOIN LATERAL generate_series(
+    s.started_on::timestamp,
+    coalesce(s.ended_on, date_trunc('month', CURRENT_DATE)::date)::timestamp,
+    interval '1 month'
+  ) AS m
+  WHERE s.kind = 'praxis'
+),
+praxis_seen AS (
+  SELECT s.sitter_profile_id, need AS care_need, max(s.viewed_at) AS viewed_at
+  FROM seen s
+  CROSS JOIN LATERAL unnest(s.care_needs) AS need
+  WHERE s.kind = 'praxis'
+  GROUP BY 1, 2
+)
 SELECT
-  s.id,
   s.sitter_profile_id,
-  s.kind,
-  s.viewed_at,
-  s.taetigkeit,
-  s.care_needs,
-  s.started_on,
-  s.ended_on,
+  'ausweis'::text AS kind,
+  NULL::public.care_need_type AS care_need,
+  NULL::integer AS praxis_jahre,
+  NULL::text AS abschluss,
+  NULL::text AS abschluss_status,
+  max(s.viewed_at) AS viewed_at
+FROM seen s
+WHERE s.kind = 'ausweis'
+GROUP BY s.sitter_profile_id
+UNION ALL
+SELECT
+  s.sitter_profile_id,
+  'ausbildung'::text,
+  NULL::public.care_need_type,
+  NULL::integer,
   s.abschluss,
-  s.abschluss_status
-FROM public.sitter_nachweis_sightings s
-JOIN public.sitter_profiles sp ON sp.id = s.sitter_profile_id
-JOIN public.profiles p ON p.id = sp.profile_id
-WHERE s.outcome = 'eingesehen'
-  AND (s.kind <> 'ausweis' OR s.name_matches IS TRUE)
-  AND coalesce(p.is_blocked, false) = false;
+  s.abschluss_status,
+  max(s.viewed_at)
+FROM seen s
+WHERE s.kind = 'ausbildung'
+GROUP BY s.sitter_profile_id, s.abschluss, s.abschluss_status
+UNION ALL
+SELECT
+  ps.sitter_profile_id,
+  'praxis'::text,
+  ps.care_need,
+  (SELECT (count(*) / 12)::integer
+   FROM praxis_monate pm
+   WHERE pm.sitter_profile_id = ps.sitter_profile_id
+     AND pm.care_need = ps.care_need),
+  NULL::text,
+  NULL::text,
+  ps.viewed_at
+FROM praxis_seen ps;
 
 REVOKE ALL ON TABLE public.sitter_nachweise_public FROM PUBLIC;
 
@@ -343,10 +402,39 @@ DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
     EXECUTE 'REVOKE ALL ON TABLE public.sitter_nachweise_public FROM anon';
-    EXECUTE 'GRANT SELECT ON TABLE public.sitter_nachweise_public TO anon';
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
     EXECUTE 'REVOKE ALL ON TABLE public.sitter_nachweise_public FROM authenticated';
     EXECUTE 'GRANT SELECT ON TABLE public.sitter_nachweise_public TO authenticated';
   END IF;
 END $$;
+
+-- ---------------------------------------------------------------------------
+-- Übergangsfrist für die 30-Tage-Löschung. Ausweis, Praxis und Ausbildung
+-- zählen erst seit dieser Migration als Nachweise, die gelöscht werden.
+-- Alte Dateien bleiben deshalb bis 30 Tage nach dem Einspielen liegen
+-- (Edge Function: Frist ab max(created_at, started_at)). Ein zweiter Lauf
+-- der Migration ändert den Stichtag nicht. Nur der Service-Key liest das.
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS public.nachweis_retention_cutover (
+  id boolean PRIMARY KEY DEFAULT true,
+  started_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT nachweis_retention_cutover_single CHECK (id)
+);
+
+ALTER TABLE public.nachweis_retention_cutover ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.nachweis_retention_cutover FROM PUBLIC;
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE 'REVOKE ALL ON TABLE public.nachweis_retention_cutover FROM anon';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE 'REVOKE ALL ON TABLE public.nachweis_retention_cutover FROM authenticated';
+  END IF;
+END $$;
+
+INSERT INTO public.nachweis_retention_cutover (id) VALUES (true)
+ON CONFLICT (id) DO NOTHING;

@@ -24,6 +24,7 @@ const DOC_ERSTE_HILFE = "30000000-0000-4000-8000-000000000005";
 const DOC_PURGED = "30000000-0000-4000-8000-000000000006";
 const DOC_OTHER = "30000000-0000-4000-8000-000000000007";
 const DOC_UNSIGHTED = "30000000-0000-4000-8000-000000000008";
+const DOC_PRAXIS_3 = "30000000-0000-4000-8000-000000000009";
 
 const MIGRATION = "supabase/migrations/20261216001200_nachweis_sightings.sql";
 const ROLLBACK = "supabase/rollbacks/20261216001200_rollback.sql";
@@ -92,7 +93,8 @@ async function setup(): Promise<PGlite> {
       ('${DOC_ERSTE_HILFE}', '${SITTER}', '${SITTER_USER}/eh.pdf', 'erste_hilfe_kind', 'Erste Hilfe am Kind', NULL),
       ('${DOC_PURGED}', '${SITTER}', '${SITTER_USER}/weg.pdf', 'ausweis', 'Ausweis', now()),
       ('${DOC_OTHER}', '${OTHER}', '${OTHER_SITTER_USER}/ausweis.pdf', 'ausweis', 'Ausweis', NULL),
-      ('${DOC_UNSIGHTED}', '${SITTER}', '${SITTER_USER}/offen.pdf', 'praxisnachweis', 'Praxisnachweis', NULL);
+      ('${DOC_UNSIGHTED}', '${SITTER}', '${SITTER_USER}/offen.pdf', 'praxisnachweis', 'Praxisnachweis', NULL),
+      ('${DOC_PRAXIS_3}', '${SITTER}', '${SITTER_USER}/neben.pdf', 'praxisnachweis', 'Praxisnachweis', NULL);
   `);
   await db.exec(readFileSync(resolve(MIGRATION), "utf8"));
   // Wie Supabase: RLS gilt auch für den Tabelleneigentümer nicht, aber für
@@ -173,6 +175,13 @@ describe("sitter_nachweis_sightings (#77)", () => {
       ended_on: "date_trunc('month', CURRENT_DATE - INTERVAL '1 year')::date",
       nachweis_art: "'traegerbescheinigung'",
     }));
+    // Zweite Stelle mit Autismus, die sich mit der ersten überschneidet.
+    await as(db, "authenticated", ADMIN, praxisSeen({
+      document_id: `'${DOC_PRAXIS_3}'`,
+      taetigkeit: "'fed'",
+      started_on: "date_trunc('month', CURRENT_DATE - INTERVAL '2 years')::date",
+      ended_on: "date_trunc('month', CURRENT_DATE - INTERVAL '1 year')::date",
+    }));
     await as(db, "authenticated", ADMIN, insert({
       sitter_profile_id: `'${SITTER}'`,
       document_id: `'${DOC_AUSBILDUNG}'`,
@@ -183,7 +192,7 @@ describe("sitter_nachweis_sightings (#77)", () => {
       recorded_by: `'${ADMIN}'`,
     }));
     const n = await db.query<{ n: number }>("SELECT count(*)::int AS n FROM public.sitter_nachweis_sightings");
-    expect(n.rows[0].n).toBe(4);
+    expect(n.rows[0].n).toBe(5);
   });
 
   it("a sitter, a parent and anon cannot write a Vermerk", async () => {
@@ -244,7 +253,7 @@ describe("sitter_nachweis_sightings (#77)", () => {
   it("the sitter reads only own Vermerke, including the reason", async () => {
     const own = await as(db, "authenticated", SITTER_USER,
       "SELECT sitter_profile_id, outcome, reason FROM public.sitter_nachweis_sightings");
-    expect(own.length).toBe(5);
+    expect(own.length).toBe(6);
     expect(own.every((r) => r.sitter_profile_id === SITTER)).toBe(true);
     expect(own.some((r) => r.reason === "Zeitraum nicht erkennbar")).toBe(true);
     const other = await as(db, "authenticated", OTHER_SITTER_USER,
@@ -252,28 +261,59 @@ describe("sitter_nachweis_sightings (#77)", () => {
     expect(other.length).toBe(0);
   });
 
-  it("parents and anon cannot read the table, only the public summary", async () => {
+  it("parents read only the coarse summary: need, whole years, eingesehen am", async () => {
     const parentRows = await as(db, "authenticated", PARENT_USER,
       "SELECT id FROM public.sitter_nachweis_sightings");
     expect(parentRows.length).toBe(0);
-    await expect(as(db, "anon", null, "SELECT id FROM public.sitter_nachweis_sightings")).rejects.toThrow();
 
     const summary = await as(db, "authenticated", PARENT_USER,
-      "SELECT * FROM public.sitter_nachweise_public ORDER BY kind, started_on");
-    // Ausweis, Ausbildung, 2× Praxis. "nicht ausreichend" fehlt.
-    expect(summary.map((r) => r.kind)).toEqual(["ausbildung", "ausweis", "praxis", "praxis"]);
+      "SELECT * FROM public.sitter_nachweise_public ORDER BY kind, care_need");
+    // "nicht ausreichend" fehlt; Praxis eine Zeile pro Bedarf.
+    expect(summary.map((r) => [r.kind, r.care_need, r.praxis_jahre])).toEqual([
+      ["ausbildung", null, null],
+      ["ausweis", null, null],
+      ["praxis", "autismus_spektrum", 7],
+      ["praxis", "epilepsie", 2],
+      ["praxis", "unterstuetzte_kommunikation", 2],
+    ]);
+    expect(summary.every((r) => r.viewed_at !== null)).toBe(true);
     const columns = Object.keys(summary[0]).sort();
     expect(columns).toEqual([
-      "abschluss", "abschluss_status", "care_needs", "ended_on", "id", "kind",
-      "sitter_profile_id", "started_on", "taetigkeit", "viewed_at",
+      "abschluss", "abschluss_status", "care_need", "kind", "praxis_jahre",
+      "sitter_profile_id", "viewed_at",
     ]);
-    for (const forbidden of ["document_id", "recorded_by", "reason", "name_matches", "nachweis_art", "outcome"]) {
-      expect(columns).not.toContain(forbidden);
+    for (const forbidden of [
+      "id", "document_id", "recorded_by", "reason", "name_matches", "nachweis_art", "outcome",
+      "taetigkeit", "started_on", "ended_on", "care_needs",
+    ]) {
       await expect(as(db, "authenticated", PARENT_USER,
         `SELECT ${forbidden} FROM public.sitter_nachweise_public`)).rejects.toThrow();
     }
-    const anonSummary = await as(db, "anon", null, "SELECT kind FROM public.sitter_nachweise_public");
-    expect(anonSummary.length).toBe(4);
+  });
+
+  it("anon reads neither the table nor the summary", async () => {
+    await expect(as(db, "anon", null, "SELECT id FROM public.sitter_nachweis_sightings")).rejects.toThrow();
+    await expect(as(db, "anon", null, "SELECT kind FROM public.sitter_nachweise_public")).rejects.toThrow();
+  });
+
+  it("stores the retention cutover once; API roles cannot read or change it", async () => {
+    const first = await db.query<{ started_at: string; n: number }>(
+      "SELECT min(started_at)::text AS started_at, count(*)::int AS n FROM public.nachweis_retention_cutover",
+    );
+    expect(first.rows[0].n).toBe(1);
+    await db.exec("UPDATE public.nachweis_retention_cutover SET started_at = now() - interval '5 days'");
+    await db.exec(readFileSync(resolve(MIGRATION), "utf8"));
+    const again = await db.query<{ old: boolean; n: number }>(
+      "SELECT bool_and(started_at < now() - interval '4 days') AS old, count(*)::int AS n FROM public.nachweis_retention_cutover",
+    );
+    // Zweiter Lauf setzt den Stichtag nicht neu.
+    expect(again.rows[0]).toEqual({ old: true, n: 1 });
+    for (const role of ["authenticated", "anon"] as const) {
+      await expect(as(db, role, role === "anon" ? null : ADMIN,
+        "SELECT started_at FROM public.nachweis_retention_cutover")).rejects.toThrow();
+      await expect(as(db, role, role === "anon" ? null : ADMIN,
+        "UPDATE public.nachweis_retention_cutover SET started_at = now() - interval '1 year'")).rejects.toThrow();
+    }
   });
 
   it("parents cannot read the files' document rows of a sitter", async () => {
@@ -310,8 +350,10 @@ describe("sitter_nachweis_sightings (#77)", () => {
     await db.exec(readFileSync(resolve(MIGRATION), "utf8"));
     const before = await db.query<{ n: number }>("SELECT count(*)::int AS n FROM public.sitter_nachweis_sightings");
     await db.exec(readFileSync(resolve(ROLLBACK), "utf8"));
-    const view = await db.query<{ v: string | null }>("SELECT to_regclass('public.sitter_nachweise_public')::text AS v");
-    expect(view.rows[0].v).toBeNull();
+    const view = await db.query<{ v: string | null; c: string | null }>(
+      "SELECT to_regclass('public.sitter_nachweise_public')::text AS v, to_regclass('public.nachweis_retention_cutover')::text AS c",
+    );
+    expect(view.rows[0]).toEqual({ v: null, c: null });
     const backup = await db.query<{ n: number }>(
       "SELECT count(*)::int AS n FROM public.sitter_nachweis_sightings_backup_20261216001200",
     );

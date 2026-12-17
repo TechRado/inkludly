@@ -9,6 +9,7 @@
 -- solange sitter_nachweis_sightings fehlt.
 
 DROP VIEW IF EXISTS public.sitter_nachweise_public;
+DROP TABLE IF EXISTS public.nachweis_retention_cutover;
 
 DROP TRIGGER IF EXISTS trg_block_document_delete_after_nachweis_sighting
   ON public.sitter_documents;
