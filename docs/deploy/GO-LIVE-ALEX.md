@@ -244,6 +244,56 @@ Scheitert Datei 04 oder 07: STOPP, nicht publishen, Fehler an die Qualitätskont
 
 Website: wie unten unter „Rückweg“ (History → Revert). Datenbank, nur wenn die Qualitätskontrolle es sagt: zuerst `supabase/rollbacks/20261216000700_rollback.sql`, danach die Versionszeile 0700 löschen. Dann `supabase/rollbacks/20261216000400_rollback.sql`, danach die Versionszeile 0400 löschen. Die geleerten IP-Adressen kommen nicht zurück.
 
+## Teil 3 (#41): Führungszeugnis nach 7 Tagen löschen, Erinnerung nach 3 Tagen
+
+Erst nach Teil 2 und nach Freigabe der Qualitätskontrolle. Technische Fassung: [20261216000900.md](20261216000900.md).
+
+Was danach anders ist: Ein Führungszeugnis, das niemand einsieht, wird 7 Tage nach dem Hochladen automatisch gelöscht (bisher 30, und bisher lief das gar nicht von selbst). Nach 3 Tagen ohne Einsicht kommt für jeden Admin eine Mitteilung in der Glocke, nur mit der Anzahl, ohne Namen.
+
+### Schritt 1: Datenbank-Änderung
+
+In den Projektchat:
+
+```text
+Bitte wende die Migration supabase/migrations/20261216000900_fuehrungszeugnis_retention_7_days.sql unverändert an. Ändere die Datei nicht und lege keine weitere Migration an. Zeige mir danach die Meldungen (NOTICE) der Ausführung.
+```
+
+Jede Rückfrage nur bestätigen, wenn sie diese Datei zeigt, sonst STOPP. Kein Geheimnis eintippen: die Datei erzeugt es selbst.
+
+Steht in den Meldungen „pg_cron oder pg_net nicht verfügbar“ oder „vault fehlt“: kein Fehler, aber der Zeitplan fehlt. Dann Schritt 1b. Sonst weiter mit Schritt 2.
+
+### Schritt 1b, nur wenn kein Zeitplan angelegt wurde
+
+In den Projektchat:
+
+```text
+Bitte richte einen täglichen Job um 03:15 UTC ein, der die bestehende Edge Function purge-fuehrungszeugnis-copies mit dem Body {"mode":"retention"} aufruft. Der Aufruf muss den Service-Role-Key aus deinen Secrets als Authorization-Header nutzen. Schreibe den Key nicht in eine Datei, nicht in eine Migration und nicht in diesen Chat. Ändere den Code der Function nicht.
+```
+
+Die Antwort an die Qualitätskontrolle schicken.
+
+### Schritt 2: Server-Funktion
+
+In den Projektchat:
+
+```text
+Bitte deploye die bestehende Edge Function purge-fuehrungszeugnis-copies unverändert. Erzeuge keine neue Function und ändere den Code nicht. Setze CERTIFICATE_AI_REVIEW_ENABLED nicht.
+```
+
+Kontrolle: **More → Database → Manage → Edge functions**, die Zeit bei `purge-fuehrungszeugnis-copies` liegt nach diesem Chat.
+
+### Schritt 3: Kontrolle (nur lesen)
+
+SQL-Editor, den Block „Prüfung nach dem Einspielen“ aus [20261216000900.md](20261216000900.md) einfügen, **Run**. Du solltest sehen: `frist_tage` = 7, `zeitplan` = 1, `takt` = `15 3 * * *`, `geheimnis_da` = 1, `spalte_erinnerung` = 1. Bei Schritt 1b steht `zeitplan` auf 0, das ist dann in Ordnung. Sonst STOPP, Ergebnis an die Qualitätskontrolle.
+
+Am Tag danach: zweiter Block aus derselben Notiz. Erwartet `succeeded`. Dann **Edge functions → purge-fuehrungszeugnis-copies → Logs**: der Aufruf um 03:15 UTC hat Status 200. Ein Screenshot an die Qualitätskontrolle. Danach diesen Schritt hier als erledigt vermerken.
+
+Kein Publish nötig: Die Texte (Sitter-Hinweis, Datenschutz „7 Tage“) gehen mit dem nächsten Publish raus. Bis dahin zeigt die Website noch keine Frist an, gelöscht wird trotzdem nach 7 Tagen.
+
+Scheitert Schritt 1: nichts wiederholen, Schritt 2 nicht starten. Scheitert Schritt 2: die alte Function löscht nach Sichtvermerk weiter sofort, der Zeitplan bekommt 403. Unkritisch, aber an die Qualitätskontrolle.
+
+Rückweg: [20261216000900.md](20261216000900.md), Abschnitt „Rückweg“. Nur auf Ansage der Qualitätskontrolle.
+
 ## Betroffene Sitter
 
 Die Zahl `profile_werden_pending` aus Datei 00 ist die Warteschlange. Diese Sitter-Profile stehen nach Datei 02 auf „in Prüfung“. Ein Mensch sieht sie an. Nicht automatisch wieder freigeben.

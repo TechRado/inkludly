@@ -3,6 +3,8 @@
  * Die Freigabe des Sitter-Profils hängt an `valid_until >= heute`.
  * Eine Zeile in `sitter_verifications` ist dafür nicht nötig.
  */
+import { UNPROCESSED_COPY_RETENTION_DAYS } from "../../supabase/functions/_shared/fuehrungszeugnisCopy";
+
 export { isFuehrungszeugnis } from "../../supabase/functions/_shared/certificateVerification";
 
 export function utcToday(now = new Date()): string {
@@ -12,9 +14,9 @@ export function utcToday(now = new Date()): string {
 /**
  * Unbearbeitete Führungszeugnis-Kopien. Nach dem Sichtvermerk wird sofort
  * gelöscht; diese Frist gilt nur für Kopien, die niemand erfasst hat.
- * Begründung in docs/deploy/20261216000600.md.
+ * 7 Tage seit #41 (vorher 30). Begründung in docs/deploy/20261216000900.md.
  */
-export const UNPROCESSED_FUEHRUNGSZEUGNIS_RETENTION_DAYS = 30;
+export const UNPROCESSED_FUEHRUNGSZEUGNIS_RETENTION_DAYS = UNPROCESSED_COPY_RETENTION_DAYS;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -27,7 +29,7 @@ export function fuehrungszeugnisCopyDueForDeletion(input: {
 }): boolean {
   if (!input.isFuehrungszeugnis || input.sighted || input.alreadyPurged) return false;
   const ageMs = input.now.getTime() - input.createdAt.getTime();
-  return ageMs >= UNPROCESSED_FUEHRUNGSZEUGNIS_RETENTION_DAYS * DAY_MS;
+  return ageMs >= UNPROCESSED_COPY_RETENTION_DAYS * DAY_MS;
 }
 
 export function sitterReleaseAllowed(

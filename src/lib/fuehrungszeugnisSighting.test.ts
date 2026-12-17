@@ -86,11 +86,11 @@ describe("ranking ignores a stored flag", () => {
 describe("copy deletion", () => {
   const now = new Date("2026-12-16T12:00:00.000Z");
 
-  it("keeps an unprocessed copy that is younger than 30 days", () => {
-    expect(UNPROCESSED_FUEHRUNGSZEUGNIS_RETENTION_DAYS).toBe(30);
+  it("keeps an unprocessed copy that is 6 days old", () => {
+    expect(UNPROCESSED_FUEHRUNGSZEUGNIS_RETENTION_DAYS).toBe(7);
     expect(fuehrungszeugnisCopyDueForDeletion({
       isFuehrungszeugnis: true,
-      createdAt: new Date(now.getTime() - 29 * 24 * 60 * 60 * 1000),
+      createdAt: new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000),
       now,
       sighted: false,
       alreadyPurged: false,
@@ -122,10 +122,20 @@ describe("copy deletion", () => {
     })).toBe(false);
   });
 
-  it("marks an unprocessed Führungszeugnis copy due after 30 days", () => {
+  it("marks an unprocessed Führungszeugnis copy due after 8 days", () => {
     expect(fuehrungszeugnisCopyDueForDeletion({
       isFuehrungszeugnis: true,
-      createdAt: new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000),
+      createdAt: new Date(now.getTime() - 8 * 24 * 60 * 60 * 1000),
+      now,
+      sighted: false,
+      alreadyPurged: false,
+    })).toBe(true);
+  });
+
+  it("marks the copy due exactly at 7 days", () => {
+    expect(fuehrungszeugnisCopyDueForDeletion({
+      isFuehrungszeugnis: true,
+      createdAt: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000),
       now,
       sighted: false,
       alreadyPurged: false,
