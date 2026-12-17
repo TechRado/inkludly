@@ -782,7 +782,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
               onClick={() => setShowFeedback(true)}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-rose-500 text-white text-xs font-bold hover:bg-rose-600 transition-colors"
             >
-              ✉️ Feedback direkt an mich
+              Fragen und Ideen: Schreib mir
             </button>
           }
         />

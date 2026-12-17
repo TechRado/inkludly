@@ -98,7 +98,7 @@ Was die App jetzt anders macht (vollständig nach Teil 2 und Publish):
 | F4 | Antwortquote, Antwortzeit, Erinnerung | nicht gebaut |
 | F5 | Matching nach Diagnose und Erfahrung | teilweise: Matching nach Pflegebedarf da, Diagnose und Erfahrung fehlen, Q1-3 |
 | F6 | Meldefunktion, Kennenlern-Hinweis | nicht gebaut, Kennenlerntermin ist Q1-6 |
-| F7 | Support mit Antwortversprechen | nicht gebaut |
+| F7 | Support ohne Antwortzeit, persönlich von Alex (Entscheidung 17.12.) | PR offen (#137) |
 | G1 | Regeln für spätere Bezahlung | nur Regeln, ab Q2 |
 
 ## Später wieder einbauen
