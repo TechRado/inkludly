@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { decryptField } from "@/lib/encryption";
 import { fromPending } from "@/lib/pendingTables";
+import { fetchNachweisHaken, KEIN_NACHWEIS } from "@/lib/nachweisHaken";
 import { roundedDistanceKm } from "@/lib/sitterSearch";
 import { normalizeSkillKeys } from "@/lib/matchingCatalog";
 
@@ -242,7 +243,7 @@ export function useChildMatching() {
       const sitterIds = (rpcData || []).map((r: any) => r.sitter_profile_id);
 
       // Fetch educations + competencies for display (single query each)
-      const [eduRes, compRes, releaseRes] = await Promise.all([
+      const [eduRes, compRes, releaseRes, hakenBySitter] = await Promise.all([
         sitterIds.length > 0
           ? supabase.from("sitter_educations").select("sitter_profile_id, education_type, label").in("sitter_profile_id", sitterIds)
           : Promise.resolve({ data: [] }),
@@ -252,6 +253,8 @@ export function useChildMatching() {
         sitterIds.length > 0
           ? fromPending("sitter_verification_effective").select("sitter_profile_id, is_verified, ranking_points, viewed_at").in("sitter_profile_id", sitterIds)
           : Promise.resolve({ data: [] }),
+        // Haken (#79): nur ja/nein und drei Daten, zählt nicht im Ranking.
+        fetchNachweisHaken(sitterIds),
       ]);
 
       const eduBySitter: Record<string, any[]> = {};
@@ -304,6 +307,7 @@ export function useChildMatching() {
             fuehrungszeugnis_current: releaseBySitter[r.sitter_profile_id]?.is_verified === true,
             fuehrungszeugnis_viewed_at: releaseBySitter[r.sitter_profile_id]?.viewed_at ?? null,
             ranking_points: releaseBySitter[r.sitter_profile_id]?.ranking_points === 50 ? 50 : 0,
+            nachweis_haken: hakenBySitter[r.sitter_profile_id] ?? KEIN_NACHWEIS,
             is_highlighted: r.is_highlighted,
             highlight_expires_at: r.highlight_expires_at,
             has_pets: r.has_pets,

@@ -6,7 +6,7 @@ import { useFavorites } from "@/hooks/useFavorites";
 import { useChildMatching } from "@/hooks/useChildMatching";
 import AppShell from "@/components/AppShell";
 import { MapPin, Languages, PawPrint, CigaretteOff, Clock, Calendar, Star, Briefcase, MessageCircle, Loader2, Heart, Sparkles, CheckCircle2, Navigation } from "lucide-react";
-import VerifiedBadge from "@/components/VerifiedBadge";
+import { NachweisHakenButton, NachweisSymbole } from "@/components/NachweisHaken";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import TimeSlotGrid, { type TimeSlotEntry, type TimeSlotType } from "@/components/TimeSlotGrid";
@@ -16,8 +16,8 @@ import { toast } from "sonner";
 import { motion } from "framer-motion";
 
 import { CARE_NEED_LABELS } from "@/lib/careNeedLabels";
+import { fetchNachweisHaken, KEIN_NACHWEIS } from "@/lib/nachweisHaken";
 import { distanceLabel } from "@/lib/sitterSearch";
-import { showVerifiedBadge } from "@/lib/fuehrungszeugnisSighting";
 import { referenceSeenLabel } from "@/lib/verificationCopy";
 import { fromPending } from "@/lib/pendingTables";
 
@@ -89,10 +89,14 @@ const SitterDetail = () => {
         .eq("id", id!)
         .single();
       if (sitterErr) throw sitterErr;
-      const { data: release } = await fromPending("sitter_verification_effective")
-        .select("is_verified, verification_status, ranking_points, viewed_at")
-        .eq("sitter_profile_id", id!)
-        .maybeSingle();
+      const [{ data: release }, hakenBySitter] = await Promise.all([
+        fromPending("sitter_verification_effective")
+          .select("is_verified, verification_status, ranking_points, viewed_at")
+          .eq("sitter_profile_id", id!)
+          .maybeSingle(),
+        // Haken (#79): auch ohne Login, nur ja/nein und drei Daten.
+        fetchNachweisHaken([id!]),
+      ]);
       setSitter({
         ...sitterData,
         is_verified: false,
@@ -100,6 +104,7 @@ const SitterDetail = () => {
         ranking_points: release?.ranking_points === 50 ? 50 : 0,
         verification_status: release?.verification_status === "manual_approved" ? "manual_approved" : "pending",
         fuehrungszeugnis_viewed_at: release?.viewed_at ?? null,
+        nachweis_haken: hakenBySitter[id!] ?? KEIN_NACHWEIS,
       });
 
       const [revRes, tsRes, eduRes, verifRes, compRes] = await Promise.all([
@@ -184,15 +189,11 @@ const SitterDetail = () => {
             <div className="w-full h-full rounded-card overflow-hidden border-2 border-border">
               <img src={sitter.profiles?.avatar_url || "/placeholder.svg"} alt={sitter.profiles?.full_name} className="w-full h-full object-cover" />
             </div>
-            <div className="absolute -bottom-1 -right-1">
-              <VerifiedBadge
-                verificationStatus={showVerifiedBadge(sitter) ? "manual_approved" : "pending"}
-                viewedOn={sitter.fuehrungszeugnis_viewed_at}
-                fullName={sitter.profiles?.full_name}
-                experienceYears={sitter.experience_years}
-                size="md"
-              />
-            </div>
+            {sitter.nachweis_haken?.haken && (
+              <div className="absolute -bottom-1 -right-1">
+                <NachweisHakenButton nachweis={sitter.nachweis_haken} size="md" />
+              </div>
+            )}
           </div>
           <div className="flex-1">
             <div className="flex items-center gap-1.5">
@@ -214,6 +215,7 @@ const SitterDetail = () => {
             <div className="flex items-center gap-3 mt-2">
               <span className="text-xl font-extrabold text-foreground">{sitter.hourly_rate || "–"}€<span className="text-xs text-muted-foreground font-normal">/Std.</span></span>
             </div>
+            <NachweisSymbole nachweis={sitter.nachweis_haken} className="mt-2" />
           </div>
         </div>
 

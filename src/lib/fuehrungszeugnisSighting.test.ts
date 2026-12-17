@@ -5,7 +5,6 @@ import {
   fuehrungszeugnisCopyDueForDeletion,
   latestValidUntil,
   profileReleasePatch,
-  showVerifiedBadge,
   sightingInsert,
   sightingIsRecordable,
   sitterReleaseAllowed,
@@ -77,9 +76,7 @@ describe("ranking ignores a stored flag", () => {
   it("does not give ranking points for a stored is_verified flag", () => {
     expect(verificationRankingPoints({ fuehrungszeugnis_current: false })).toBe(0);
     expect(verificationRankingPoints({})).toBe(0);
-    expect(showVerifiedBadge({})).toBe(false);
     expect(verificationRankingPoints({ fuehrungszeugnis_current: true })).toBe(50);
-    expect(showVerifiedBadge({ fuehrungszeugnis_current: true })).toBe(true);
   });
 });
 
