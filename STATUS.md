@@ -31,6 +31,7 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 | Go-live Teil 3: Datei 08, Funktionen, Kontrolle 08b | Alex klickt, Claude prüft | heute ab 21 Uhr |
 | Klick-Test in der Lovable-Vorschau | Claude | nach Teil 3 |
 | #97 Suche nur mit Login, #105 live-smoke aussetzen | Coder | offen |
+| Rechner-Kern 2027 (#62), Flag bleibt aus | Coder | PR offen, wartet auf QK und Bundesrat 18.12. |
 
 ## Als Nächstes
 
@@ -53,6 +54,7 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 | Nr | Thema | Empfehlung |
 | --- | --- | --- |
 | #107 | Go-live Teil 3: Datenbank-Paket 08 | mergen vor 21 Uhr |
+| neu | Rechner-Kern 2027 mit Tests (#62), für Nutzer unsichtbar | QK, Werte nach dem Bundesrat 18.12. gegenprüfen |
 | #21 | Functions-Deploy: Migrationssperre | warten, solange keine Deploy-Secrets gesetzt werden |
 | #28 | DB-Hotfix Familien-Abschluss und Terminende (Migration) | neu aufsetzen und QK |
 | #26 | KI-Vorschlag serverseitig annehmen (Migration, CI rot, Konflikte) | später |
