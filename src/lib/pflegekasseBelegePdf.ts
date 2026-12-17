@@ -9,6 +9,7 @@ import {
   berechneSumme,
   formatDatum,
   formatEuro,
+  formatKilometer,
   formatStunden,
   type BelegEinsatz,
   type BelegSumme,
@@ -144,7 +145,7 @@ export function erstelleStundennachweis(daten: BelegDaten): jsPDF {
       e.minuten > 0 && e.bis <= e.von ? `${e.bis} (+1)` : e.bis,
       formatStunden(e.stunden),
       formatEuro(e.stundensatz),
-      e.kilometer ? String(e.kilometer) : "-",
+      e.kilometer && e.kilometer > 0 ? formatKilometer(e.kilometer) : "-",
       formatEuro(e.betrag),
     ];
     werte.forEach((w, i) => doc.text(w, spalten[i].x, y));
@@ -156,9 +157,10 @@ export function erstelleStundennachweis(daten: BelegDaten): jsPDF {
   y += 4;
   doc.text(`Stunden gesamt: ${formatStunden(summe.stunden)}`, LINKS, y);
   y += 6;
-  if (summe.kilometer > 0) {
+  // Ohne Kilometersatz keine Zeile "0,00 EUR je km". Das Formular verlangt den Satz ohnehin.
+  if (summe.kilometer > 0 && daten.kilometerSatz > 0) {
     doc.text(
-      `Kilometer gesamt: ${summe.kilometer} km zu ${formatEuro(daten.kilometerSatz)} je km = ${formatEuro(summe.betragKilometer)}`,
+      `Kilometer gesamt: ${formatKilometer(summe.kilometer)} km zu ${formatEuro(daten.kilometerSatz)} je km = ${formatEuro(summe.betragKilometer)}`,
       LINKS,
       y,
     );
@@ -201,9 +203,9 @@ export function erstelleQuittung(daten: BelegDaten): jsPDF {
     y,
   );
   y += 6;
-  if (summe.kilometer > 0) {
+  if (summe.kilometer > 0 && daten.kilometerSatz > 0) {
     doc.text(
-      `Fahrtkosten: ${summe.kilometer} km zu ${formatEuro(daten.kilometerSatz)} je km = ${formatEuro(summe.betragKilometer)}`,
+      `Fahrtkosten: ${formatKilometer(summe.kilometer)} km zu ${formatEuro(daten.kilometerSatz)} je km = ${formatEuro(summe.betragKilometer)}`,
       LINKS,
       y,
     );

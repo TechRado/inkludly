@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   berechneEinsatz,
+  belegIstVollstaendig,
   berechneSumme,
   dauerInMinuten,
   einsatzAusBuchung,
   einsatzIstVollstaendig,
   formatEuro,
+  formatKilometer,
+  gleicheUhrzeit,
+  kilometerSatzFehlt,
 } from "./pflegekasseBelege";
 import { dateiname, erstelleQuittung, erstelleStundennachweis } from "./pflegekasseBelegePdf";
 
@@ -20,8 +24,14 @@ describe("Dauer", () => {
     expect(dauerInMinuten("23:30", "00:15")).toBe(45);
   });
 
-  it("gleiche Uhrzeit heißt 24 Stunden", () => {
-    expect(dauerInMinuten("08:00", "08:00")).toBe(24 * 60);
+  it("gleiche Uhrzeit ist unvollständig, keine 24 Stunden", () => {
+    expect(dauerInMinuten("14:00", "14:00")).toBe(0);
+    expect(gleicheUhrzeit("14:00", "14:00:00")).toBe(true);
+    expect(gleicheUhrzeit("14:00", "14:30")).toBe(false);
+    expect(gleicheUhrzeit("", "")).toBe(false);
+    const e = { datum: "2026-12-10", von: "14:00", bis: "14:00", stundensatz: 15 };
+    expect(einsatzIstVollstaendig(e)).toBe(false);
+    expect(berechneEinsatz(e, 0).betrag).toBe(0);
   });
 
   it("ungültige Zeiten ergeben 0", () => {
@@ -77,6 +87,40 @@ describe("Summe = Stunden mal Satz plus Kilometer", () => {
 
   it("formatiert Euro deutsch", () => {
     expect(formatEuro(1234.5)).toMatch(/^1\.234,50 EUR$/);
+  });
+});
+
+describe("Kilometer", () => {
+  const mitKm = [{ datum: "2026-12-10", von: "14:00", bis: "16:00", stundensatz: 15, kilometer: 12 }];
+  const ohneKm = [{ datum: "2026-12-10", von: "14:00", bis: "16:00", stundensatz: 15 }];
+
+  it("Kilometer ohne Kilometersatz sind unvollständig", () => {
+    expect(kilometerSatzFehlt(mitKm, 0)).toBe(true);
+    expect(belegIstVollstaendig(mitKm, 0)).toBe(false);
+    expect(belegIstVollstaendig(mitKm, 0.3)).toBe(true);
+  });
+
+  it("ohne Kilometer braucht es keinen Kilometersatz", () => {
+    expect(kilometerSatzFehlt(ohneKm, 0)).toBe(false);
+    expect(belegIstVollstaendig(ohneKm, 0)).toBe(true);
+  });
+
+  it("formatiert Kilometer deutsch und gerundet", () => {
+    expect(formatKilometer(0.1 + 0.2)).toBe("0,3");
+    expect(formatKilometer(12)).toBe("12");
+    expect(formatKilometer(7.456)).toBe("7,46");
+    expect(formatKilometer(1234.5)).toBe("1.234,5");
+  });
+
+  it("Summe der Kilometer ohne Float-Reste", () => {
+    const s = berechneSumme(
+      [
+        { ...ohneKm[0], kilometer: 0.1 },
+        { ...ohneKm[0], kilometer: 0.2 },
+      ],
+      1,
+    );
+    expect(s.kilometer).toBe(0.3);
   });
 });
 
@@ -142,6 +186,34 @@ describe("PDFs", () => {
     expect(erstelleStundennachweis({ ...daten, bemerkung: "Mit Fahrt zur Therapie" }).output()).toContain(
       "Mit Fahrt zur Therapie",
     );
+  });
+
+  it("Kilometer im PDF deutsch formatiert, ohne Float-Reste", () => {
+    const km = {
+      ...daten,
+      einsaetze: [
+        { datum: "2026-12-03", von: "15:00", bis: "18:00", stundensatz: 15, kilometer: 0.1 },
+        { datum: "2026-12-04", von: "15:00", bis: "18:00", stundensatz: 15, kilometer: 0.2 },
+        { datum: "2026-12-05", von: "15:00", bis: "18:00", stundensatz: 15, kilometer: 12.5 },
+      ],
+    };
+    for (const text of [erstelleStundennachweis(km).output(), erstelleQuittung(km).output()]) {
+      expect(text).toContain("12,8 km zu 0,30 EUR je km");
+      expect(text).not.toContain("0.30000000000000004");
+      expect(text).not.toMatch(/\d\.\d+ km/);
+    }
+    // Einzelzeilen im Stundennachweis
+    const nachweis = erstelleStundennachweis(km).output();
+    expect(nachweis).toContain("(0,1)");
+    expect(nachweis).toContain("(12,5)");
+  });
+
+  it("ohne Kilometersatz keine Zeile mit 0,00 EUR je km", () => {
+    const ohneSatz = { ...daten, kilometerSatz: 0 };
+    for (const text of [erstelleStundennachweis(ohneSatz).output(), erstelleQuittung(ohneSatz).output()]) {
+      expect(text).not.toContain("je km");
+      expect(text).not.toContain("0,00 EUR je km");
+    }
   });
 
   it("Dateiname enthält nur Art und Monat", () => {

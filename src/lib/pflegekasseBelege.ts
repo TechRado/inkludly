@@ -11,7 +11,7 @@ export interface BelegEinsatz {
   datum: string;
   /** Uhrzeit von, Format HH:MM */
   von: string;
-  /** Uhrzeit bis, Format HH:MM. Liegt "bis" vor oder auf "von", endet der Einsatz am Folgetag. */
+  /** Uhrzeit bis, Format HH:MM. Liegt "bis" vor "von", endet der Einsatz am Folgetag. Gleich "von" ist unvollständig. */
   bis: string;
   /** Vereinbarter Stundensatz in Euro */
   stundensatz: number;
@@ -47,15 +47,22 @@ export function zeitInMinuten(zeit: string): number | null {
 }
 
 /**
- * Dauer in Minuten. Ist "bis" kleiner oder gleich "von", läuft der Einsatz
+ * Dauer in Minuten. Ist "bis" kleiner als "von", läuft der Einsatz
  * über Mitternacht (z. B. 20:00 bis 02:00 = 6 Stunden).
+ * Gleiche Uhrzeit ergibt 0: das ist fast immer ein Tippfehler, keine 24 Stunden.
  */
 export function dauerInMinuten(von: string, bis: string): number {
   const a = zeitInMinuten(von);
   const b = zeitInMinuten(bis);
-  if (a === null || b === null) return 0;
+  if (a === null || b === null || a === b) return 0;
   const diff = b - a;
   return diff > 0 ? diff : diff + 24 * 60;
+}
+
+/** Sind "von" und "bis" gültig und gleich? Dann zeigt das Formular einen Hinweis. */
+export function gleicheUhrzeit(von: string, bis: string): boolean {
+  const a = zeitInMinuten(von);
+  return a !== null && a === zeitInMinuten(bis);
 }
 
 /** Kaufmännisch auf Cent runden. */
@@ -93,7 +100,7 @@ export function berechneSumme(einsaetze: BelegEinsatz[], kilometerSatz: number):
     minuten,
     stunden: minuten / 60,
     betragStunden,
-    kilometer: berechnet.reduce((s, e) => s + zahl(e.kilometer), 0),
+    kilometer: aufCent(berechnet.reduce((s, e) => s + zahl(e.kilometer), 0)),
     betragKilometer,
     summe: aufCent(betragStunden + betragKilometer),
   };
@@ -115,13 +122,33 @@ export function formatDatum(datum: string): string {
   return m ? `${m[3]}.${m[2]}.${m[1]}` : datum;
 }
 
-/** Ein Einsatz ist vollständig, wenn Datum, Zeiten und Satz stimmen. */
+/** Kilometer deutsch formatiert, auf höchstens zwei Nachkommastellen gerundet. */
+export function formatKilometer(km: number): string {
+  return aufCent(km).toLocaleString("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+
+/** Ein Einsatz ist vollständig, wenn Datum, Zeiten (von ungleich bis) und Satz stimmen. */
 export function einsatzIstVollstaendig(e: BelegEinsatz): boolean {
   return (
     /^\d{4}-\d{2}-\d{2}$/.test(e.datum) &&
     zeitInMinuten(e.von) !== null &&
     zeitInMinuten(e.bis) !== null &&
+    !gleicheUhrzeit(e.von, e.bis) &&
     zahl(e.stundensatz) > 0
+  );
+}
+
+/** Sind Kilometer eingetragen, braucht es einen Kilometersatz. Sonst stünde "0,00 EUR je km" im Beleg. */
+export function kilometerSatzFehlt(einsaetze: BelegEinsatz[], kilometerSatz: number): boolean {
+  return einsaetze.some((e) => zahl(e.kilometer) > 0) && zahl(kilometerSatz) === 0;
+}
+
+/** Alles da für den Download: jeder Einsatz vollständig, und bei Kilometern ein Kilometersatz. */
+export function belegIstVollstaendig(einsaetze: BelegEinsatz[], kilometerSatz: number): boolean {
+  return (
+    einsaetze.length > 0 &&
+    einsaetze.every(einsatzIstVollstaendig) &&
+    !kilometerSatzFehlt(einsaetze, kilometerSatz)
   );
 }
 

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
 /** Merkt sich jeden Supabase-Aufruf, damit wir Schreibzugriffe erkennen. */
 const aufrufe: string[] = [];
@@ -77,6 +77,23 @@ vi.mock("@/lib/pflegekasseBelegePdf", async (importOriginal) => {
 import CompletedBookingsList from "./CompletedBookingsList";
 import { BELEGE_HINWEIS_UNVERBINDLICH, BELEGE_KNOPF } from "@/content/pflegekasseBelege";
 
+function Ort() {
+  return <div data-testid="ort">{useLocation().pathname}</div>;
+}
+
+/** Liste unter /konto, Detailseite unter /buchungen/:id. So sehen wir, ob ein Klick wegspringt. */
+function mitRouter(role: "parent" | "sitter", id: string) {
+  return render(
+    <MemoryRouter initialEntries={["/konto"]}>
+      <Routes>
+        <Route path="/konto" element={<CompletedBookingsList role={role} id={id} />} />
+        <Route path="/buchungen/:id" element={<p>Detailseite</p>} />
+      </Routes>
+      <Ort />
+    </MemoryRouter>,
+  );
+}
+
 const SCHREIBEND = /\.(insert|update|upsert|delete)$|^rpc:|^storage:|^functions:/;
 
 describe("Belege für die Pflegekasse", () => {
@@ -150,6 +167,76 @@ describe("Belege für die Pflegekasse", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Quittung als PDF" }));
     await waitFor(() => expect(herunterladen).toHaveBeenCalledTimes(1), { timeout: 5000 });
     expect(aufrufe.filter((a) => SCHREIBEND.test(a))).toEqual([]);
+  });
+
+  it("Klicks auf den Belege-Knopf und im Dialog springen nicht zur Detailseite", async () => {
+    mitRouter("parent", "p1");
+    const knopf = await screen.findByRole("button", { name: BELEGE_KNOPF });
+    fireEvent.click(knopf);
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(dialog);
+    fireEvent.click(within(dialog).getByLabelText("Datum"));
+    fireEvent.change(within(dialog).getByLabelText("Datum"), { target: { value: "2026-12-10" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Weiteren Einsatz hinzufügen" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Einsatz 2 entfernen" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Stundennachweis als PDF" }));
+    await waitFor(() => expect(herunterladen).toHaveBeenCalledTimes(1), { timeout: 5000 });
+    expect(screen.getByTestId("ort")).toHaveTextContent("/konto");
+    expect(screen.queryByText("Detailseite")).not.toBeInTheDocument();
+  });
+
+  it("kein Knopf im Knopf: Karte ist kein Button, der Kopf verlinkt zur Detailseite", async () => {
+    mitRouter("parent", "p1");
+    const knopf = await screen.findByRole("button", { name: BELEGE_KNOPF });
+    // Kein Vorfahr des Belege-Knopfs ist selbst ein Button.
+    expect(knopf.parentElement?.closest("button")).toBeNull();
+    // Nirgends steckt ein Bedienelement in einem Button oder Link.
+    expect(document.querySelectorAll("button button, button a, button textarea, button input, a button, a a")).toHaveLength(0);
+    const link = screen.getByRole("link", { name: /Mia Beispiel/ });
+    expect(link).toHaveAttribute("href", "/buchungen/b1");
+    fireEvent.click(link);
+    expect(await screen.findByText("Detailseite")).toBeInTheDocument();
+    expect(screen.getByTestId("ort")).toHaveTextContent("/buchungen/b1");
+  });
+
+  it("gleiche Uhrzeit von und bis: Hinweis und kein Download", async () => {
+    mitRouter("parent", "p1");
+    fireEvent.click(await screen.findByRole("button", { name: BELEGE_KNOPF }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Datum"), { target: { value: "2026-12-10" } });
+    fireEvent.change(within(dialog).getByLabelText("von"), { target: { value: "14:00" } });
+    fireEvent.change(within(dialog).getByLabelText("bis"), { target: { value: "14:00" } });
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("„von“ und „bis“ sind gleich");
+    expect(within(dialog).getByLabelText("bis")).toHaveAttribute("aria-invalid", "true");
+    expect(within(dialog).getByTestId("beleg-summe")).toHaveTextContent("Summe: 0,00 EUR");
+    expect(within(dialog).getByRole("button", { name: "Stundennachweis als PDF" })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "Quittung als PDF" })).toBeDisabled();
+
+    fireEvent.change(within(dialog).getByLabelText("bis"), { target: { value: "16:00" } });
+    expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Quittung als PDF" })).toBeEnabled();
+  });
+
+  it("Kilometer ohne Satz pro km: Hinweis und kein Download", async () => {
+    mitRouter("parent", "p1");
+    fireEvent.click(await screen.findByRole("button", { name: BELEGE_KNOPF }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Datum"), { target: { value: "2026-12-10" } });
+    const quittung = within(dialog).getByRole("button", { name: "Quittung als PDF" });
+    expect(quittung).toBeEnabled();
+
+    fireEvent.change(within(dialog).getByLabelText("km (wahlweise)"), { target: { value: "8" } });
+    expect(quittung).toBeDisabled();
+    expect(within(dialog).getByTestId("beleg-unvollstaendig")).toHaveTextContent("Satz pro km");
+
+    fireEvent.change(within(dialog).getByLabelText("Vereinbart: € pro km"), { target: { value: "0,30" } });
+    expect(quittung).toBeEnabled();
+
+    // Kilometer wieder leeren geht auch
+    fireEvent.change(within(dialog).getByLabelText("Vereinbart: € pro km"), { target: { value: "" } });
+    expect(quittung).toBeDisabled();
+    fireEvent.change(within(dialog).getByLabelText("km (wahlweise)"), { target: { value: "" } });
+    expect(quittung).toBeEnabled();
   });
 
   it("Sitter sehen den Knopf nicht", async () => {
