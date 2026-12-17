@@ -59,6 +59,13 @@ import CompletedBookingsList from "@/components/CompletedBookingsList";
 import CareNeedsSelector, { type CareNeedType } from "@/components/CareNeedsSelector";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import AiSkillSuggestions from "@/components/AiSkillSuggestions";
+import { SitterSkillsAnswers } from "@/components/SpecialSkillsPicker";
+import {
+  skillAnswersFromRows,
+  skillAnswersToRows,
+  type SitterSkillAnswer,
+  type SpecialSkillKey,
+} from "@/lib/matchingCatalog";
 import { aiVerificationEnabled } from "@/config/flags";
 import {
   FUEHRUNGSZEUGNIS_HEADING,
@@ -189,6 +196,7 @@ const SitterProfile = () => {
   const [documents, setDocuments] = useState<any[]>([]);
   const [careCompetencies, setCareCompetencies] = useState<CareNeedType[]>([]);
   const [verifiedCompetencies, setVerifiedCompetencies] = useState<Set<string>>(new Set());
+  const [skillAnswers, setSkillAnswers] = useState<Partial<Record<SpecialSkillKey, SitterSkillAnswer>>>({});
   const [aiSuggestions, setAiSuggestions] = useState<CareNeedType[]>([]);
   const [timeSlots, setTimeSlots] = useState<{ day: number; slot: TimeSlotValue }[]>([]);
   const [educations, setEducations] = useState<{ id: string; education_type: string; label: string }[]>([]);
@@ -238,7 +246,7 @@ const SitterProfile = () => {
   }, [
     fullName, bio, city, postalCode, experienceYears, hourlyRate, maxRadius,
     selectedLanguages, selectedNativeLanguages, settingPreference, isSmoker, isPetFriendly,
-    isCareerChanger, timeSlots, careCompetencies,
+    isCareerChanger, timeSlots, careCompetencies, skillAnswers,
   ]);
 
   // Warn before leaving with unsaved changes.
@@ -303,6 +311,12 @@ const SitterProfile = () => {
         setCareCompetencies(comps.map((c) => c.care_need_type as CareNeedType));
         setVerifiedCompetencies(new Set(comps.filter((c: any) => c.is_ai_verified).map((c) => c.care_need_type)));
       }
+
+      const { data: skillRows } = await supabase
+        .from("sitter_special_skills")
+        .select("skill_key, can_do")
+        .eq("sitter_profile_id", sp.id);
+      setSkillAnswers(skillAnswersFromRows(skillRows));
 
       const { data: suggestions } = await supabase
         .from("ai_skill_suggestions")
@@ -566,6 +580,31 @@ const SitterProfile = () => {
           })),
         );
         if (insErr) throw insErr;
+      }
+
+      // #76: "kann ich" / "mache ich nicht". Nur geänderte Zeilen anfassen.
+      const { data: existingSkills, error: skillLoadError } = await supabase
+        .from("sitter_special_skills")
+        .select("id, skill_key, can_do")
+        .eq("sitter_profile_id", sitterProfile.id);
+      if (skillLoadError) throw skillLoadError;
+      const wantedSkills = new Map(skillAnswersToRows(skillAnswers).map((r) => [r.skill_key as string, r.can_do]));
+      const keptSkills = new Set<string>();
+      const removeSkillIds: string[] = [];
+      for (const row of existingSkills ?? []) {
+        if (wantedSkills.get(row.skill_key) === (row.can_do !== false)) keptSkills.add(row.skill_key);
+        else removeSkillIds.push(row.id);
+      }
+      if (removeSkillIds.length > 0) {
+        const { error } = await supabase.from("sitter_special_skills").delete().in("id", removeSkillIds);
+        if (error) throw error;
+      }
+      const skillsToInsert = [...wantedSkills]
+        .filter(([key]) => !keptSkills.has(key))
+        .map(([skill_key, can_do]) => ({ sitter_profile_id: sitterProfile.id, skill_key, can_do }));
+      if (skillsToInsert.length > 0) {
+        const { error } = await supabase.from("sitter_special_skills").insert(skillsToInsert);
+        if (error) throw error;
       }
 
       setDirty(false);
@@ -1001,6 +1040,24 @@ const SitterProfile = () => {
                       onCheckedChange={setIsCareerChanger}
                     />
                   </motion.div>
+                </div>
+              </SectionCollapsible>
+
+              {/* #76: gleiche Liste und Reihenfolge wie beim Kind */}
+              <SectionCollapsible
+                icon={<ShieldCheck className="w-5 h-5 text-white" />}
+                iconBg="bg-sky-500"
+                sectionBg="bg-sky-50/40"
+                title="Fähigkeiten"
+                subtitle="Was kannst du?"
+                defaultOpen
+              >
+                <div className="space-y-3">
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Sag bei jeder Fähigkeit, ob du sie kannst. Bei „mache ich nicht“ erscheinst du nicht in
+                    der Suche von Familien, deren Kind das braucht. Ohne Angabe auch nicht.
+                  </p>
+                  <SitterSkillsAnswers answers={skillAnswers} onChange={setSkillAnswers} />
                 </div>
               </SectionCollapsible>
 

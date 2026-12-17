@@ -1607,6 +1607,7 @@ export type Database = {
       }
       sitter_special_skills: {
         Row: {
+          can_do: boolean
           created_at: string
           id: string
           sitter_profile_id: string
@@ -1614,12 +1615,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          can_do?: boolean
           created_at?: string
           id?: string
           sitter_profile_id: string
           skill_key: string
         }
         Update: {
+          can_do?: boolean
           created_at?: string
           id?: string
           sitter_profile_id?: string
@@ -1920,6 +1923,7 @@ export type Database = {
               _child_languages?: string[]
               _parent_city?: string
               _parent_plz: string
+              _required_skills?: string[]
               _smoke_sensitive?: boolean
             }
             Returns: {
