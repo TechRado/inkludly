@@ -244,6 +244,43 @@ Scheitert Datei 04 oder 07: STOPP, nicht publishen, Fehler an die Qualitätskont
 
 Website: wie unten unter „Rückweg“ (History → Revert). Datenbank, nur wenn die Qualitätskontrolle es sagt: zuerst `supabase/rollbacks/20261216000700_rollback.sql`, danach die Versionszeile 0700 löschen. Dann `supabase/rollbacks/20261216000400_rollback.sql`, danach die Versionszeile 0400 löschen. Die geleerten IP-Adressen kommen nicht zurück.
 
+## Teil 3 (17.12. abends): Datei 08, Server-Funktionen, Kontrolle
+
+Ersetzt Schritt 1 und 3 des alten Teil 3 weiter unten. Die Website bleibt offline, es gibt kein Publish. Getestet wird in der Lovable-Vorschau.
+
+Was danach anders ist: Nicht eingesehene Nachweise (Führungszeugnis, Ausweis, Praxis, Ausbildung) werden nach 7 Tagen gelöscht, die Admins bekommen nach 3 Tagen eine Erinnerung. Die Suche zeigt nur passende Sitter bis 50 km. Sitter können Fähigkeiten mit "kann ich" oder "mache ich nicht" angeben. Ein Sitter mit Sichtvermerk lässt sich löschen. Den Haken gibt es nur mit Ausweis, Führungszeugnis und Praxis.
+
+### Schritt 0: Postleitzahlen prüfen (nur lesen)
+
+1. In Lovable: **More → Database → Manage → SQL editor**.
+2. Inhalt von [go-live/08a-plz-vorab-nur-lesen.sql](go-live/08a-plz-vorab-nur-lesen.sql) einfügen, **Run**.
+3. Steht in der Spalte `ok` true: weiter mit Schritt 1.
+4. Steht dort false: STOPP. Datei 08 nicht einspielen. Screenshot an Claude. Sonst findet die neue Suche für manche Eltern niemanden.
+
+`eltern_ohne_plz` stoppt nicht. Diese Eltern sehen nach dem Publish den Hinweis "Bitte tragt eure PLZ im Profil ein."
+
+### Schritt 1: Datei 08 im SQL-Editor
+
+1. In Lovable: **More → Database → Manage → SQL editor**.
+2. Inhalt von [go-live/08-nachweise-matching.sql](go-live/08-nachweise-matching.sql) komplett einfügen.
+3. **Run**. Kommt "Run anyway", bestätigen.
+4. Steht in den Meldungen "pg_cron oder pg_net nicht verfügbar" oder "vault fehlt": kein Fehler, dann zusätzlich Schritt 1b aus dem alten Teil 3.
+5. Fehlermeldung: STOPP. Nichts wiederholen. Fehler an Claude. Die Datei gilt ganz oder gar nicht.
+
+### Schritt 2: Server-Funktionen
+
+In den Lovable-Chat:
+
+```text
+Bitte deploye die bestehenden Edge Functions purge-fuehrungszeugnis-copies und verify-certificate unverändert. Erzeuge keine neue Function und ändere keinen Code. Setze CERTIFICATE_AI_REVIEW_ENABLED nicht.
+```
+
+### Schritt 3: Kontrolle (nur lesen)
+
+SQL-Editor: Inhalt von [go-live/08b-kontrolle-nur-lesen.sql](go-live/08b-kontrolle-nur-lesen.sql), **Run**. Jede Zeile hat ok = true. Nur "zeitplan" darf false sein, wenn Schritt 1b nötig war. Ergebnis als Screenshot an Claude.
+
+Rückweg: die Rollback-Dateien unter `supabase/rollbacks/` für 1400, 1300, 1200, 1100, 1000, 0900, in dieser Reihenfolge. Nur auf Ansage der Qualitätskontrolle.
+
 ## Teil 3 (#41): Führungszeugnis nach 7 Tagen löschen, Erinnerung nach 3 Tagen
 
 Erst nach Teil 2 und nach Freigabe der Qualitätskontrolle. Technische Fassung: [20261216000900.md](20261216000900.md).
