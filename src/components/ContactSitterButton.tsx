@@ -15,12 +15,14 @@ interface ContactSitterButtonProps {
  * Kein Pionier-, Premium- oder Bezahlstatus nötig. Kontakt ist kostenlos.
  */
 export default function ContactSitterButton({ sitterUserId }: ContactSitterButtonProps) {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
 
-  // Auf dem eigenen Profil gibt es nichts anzuschreiben.
-  if (!sitterUserId || user?.id === sitterUserId) return null;
+  // Auf dem eigenen Profil gibt es nichts anzuschreiben. Sitter-Konten schreiben
+  // keine anderen Sitter an, sonst stünde ein Sitter als Elternteil im Gespräch.
+  const isSitterOnly = roles.includes("fachkraft") && !roles.includes("eltern");
+  if (!sitterUserId || user?.id === sitterUserId || isSitterOnly) return null;
 
   const handleClick = async () => {
     if (!user) {

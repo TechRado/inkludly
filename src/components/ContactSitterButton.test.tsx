@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
-const auth = { user: { id: "parent-1" } as { id: string } | null };
+const auth = { user: { id: "parent-1" } as { id: string } | null, roles: ["eltern"] as string[] };
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => auth }));
 
 const existing = { data: null as { id: string } | null, error: null };
@@ -34,6 +34,7 @@ function renderButton(sitterUserId = "sitter-1") {
 describe("ContactSitterButton (#63)", () => {
   beforeEach(() => {
     auth.user = { id: "parent-1" };
+    auth.roles = ["eltern"];
     existing.data = null;
     insert.mockClear();
     from.mockClear();
@@ -67,6 +68,20 @@ describe("ContactSitterButton (#63)", () => {
     auth.user = { id: "sitter-1" };
     renderButton("sitter-1");
     expect(screen.queryByRole("button", { name: "Nachricht schreiben" })).toBeNull();
+  });
+
+  it("erscheint nicht für Sitter-Konten auf fremden Sitter-Profilen", () => {
+    auth.user = { id: "sitter-2" };
+    auth.roles = ["fachkraft"];
+    renderButton("sitter-1");
+    expect(screen.queryByRole("button", { name: "Nachricht schreiben" })).toBeNull();
+  });
+
+  it("erscheint für Gäste ohne Rolle", () => {
+    auth.user = null;
+    auth.roles = [];
+    renderButton();
+    expect(screen.getByRole("button", { name: "Nachricht schreiben" })).toBeInTheDocument();
   });
 
   it("fragt keinen Pionier-, Premium- oder Bezahlstatus ab", async () => {
