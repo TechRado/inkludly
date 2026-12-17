@@ -292,13 +292,13 @@ describe("request contract", () => {
     expect(detail).not.toMatch(/is_ai_verified/);
     expect(detail).not.toMatch(/KI-vorgeprüft/);
 
-    const badge = readFileSync(resolve("src/components/VerifiedBadge.tsx"), "utf8");
+    const badge = readFileSync(resolve("src/components/NachweisHaken.tsx"), "utf8");
     const card = readFileSync(resolve("src/components/SitterCard.tsx"), "utf8");
     expect(badge).not.toMatch(/KI-vorgeprüft/);
-    expect(badge).toMatch(/verificationStatus !== "manual_approved"/);
+    expect(badge).toMatch(/if \(!nachweis\?\.haken\) return null/);
     expect(card).not.toMatch(/KI-vorgeprüft/);
     expect(card).not.toMatch(/is_ai_verified/);
-    expect(card).toMatch(/showVerifiedBadge\(sitter\)/);
+    expect(card).toMatch(/NachweisHakenButton nachweis=\{nachweis\}/);
     expect(card).toMatch(/verificationRankingPoints\(sitter\)/);
 
     expect(source).toMatch(/authClient\s*\.from\("sitter_documents"\)/);

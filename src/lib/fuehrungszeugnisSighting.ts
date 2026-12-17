@@ -72,11 +72,8 @@ export function verificationRankingPoints(sitter: {
   return sitter.fuehrungszeugnis_current === true ? 50 : 0;
 }
 
-export function showVerifiedBadge(sitter: {
-  fuehrungszeugnis_current?: boolean | null;
-}): boolean {
-  return sitter.fuehrungszeugnis_current === true;
-}
+// Der Haken hängt seit #79 nicht mehr am Führungszeugnis allein, sondern an
+// Ausweis, Führungszeugnis und Praxis: siehe src/lib/nachweisHaken.ts.
 
 export function profileReleasePatch(
   validUntil: string | null | undefined,
