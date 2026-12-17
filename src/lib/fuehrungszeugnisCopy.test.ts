@@ -25,14 +25,21 @@ describe("purgeDocumentCopy", () => {
     expect(markPurged).toHaveBeenCalledOnce();
   });
 
-  it("rejects a copy that is not a Führungszeugnis or not owned by the sitter", () => {
+  it("rejects a copy that is not a Nachweis or not owned by the sitter", () => {
     const owner = "11111111-1111-4111-8111-111111111111";
     expect(copyMayBePurged({
-      documentType: "qualification",
-      educationLabel: "Erzieher/in",
-      filePath: `${owner}/zeugnis.pdf`,
+      documentType: "erste_hilfe_kind",
+      educationLabel: "Erste Hilfe am Kind",
+      filePath: `${owner}/kurs.pdf`,
       ownerUserId: owner,
-    })).toEqual({ ok: false, error: "not_fuehrungszeugnis" });
+    })).toEqual({ ok: false, error: "not_nachweis" });
+    for (const documentType of ["qualification", "ausweis", "praxisnachweis", "arbeitszeugnis"]) {
+      expect(copyMayBePurged({
+        documentType,
+        filePath: `${owner}/nachweis.pdf`,
+        ownerUserId: owner,
+      })).toEqual({ ok: true });
+    }
     expect(copyMayBePurged({
       documentType: "fuehrungszeugnis",
       filePath: `${owner}/../other/file.pdf`,

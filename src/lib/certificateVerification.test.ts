@@ -81,8 +81,15 @@ describe("Führungszeugnis routing", () => {
   });
 
   it("still sends qualification documents to the suggestion flow", () => {
-    for (const documentType of ["qualification", "arbeitszeugnis", "erste_hilfe_kind", "spezial_zertifikat"]) {
+    for (const documentType of ["qualification", "erste_hilfe_kind", "spezial_zertifikat"]) {
       expect(routeDocument({ documentType })).toBe("ai_suggestion");
+    }
+  });
+
+  it("never sends Ausweis or Praxisnachweise to the AI (#77)", () => {
+    for (const documentType of ["ausweis", "praxisnachweis", "arbeitszeugnis", "Ausweis"]) {
+      expect(routeDocument({ documentType })).toBe("manual_review");
+      expect(reviewRoute({ aiEnabled: true, documentType })).toBe("manual_review");
     }
   });
 });
@@ -164,7 +171,8 @@ describe("AI review flag", () => {
     expect(source.indexOf("certificateAiReviewEnabled(")).toBeGreaterThan(-1);
     expect(source.indexOf("manual_review: true")).toBeLessThan(source.indexOf("ai.gateway.lovable.dev"));
     expect(source.indexOf("certificateAiReviewEnabled(")).toBeLessThan(source.indexOf("ai.gateway.lovable.dev"));
-    expect(source).toMatch(/Wird manuell geprüft/);
+    expect(source).toMatch(/Wartet auf Einsicht durch inkludly/);
+    expect(source).not.toMatch(/geprüft/);
     for (const documentType of ["qualification", "arbeitszeugnis", "erste_hilfe_kind", "spezial_zertifikat", "fuehrungszeugnis"]) {
       expect(reviewRoute({ aiEnabled: false, documentType })).toBe("manual_review");
     }
@@ -178,7 +186,8 @@ describe("AI review flag", () => {
     expect(flags).toMatch(/accept_ai_skill_suggestion/);
     expect(flags).toMatch(/AiSkillSuggestions/);
     const copy = readFileSync(resolve("src/lib/verificationCopy.ts"), "utf8");
-    expect(copy).toMatch(/Wird manuell geprüft/);
+    expect(copy).toMatch(/MANUAL_REVIEW_LABEL = "Wartet auf Einsicht durch inkludly"/);
+    expect(copy).not.toMatch(/Wird manuell geprüft/);
     expect(profile).toMatch(/MANUAL_REVIEW_LABEL/);
     expect(profile).toMatch(/aiVerificationEnabled && aiSuggestions\.length > 0/);
     expect(profile).not.toMatch(/accept_ai_skill_suggestion/);

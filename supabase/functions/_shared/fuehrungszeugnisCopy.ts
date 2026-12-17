@@ -1,8 +1,10 @@
 /**
- * Führungszeugnis-Kopien nur über die Storage-API löschen.
+ * Kopien von Nachweisen (Führungszeugnis, Ausweis, Praxis, Ausbildung) nur
+ * über die Storage-API löschen.
  * copy_purged_at setzt der Aufrufer erst nach einem erfolgreichen remove.
  */
-import { filePathBelongsToUser, isFuehrungszeugnis } from "./certificateVerification.ts";
+import { filePathBelongsToUser } from "./certificateVerification.ts";
+import { nachweisKindForDocument } from "./nachweise.ts";
 
 /** Nicht eingesehene Kopien: Löschung 7 Tage nach Upload (Entscheidung 16.12., Weg B, #41). */
 export const UNPROCESSED_COPY_RETENTION_DAYS = 7;
@@ -17,9 +19,9 @@ export function copyMayBePurged(input: {
   educationLabel?: string | null;
   filePath: string | null | undefined;
   ownerUserId: string | null | undefined;
-}): { ok: true } | { ok: false; error: "not_fuehrungszeugnis" | "owner_mismatch" } {
-  if (!isFuehrungszeugnis(input.documentType, input.educationLabel, input.filePath)) {
-    return { ok: false, error: "not_fuehrungszeugnis" };
+}): { ok: true } | { ok: false; error: "not_nachweis" | "owner_mismatch" } {
+  if (!nachweisKindForDocument(input.documentType, input.educationLabel, input.filePath)) {
+    return { ok: false, error: "not_nachweis" };
   }
   if (!filePathBelongsToUser(input.filePath, input.ownerUserId)) {
     return { ok: false, error: "owner_mismatch" };

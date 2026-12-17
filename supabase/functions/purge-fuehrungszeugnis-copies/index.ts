@@ -9,9 +9,16 @@ import {
   retentionCallAllowed,
   sightingReminderIsDue,
   sightingReminderNotification,
-  unprocessedCopyIsDue,
 } from "../_shared/fuehrungszeugnisCopy.ts";
-import { isFuehrungszeugnis } from "../_shared/certificateVerification.ts";
+import {
+  nachweisKindForDocument,
+  selectUnprocessedCopiesDue,
+  sightingPurgeAllowed,
+} from "../_shared/nachweise.ts";
+
+// Seit #77 löscht diese Function nicht nur Führungszeugnisse, sondern auch
+// Ausweis, Praxis- und Ausbildungsnachweise. Der Name bleibt, damit Deploy
+// und Zeitplan gleich bleiben.
 
 const BUCKET = "sitter-documents";
 
@@ -188,18 +195,38 @@ serve(async (req) => {
       if (sightingError) {
         return json(req, { file_deleted: false, error: "sightings_unavailable" }, 500);
       }
-      const sighted = new Set((sightings ?? []).map((row: { document_id: string | null }) => row.document_id));
+      // Ohne Nachweis-Vermerke (Migration 20261216001200 fehlt) nichts löschen,
+      // sonst wären bearbeitete Nachweise nicht von unbearbeiteten zu trennen.
+      const { data: nachweisSightings, error: nachweisError } = await service
+        .from("sitter_nachweis_sightings")
+        .select("document_id");
+      if (nachweisError) {
+        return json(req, { file_deleted: false, error: "sightings_unavailable" }, 500);
+      }
+      // Übergangsfrist: Stichtag aus der Migration. Fehlt er, löscht die
+      // Function von Ausweis, Praxis und Ausbildung nichts.
+      const { data: cutover, error: cutoverError } = await service
+        .from("nachweis_retention_cutover")
+        .select("started_at")
+        .eq("id", true)
+        .maybeSingle();
+      if (cutoverError) {
+        return json(req, { file_deleted: false, error: "sightings_unavailable" }, 500);
+      }
+      const startedAt = cutover?.started_at ? new Date(cutover.started_at) : null;
+      const sighted = new Set<string>();
+      for (const row of [...(sightings ?? []), ...(nachweisSightings ?? [])] as { document_id: string | null }[]) {
+        if (row.document_id) sighted.add(row.document_id);
+      }
+      const due = selectUnprocessedCopiesDue({
+        docs: (docs ?? []) as DocRow[],
+        sightedDocumentIds: sighted,
+        now,
+        nachweisRetentionStart: startedAt && !Number.isNaN(startedAt.getTime()) ? startedAt : null,
+      });
       let removed = 0;
       const failed: { id: string; error: string }[] = [];
-      for (const doc of (docs ?? []) as DocRow[]) {
-        const due = unprocessedCopyIsDue({
-          isFuehrungszeugnis: isFuehrungszeugnis(doc.document_type, doc.education_label, doc.file_path),
-          createdAt: new Date(doc.created_at),
-          now,
-          sighted: sighted.has(doc.id),
-          alreadyPurged: Boolean(doc.copy_purged_at),
-        });
-        if (!due) continue;
+      for (const doc of due) {
         const result = await purgeOne(service, doc);
         if (result.fileDeleted) removed += 1;
         else failed.push({ id: doc.id, error: result.error });
@@ -249,6 +276,24 @@ serve(async (req) => {
     }
     if (doc.copy_purged_at) {
       return json(req, { file_deleted: true, already_purged: true });
+    }
+
+    const kind = nachweisKindForDocument(doc.document_type, doc.education_label, doc.file_path);
+    let hasNachweisSighting = false;
+    if (kind && kind !== "fuehrungszeugnis") {
+      const { data: rows, error: rowsError } = await service
+        .from("sitter_nachweis_sightings")
+        .select("id")
+        .eq("document_id", doc.id)
+        .limit(1);
+      if (rowsError) {
+        return json(req, { file_deleted: false, error: "sightings_unavailable" }, 500);
+      }
+      hasNachweisSighting = (rows ?? []).length > 0;
+    }
+    const allowed = sightingPurgeAllowed({ kind, hasNachweisSighting });
+    if (allowed.ok === false) {
+      return json(req, { file_deleted: false, error: allowed.error }, 409);
     }
 
     const result = await purgeOne(service, doc as DocRow);
