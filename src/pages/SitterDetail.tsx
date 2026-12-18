@@ -115,7 +115,8 @@ const SitterDetail = () => {
         (supabase as any).rpc("get_sitter_reviews", { _sitter_profile_id: id! }),
         supabase.from("sitter_time_slots").select("day_of_week, time_slot").eq("sitter_profile_id", id!),
         supabase.from("sitter_educations").select("education_type, label").eq("sitter_profile_id", id!),
-        supabase.from("sitter_verifications").select("verification_source, skills_summary, qualification_type, status, verified_at").eq("sitter_profile_id", id!),
+        // Tabelle ist nur für den eigenen Sitter lesbar. Eltern bekommen eingesehene Referenzen über die Funktion.
+        (supabase as any).rpc("get_sitter_referenzen", { _sitter_profile_id: id! }),
         supabase.from("sitter_care_competencies").select("care_need_type").eq("sitter_profile_id", id!),
       ]);
       setReviews(revRes.data || []);
@@ -326,26 +327,23 @@ const SitterDetail = () => {
                 ))}
               </div>
             )}
-            {verifications.filter((v: any) => v.verification_source === "referenz" && v.status === "admin_confirmed").length > 0 && (
+            {verifications.length > 0 && (
               <div className="space-y-1.5 mt-2">
                 <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
                   {referenceSeenLabel(
                     verifications
-                      .filter((v: any) => v.verification_source === "referenz" && v.status === "admin_confirmed")
-                      .map((v: any) => v.verified_at as string | null)
+                      .map((v: any) => v.eingesehen_am as string | null)
                       .filter(Boolean)
                       .sort()
                       .pop(),
                   )}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
-                  {verifications
-                    .filter((v: any) => v.verification_source === "referenz" && v.status === "admin_confirmed")
-                    .map((v: any, i: number) => (
-                      <Badge key={i} className="text-xs rounded-lg bg-rose-50 text-rose-600 border-rose-200">
-                        ❤️ {v.skills_summary ? v.skills_summary.split(",")[0].trim() : v.qualification_type || "Praxiserfahrung"}
-                      </Badge>
-                    ))}
+                  {verifications.map((v: any, i: number) => (
+                    <Badge key={i} className="text-xs rounded-lg bg-rose-50 text-rose-600 border-rose-200">
+                      ❤️ {v.bezeichnung || "Praxiserfahrung"}
+                    </Badge>
+                  ))}
                 </div>
               </div>
             )}
