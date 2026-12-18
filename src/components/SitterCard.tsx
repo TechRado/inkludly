@@ -20,20 +20,7 @@ interface SitterCardProps {
 }
 
 import { matchSummaryLine } from "@/lib/sitterSearch";
-import { verificationRankingPoints } from "@/lib/fuehrungszeugnisSighting";
-import { TRUST_SCORE_HINT } from "@/lib/verificationCopy";
 import { NachweisHakenButton, NachweisSymbole } from "@/components/NachweisHaken";
-
-function calcTrustScore(sitter: any): number {
-  return Math.min(
-    100,
-    (verificationRankingPoints(sitter)) +
-      Math.min((sitter.experience_years || 0) * 5, 30) +
-      (sitter.hourly_rate ? 10 : 0) +
-      (sitter.has_pets !== null ? 5 : 0) +
-      (sitter.is_smoker === false ? 5 : 0),
-  );
-}
 
 export default function SitterCard({
   sitter,
@@ -45,7 +32,6 @@ export default function SitterCard({
   languageMatch,
 }: SitterCardProps) {
   const navigate = useNavigate();
-  const trustScore = calcTrustScore(sitter);
   const educations: { label: string; education_type: string }[] = sitter.sitter_educations || [];
   const validEducations = educations.filter((e) => e.label);
   // Haken (#79) zählt nicht zusätzlich im Trust-Score oder Ranking.
@@ -138,20 +124,6 @@ export default function SitterCard({
                   /Std.
                 </span>
               </span>
-              {/* Trust Score */}
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span
-                    className="text-xs font-bold 
-                  text-slate-500 cursor-help"
-                  >
-                    · Trust {trustScore}
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent side="bottom">
-                  <p className="text-xs">{TRUST_SCORE_HINT}</p>
-                </TooltipContent>
-              </Tooltip>
             </div>
           </div>
         </div>
@@ -194,6 +166,13 @@ export default function SitterCard({
 
         {/* ── NACHWEISE ohne Haken (#79) ── */}
         <NachweisSymbole nachweis={nachweis} className="mt-2" />
+
+        {/* ── GRUND statt Zahl (#78) ── */}
+        {sitter.praxis_grund && (
+          <p className="mt-2 text-xs text-slate-700" data-testid="sitter-praxis-grund">
+            {sitter.praxis_grund}
+          </p>
+        )}
 
         {/* ── PASST ZU ── */}
         {summary && (

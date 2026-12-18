@@ -24,6 +24,7 @@ import AppShell from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import KennenlernenListe from "@/components/KennenlernenListe";
 import FeedbackDialog from "@/components/FeedbackDialog";
 import { DAYS_SHORT as DAYS, toIsoWeekday } from "@/lib/dateUtils";
 import { Mascot } from "@/components/Mascot";
@@ -255,15 +256,11 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
       toast.success(status === "confirmed" ? "Termin bestätigt! ✨" : "Anfrage abgelehnt.");
 
       try {
-        const booking = pending.find((b) => b.id === bookingId);
-        const emoji = status === "confirmed" ? "✅" : "❌";
-        const statusText = status === "confirmed" ? "angenommen" : "abgelehnt";
-        await supabase.from("notifications").insert({
-          user_id: parentId,
-          title: `Buchungsanfrage ${statusText}`,
-          body: `${emoji} Deine Anfrage${booking ? ` für ${DAYS[booking.day_of_week]}, ${fmt(booking.start_time)}–${fmt(booking.end_time)} Uhr` : ""} wurde ${statusText}.${responseNote ? ` Nachricht: "${responseNote}"` : ""}`,
-          link: "/buchungen",
+        // Feste Texte und fester Link kommen aus der Datenbank (#116).
+        const { error: notifyError } = await (supabase as any).rpc("notify_booking_response", {
+          _booking_id: bookingId,
         });
+        if (notifyError) console.error("Notification error:", notifyError.code);
       } catch (err) {
         console.error("Notification error:", err);
       }
@@ -472,6 +469,9 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
             )}
           </motion.div>
         )}
+
+        {/* KENNENLERNEN (#81) */}
+        <KennenlernenListe />
 
         {/* OFFENE ANFRAGEN */}
         {!loading && pending.length > 0 && (

@@ -166,3 +166,7 @@ export function nachweisSymbolLabel(
   const name = NACHWEIS_SYMBOL_LABELS[kind];
   return date ? `${name} eingesehen am ${date}` : `${name} eingesehen`;
 }
+
+/** F3: Anfrage nur an Sitter mit eingesehenem Führungszeugnis. Eltern: "ihr/euch". */
+export const ANFRAGE_OHNE_FZ_HINWEIS =
+  "Anfragen geht, sobald inkludly das Führungszeugnis eingesehen hat. Schreiben könnt ihr schon jetzt.";
