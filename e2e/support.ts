@@ -171,6 +171,28 @@ export async function prepareAccounts(parentPage: Page, sitterPage: Page) {
     .single();
   if (profileError || !sitterProfile) throw new Error(profileError?.message ?? "Sitter-Profil fehlt");
 
+  // Anfragen gehen nur an Sitter mit eingesehenem Führungszeugnis (F3).
+  // Testdokument ohne Datei, Vermerk wie nach der Einsicht.
+  const { data: fzDoc, error: fzDocError } = await admin
+    .from("sitter_documents")
+    .insert({
+      sitter_profile_id: sitterProfile.id,
+      document_type: "fuehrungszeugnis",
+      file_path: `${sitterUserId}/e2e-fuehrungszeugnis.pdf`,
+    })
+    .select("id")
+    .single();
+  if (fzDocError || !fzDoc) throw new Error(`Führungszeugnis-Dokument (Fixture): ${fzDocError?.message}`);
+  const heute = new Date().toISOString().slice(0, 10);
+  const inEinemJahr = new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10);
+  const { error: fzError } = await admin.from("fuehrungszeugnis_sightings").insert({
+    sitter_profile_id: sitterProfile.id,
+    document_id: fzDoc.id,
+    viewed_at: heute,
+    valid_until: inEinemJahr,
+  });
+  if (fzError) throw new Error(`Führungszeugnis-Vermerk (Fixture): ${fzError.message}`);
+
   const { error: slotError } = await admin.from("sitter_time_slots").insert({
     sitter_profile_id: sitterProfile.id,
     day_of_week: 0,

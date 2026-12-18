@@ -22,7 +22,7 @@ import { motion } from "framer-motion";
 import { CARE_NEED_LABELS } from "@/lib/careNeedLabels";
 import { fetchNachweisHaken, KEIN_NACHWEIS } from "@/lib/nachweisHaken";
 import { distanceLabel } from "@/lib/sitterSearch";
-import { referenceSeenLabel } from "@/lib/verificationCopy";
+import { ANFRAGE_OHNE_FZ_HINWEIS, referenceSeenLabel } from "@/lib/verificationCopy";
 import { fromPending } from "@/lib/pendingTables";
 
 const SitterDetail = () => {
@@ -307,17 +307,23 @@ const SitterDetail = () => {
             onChanged={ladeKennenlernen}
           />
         ) : !istEltern || kennenlernenGeladen ? (
+        <>
         <Button
           onClick={() => {
             if (!user) { toast.error("Bitte melde dich an."); navigate("/auth"); return; }
             if (timeSlots.length === 0) { toast.error("Keine Verfügbarkeiten eingetragen."); return; }
             setAvailabilityDialogOpen(true);
           }}
+          disabled={!sitter.fuehrungszeugnis_current}
           className="w-full py-6 rounded-card font-bold text-base"
         >
           <Calendar className="w-5 h-5 mr-2" />
           Jetzt anfragen
         </Button>
+        {!sitter.fuehrungszeugnis_current && (
+          <p className="text-xs text-muted-foreground text-center">{ANFRAGE_OHNE_FZ_HINWEIS}</p>
+        )}
+        </>
         ) : null}
 
         <ContactSitterButton sitterUserId={sitter.profiles?.user_id} />
