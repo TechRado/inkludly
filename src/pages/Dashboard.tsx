@@ -247,7 +247,7 @@ const Dashboard = () => {
           aria-hidden="true"
           className="pointer-events-none absolute top-40 -left-16 w-48 h-48 rounded-full bg-[#F6C99B] opacity-30 blur-2xl"
         />
-        <div className="relative px-4 pt-6 pb-8 space-y-5 max-w-2xl mx-auto">
+        <div className="relative px-4 pt-6 pb-8 space-y-5 max-w-lg mx-auto">
         {/* Greeting */}
         <div className="flex items-center gap-3">
           <Mascot pose="neutral" size={48} />
@@ -258,6 +258,49 @@ const Dashboard = () => {
             <p className="text-sm text-muted-foreground font-medium mt-0.5">Schön, dass ihr da seid.</p>
           </div>
         </div>
+
+        {/* Founder-Note (Eltern) */}
+        {!pioneerDismissed && (
+          <div className="relative">
+            <FounderNote
+              variant="eltern"
+              footer={
+                <button
+                  onClick={() => setShowFeedback(true)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-rose-500 text-white text-xs font-bold hover:bg-rose-600 transition-colors"
+                >
+                  Fragen und Ideen: Schreib mir
+                </button>
+              }
+            />
+            <button
+              onClick={async () => {
+                setPioneerDismissed(true);
+                if (user) {
+                  await supabase
+                    .from("profiles")
+                    .update({
+                      pioneer_card_dismissed_at: new Date().toISOString(),
+                    } as any)
+                    .eq("user_id", user.id);
+                }
+              }}
+              aria-label="Hinweis schließen"
+              className="absolute top-5 right-4 w-7 h-7 rounded-full bg-white/80 hover:bg-rose-50 flex items-center justify-center transition-colors z-10"
+            >
+              <X className="w-3.5 h-3.5 text-slate-500" />
+            </button>
+          </div>
+        )}
+        {pioneerDismissed && (
+          <button
+            type="button"
+            onClick={() => setPioneerDismissed(false)}
+            className="text-xs font-bold text-rose-500 hover:underline"
+          >
+            Warum es inkludly gibt
+          </button>
+        )}
 
         {/* Budget Booster */}
         <BudgetBoosterCard profile={profile as any} />
@@ -308,39 +351,6 @@ const Dashboard = () => {
               )}
             </div>
           </motion.div>
-        )}
-
-        {/* Founder-Note (Eltern) */}
-        {!pioneerDismissed && (
-          <div className="relative">
-            <FounderNote
-              footer={
-                <button
-                  onClick={() => setShowFeedback(true)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-rose-500 text-white text-xs font-bold hover:bg-rose-600 transition-colors"
-                >
-                  Fragen und Ideen: Schreibt mir
-                </button>
-              }
-            />
-            <button
-              onClick={async () => {
-                setPioneerDismissed(true);
-                if (user) {
-                  await supabase
-                    .from("profiles")
-                    .update({
-                      pioneer_card_dismissed_at: new Date().toISOString(),
-                    } as any)
-                    .eq("user_id", user.id);
-                }
-              }}
-              aria-label="Hinweis schließen"
-              className="absolute top-5 right-4 w-7 h-7 rounded-full bg-white/80 hover:bg-rose-50 flex items-center justify-center transition-colors z-10"
-            >
-              <X className="w-3.5 h-3.5 text-slate-500" />
-            </button>
-          </div>
         )}
 
         {/* Upcoming Bookings */}
