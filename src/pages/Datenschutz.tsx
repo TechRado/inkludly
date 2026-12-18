@@ -159,6 +159,10 @@ const Datenschutz = () => {
                 <td className="py-1 text-muted-foreground">Hochgeladenes Führungszeugnis (Datei)</td>
                 <td className="py-1 text-muted-foreground">Bis zur Einsicht, höchstens 7 Tage nach dem Hochladen. Danach automatische Löschung. Nach der Einsicht bleibt nur der Vermerk (Einsichtsdatum, „gültig bis“, wer eingesehen hat).</td>
               </tr>
+              <tr className="border-b border-slate-200">
+                <td className="py-1 text-muted-foreground">Vermerk zur Einsicht ins Führungszeugnis</td>
+                <td className="py-1 text-muted-foreground">Spätestens 6 Monate nach der letzten Tätigkeit über inkludly (letzte abgeschlossene Buchung oder letzter Login). Ohne Tätigkeit 6 Monate ab Einsicht. Danach automatische Löschung, auch im Protokoll (angelehnt an § 72a Abs. 5 SGB VIII).</td>
+              </tr>
               <tr>
                 <td className="py-1 text-muted-foreground">Nachrichten, Buchungen, Feedback, Bestätigungen, Protokolle</td>
                 <td className="py-1 text-muted-foreground">Derzeit keine automatische Löschung. Auf Anfrage löschen wir sie, soweit keine Aufbewahrungspflicht besteht.</td>
