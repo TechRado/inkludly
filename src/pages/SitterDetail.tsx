@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import TimeSlotGrid, { type TimeSlotEntry, type TimeSlotType } from "@/components/TimeSlotGrid";
 import SlotBookingDialog from "@/components/SlotBookingDialog";
 import ContactSitterButton from "@/components/ContactSitterButton";
+import MeldenButton from "@/components/MeldenButton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
@@ -443,6 +444,9 @@ const SitterDetail = () => {
         </div>
 
         <p className="text-xs text-muted-foreground text-center">Nachricht und Anfrage sind kostenlos und unverbindlich.</p>
+        <div className="flex justify-center pt-2">
+          <MeldenButton reportedUserId={sitter.profiles?.user_id} context="profil" />
+        </div>
       </div>
 
       {/* Verfügbarkeits-Popup */}
