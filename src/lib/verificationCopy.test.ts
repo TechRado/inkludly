@@ -87,3 +87,12 @@ describe("Sitter-Nachweise heißen 'eingesehen' (#66)", () => {
     expect(admin).not.toMatch(/\/> Verifiziert/);
   });
 });
+
+describe("Anfrage ohne eingesehenes Führungszeugnis (F3)", () => {
+  it("Hinweis spricht Eltern mit ihr an und sagt nie geprüft", async () => {
+    const { ANFRAGE_OHNE_FZ_HINWEIS } = await import("./verificationCopy");
+    expect(ANFRAGE_OHNE_FZ_HINWEIS).toMatch(/eingesehen/);
+    expect(ANFRAGE_OHNE_FZ_HINWEIS).toMatch(/könnt ihr/);
+    expect(ANFRAGE_OHNE_FZ_HINWEIS).not.toMatch(/geprüft|verifiziert/i);
+  });
+});
