@@ -9,13 +9,16 @@ interface FounderNoteProps {
   /** Optionaler Slot unter dem Pionier-Badge (z. B. Feedback-Button). */
   footer?: ReactNode;
   className?: string;
+  /** "eltern": Alex' eigener Text für Familien (18.12.2026). Standard: allgemeine Fassung. */
+  variant?: "allgemein" | "eltern";
 }
 
 /**
  * Persönliche Founder-Note von Alex.
  * Erscheint auf Landing-Page und in den Dashboards (Eltern + Sitter).
  */
-export const FounderNote = ({ storageKey, footer, className }: FounderNoteProps) => {
+export const FounderNote = ({ storageKey, footer, className, variant = "allgemein" }: FounderNoteProps) => {
+  const isEltern = variant === "eltern";
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
@@ -63,26 +66,41 @@ export const FounderNote = ({ storageKey, footer, className }: FounderNoteProps)
               </div>
               <div>
                 <h3 className="font-heading text-base md:text-lg font-bold text-slate-900 leading-tight">
-                  Von mir für euch
+                  {isEltern ? "Von mir für dich" : "Von mir für euch"}
                 </h3>
                 <p className="text-rose-500 text-xs md:text-sm font-semibold">
-                  Hi, ich bin Alex
+                  {isEltern ? "Pflegender Papa und Gründer" : "Hi, ich bin Alex"}
                 </p>
               </div>
             </div>
 
             {/* Botschaft */}
-            <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
-              <p>
-                Ich bin kein professioneller Entwickler. Ich bin einfach ein Papa, der für sein
-                Kind eine Lösung gesucht hat, die es so noch nicht gab. Deshalb habe ich
-                inkludly gebaut.
-              </p>
-              <p>
-                Wir stehen ganz am Anfang. Die Plattform wächst noch, und ich brauche eure Hilfe
-                und Geduld, um diesen Ort für unsere Community wirklich wertvoll zu machen.
-              </p>
-            </div>
+            {isEltern ? (
+              <div className="space-y-3 text-[15px] text-slate-700 leading-relaxed">
+                <p>
+                  Ich bin Alex, pflegender Papa eines wundervollen nonverbalen autistischen Kindes.
+                </p>
+                <p>
+                  Wir Eltern tragen schon so viel. inkludly soll uns helfen, auch mal eine Pause zu
+                  bekommen.
+                </p>
+                <p>
+                  Hier findest du Menschen, die wirklich zu <em className="font-semibold not-italic text-slate-900">deinem</em> Kind
+                  passen. Damit du deine Auszeit entspannt und sorgenfrei genießen kannst.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
+                <p>
+                  Ich bin kein professioneller Entwickler. Ich bin einfach ein Papa, der für sein
+                  Kind lange nach passender Betreuung gesucht hat. Deshalb habe ich inkludly gebaut.
+                </p>
+                <p>
+                  Wir stehen ganz am Anfang. Die Plattform wächst noch, und ich brauche eure Hilfe
+                  und Geduld, um diesen Ort für unsere Community wirklich wertvoll zu machen.
+                </p>
+              </div>
+            )}
 
             {footer && <div className="mt-5">{footer}</div>}
 

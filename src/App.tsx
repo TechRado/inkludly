@@ -36,7 +36,6 @@ const KindDetail = lazy(() => import("./pages/KindDetail.tsx"));
 const Buchungen = lazy(() => import("./pages/Buchungen.tsx"));
 const BookingDetail = lazy(() => import("./pages/BookingDetail.tsx"));
 const Termine = lazy(() => import("./pages/Termine.tsx"));
-const Onboarding = lazy(() => import("./pages/Onboarding.tsx"));
 const WelcomeWizard = lazy(() => import("./components/WelcomeWizard.tsx"));
 
 const queryClient = new QueryClient();
@@ -68,7 +67,6 @@ const AnimatedRoutes = () => {
           <Route path="/buchungen" element={<ProtectedRoute><Buchungen /></ProtectedRoute>} />
           <Route path="/buchungen/:id" element={<ProtectedRoute><BookingDetail /></ProtectedRoute>} />
           <Route path="/termine" element={<ProtectedRoute><Termine /></ProtectedRoute>} />
-          <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
           <Route path="/budget-wizard" element={<ProtectedRoute><WelcomeWizard /></ProtectedRoute>} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />

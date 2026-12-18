@@ -408,7 +408,7 @@ const ElternProfile = () => {
                   value={editPostalCode}
                   onChange={(e) => setEditPostalCode(e.target.value)}
                   className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none disabled:opacity-60 text-sm"
-                  placeholder="z.B. 10115"
+                  placeholder="z.B. 50667"
                 />
               </div>
               <div>
@@ -418,7 +418,7 @@ const ElternProfile = () => {
                   value={editCity}
                   onChange={(e) => setEditCity(e.target.value)}
                   className="w-full p-3 bg-slate-50 border-2 border-transparent focus:border-slate-800 rounded-xl font-bold outline-none disabled:opacity-60 text-sm"
-                  placeholder="z.B. Berlin"
+                  placeholder="z.B. Köln"
                 />
               </div>
             </div>
