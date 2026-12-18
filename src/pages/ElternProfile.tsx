@@ -1,4 +1,5 @@
 import DsgvoNotice from "@/components/DsgvoNotice";
+import KontoBereich from "@/components/KontoBereich";
 import HealthDataConsentDialog from "@/components/HealthDataConsentDialog";
 import { checkHealthConsent, revokeHealthConsent } from "@/lib/dsgvo";
 import { useState, useEffect, useMemo } from "react";
@@ -677,6 +678,7 @@ const ElternProfile = () => {
 
         {/* ── DSGVO ── */}
         <DsgvoNotice />
+        <KontoBereich />
         {hasHealthConsent && (
           <button
             onClick={async () => {

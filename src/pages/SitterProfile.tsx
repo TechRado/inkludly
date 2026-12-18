@@ -1,4 +1,5 @@
 import DsgvoNotice from "@/components/DsgvoNotice";
+import KontoBereich from "@/components/KontoBereich";
 import { NachweisHakenButton, NachweisSymbole } from "@/components/NachweisHaken";
 import { fetchNachweisHaken, KEIN_NACHWEIS, type NachweisHaken } from "@/lib/nachweisHaken";
 import { Camera } from "lucide-react";
@@ -1230,6 +1231,7 @@ const SitterProfile = () => {
             })()}
 
             <DsgvoNotice />
+            <KontoBereich />
           </div>
 
           {/* SIDEBAR — Trust Score */}
