@@ -12,6 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import TimeSlotGrid, { type TimeSlotEntry, type TimeSlotType } from "@/components/TimeSlotGrid";
 import SlotBookingDialog from "@/components/SlotBookingDialog";
 import ContactSitterButton from "@/components/ContactSitterButton";
+import AntwortzeitHinweis from "@/components/AntwortzeitHinweis";
+import MeldenButton from "@/components/MeldenButton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
@@ -19,7 +21,7 @@ import { motion } from "framer-motion";
 import { CARE_NEED_LABELS } from "@/lib/careNeedLabels";
 import { fetchNachweisHaken, KEIN_NACHWEIS } from "@/lib/nachweisHaken";
 import { distanceLabel } from "@/lib/sitterSearch";
-import { referenceSeenLabel } from "@/lib/verificationCopy";
+import { ANFRAGE_OHNE_FZ_HINWEIS, referenceSeenLabel } from "@/lib/verificationCopy";
 import { fromPending } from "@/lib/pendingTables";
 
 const SitterDetail = () => {
@@ -280,13 +282,18 @@ const SitterDetail = () => {
             if (timeSlots.length === 0) { toast.error("Keine Verfügbarkeiten eingetragen."); return; }
             setAvailabilityDialogOpen(true);
           }}
+          disabled={!sitter.fuehrungszeugnis_current}
           className="w-full py-6 rounded-card font-bold text-base"
         >
           <Calendar className="w-5 h-5 mr-2" />
           Jetzt anfragen
         </Button>
+        {!sitter.fuehrungszeugnis_current && (
+          <p className="text-xs text-muted-foreground text-center">{ANFRAGE_OHNE_FZ_HINWEIS}</p>
+        )}
 
         <ContactSitterButton sitterUserId={sitter.profiles?.user_id} />
+        <AntwortzeitHinweis sitterProfileId={id} />
 
         {/* Bio */}
         {sitter.profiles?.bio && (
@@ -439,6 +446,9 @@ const SitterDetail = () => {
         </div>
 
         <p className="text-xs text-muted-foreground text-center">Nachricht und Anfrage sind kostenlos und unverbindlich.</p>
+        <div className="flex justify-center pt-2">
+          <MeldenButton reportedUserId={sitter.profiles?.user_id} context="profil" />
+        </div>
       </div>
 
       {/* Verfügbarkeits-Popup */}

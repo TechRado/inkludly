@@ -177,7 +177,7 @@ const Datenschutz = () => {
           <div className="space-y-2">
             <div>
               <p className="font-semibold text-foreground">📥 Auskunftsrecht (Art. 15)</p>
-              <p className="text-muted-foreground text-xs">Schreiben Sie an datenschutz@inkludly.de. Sie erhalten eine Kopie Ihrer gespeicherten Daten.</p>
+              <p className="text-muted-foreground text-xs">Im eigenen Profil unter „Meine Daten herunterladen“ (als Datei) oder per Mail an datenschutz@inkludly.de.</p>
             </div>
             <div>
               <p className="font-semibold text-foreground">✏️ Berichtigungsrecht (Art. 16)</p>
@@ -186,11 +186,10 @@ const Datenschutz = () => {
             <div>
               <p className="font-semibold text-foreground">🗑️ Löschungsrecht (Art. 17 – „Recht auf Vergessen")</p>
               <p className="text-muted-foreground text-xs">
-                Schreiben Sie an datenschutz@inkludly.de. Wir löschen Ihr Konto, Ihr Profil und die Daten
-                Ihrer Kinder. Nachrichten, Buchungen, Bestätigungs- und Protokolleinträge sowie hochgeladene
-                Dateien werden derzeit nicht automatisch mitgelöscht. Auf Anfrage löschen wir auch diese,
-                soweit keine Aufbewahrungspflicht besteht. Wird das Konto einer Betreuungsperson gelöscht, werden
-                ihre Buchungen, Bewertungen und Nachweis-Einträge mitgelöscht. inkludly wickelt keine Zahlungen ab.
+                Im eigenen Profil unter „Konto löschen“ oder per Mail an datenschutz@inkludly.de. Wir löschen
+                dann Konto, Profil, Kinderprofile, Buchungen, Bewertungen, Gespräche mit allen Nachrichten darin,
+                Nachweis-Einträge und hochgeladene Dateien. Es bleiben nur Protokolleinträge ohne Namen
+                (Rechenschaftspflicht, Art. 5 Abs. 2 DSGVO). inkludly wickelt keine Zahlungen ab.
               </p>
             </div>
             <div>
