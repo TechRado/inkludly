@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import TimeSlotGrid, { type TimeSlotEntry, type TimeSlotType } from "@/components/TimeSlotGrid";
 import SlotBookingDialog from "@/components/SlotBookingDialog";
 import ContactSitterButton from "@/components/ContactSitterButton";
+import AntwortzeitHinweis from "@/components/AntwortzeitHinweis";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
@@ -287,6 +288,7 @@ const SitterDetail = () => {
         </Button>
 
         <ContactSitterButton sitterUserId={sitter.profiles?.user_id} />
+        <AntwortzeitHinweis sitterProfileId={id} />
 
         {/* Bio */}
         {sitter.profiles?.bio && (
