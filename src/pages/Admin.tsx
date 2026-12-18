@@ -37,6 +37,7 @@ import {
 import NachweisSightingDialog, { type NachweisDialogValues } from "@/components/NachweisSightingDialog";
 import AppShell from "@/components/AppShell";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import AdminMeldungen from "@/components/AdminMeldungen";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -836,7 +837,7 @@ const Admin = () => {
         </div>
 
         <Tabs defaultValue="documents" className="w-full">
-          <TabsList className="grid w-full grid-cols-4 mb-8">
+          <TabsList className="grid w-full grid-cols-5 mb-8">
             <TabsTrigger value="documents">Dokumente</TabsTrigger>
             <TabsTrigger value="users">Nutzer</TabsTrigger>
             <TabsTrigger value="verifications">KI-Check</TabsTrigger>
@@ -846,7 +847,12 @@ const Admin = () => {
                 <span className="absolute -top-1 -right-1 w-3 h-3 bg-rose-500 rounded-full border-2 border-white" />
               )}
             </TabsTrigger>
+            <TabsTrigger value="meldungen">Meldungen</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="meldungen">
+            <AdminMeldungen />
+          </TabsContent>
 
           {/* ============ DOCUMENTS TAB ============ */}
           <TabsContent value="documents">
