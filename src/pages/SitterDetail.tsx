@@ -14,6 +14,7 @@ import SlotBookingDialog from "@/components/SlotBookingDialog";
 import ContactSitterButton from "@/components/ContactSitterButton";
 import KennenlernenKarte from "@/components/KennenlernenKarte";
 import { kennenlernenSchritt, ladeMeineKennenlernen, type Kennenlernen } from "@/lib/kennenlernen";
+import AntwortzeitHinweis from "@/components/AntwortzeitHinweis";
 import MeldenButton from "@/components/MeldenButton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "sonner";
@@ -327,6 +328,7 @@ const SitterDetail = () => {
         ) : null}
 
         <ContactSitterButton sitterUserId={sitter.profiles?.user_id} />
+        <AntwortzeitHinweis sitterProfileId={id} />
 
         {/* Bio */}
         {sitter.profiles?.bio && (
