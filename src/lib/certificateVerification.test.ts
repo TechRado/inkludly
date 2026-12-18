@@ -299,7 +299,8 @@ describe("request contract", () => {
     expect(card).not.toMatch(/KI-vorgeprüft/);
     expect(card).not.toMatch(/is_ai_verified/);
     expect(card).toMatch(/NachweisHakenButton nachweis=\{nachweis\}/);
-    expect(card).toMatch(/verificationRankingPoints\(sitter\)/);
+    // #78: Ranking nur noch im Server, die Karte rechnet keine Punkte.
+    expect(card).not.toMatch(/verificationRankingPoints/);
 
     expect(source).toMatch(/authClient\s*\.from\("sitter_documents"\)/);
     expect(source).toMatch(/error: "Internal error"/);
