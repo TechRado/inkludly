@@ -10,7 +10,7 @@ Heute ab 21 Uhr: Go-live Teil 3 (17.12. abends) in `docs/deploy/GO-LIVE-ALEX.md`
 
 ## Letzte Übergabe
 
-17.12., 19:35, Claude (Coder). Erledigt: RLS-Übersicht, Rechner-Kern 2027, F1 Kontakt ohne Sperre, F7 Support persönlich (alles gemergt). Offen: 9 Sicherheitslücken #114 bis #122, F2/F4/F6 brauchen Migrationen. Nächster Schritt: Rechnerwerte nach dem Bundesrat 18.12. prüfen, dann Lücken abarbeiten.
+18.12., 12:40, Claude (Thread Eltern- und Sitter-Dashboard). Erledigt: Vergleich beider Konten (Bericht in den Projektdateien unter berichte/), PR mit klaren Fehlern (Sitter-Termine, Nachricht-Knopf, alte Jan-Seite raus, Eltern-Gruß, § 42a-Badge). Offen: eigene Gründer-Story für Eltern, Trust-Score ohne Prozent, Sichtbarkeits-Hinweis für Sitter. Nächster Schritt: QK und Merge des PR, dann Eltern-Story.
 
 ## Was ist wo?
 

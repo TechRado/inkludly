@@ -11,9 +11,7 @@ import {
   Play,
   Square,
   Clock,
-  Info,
 } from "lucide-react";
-import { HoverCard, HoverCardTrigger, HoverCardContent } from "@/components/ui/hover-card";
 import SitterDashboardView from "@/components/SitterDashboardView";
 import AppShell from "@/components/AppShell";
 import { motion } from "framer-motion";
@@ -22,7 +20,6 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import LiveTimer from "@/components/LiveTimer";
 import BudgetBoosterCard from "@/components/BudgetBoosterCard";
-import { isFeatureEnabled } from "@/lib/featureFlags";
 import { FounderNote } from "@/components/FounderNote";
 import BetaWelcomeModal from "@/components/BetaWelcomeModal";
 import { DAYS_SHORT, toIsoWeekday } from "@/lib/dateUtils";
@@ -256,39 +253,11 @@ const Dashboard = () => {
           <Mascot pose="neutral" size={48} />
           <div>
             <h1 className="text-xl font-bold text-slate-800 tracking-tight">
-              Hallo{profile?.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}! 🌈
+              Hallo{profile?.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}!
             </h1>
-            <p className="text-sm text-muted-foreground font-medium mt-0.5">Schön, dass du da bist.</p>
+            <p className="text-sm text-muted-foreground font-medium mt-0.5">Schön, dass ihr da seid.</p>
           </div>
         </div>
-
-        {/* § 42a SGB XI Info-Badge */}
-        <HoverCard openDelay={100} closeDelay={150}>
-          <HoverCardTrigger asChild>
-            <button
-              type="button"
-              className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 border border-sky-200 px-3 py-1.5 text-xs font-bold text-sky-700 hover:bg-sky-100 transition"
-            >
-              <Info className="w-3 h-3" />
-              Neu ab 01.07.2025: § 42a SGB XI
-            </button>
-          </HoverCardTrigger>
-          <HoverCardContent align="start" className="w-80 rounded-2xl border-border shadow-xl">
-            <div className="space-y-2">
-              <h4 className="text-sm font-bold text-foreground">Verhinderungs- und Kurzzeitpflege zusammengeführt</h4>
-              {isFeatureEnabled("calculatorRules2027Approved") && (
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Seit 01.07.2025 gibt es einen gemeinsamen Jahresbetrag von{" "}
-                  <span className="font-bold text-sky-700">3.539 €</span> (§ 42a SGB XI). Du kannst frei wählen, wie du
-                  diesen Topf für Sitter, Ersatzpflege oder Kurzzeitpflege einsetzt — kein Transfer mehr nötig.
-                </p>
-              )}
-              <p className="text-xs text-muted-foreground italic pt-1 border-t border-border">
-                Unverbindliche Information. inkludly bietet keine Rechtsberatung.
-              </p>
-            </div>
-          </HoverCardContent>
-        </HoverCard>
 
         {/* Budget Booster */}
         <BudgetBoosterCard profile={profile as any} />
