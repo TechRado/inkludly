@@ -1,5 +1,13 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { dismissBetaWelcome, login, logout, prepareAccounts, readRoles, signUp } from "./support";
+import {
+  dismissBetaWelcome,
+  kennenlernenTerminVorbei,
+  login,
+  logout,
+  prepareAccounts,
+  readRoles,
+  signUp,
+} from "./support";
 
 const hasDatabase = Boolean(
   process.env.STAGING_SUPABASE_URL &&
@@ -72,6 +80,35 @@ test("sucht und filtert Sitter und öffnet das Profil", async () => {
   await expect(parentPage.getByRole("heading", { name: "E2E Sitter" })).toBeVisible();
   await parentPage.getByRole("button", { name: /Mehr erfahren|Profil ansehen|Jetzt anfragen/ }).click();
   await expect(parentPage).toHaveURL(/\/fachkraft\//);
+  // #81: Vor dem ersten Einsatz steht das Kennenlernen, "Jetzt anfragen" ist noch zu.
+  await expect(parentPage.getByRole("region", { name: "Kennenlernen" })).toBeVisible();
+  await expect(parentPage.getByRole("button", { name: "Jetzt anfragen" })).toHaveCount(0);
+});
+
+test("Kennenlernen: anfragen, annehmen, beide sagen Ja", async () => {
+  const sitterUrl = parentPage.url();
+  const termin = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+  const lokal = `${termin.getFullYear()}-${String(termin.getMonth() + 1).padStart(2, "0")}-${String(termin.getDate()).padStart(2, "0")}T16:00`;
+  await parentPage.getByLabel("Termin").fill(lokal);
+  await parentPage.getByRole("button", { name: "Kennenlernen anfragen" }).click();
+  await expect(parentPage.getByText(/Euer Vorschlag/)).toBeVisible();
+
+  await sitterPage.goto("/dashboard");
+  await dismissBetaWelcome(sitterPage);
+  const karte = sitterPage.getByRole("region", { name: "Kennenlernen" });
+  await karte.getByRole("button", { name: "Annehmen" }).click();
+  await expect(karte.getByText(/Termin steht/)).toBeVisible();
+
+  await kennenlernenTerminVorbei(parentPage);
+
+  await parentPage.goto(sitterUrl);
+  await parentPage.getByRole("button", { name: "Ja", exact: true }).click();
+  await expect(parentPage.getByText(/Die Antwort von .* fehlt noch/)).toBeVisible();
+
+  await sitterPage.reload();
+  await sitterPage.getByRole("region", { name: "Kennenlernen" }).getByRole("button", { name: "Ja", exact: true }).click();
+
+  await parentPage.reload();
   await expect(parentPage.getByRole("button", { name: "Jetzt anfragen" })).toBeVisible();
 });
 

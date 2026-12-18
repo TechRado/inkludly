@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -12,6 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import TimeSlotGrid, { type TimeSlotEntry, type TimeSlotType } from "@/components/TimeSlotGrid";
 import SlotBookingDialog from "@/components/SlotBookingDialog";
 import ContactSitterButton from "@/components/ContactSitterButton";
+import KennenlernenKarte from "@/components/KennenlernenKarte";
+import { kennenlernenSchritt, ladeMeineKennenlernen, type Kennenlernen } from "@/lib/kennenlernen";
 import AntwortzeitHinweis from "@/components/AntwortzeitHinweis";
 import MeldenButton from "@/components/MeldenButton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -27,7 +29,7 @@ import { fromPending } from "@/lib/pendingTables";
 const SitterDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
   const { isFavorite, toggleFavorite } = useFavorites();
 
   const { children, selectedChildId, matchedSitters, isParentWithChildren } = useChildMatching();
@@ -51,6 +53,27 @@ const SitterDetail = () => {
   const [bookingSlot, setBookingSlot] = useState<{ day: number; slot: TimeSlotType } | null>(null);
   const [bookingDialogOpen, setBookingDialogOpen] = useState(false);
   const [availabilityDialogOpen, setAvailabilityDialogOpen] = useState(false);
+  const istEltern = roles.includes("eltern");
+  const [kennenlernen, setKennenlernen] = useState<Kennenlernen | null>(null);
+  const [kennenlernenGeladen, setKennenlernenGeladen] = useState(false);
+  const ladeKennenlernen = useCallback(async () => {
+    if (!user || !istEltern || !id) return;
+    try {
+      const alle = await ladeMeineKennenlernen();
+      setKennenlernen(alle.find((k) => k.sitter_profile_id === id && k.meine_seite === "eltern") ?? null);
+    } catch (err) {
+      // Vor dem Einspielen der Migration fehlt die Funktion. Dann zeigen wir die Anfrage-Karte,
+      // die Datenbank lässt ohne Kennenlernen ohnehin keinen Einsatz zu.
+      console.error("[Kennenlernen] laden", (err as { code?: string })?.code ?? "unknown");
+      setKennenlernen(null);
+    } finally {
+      setKennenlernenGeladen(true);
+    }
+  }, [user, istEltern, id]);
+  useEffect(() => {
+    ladeKennenlernen();
+  }, [ladeKennenlernen]);
+  const mussKennenlernen = istEltern && kennenlernenGeladen && kennenlernenSchritt(kennenlernen) !== "passt";
 
   useEffect(() => { if (id) fetchAll(); }, [id]);
 
@@ -279,6 +302,16 @@ const SitterDetail = () => {
           </motion.div>
         )}
 
+        {/* #81: Eltern lernen den Sitter erst kennen. Erst nach zwei Ja wird "Jetzt anfragen" frei. */}
+        {mussKennenlernen ? (
+          <KennenlernenKarte
+            eintrag={kennenlernen}
+            sitterProfileId={id}
+            name={sitter.profiles?.full_name || undefined}
+            onChanged={ladeKennenlernen}
+          />
+        ) : !istEltern || kennenlernenGeladen ? (
+        <>
         <Button
           onClick={() => {
             if (!user) { toast.error("Bitte melde dich an."); navigate("/auth"); return; }
@@ -294,6 +327,8 @@ const SitterDetail = () => {
         {!sitter.fuehrungszeugnis_current && (
           <p className="text-xs text-muted-foreground text-center">{ANFRAGE_OHNE_FZ_HINWEIS}</p>
         )}
+        </>
+        ) : null}
 
         <ContactSitterButton sitterUserId={sitter.profiles?.user_id} />
         <AntwortzeitHinweis sitterProfileId={id} />
