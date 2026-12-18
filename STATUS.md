@@ -10,7 +10,7 @@ Heute ab 21 Uhr: Go-live Teil 3 (17.12. abends) in `docs/deploy/GO-LIVE-ALEX.md`
 
 ## Letzte Übergabe
 
-17.12., 19:35, Claude (Coder). Erledigt: RLS-Übersicht, Rechner-Kern 2027, F1 Kontakt ohne Sperre, F7 Support persönlich (alles gemergt). Offen: 9 Sicherheitslücken #114 bis #122, F2/F4/F6 brauchen Migrationen. Nächster Schritt: Rechnerwerte nach dem Bundesrat 18.12. prüfen, dann Lücken abarbeiten.
+18.12., 12:25, Claude. Erledigt: Fehler beim Passwort-Zurücksetzen ("Lock ... stole it") behoben, Ursache war useAuth (PR offen). Offen: Merge, danach in der Lovable-Vorschau Passwort zurücksetzen testen. Nächster Schritt: Alex prüft, ob er mit dem neuen Passwort ins Admin-Konto kommt.
 
 ## Was ist wo?
 
