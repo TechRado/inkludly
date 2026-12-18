@@ -159,6 +159,10 @@ const Datenschutz = () => {
                 <td className="py-1 text-muted-foreground">Hochgeladenes Führungszeugnis (Datei)</td>
                 <td className="py-1 text-muted-foreground">Bis zur Einsicht, höchstens 7 Tage nach dem Hochladen. Danach automatische Löschung. Nach der Einsicht bleibt nur der Vermerk (Einsichtsdatum, „gültig bis“, wer eingesehen hat).</td>
               </tr>
+              <tr className="border-b border-slate-200">
+                <td className="py-1 text-muted-foreground">Vermerk zur Einsicht ins Führungszeugnis</td>
+                <td className="py-1 text-muted-foreground">Spätestens 6 Monate nach der letzten Tätigkeit über inkludly (letzte abgeschlossene Buchung oder letzter Login). Ohne Tätigkeit 6 Monate ab Einsicht. Danach automatische Löschung, auch im Protokoll (angelehnt an § 72a Abs. 5 SGB VIII).</td>
+              </tr>
               <tr>
                 <td className="py-1 text-muted-foreground">Nachrichten, Buchungen, Feedback, Bestätigungen, Protokolle</td>
                 <td className="py-1 text-muted-foreground">Derzeit keine automatische Löschung. Auf Anfrage löschen wir sie, soweit keine Aufbewahrungspflicht besteht.</td>
@@ -177,7 +181,7 @@ const Datenschutz = () => {
           <div className="space-y-2">
             <div>
               <p className="font-semibold text-foreground">📥 Auskunftsrecht (Art. 15)</p>
-              <p className="text-muted-foreground text-xs">Schreiben Sie an datenschutz@inkludly.de. Sie erhalten eine Kopie Ihrer gespeicherten Daten.</p>
+              <p className="text-muted-foreground text-xs">Im eigenen Profil unter „Meine Daten herunterladen“ (als Datei) oder per Mail an datenschutz@inkludly.de.</p>
             </div>
             <div>
               <p className="font-semibold text-foreground">✏️ Berichtigungsrecht (Art. 16)</p>
@@ -186,11 +190,10 @@ const Datenschutz = () => {
             <div>
               <p className="font-semibold text-foreground">🗑️ Löschungsrecht (Art. 17 – „Recht auf Vergessen")</p>
               <p className="text-muted-foreground text-xs">
-                Schreiben Sie an datenschutz@inkludly.de. Wir löschen Ihr Konto, Ihr Profil und die Daten
-                Ihrer Kinder. Nachrichten, Buchungen, Bestätigungs- und Protokolleinträge sowie hochgeladene
-                Dateien werden derzeit nicht automatisch mitgelöscht. Auf Anfrage löschen wir auch diese,
-                soweit keine Aufbewahrungspflicht besteht. Wird das Konto einer Betreuungsperson gelöscht, werden
-                ihre Buchungen, Bewertungen und Nachweis-Einträge mitgelöscht. inkludly wickelt keine Zahlungen ab.
+                Im eigenen Profil unter „Konto löschen“ oder per Mail an datenschutz@inkludly.de. Wir löschen
+                dann Konto, Profil, Kinderprofile, Buchungen, Bewertungen, Gespräche mit allen Nachrichten darin,
+                Nachweis-Einträge und hochgeladene Dateien. Es bleiben nur Protokolleinträge ohne Namen
+                (Rechenschaftspflicht, Art. 5 Abs. 2 DSGVO). inkludly wickelt keine Zahlungen ab.
               </p>
             </div>
             <div>

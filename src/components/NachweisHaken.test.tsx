@@ -51,12 +51,12 @@ describe("Haken auf der Sitter-Karte (#79)", () => {
     expect(screen.queryByText("Ausweis eingesehen am 05.12.2026")).not.toBeInTheDocument();
   });
 
-  it("Trust-Score ist mit und ohne Haken gleich", () => {
+  it("Karte zeigt keine Punktzahl, mit und ohne Haken (#78)", () => {
     const { unmount } = karte({ ...ALLE, haken: false });
-    const ohne = screen.getByText(/Trust \d+/).textContent;
+    expect(screen.queryByText(/Trust \d+/)).not.toBeInTheDocument();
     unmount();
     karte(ALLE);
-    expect(screen.getByText(/Trust \d+/).textContent).toBe(ohne);
+    expect(screen.queryByText(/Trust \d+/)).not.toBeInTheDocument();
   });
 });
 
