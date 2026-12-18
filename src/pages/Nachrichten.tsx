@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import AppShell from "@/components/AppShell";
+import MeldenButton from "@/components/MeldenButton";
 import { Input } from "@/components/ui/input";
 import {
   Send,
@@ -437,6 +438,12 @@ const Nachrichten = () => {
                 )}
               </p>
             </div>
+            <MeldenButton
+              reportedUserId={activeConversation.other_id}
+              context="chat"
+              conversationId={activeConversation.id}
+              className="px-2"
+            />
           </div>
 
           {/* Messages */}
