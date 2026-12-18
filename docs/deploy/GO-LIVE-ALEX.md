@@ -358,3 +358,11 @@ Wie stelle ich eine frühere Projektversion wieder her? Bitte nur den Klickpfad 
 ## Sicherungstabelle, erst in 30 Tagen
 
 Datei 02 legt `verification_reset_backup_20261216` an. Die alten Stände liegen dort, damit man sie zurückholen kann. Die Führungszeugnis-Datei löscht der Sichtvermerk aus [#31](https://github.com/TechRado/inkludly/pull/31), nicht diese Tabelle. Alex löscht die Tabelle im SQL-Editor, frühestens 30 Tage nach dem erfolgreichen Klick-Test, und nur nach Freigabe der Qualitätskontrolle. Datum und Auftrag: [loeschfrist-backup-20261216.md](loeschfrist-backup-20261216.md). Die Datei [go-live/99-backup-loeschen-nach-30-tagen.sql](go-live/99-backup-loeschen-nach-30-tagen.sql) heute nicht ausführen.
+
+## Beim Launch: Live-Prüfung wieder einschalten (#105)
+
+Solange die Website offline ist, läuft die automatische Live-Prüfung nicht. Sie meldet "skipped". Direkt nach dem Publish zum Launch:
+
+1. Auf GitHub im Repository: Settings, dann Secrets and variables, dann Actions, Reiter Variables.
+2. New repository variable. Name `LIVE_SMOKE_ENABLED`, Wert `true`.
+3. Fertig. Ab dem nächsten Merge auf `main` prüft der Test wieder Startseite, Login und Rechner.
