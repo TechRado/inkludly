@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
@@ -10,19 +12,23 @@ const sitter = {
   profiles: { full_name: "Test Sitter" },
 };
 
-describe("SitterCard reference badge", () => {
-  it("shows 'Referenz eingesehen' instead of 'verifiziert'", () => {
-    render(
+describe("SitterCard ohne Referenz-Abzeichen (#69)", () => {
+  // Referenzen liegen in sitter_verifications. RLS zeigt sie nur dem Sitter selbst und
+  // Admins, Eltern in der Suche sehen sie nicht. Das Abzeichen wurde deshalb entfernt.
+  it("zeigt kein Referenz-Abzeichen und nie 'verifiziert'", () => {
+    const { container } = render(
       <MemoryRouter>
-        <SitterCard
-          sitter={sitter as any}
-          matchedNeeds={[]}
-          hasReferenceVerification
-        />
+        <SitterCard sitter={sitter as any} matchedNeeds={["autismus_spektrum"]} distanceKm={3} />
       </MemoryRouter>,
     );
-    expect(screen.getByText("Referenz eingesehen")).toBeInTheDocument();
-    expect(screen.queryByText(/verifiziert/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Referenz/)).not.toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/verifiziert/i);
+  });
+
+  it("SitterCard kennt die Prop hasReferenceVerification nicht mehr", () => {
+    const source = readFileSync(resolve("src/components/SitterCard.tsx"), "utf8");
+    expect(source).not.toMatch(/hasReferenceVerification/);
+    expect(source).not.toMatch(/REFERENCE_SEEN_LABEL/);
   });
 });
 

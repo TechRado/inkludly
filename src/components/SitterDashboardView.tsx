@@ -370,6 +370,18 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
     setUpdating(false);
   };
 
+  // Öffnet das Gespräch mit dieser Familie, falls es schon eins gibt. Sonst die Liste.
+  const openConversation = async (parentId: string) => {
+    if (!user) return;
+    const { data } = await supabase
+      .from("conversations")
+      .select("id")
+      .eq("parent_id", parentId)
+      .eq("sitter_user_id", user.id)
+      .maybeSingle();
+    navigate(data?.id ? `/nachrichten?conv=${data.id}` : "/nachrichten");
+  };
+
   const weekCount = confirmed.filter((c) => isThisWeek(c.day_of_week)).length;
 
   return (
@@ -515,12 +527,14 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
 
                   {/* Quick Message */}
                   <div className="mb-3">
-                    <Link to="/nachrichten">
-                      <button className="w-full text-xs font-bold py-2 px-3 rounded-xl bg-sky-50 text-sky-600 hover:bg-sky-100 transition flex items-center justify-center gap-1.5">
-                        <MessageSquare className="w-3 h-3" />
-                        Nachricht
-                      </button>
-                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => openConversation(b.parent_id)}
+                      className="w-full text-xs font-bold py-2 px-3 rounded-xl bg-sky-50 text-sky-600 hover:bg-sky-100 transition flex items-center justify-center gap-1.5"
+                    >
+                      <MessageSquare className="w-3 h-3" />
+                      Nachricht
+                    </button>
                   </div>
 
                   <AnimatePresence mode="wait">
@@ -648,7 +662,7 @@ const SitterDashboardView = ({ fullName }: SitterDashboardViewProps) => {
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="text-slate-400 font-bold">☐</span>
-                    <span>Diagnosen auswählen</span>
+                    <span>Fähigkeiten auswählen</span>
                   </li>
                 </ul>
                 <Link to="/sitter/profil" className="block">

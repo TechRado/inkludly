@@ -11,9 +11,7 @@ import {
   Play,
   Square,
   Clock,
-  Info,
 } from "lucide-react";
-import { HoverCard, HoverCardTrigger, HoverCardContent } from "@/components/ui/hover-card";
 import SitterDashboardView from "@/components/SitterDashboardView";
 import AppShell from "@/components/AppShell";
 import { motion } from "framer-motion";
@@ -22,7 +20,6 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import LiveTimer from "@/components/LiveTimer";
 import BudgetBoosterCard from "@/components/BudgetBoosterCard";
-import { isFeatureEnabled } from "@/lib/featureFlags";
 import { FounderNote } from "@/components/FounderNote";
 import BetaWelcomeModal from "@/components/BetaWelcomeModal";
 import { DAYS_SHORT, toIsoWeekday } from "@/lib/dateUtils";
@@ -250,45 +247,60 @@ const Dashboard = () => {
           aria-hidden="true"
           className="pointer-events-none absolute top-40 -left-16 w-48 h-48 rounded-full bg-[#F6C99B] opacity-30 blur-2xl"
         />
-        <div className="relative px-4 pt-6 pb-8 space-y-5 max-w-2xl mx-auto">
+        <div className="relative px-4 pt-6 pb-8 space-y-5 max-w-lg mx-auto">
         {/* Greeting */}
         <div className="flex items-center gap-3">
           <Mascot pose="neutral" size={48} />
           <div>
             <h1 className="text-xl font-bold text-slate-800 tracking-tight">
-              Hallo{profile?.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}! 🌈
+              Hallo{profile?.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}!
             </h1>
-            <p className="text-sm text-muted-foreground font-medium mt-0.5">Schön, dass du da bist.</p>
+            <p className="text-sm text-muted-foreground font-medium mt-0.5">Schön, dass ihr da seid.</p>
           </div>
         </div>
 
-        {/* § 42a SGB XI Info-Badge */}
-        <HoverCard openDelay={100} closeDelay={150}>
-          <HoverCardTrigger asChild>
+        {/* Founder-Note (Eltern) */}
+        {!pioneerDismissed && (
+          <div className="relative">
+            <FounderNote
+              variant="eltern"
+              footer={
+                <button
+                  onClick={() => setShowFeedback(true)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-rose-500 text-white text-xs font-bold hover:bg-rose-600 transition-colors"
+                >
+                  Fragen und Ideen: Schreib mir
+                </button>
+              }
+            />
             <button
-              type="button"
-              className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 border border-sky-200 px-3 py-1.5 text-xs font-bold text-sky-700 hover:bg-sky-100 transition"
+              onClick={async () => {
+                setPioneerDismissed(true);
+                if (user) {
+                  await supabase
+                    .from("profiles")
+                    .update({
+                      pioneer_card_dismissed_at: new Date().toISOString(),
+                    } as any)
+                    .eq("user_id", user.id);
+                }
+              }}
+              aria-label="Hinweis schließen"
+              className="absolute top-5 right-4 w-7 h-7 rounded-full bg-white/80 hover:bg-rose-50 flex items-center justify-center transition-colors z-10"
             >
-              <Info className="w-3 h-3" />
-              Neu ab 01.07.2025: § 42a SGB XI
+              <X className="w-3.5 h-3.5 text-slate-500" />
             </button>
-          </HoverCardTrigger>
-          <HoverCardContent align="start" className="w-80 rounded-2xl border-border shadow-xl">
-            <div className="space-y-2">
-              <h4 className="text-sm font-bold text-foreground">Verhinderungs- und Kurzzeitpflege zusammengeführt</h4>
-              {isFeatureEnabled("calculatorRules2027Approved") && (
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Seit 01.07.2025 gibt es einen gemeinsamen Jahresbetrag von{" "}
-                  <span className="font-bold text-sky-700">3.539 €</span> (§ 42a SGB XI). Du kannst frei wählen, wie du
-                  diesen Topf für Sitter, Ersatzpflege oder Kurzzeitpflege einsetzt — kein Transfer mehr nötig.
-                </p>
-              )}
-              <p className="text-xs text-muted-foreground italic pt-1 border-t border-border">
-                Unverbindliche Information. inkludly bietet keine Rechtsberatung.
-              </p>
-            </div>
-          </HoverCardContent>
-        </HoverCard>
+          </div>
+        )}
+        {pioneerDismissed && (
+          <button
+            type="button"
+            onClick={() => setPioneerDismissed(false)}
+            className="text-xs font-bold text-rose-500 hover:underline"
+          >
+            Warum es inkludly gibt
+          </button>
+        )}
 
         {/* Budget Booster */}
         <BudgetBoosterCard profile={profile as any} />
@@ -339,39 +351,6 @@ const Dashboard = () => {
               )}
             </div>
           </motion.div>
-        )}
-
-        {/* Founder-Note (Eltern) */}
-        {!pioneerDismissed && (
-          <div className="relative">
-            <FounderNote
-              footer={
-                <button
-                  onClick={() => setShowFeedback(true)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-rose-500 text-white text-xs font-bold hover:bg-rose-600 transition-colors"
-                >
-                  Fragen und Ideen: Schreibt mir
-                </button>
-              }
-            />
-            <button
-              onClick={async () => {
-                setPioneerDismissed(true);
-                if (user) {
-                  await supabase
-                    .from("profiles")
-                    .update({
-                      pioneer_card_dismissed_at: new Date().toISOString(),
-                    } as any)
-                    .eq("user_id", user.id);
-                }
-              }}
-              aria-label="Hinweis schließen"
-              className="absolute top-5 right-4 w-7 h-7 rounded-full bg-white/80 hover:bg-rose-50 flex items-center justify-center transition-colors z-10"
-            >
-              <X className="w-3.5 h-3.5 text-slate-500" />
-            </button>
-          </div>
         )}
 
         {/* Upcoming Bookings */}
