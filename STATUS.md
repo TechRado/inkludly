@@ -10,7 +10,7 @@ Heute ab 21 Uhr: Go-live Teil 3 (17.12. abends) in `docs/deploy/GO-LIVE-ALEX.md`
 
 ## Letzte Übergabe
 
-18.12., 12:50, Claude (Coder). Erledigt: fast alle Coder-PRs vom 17. und 18.12. sind gemergt (Sicherheitslücken, Ranking, Kennenlernen, Löschfrist Führungszeugnis, inaktive Sitter ausblenden, Meldefunktion, Konto löschen, Antwortzeit, Anfrage nur mit Führungszeugnis). Offen: #125 und #157 warten auf QK; nichts davon ist live, die Seite ist offline. Nächster Schritt: Einspiel-Liste aller neuen Migrationen auf main für einen Lovable-Abend. Vorher noch: Erledigt: Fehler beim Passwort-Zurücksetzen ("Lock ... stole it") behoben, Ursache war useAuth (PR offen). Offen: Merge, danach in der Lovable-Vorschau Passwort zurücksetzen testen. Nächster Schritt: Alex prüft, ob er mit dem neuen Passwort ins Admin-Konto kommt.
+18.12., 12:50, Claude (Coder). Erledigt: fast alle Coder-PRs vom 17. und 18.12. sind gemergt (Sicherheitslücken, Ranking, Kennenlernen, Löschfrist Führungszeugnis, inaktive Sitter ausblenden, Meldefunktion, Konto löschen, Antwortzeit, Anfrage nur mit Führungszeugnis). Offen: #125 und #157 warten auf QK; nichts davon ist live, die Seite ist offline. Nächster Schritt: Einspiel-Liste aller neuen Migrationen auf main für einen Lovable-Abend. Aus einer anderen Sitzung: Fehler beim Passwort-Zurücksetzen ("Lock ... stole it") behoben, Ursache war useAuth (PR offen). Offen: Merge, danach in der Lovable-Vorschau Passwort zurücksetzen testen. Danach prüft Alex, ob er mit dem neuen Passwort ins Admin-Konto kommt.
 
 ## Was ist wo?
 
