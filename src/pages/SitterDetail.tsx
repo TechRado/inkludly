@@ -110,7 +110,9 @@ const SitterDetail = () => {
       });
 
       const [revRes, tsRes, eduRes, verifRes, compRes] = await Promise.all([
-        supabase.from("reviews").select("rating, comment, created_at").eq("sitter_profile_id", id!),
+        // #122: öffentlich nur Bewertung, Text und Datum, ohne parent_id und booking_id.
+        // Funktion aus Migration 20261217000700, noch nicht in den generierten Typen.
+        (supabase as any).rpc("get_sitter_reviews", { _sitter_profile_id: id! }),
         supabase.from("sitter_time_slots").select("day_of_week, time_slot").eq("sitter_profile_id", id!),
         supabase.from("sitter_educations").select("education_type, label").eq("sitter_profile_id", id!),
         supabase.from("sitter_verifications").select("verification_source, skills_summary, qualification_type, status, verified_at").eq("sitter_profile_id", id!),
