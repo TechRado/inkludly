@@ -7,6 +7,7 @@ import { praxisGrund, type PraxisZeile } from "@/lib/rankingGruende";
 import { fetchNachweisHaken, KEIN_NACHWEIS } from "@/lib/nachweisHaken";
 import { roundedDistanceKm } from "@/lib/sitterSearch";
 import { normalizeSkillKeys } from "@/lib/matchingCatalog";
+import { sitterGruppe, type AusbildungZeile } from "@/lib/sitterGruppe";
 
 interface ChildWithNeeds {
   id: string;
@@ -244,7 +245,7 @@ export function useChildMatching() {
       const sitterIds = (rpcData || []).map((r: any) => r.sitter_profile_id);
 
       // Fetch educations + competencies for display (single query each)
-      const [eduRes, compRes, releaseRes, hakenBySitter, praxisRes] = await Promise.all([
+      const [eduRes, compRes, releaseRes, hakenBySitter, praxisRes, ausbildungRes] = await Promise.all([
         sitterIds.length > 0
           ? supabase.from("sitter_educations").select("sitter_profile_id, education_type, label").in("sitter_profile_id", sitterIds)
           : Promise.resolve({ data: [] }),
@@ -263,7 +264,19 @@ export function useChildMatching() {
               .eq("kind", "praxis")
               .in("sitter_profile_id", sitterIds)
           : Promise.resolve({ data: [] }),
+        // Fachkraft oder Privatperson: nur eingesehene Abschlüsse zählen.
+        sitterIds.length > 0
+          ? fromPending("sitter_nachweise_public")
+              .select("sitter_profile_id, abschluss, abschluss_status, viewed_at")
+              .eq("kind", "ausbildung")
+              .in("sitter_profile_id", sitterIds)
+          : Promise.resolve({ data: [] }),
       ]);
+
+      const ausbildungBySitter: Record<string, AusbildungZeile[]> = {};
+      for (const z of (ausbildungRes?.data || []) as (AusbildungZeile & { sitter_profile_id: string })[]) {
+        (ausbildungBySitter[z.sitter_profile_id] ||= []).push(z);
+      }
 
       const eduBySitter: Record<string, any[]> = {};
       for (const e of eduRes.data || []) {
@@ -309,9 +322,13 @@ export function useChildMatching() {
           childNativeLangs.some((cl) => cl.toLowerCase() === l.toLowerCase())
         );
 
+        const gruppeInfo = sitterGruppe(ausbildungBySitter[r.sitter_profile_id]);
+
         return {
           sitter: {
             id: r.sitter_profile_id,
+            gruppe: gruppeInfo.gruppe,
+            ausbildung_viewed_at: gruppeInfo.ausbildungViewedAt,
             profile_id: r.profile_id,
             experience_years: r.experience_years,
             hourly_rate: r.hourly_rate,

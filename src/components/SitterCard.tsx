@@ -20,6 +20,8 @@ interface SitterCardProps {
 }
 
 import { matchSummaryLine } from "@/lib/sitterSearch";
+import { fachkraftBadgeLabel } from "@/lib/sitterGruppe";
+import { vorstellungKurz } from "@/lib/vorstellung";
 import { NachweisHakenButton, NachweisSymbole } from "@/components/NachweisHaken";
 
 export default function SitterCard({
@@ -41,6 +43,7 @@ export default function SitterCard({
   const isDemo = (sitter.profiles?.full_name as string | undefined)?.startsWith("[DEMO]") ?? false;
 
   const summary = matchSummaryLine(matchedNeeds, distanceKm);
+  const vorstellung = vorstellungKurz(sitter.profiles?.bio);
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -130,6 +133,13 @@ export default function SitterCard({
 
         {/* ── BADGES ROW ── */}
         <div className="flex flex-wrap gap-1.5 mt-3">
+          {/* Fachkraft: nur mit eingesehenem Abschluss. Privatpersonen ohne Etikett. */}
+          {sitter.gruppe === "fachkraft" && (
+            <Badge variant="secondary" className="text-xs px-2 py-0.5 rounded-lg">
+              {fachkraftBadgeLabel(sitter.ausbildung_viewed_at)}
+            </Badge>
+          )}
+
           {/* Ausbildung */}
           {validEducations.map((edu, i) => (
             <Badge key={i} variant="secondary" className="text-xs px-2 py-0.5 rounded-lg">
@@ -171,6 +181,13 @@ export default function SitterCard({
         {sitter.praxis_grund && (
           <p className="mt-2 text-xs text-slate-700" data-testid="sitter-praxis-grund">
             {sitter.praxis_grund}
+          </p>
+        )}
+
+        {/* ── VORSTELLUNG (Kurzfassung, voller Text auf der Profilseite) ── */}
+        {vorstellung && (
+          <p className="mt-2 text-xs text-slate-700 leading-snug" data-testid="sitter-vorstellung-kurz">
+            {vorstellung}
           </p>
         )}
 

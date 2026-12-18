@@ -1,4 +1,5 @@
 import DsgvoNotice from "@/components/DsgvoNotice";
+import { VORSTELLUNG_HINWEIS, VORSTELLUNG_LABEL, VORSTELLUNG_MIN_ZEICHEN, VORSTELLUNG_PLACEHOLDER } from "@/lib/vorstellung";
 import KontoBereich from "@/components/KontoBereich";
 import { NachweisHakenButton, NachweisSymbole } from "@/components/NachweisHaken";
 import { fetchNachweisHaken, KEIN_NACHWEIS, type NachweisHaken } from "@/lib/nachweisHaken";
@@ -663,7 +664,7 @@ const SitterProfile = () => {
 
   const hasName = !!fullName;
   const hasAvatar = !!avatarUrl;
-  const hasBio = bio.length > 20;
+  const hasBio = bio.trim().length >= VORSTELLUNG_MIN_ZEICHEN;
   const hasDocs = documents.some((d) => d.validation_status === "validated");
   const trustScoreValue =
     (hasName ? 10 : 0) +
@@ -766,7 +767,7 @@ const SitterProfile = () => {
               const checks = [
                 !!avatarUrl,
                 !!fullName,
-                bio.length >= 30,
+                bio.trim().length >= VORSTELLUNG_MIN_ZEICHEN,
                 !!city,
                 !!hourlyRate && parseFloat(hourlyRate) > 0,
                 timeSlots.length > 0,
@@ -969,14 +970,19 @@ const SitterProfile = () => {
                     </div>
                   </div>
                   <div className="pt-2">
-                    <Label className="font-bold text-slate-700">Über mich</Label>
+                    <Label htmlFor="sitter-vorstellung" className="font-bold text-slate-700">{VORSTELLUNG_LABEL}</Label>
                     <Textarea
+                      id="sitter-vorstellung"
                       value={bio}
                       onChange={(e) => setBio(e.target.value)}
                       rows={6}
-                      placeholder="Erzähl was über dich. Wieso liegt dir Inklusion am Herzen?"
+                      placeholder={VORSTELLUNG_PLACEHOLDER}
+                      aria-describedby="sitter-vorstellung-hinweis"
                       className={`${errCls("bio")} resize-none mt-2 leading-relaxed`}
                     />
+                    <p id="sitter-vorstellung-hinweis" className="text-xs text-slate-500 mt-1">
+                      {VORSTELLUNG_HINWEIS} ({bio.trim().length}/{VORSTELLUNG_MIN_ZEICHEN})
+                    </p>
                     <ErrText k="bio" />
                   </div>
                 </div>
