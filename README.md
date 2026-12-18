@@ -56,7 +56,7 @@ Preview-Deploys laufen über Cloudflare Pages ([`.github/workflows/preview.yml`]
 
 Playwright ([`.github/workflows/e2e.yml`](.github/workflows/e2e.yml), Check `e2e`, Ubuntu 24.04) deckt Registrierung, Login/Logout, Suche, Buchung und den Rechner `/budget-wizard` ab. Der Rechner rechnet mit 131 € monatlich (1.572 € im Jahr, § 45b SGB XI) plus 3.539 € gemeinsamem Jahresbetrag. `handle_new_user` setzt auf `main` keine Rolle; die Rollen-Assertion ist `test.fixme` bis #8. Kind, Sitter-Profil, Slot und Buchung legt eine `service_role`-Fixture nur auf dem lokalen Stack an, nicht der Nutzer-Client. Die Suche (`/suche`) ist ein `ProtectedRoute` und ruft `get_matching_sitters` erst nach dem Login auf.
 
-Nach jedem Push auf `main` prüft [`.github/workflows/live-smoke.yml`](.github/workflows/live-smoke.yml) nur lesend Startseite, Login und die Rechner-Route. Bei Rot entsteht ein Issue `Live-Smoke-Test rot`.
+Nach jedem Push auf `main` prüft [`.github/workflows/live-smoke.yml`](.github/workflows/live-smoke.yml) nur lesend Startseite, Login und die Rechner-Route. Bei Rot entsteht ein Issue `Live-Smoke-Test rot`. Der Test läuft nur, wenn die Repository-Variable `LIVE_SMOKE_ENABLED` auf `true` steht. Sonst meldet er "skipped" (Website bis zum Launch offline, #105).
 
 [`.github/workflows/functions-deploy.yml`](.github/workflows/functions-deploy.yml) startet nur nach einem erfolgreichen CI-**Push** auf `main` in diesem Repository (`workflow_run.event == push` und `head_repository` ist TechRado/inkludly). Ein Fork-PR, auch mit Branch-Namen `main`, deployt nicht. `workflow_dispatch` gilt nur auf `refs/heads/main`. CLI-Version ist 3.6.0. `supabase db push` kommt nicht vor. Environment `production`: Deployment branches nur `main`, Required Reviewer Alex.
 

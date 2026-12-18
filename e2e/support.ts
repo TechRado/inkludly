@@ -203,6 +203,21 @@ export async function prepareAccounts(parentPage: Page, sitterPage: Page) {
   return sitterProfile.id as string;
 }
 
+/**
+ * #81: Termin des Kennenlernens in die Vergangenheit legen, damit beide "Passt es?"
+ * beantworten können. Nur lokaler Stack (service_role), nie Staging oder Live.
+ */
+export async function kennenlernenTerminVorbei(parentPage: Page) {
+  const parent = await authedClient(await readSession(parentPage));
+  const parentUserId = await userId(parent);
+  const admin = localAdmin();
+  const { error } = await admin
+    .from("kennenlernen")
+    .update({ termin: new Date(Date.now() - 60 * 60 * 1000).toISOString() })
+    .eq("parent_id", parentUserId);
+  if (error) throw new Error(`Kennenlernen (Fixture): ${error.message}`);
+}
+
 export async function expectEuro(page: Page, amount: string) {
   await expect(page.getByText(new RegExp(`${amount.replace(".", "\\.")}\\s*€`)).first()).toBeVisible();
 }

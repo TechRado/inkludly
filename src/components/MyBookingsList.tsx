@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -58,7 +57,6 @@ interface MyBookingsListProps {
 
 const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
   const { toast } = useToast();
-  const navigate = useNavigate();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
@@ -635,7 +633,7 @@ const MyBookingsList = ({ parentId }: MyBookingsListProps) => {
               viewerRole="parent"
               density="compact"
               highlight={b.status === "pending"}
-              onClick={() => navigate(`/buchungen/${b.id}`)}
+              href={`/buchungen/${b.id}`}
               booking={{
                 id: b.id,
                 status: b.status,

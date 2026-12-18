@@ -43,28 +43,34 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     // 1. Set up listener FIRST (before getSession)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, newSession) => {
+    // Der Callback darf keine weiteren Supabase-Aufrufe abwarten. Supabase ruft ihn
+    // auf, während die Auth-Sperre gehalten wird (z. B. bei updateUser). Ein await auf
+    // supabase.from/rpc wartet dann auf dieselbe Sperre, bis sie "gestohlen" wird.
+    // Deshalb läuft die Arbeit erst nach dem Callback (Supabase-Doku zu onAuthStateChange).
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, newSession) => {
       // Skip if this is the initial event — getSession handles that below
       if (!initialised.current) return;
 
       setSession(newSession);
       setUser(newSession?.user ?? null);
 
-      if (newSession?.user) {
-        // Beta-Code einlösen falls aus Signup hinterlegt
-        const pendingCode = localStorage.getItem("pending_beta_code");
-        if (pendingCode) {
-          try {
-            await supabase.rpc("redeem_beta_code", { _code: pendingCode });
-          } catch (_) { /* still pending or already redeemed */ }
-          localStorage.removeItem("pending_beta_code");
+      setTimeout(async () => {
+        if (newSession?.user) {
+          // Beta-Code einlösen falls aus Signup hinterlegt
+          const pendingCode = localStorage.getItem("pending_beta_code");
+          if (pendingCode) {
+            try {
+              await supabase.rpc("redeem_beta_code", { _code: pendingCode });
+            } catch (_) { /* still pending or already redeemed */ }
+            localStorage.removeItem("pending_beta_code");
+          }
+          await fetchUserData(newSession.user.id);
+        } else {
+          setRoles([]);
+          setProfile(null);
         }
-        await fetchUserData(newSession.user.id);
-      } else {
-        setRoles([]);
-        setProfile(null);
-      }
-      setLoading(false);
+        setLoading(false);
+      }, 0);
     });
 
     // 2. Bootstrap: getSession + fetchUserData, THEN set loading=false
