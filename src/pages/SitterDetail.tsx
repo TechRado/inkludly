@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -12,6 +12,10 @@ import { Badge } from "@/components/ui/badge";
 import TimeSlotGrid, { type TimeSlotEntry, type TimeSlotType } from "@/components/TimeSlotGrid";
 import SlotBookingDialog from "@/components/SlotBookingDialog";
 import ContactSitterButton from "@/components/ContactSitterButton";
+import KennenlernenKarte from "@/components/KennenlernenKarte";
+import { kennenlernenSchritt, ladeMeineKennenlernen, type Kennenlernen } from "@/lib/kennenlernen";
+import AntwortzeitHinweis from "@/components/AntwortzeitHinweis";
+import MeldenButton from "@/components/MeldenButton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
@@ -19,13 +23,13 @@ import { motion } from "framer-motion";
 import { CARE_NEED_LABELS } from "@/lib/careNeedLabels";
 import { fetchNachweisHaken, KEIN_NACHWEIS } from "@/lib/nachweisHaken";
 import { distanceLabel } from "@/lib/sitterSearch";
-import { referenceSeenLabel } from "@/lib/verificationCopy";
+import { ANFRAGE_OHNE_FZ_HINWEIS, referenceSeenLabel } from "@/lib/verificationCopy";
 import { fromPending } from "@/lib/pendingTables";
 
 const SitterDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
   const { isFavorite, toggleFavorite } = useFavorites();
 
   const { children, selectedChildId, matchedSitters, isParentWithChildren } = useChildMatching();
@@ -49,6 +53,27 @@ const SitterDetail = () => {
   const [bookingSlot, setBookingSlot] = useState<{ day: number; slot: TimeSlotType } | null>(null);
   const [bookingDialogOpen, setBookingDialogOpen] = useState(false);
   const [availabilityDialogOpen, setAvailabilityDialogOpen] = useState(false);
+  const istEltern = roles.includes("eltern");
+  const [kennenlernen, setKennenlernen] = useState<Kennenlernen | null>(null);
+  const [kennenlernenGeladen, setKennenlernenGeladen] = useState(false);
+  const ladeKennenlernen = useCallback(async () => {
+    if (!user || !istEltern || !id) return;
+    try {
+      const alle = await ladeMeineKennenlernen();
+      setKennenlernen(alle.find((k) => k.sitter_profile_id === id && k.meine_seite === "eltern") ?? null);
+    } catch (err) {
+      // Vor dem Einspielen der Migration fehlt die Funktion. Dann zeigen wir die Anfrage-Karte,
+      // die Datenbank lässt ohne Kennenlernen ohnehin keinen Einsatz zu.
+      console.error("[Kennenlernen] laden", (err as { code?: string })?.code ?? "unknown");
+      setKennenlernen(null);
+    } finally {
+      setKennenlernenGeladen(true);
+    }
+  }, [user, istEltern, id]);
+  useEffect(() => {
+    ladeKennenlernen();
+  }, [ladeKennenlernen]);
+  const mussKennenlernen = istEltern && kennenlernenGeladen && kennenlernenSchritt(kennenlernen) !== "passt";
 
   useEffect(() => { if (id) fetchAll(); }, [id]);
 
@@ -108,10 +133,13 @@ const SitterDetail = () => {
       });
 
       const [revRes, tsRes, eduRes, verifRes, compRes] = await Promise.all([
-        supabase.from("reviews").select("rating, comment, created_at").eq("sitter_profile_id", id!),
+        // #122: öffentlich nur Bewertung, Text und Datum, ohne parent_id und booking_id.
+        // Funktion aus Migration 20261217000700, noch nicht in den generierten Typen.
+        (supabase as any).rpc("get_sitter_reviews", { _sitter_profile_id: id! }),
         supabase.from("sitter_time_slots").select("day_of_week, time_slot").eq("sitter_profile_id", id!),
         supabase.from("sitter_educations").select("education_type, label").eq("sitter_profile_id", id!),
-        supabase.from("sitter_verifications").select("verification_source, skills_summary, qualification_type, status, verified_at").eq("sitter_profile_id", id!),
+        // Tabelle ist nur für den eigenen Sitter lesbar. Eltern bekommen eingesehene Referenzen über die Funktion.
+        (supabase as any).rpc("get_sitter_referenzen", { _sitter_profile_id: id! }),
         supabase.from("sitter_care_competencies").select("care_need_type").eq("sitter_profile_id", id!),
       ]);
       setReviews(revRes.data || []);
@@ -274,19 +302,36 @@ const SitterDetail = () => {
           </motion.div>
         )}
 
+        {/* #81: Eltern lernen den Sitter erst kennen. Erst nach zwei Ja wird "Jetzt anfragen" frei. */}
+        {mussKennenlernen ? (
+          <KennenlernenKarte
+            eintrag={kennenlernen}
+            sitterProfileId={id}
+            name={sitter.profiles?.full_name || undefined}
+            onChanged={ladeKennenlernen}
+          />
+        ) : !istEltern || kennenlernenGeladen ? (
+        <>
         <Button
           onClick={() => {
             if (!user) { toast.error("Bitte melde dich an."); navigate("/auth"); return; }
             if (timeSlots.length === 0) { toast.error("Keine Verfügbarkeiten eingetragen."); return; }
             setAvailabilityDialogOpen(true);
           }}
+          disabled={!sitter.fuehrungszeugnis_current}
           className="w-full py-6 rounded-card font-bold text-base"
         >
           <Calendar className="w-5 h-5 mr-2" />
           Jetzt anfragen
         </Button>
+        {!sitter.fuehrungszeugnis_current && (
+          <p className="text-xs text-muted-foreground text-center">{ANFRAGE_OHNE_FZ_HINWEIS}</p>
+        )}
+        </>
+        ) : null}
 
         <ContactSitterButton sitterUserId={sitter.profiles?.user_id} />
+        <AntwortzeitHinweis sitterProfileId={id} />
 
         {/* Bio */}
         {sitter.profiles?.bio && (
@@ -317,26 +362,23 @@ const SitterDetail = () => {
                 ))}
               </div>
             )}
-            {verifications.filter((v: any) => v.verification_source === "referenz" && v.status === "admin_confirmed").length > 0 && (
+            {verifications.length > 0 && (
               <div className="space-y-1.5 mt-2">
                 <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
                   {referenceSeenLabel(
                     verifications
-                      .filter((v: any) => v.verification_source === "referenz" && v.status === "admin_confirmed")
-                      .map((v: any) => v.verified_at as string | null)
+                      .map((v: any) => v.eingesehen_am as string | null)
                       .filter(Boolean)
                       .sort()
                       .pop(),
                   )}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
-                  {verifications
-                    .filter((v: any) => v.verification_source === "referenz" && v.status === "admin_confirmed")
-                    .map((v: any, i: number) => (
-                      <Badge key={i} className="text-xs rounded-lg bg-rose-50 text-rose-600 border-rose-200">
-                        ❤️ {v.skills_summary ? v.skills_summary.split(",")[0].trim() : v.qualification_type || "Praxiserfahrung"}
-                      </Badge>
-                    ))}
+                  {verifications.map((v: any, i: number) => (
+                    <Badge key={i} className="text-xs rounded-lg bg-rose-50 text-rose-600 border-rose-200">
+                      ❤️ {v.bezeichnung || "Praxiserfahrung"}
+                    </Badge>
+                  ))}
                 </div>
               </div>
             )}
@@ -439,6 +481,9 @@ const SitterDetail = () => {
         </div>
 
         <p className="text-xs text-muted-foreground text-center">Nachricht und Anfrage sind kostenlos und unverbindlich.</p>
+        <div className="flex justify-center pt-2">
+          <MeldenButton reportedUserId={sitter.profiles?.user_id} context="profil" />
+        </div>
       </div>
 
       {/* Verfügbarkeits-Popup */}

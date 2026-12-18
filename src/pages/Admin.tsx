@@ -37,6 +37,7 @@ import {
 import NachweisSightingDialog, { type NachweisDialogValues } from "@/components/NachweisSightingDialog";
 import AppShell from "@/components/AppShell";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import AdminMeldungen from "@/components/AdminMeldungen";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -438,7 +439,7 @@ const Admin = () => {
     if (error) {
       toast.error("Fehler: " + error.message);
     } else {
-      toast.success(newStatus === "validated" ? "Dokument validiert" : "Dokument abgelehnt");
+      toast.success(newStatus === "validated" ? "Als eingesehen vermerkt" : "Dokument abgelehnt");
       fetchData();
     }
     setDocDialog(null);
@@ -723,9 +724,9 @@ const Admin = () => {
   const filteredVerifications = verifications.filter((v) => verFilter === "all" || v.status === verFilter);
 
   const docStatusBadge = (status: string) => {
-    if (status === "validated") return <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200">✅ Validiert</Badge>;
+    if (status === "validated") return <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200">✅ Eingesehen</Badge>;
     if (status === "rejected") return <Badge className="bg-rose-100 text-rose-800 border-rose-200">❌ Abgelehnt</Badge>;
-    if (status === "ai_checked") return <Badge className="bg-blue-100 text-blue-800 border-blue-200">🤖 KI-geprüft</Badge>;
+    if (status === "ai_checked") return <Badge className="bg-blue-100 text-blue-800 border-blue-200">🤖 KI-Vorschlag</Badge>;
     return <Badge className="bg-amber-100 text-amber-800 border-amber-200">⏳ Offen</Badge>;
   };
 
@@ -836,7 +837,7 @@ const Admin = () => {
         </div>
 
         <Tabs defaultValue="documents" className="w-full">
-          <TabsList className="grid w-full grid-cols-4 mb-8">
+          <TabsList className="grid w-full grid-cols-5 mb-8">
             <TabsTrigger value="documents">Dokumente</TabsTrigger>
             <TabsTrigger value="users">Nutzer</TabsTrigger>
             <TabsTrigger value="verifications">KI-Check</TabsTrigger>
@@ -846,16 +847,21 @@ const Admin = () => {
                 <span className="absolute -top-1 -right-1 w-3 h-3 bg-rose-500 rounded-full border-2 border-white" />
               )}
             </TabsTrigger>
+            <TabsTrigger value="meldungen">Meldungen</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="meldungen">
+            <AdminMeldungen />
+          </TabsContent>
 
           {/* ============ DOCUMENTS TAB ============ */}
           <TabsContent value="documents">
             <Card>
               <CardHeader>
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                  <CardTitle>Dokumente prüfen</CardTitle>
+                  <CardTitle>Dokumente einsehen</CardTitle>
                   <div className="flex gap-2 flex-wrap">
-                    {([["all", "Alle"], ["pending", "⏳ Offen"], ["ai_checked", "🤖 KI-geprüft"], ["validated", "✅ Validiert"], ["rejected", "❌ Abgelehnt"]] as const).map(([key, label]) => (
+                    {([["all", "Alle"], ["pending", "⏳ Offen"], ["ai_checked", "🤖 KI-Vorschlag"], ["validated", "✅ Eingesehen"], ["rejected", "❌ Abgelehnt"]] as const).map(([key, label]) => (
                       <Button key={key} size="sm" variant={docFilter === key ? "default" : "outline"} onClick={() => setDocFilter(key as any)} className="text-xs h-7">
                         {label}
                       </Button>
@@ -1104,7 +1110,7 @@ const Admin = () => {
                     <Brain className="w-5 h-5" /> KI-Dokumentencheck
                   </CardTitle>
                   <div className="flex gap-2 flex-wrap">
-                    {([["all", "Alle"], ["ai_checked", "🤖 KI-geprüft"], ["admin_confirmed", "✅ Bestätigt"], ["rejected", "❌ Abgelehnt"]] as const).map(([key, label]) => (
+                    {([["all", "Alle"], ["ai_checked", "🤖 KI-Vorschlag"], ["admin_confirmed", "✅ Bestätigt"], ["rejected", "❌ Abgelehnt"]] as const).map(([key, label]) => (
                       <Button key={key} size="sm" variant={verFilter === key ? "default" : "outline"} onClick={() => setVerFilter(key as any)} className="text-xs h-7">
                         {label}
                       </Button>
@@ -1138,7 +1144,7 @@ const Admin = () => {
                                 <CheckCircle2 className="w-3 h-3 mr-1" /> Bestätigt
                               </Badge>
                             ) : v.status === "ai_checked" ? (
-                              <Badge className="bg-blue-100 text-blue-800 border-blue-200">🤖 KI-geprüft</Badge>
+                              <Badge className="bg-blue-100 text-blue-800 border-blue-200">🤖 KI-Vorschlag</Badge>
                             ) : (
                               <Badge variant="outline">{v.status}</Badge>
                             )}
@@ -1217,7 +1223,7 @@ const Admin = () => {
       <Dialog open={!!docDialog} onOpenChange={() => setDocDialog(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{docDialog?.action === "validate" ? "Dokument validieren" : "Dokument ablehnen"}</DialogTitle>
+            <DialogTitle>{docDialog?.action === "validate" ? "Als eingesehen vermerken" : "Dokument ablehnen"}</DialogTitle>
             <DialogDescription>
               {docDialog?.doc && `${sitterNameMap[docDialog.doc.sitter_profile_id] || "Sitter"} – ${docDialog.doc.document_type}`}
             </DialogDescription>
@@ -1231,7 +1237,7 @@ const Admin = () => {
               className={docDialog?.action === "validate" ? "bg-emerald-600 hover:bg-emerald-700" : "bg-rose-600 hover:bg-rose-700"}
             >
               {submitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              {docDialog?.action === "validate" ? "Validieren" : "Ablehnen"}
+              {docDialog?.action === "validate" ? "Eingesehen" : "Ablehnen"}
             </Button>
           </DialogFooter>
         </DialogContent>

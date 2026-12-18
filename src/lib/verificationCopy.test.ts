@@ -86,4 +86,21 @@ describe("Sitter-Nachweise heißen 'eingesehen' (#66)", () => {
     expect(admin).not.toMatch(/<TableHead>Verifiziert<\/TableHead>/);
     expect(admin).not.toMatch(/\/> Verifiziert/);
   });
+
+  it("Admin-Bereich sagt nie geprüft, verifiziert oder validiert (#92)", () => {
+    const admin = readFileSync(resolve("src/pages/Admin.tsx"), "utf8");
+    expect(admin).not.toMatch(/geprüft/i);
+    expect(admin).not.toMatch(/verifiziert/i);
+    expect(admin).not.toMatch(/validiert|validieren/i);
+    expect(admin).toMatch(/KI-Vorschlag/);
+  });
+});
+
+describe("Anfrage ohne eingesehenes Führungszeugnis (F3)", () => {
+  it("Hinweis spricht Eltern mit ihr an und sagt nie geprüft", async () => {
+    const { ANFRAGE_OHNE_FZ_HINWEIS } = await import("./verificationCopy");
+    expect(ANFRAGE_OHNE_FZ_HINWEIS).toMatch(/eingesehen/);
+    expect(ANFRAGE_OHNE_FZ_HINWEIS).toMatch(/könnt ihr/);
+    expect(ANFRAGE_OHNE_FZ_HINWEIS).not.toMatch(/geprüft|verifiziert/i);
+  });
 });

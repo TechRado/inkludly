@@ -288,7 +288,10 @@ describe("request contract", () => {
     expect(invoke).toMatch(/document_id:\s*docData\.id/);
 
     const detail = readFileSync(resolve("src/pages/SitterDetail.tsx"), "utf8");
-    expect(detail).toMatch(/verification_source === "referenz" && v\.status === "admin_confirmed"/);
+    // Nur von einem Menschen eingesehene Referenzen, gefiltert in der Datenbank.
+    expect(detail).toMatch(/rpc\("get_sitter_referenzen"/);
+    const referenzen = readFileSync(resolve("supabase/migrations/20261218000100_referenzen_fuer_eltern.sql"), "utf8");
+    expect(referenzen).toMatch(/v\.verification_source = 'referenz'\s+AND v\.status = 'admin_confirmed'/);
     expect(detail).not.toMatch(/is_ai_verified/);
     expect(detail).not.toMatch(/KI-vorgeprüft/);
 
@@ -299,7 +302,8 @@ describe("request contract", () => {
     expect(card).not.toMatch(/KI-vorgeprüft/);
     expect(card).not.toMatch(/is_ai_verified/);
     expect(card).toMatch(/NachweisHakenButton nachweis=\{nachweis\}/);
-    expect(card).toMatch(/verificationRankingPoints\(sitter\)/);
+    // #78: Ranking nur noch im Server, die Karte rechnet keine Punkte.
+    expect(card).not.toMatch(/verificationRankingPoints/);
 
     expect(source).toMatch(/authClient\s*\.from\("sitter_documents"\)/);
     expect(source).toMatch(/error: "Internal error"/);

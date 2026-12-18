@@ -10,7 +10,7 @@ Heute ab 21 Uhr: Go-live Teil 3 (17.12. abends) in `docs/deploy/GO-LIVE-ALEX.md`
 
 ## Letzte Übergabe
 
-17.12., 23:20, Claude (Coder, Nachtlauf). Erledigt (alles als PR, nichts live): Sicherheitslücken #116 bis #122 und #131, #69, #78 Ranking im Server, #81 Kennenlernen-Pflicht, #90, #92, #110. Offen: alle diese PRs warten auf QK (#148 bis #159, dazu #125). #70 Löschfrist braucht Alex' Definition von "letzte Tätigkeit". #147 lokal nicht nachstellbar (3 von 3 Läufen grün auf 4 Kernen). Nächster Schritt: QK der PRs, danach Einspiel-Liste der neuen Migrationen 20261217000600 bis 001300 für Alex.
+18.12., 12:50, Claude (Coder). Erledigt: fast alle Coder-PRs vom 17. und 18.12. sind gemergt (Sicherheitslücken, Ranking, Kennenlernen, Löschfrist Führungszeugnis, inaktive Sitter ausblenden, Meldefunktion, Konto löschen, Antwortzeit, Anfrage nur mit Führungszeugnis). Offen: #125 und #157 warten auf QK; nichts davon ist live, die Seite ist offline. Nächster Schritt: Einspiel-Liste aller neuen Migrationen auf main für einen Lovable-Abend. Vorher noch: Erledigt: Fehler beim Passwort-Zurücksetzen ("Lock ... stole it") behoben, Ursache war useAuth (PR offen). Offen: Merge, danach in der Lovable-Vorschau Passwort zurücksetzen testen. Nächster Schritt: Alex prüft, ob er mit dem neuen Passwort ins Admin-Konto kommt.
 
 ## Was ist wo?
 
@@ -30,10 +30,9 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 | --- | --- | --- |
 | Go-live Teil 3: Datei 08, Funktionen, Kontrolle 08b | Alex klickt, Claude prüft | heute ab 21 Uhr |
 | Klick-Test in der Lovable-Vorschau | Claude | nach Teil 3 |
-| #105 live-smoke aussetzen | Coder | PR #125, wartet auf QK |
-| Sicherheitslücken #116, #118, #120 bis #122, neue Fachkräfte ohne Sitterprofil #131 | Coder | PRs #148 bis #153, warten auf QK |
-| Ranking im Server #78, Kennenlernen-Pflicht #81, kleinere Punkte #69, #90, #92, #110 | Coder | PRs #154 bis #159, warten auf QK |
-| Löschfrist Führungszeugnis-Vermerke #70 | Alex entscheidet "letzte Tätigkeit", dann Coder | offen |
+| live-smoke bis zum Launch ausgesetzt, Variable LIVE_SMOKE_ENABLED (#105) | Coder | PR #125, wartet auf QK |
+| Sicherheitslücken #114 bis #122, Ranking #78, Kennenlernen #81, Meldefunktion, Konto löschen, Antwortzeit, Anfrage nur mit Führungszeugnis | Coder | auf main gemergt (18.12.), noch nicht live |
+| Neue Migrationen auf main seit 17.12. als ein Paket einspielen | Alex klickt im Lovable-Chat, Claude bereitet Liste vor | an einem Abend Mo bis Do ab 21 Uhr |
 
 ## Als Nächstes
 
@@ -75,7 +74,7 @@ Gemergt: #37, #71, #73, #74, #82, #83, #84, #86, #88, #91, #93, #123, #124, #136
 - Neu: Rechner-Kern 2027 mit Tests, für Nutzer unsichtbar (Flag aus). Pflegegrad 5: 4.572 Euro für Betreuung, nicht 5.111. Werte vorläufig bis Bundesrat 18.12.
 - Neu: Familien können Sittern direkt aus dem Profil schreiben. Startseite und Registrierung sagen "Kostenlos für Familien und Sitter. Kein Abo."
 - Neu: Feedback-Dialog mit Alex' Text, ohne Antwortzeit-Versprechen. Alex wird bei neuem Feedback noch nicht benachrichtigt, nur im Admin-Bereich sichtbar.
-- Bekannt: live-smoke auf main ist rot, weil die Website offline ist (#105).
+- live-smoke ist bis zum Launch ausgesetzt (Variable LIVE_SMOKE_ENABLED, #105). Zum Launch setzt Alex die Variable auf `true`, Schritt in `docs/deploy/GO-LIVE-ALEX.md`.
 
 ### 16.12.2026
 
