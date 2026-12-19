@@ -1,16 +1,16 @@
 # inkludly Status
 
-Stand: 19.12.2026, 12:30. Zuletzt geändert von: Grok.
+Stand: 19.12.2026, 12:50. Zuletzt geändert von: Grok.
 
 Diese Datei ist die eine Wahrheit zum Projektstand. Claude und Grok lesen sie zu Beginn jeder Sitzung und aktualisieren sie nach jedem Merge. Das Dashboard in Claude zeigt denselben Inhalt.
 
 ## Muss Alex etwas tun?
 
-Mo 21.12. ab 21 Uhr: Teil 3, Teil 4 und Teil 5 in `docs/deploy/GO-LIVE-ALEX.md`. Datei 08, die Migrationen vom 17.12. und 18.12., die Server-Funktionen. Die Website bleibt offline.
+Mo 21.12. ab 21 Uhr: Teil 3, Teil 4 und Teil 5 in `docs/deploy/GO-LIVE-ALEX.md`. Datei 08, die Migrationen vom 17.12. und 18.12., die Server-Funktionen. Teil 5 mit Konto löschen nur, wenn `supabase/migrations/20261219000100_konto_loeschen_private_sitter.sql` auf main liegt und die Qualitätskontrolle den Nachzug freigibt. Die Website bleibt offline.
 
 ## Letzte Übergabe
 
-19.12., 12:30, Grok. Erledigt: eine Abend-Anleitung für Teil 3 bis 5 in `docs/deploy/GO-LIVE-ALEX.md`, STATUS auf 19.12. Offen: nichts davon ist live. Teil 3, 4 und 5 fehlen in der Datenbank. Nächster Schritt: Alex spielt die Pakete am Mo 21.12. ab 21 Uhr ein.
+19.12., 12:50, Grok. Erledigt: #187 auf main nachgezogen, Anleitung und STATUS und Rechner-Quelle. Der Nachzug für private Sitter-Daten liegt in #188. Offen: nichts davon ist live. Teil 5 nur nach Merge und Freigabe von #188. Nächster Schritt: QK von #187 und #188.
 
 18.12., 13:00, Claude (Coder). Erledigt: alle Coder-PRs vom 17. und 18.12. sind gemergt (Sicherheitslücken, Ranking, Kennenlernen, Löschfrist Führungszeugnis, inaktive Sitter ausblenden, Meldefunktion, Konto löschen, Antwortzeit, Anfrage nur mit Führungszeugnis, live-smoke pausiert). Offen: nichts davon ist live, die Seite ist offline. Nächster Schritt: Einspiel-Liste aller neuen Migrationen auf main für einen Lovable-Abend.
 
@@ -33,6 +33,7 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 | Was | Wer | Stand |
 | --- | --- | --- |
 | Abend-Anleitung Teil 3 bis 5 | Grok | PR #187, wartet auf QK |
+| Kontolöschen, private Sitter-Daten | Grok | PR #188, wartet auf QK |
 | Go-live Teil 3, 4 und 5 | Alex klickt, Qualitätskontrolle prüft | Mo 21.12. ab 21 Uhr, nach Merge der Anleitung |
 | Suche: Filter Fachkraft oder Privatperson, Vorstellungstext (#184) | Claude | Entwurf. Nicht mergen, bis Alex vier Fragen beantwortet |
 
@@ -55,6 +56,7 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 | Nr | Thema | Empfehlung |
 | --- | --- | --- |
 | #187 | Abend-Anleitung Teil 3 bis 5 und STATUS 19.12. | QK |
+| #188 | Konto löschen: private Sitter-Daten und Unterordner | QK, vor Teil 5 |
 | #184 | Suche: Filter Fachkraft oder Privatperson, Vorstellungstext Pflicht | Entwurf. Nicht mergen vor Alex' vier Antworten |
 | #160 | STATUS 18.12. mittags | überholt durch den STATUS-Stand 19.12. Nicht extra mergen |
 | #128 | Design-Critique der Landingpage | Januar, mit Design |
@@ -142,6 +144,7 @@ Was die App jetzt anders macht (vollständig nach Teil 2 und dem Einschalten der
 
 Format: Datum, Uhrzeit, wer, drei Zeilen (erledigt, offen, muss Alex etwas tun).
 
+- 19.12., 12:50, Grok: #187 ohne den Kontolösch-Fix. Fix liegt in #188. Offen: Pakete nicht live. Alex: Mo 21.12. ab 21 Uhr, Teil 5 nur nach #188.
 - 19.12., 12:30, Grok: Abend-Anleitung für Teil 3 bis 5 und STATUS 19.12. Offen: Pakete nicht live. Alex: Mo 21.12. ab 21 Uhr die Anleitung klicken.
 - 18.12., 13:00, Claude: Coder-PRs vom 17. und 18.12. gemergt. Nichts davon live. Alex: später ein Abend für die Migrationen.
 - 17.12., 12:55, Claude: Sechs Nacht-PRs geprüft und gemergt, Datenbank-Paket 08 gebaut (#107). Alex: damals Teil 3, der Abend ist verschoben.
