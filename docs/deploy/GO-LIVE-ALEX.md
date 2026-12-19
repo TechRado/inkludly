@@ -503,11 +503,13 @@ Teil 5 erst nach Freigabe.
 
 ## Teil 5: Migrationen und die Function delete-own-account (#183)
 
-Warnung: 18000500, die Nachzug-Datei 20261219000100 und delete-own-account nur, wenn die Qualitätskontrolle den Nachzug freigegeben hat. Sonst Teil 5 am Montag überspringen.
+Warnung: 18000500, die Nachzug-Datei supabase/migrations/20261219000100_konto_loeschen_private_sitter.sql und delete-own-account nur, wenn die Qualitätskontrolle den Nachzug freigegeben hat. Sonst Teil 5 am Montag überspringen.
+
+Die Nachzug-Datei kommt nicht aus diesem PR. Sie kommt aus dem eigenen Fix-PR. Erst einspielen, wenn diese Datei auf main liegt.
 
 Functions: neu delete-own-account. verify_jwt bleibt an.
-DB-Änderung: ja. Dazu die neue Datei 20261219000100.
-Commit: der Stand dieses Pull Requests, sobald er auf main ist. Die vier Dateien aus #183 liegen schon auf 4e887c3.
+DB-Änderung: ja. Dazu die Datei supabase/migrations/20261219000100_konto_loeschen_private_sitter.sql aus dem eigenen Fix-PR.
+Commit: die vier Dateien aus #183 liegen auf main. Die Nachzug-Datei liegt erst auf main, wenn der Fix-PR gemergt ist.
 Risiko: Nach 00600 können Familien nur Sitter mit eingesehenem Führungszeugnis anfragen. Testsitter ohne Vermerk sind dann in der Vorschau nicht anfragbar. Konto löschen ist für echte Konten endgültig. In der Vorschau nur mit Testkonto. Ohne 20261219000100 bleiben private Sitter-Daten nach dem Löschen liegen.
 Rückweg: Function delete-own-account im Lovable-Chat entfernen lassen. Dann je Datei die Rollback-Datei. Zuerst 20261219000100, dann 18000500. Die Versionszeile nur löschen, wenn Lovable die Datei als Migration geführt hat. Gelöschte Konten kommen nicht zurück.
 
@@ -565,7 +567,7 @@ SELECT has_function_privilege('authenticated', 'public.konto_daten_loeschen(uuid
 
 ### Teil 5, Datei 20261219000100
 
-Nur nach Freigabe der Qualitätskontrolle. Nach 00500, vor der Function.
+Die Datei supabase/migrations/20261219000100_konto_loeschen_private_sitter.sql kommt aus dem eigenen Fix-PR, nicht aus diesem PR. Nur nach Freigabe der Qualitätskontrolle. Nach 00500, vor der Function. Fehlt die Datei auf main: STOPP. Teil 5 nicht weiter.
 
 1. SQL-Editor. Datei supabase/migrations/20261219000100_konto_loeschen_private_sitter.sql komplett kopieren, Run.
 2. Kein Fehler: weiter zur Kontrolle. Fehler: STOPP. Function noch nicht deployen.
