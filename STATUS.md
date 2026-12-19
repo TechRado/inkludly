@@ -10,6 +10,8 @@ Heute ab 21 Uhr: Go-live Teil 3 (17.12. abends) in `docs/deploy/GO-LIVE-ALEX.md`
 
 ## Letzte Übergabe
 
+18.12., 14:55, Coder. Erledigt: lokaler vitest-Abbruch behoben (nwsapi 2.2.28, #185 gemergt).
+
 18.12., 13:00, Claude (Coder). Erledigt: alle Coder-PRs vom 17. und 18.12. sind gemergt (Sicherheitslücken, Ranking, Kennenlernen, Löschfrist Führungszeugnis, inaktive Sitter ausblenden, Meldefunktion, Konto löschen, Antwortzeit, Anfrage nur mit Führungszeugnis, live-smoke pausiert). Offen: nichts davon ist live, die Seite ist offline. Nächster Schritt: Einspiel-Liste aller neuen Migrationen auf main für einen Lovable-Abend.
 
 18.12., 12:45, Claude (Eltern- und Sitter-Dashboard). Erledigt: Vergleich beider Konten (Bericht in den Projektdateien unter berichte/), PR #174 mit klaren Fehlern und Gründer-Story in Alex' Worten für Eltern. Offen: Trust-Score ohne Prozent, Sichtbarkeits-Hinweis für Sitter. Nächster Schritt: QK und Merge von #174.
@@ -34,7 +36,7 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 | --- | --- | --- |
 | Go-live Teil 3: Datei 08, Funktionen, Kontrolle 08b | Alex klickt, Claude prüft | heute ab 21 Uhr |
 | Klick-Test in der Lovable-Vorschau | Claude | nach Teil 3 |
-| live-smoke bis zum Launch ausgesetzt, Variable LIVE_SMOKE_ENABLED (#105) | Coder | PR #125, wartet auf QK |
+| live-smoke bis zum Launch ausgesetzt, Variable LIVE_SMOKE_ENABLED (#105) | Coder | gemergt |
 | Sicherheitslücken #114 bis #122, Ranking #78, Kennenlernen #81, Meldefunktion, Konto löschen, Antwortzeit, Anfrage nur mit Führungszeugnis | Coder | auf main gemergt (18.12.), noch nicht live |
 | Neue Migrationen auf main seit 17.12. als ein Paket einspielen | Alex klickt im Lovable-Chat, Claude bereitet Liste vor | an einem Abend Mo bis Do ab 21 Uhr |
 
@@ -59,6 +61,7 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 | Nr | Thema | Empfehlung |
 | --- | --- | --- |
 | #107 | Go-live Teil 3: Datenbank-Paket 08 | mergen vor 21 Uhr |
+| #185 | Tests: nwsapi 2.2.28 gegen vitest-Timeout (#147) | QK, dann mergen |
 | #21 | Functions-Deploy: Migrationssperre | warten, solange keine Deploy-Secrets gesetzt werden |
 | #28 | DB-Hotfix Familien-Abschluss und Terminende (Migration) | neu aufsetzen und QK |
 | #26 | KI-Vorschlag serverseitig annehmen (Migration, CI rot, Konflikte) | später |
