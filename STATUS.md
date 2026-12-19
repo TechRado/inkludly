@@ -10,6 +10,8 @@ Heute ab 21 Uhr: Go-live Teil 3 (17.12. abends) in `docs/deploy/GO-LIVE-ALEX.md`
 
 ## Letzte Übergabe
 
+18.12., 14:55, Coder. Erledigt: Ursache für den lokalen vitest-Abbruch gefunden (nwsapi 2.2.27, Selektor ":modal" ruft sich selbst auf), Fix per nwsapi 2.2.28 in PR #185 (#147). Offen: QK und Merge. Nächster Schritt: QK prüft den PR.
+
 18.12., 12:45, Claude (Eltern- und Sitter-Dashboard). Erledigt: Vergleich beider Konten (Bericht in den Projektdateien unter berichte/), PR #174 mit klaren Fehlern und Gründer-Story in Alex' Worten für Eltern. Offen: Trust-Score ohne Prozent, Sichtbarkeits-Hinweis für Sitter. Nächster Schritt: QK und Merge von #174.
 
 18.12., 12:25, Claude. Erledigt: Fehler beim Passwort-Zurücksetzen ("Lock ... stole it") behoben, Ursache war useAuth (PR offen). Offen: Merge, danach in der Lovable-Vorschau Passwort zurücksetzen testen. Nächster Schritt: Alex prüft, ob er mit dem neuen Passwort ins Admin-Konto kommt.
@@ -34,6 +36,7 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 | Klick-Test in der Lovable-Vorschau | Claude | nach Teil 3 |
 | live-smoke bis zum Launch ausgesetzt, Variable LIVE_SMOKE_ENABLED (#105) | Coder | PR #125, wartet auf QK |
 | 9 Sicherheitslücken aus der RLS-Übersicht (#114 bis #122) | Coder | offen |
+| Lokaler vitest-Abbruch "Timeout calling onTaskUpdate" (#147) | Coder | PR #185, wartet auf QK |
 
 ## Als Nächstes
 
@@ -56,6 +59,7 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 | Nr | Thema | Empfehlung |
 | --- | --- | --- |
 | #107 | Go-live Teil 3: Datenbank-Paket 08 | mergen vor 21 Uhr |
+| #185 | Tests: nwsapi 2.2.28 gegen vitest-Timeout (#147) | QK, dann mergen |
 | #21 | Functions-Deploy: Migrationssperre | warten, solange keine Deploy-Secrets gesetzt werden |
 | #28 | DB-Hotfix Familien-Abschluss und Terminende (Migration) | neu aufsetzen und QK |
 | #26 | KI-Vorschlag serverseitig annehmen (Migration, CI rot, Konflikte) | später |
