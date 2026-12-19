@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, useMemo } from "react";
+import { VORSTELLUNG_DETAIL_TITEL } from "@/lib/vorstellung";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -337,9 +338,11 @@ const SitterDetail = () => {
         {sitter.profiles?.bio && (
           <div className="bg-card rounded-card border border-border p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
             <h2 className="font-bold text-foreground text-sm flex items-center gap-2 mb-2">
-              <Clock className="w-4 h-4 text-primary" /> Über mich
+              <Clock className="w-4 h-4 text-primary" /> {VORSTELLUNG_DETAIL_TITEL}
             </h2>
-            <p className="text-sm text-muted-foreground italic">"{sitter.profiles.bio}"</p>
+            <p className="text-sm text-foreground whitespace-pre-line leading-relaxed" data-testid="sitter-vorstellung">
+              {sitter.profiles.bio}
+            </p>
           </div>
         )}
 

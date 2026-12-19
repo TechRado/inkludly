@@ -2,6 +2,8 @@
 // Each validator returns ok + a flat { fieldKey: errorMessage } map,
 // so callers can render inline errors without re-deriving messages.
 
+import { VORSTELLUNG_FEHLT, VORSTELLUNG_MIN_ZEICHEN, VORSTELLUNG_ZU_KURZ } from "./vorstellung";
+
 export type ValidationResult = {
   ok: boolean;
   errors: Record<string, string>;
@@ -19,8 +21,9 @@ export function validateBasics(input: {
 
   if (!input.city?.trim()) errors.city = "Stadt ist erforderlich";
 
-  if (!input.bio?.trim()) errors.bio = "Bitte erzähl etwas über dich";
-  else if (input.bio.trim().length < 30) errors.bio = "Mindestens 30 Zeichen, damit Eltern dich kennenlernen";
+  // Vorstellungstext ist Pflicht für alle Sitter (Alex, 18.12.2026).
+  if (!input.bio?.trim()) errors.bio = VORSTELLUNG_FEHLT;
+  else if (input.bio.trim().length < VORSTELLUNG_MIN_ZEICHEN) errors.bio = VORSTELLUNG_ZU_KURZ;
 
   if (!input.avatarUrl) errors.avatar = "Ein Profilbild hilft beim Matching";
 

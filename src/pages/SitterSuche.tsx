@@ -10,6 +10,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AnimatePresence, motion } from "framer-motion";
 import { Skeleton } from "@/components/ui/skeleton";
+import { passtZuGruppe } from "@/lib/sitterGruppe";
 import SitterSearchFilters, { type SitterFilters, INITIAL_FILTERS } from "@/components/SitterSearchFilters";
 import SitterCard from "@/components/SitterCard";
 import {
@@ -77,6 +78,10 @@ const SitterSearch = () => {
       results = results.filter((m) => withinRadiusFilter(m.distanceKm, filters.radius));
     }
 
+    if (filters.gruppe !== "beide") {
+      results = results.filter((m) => passtZuGruppe(m.sitter.gruppe, filters.gruppe));
+    }
+
     if (filters.careNeeds.length > 0) {
       results = results.filter((m) => {
         const competencies: string[] = m.sitter.sitter_care_competencies?.map((c: any) => c.care_need_type) || [];
@@ -124,6 +129,7 @@ const SitterSearch = () => {
 
   const activeFilterCount =
     (filters.radius !== "all" ? 1 : 0) +
+    (filters.gruppe !== "beide" ? 1 : 0) +
     filters.careNeeds.length +
     filters.settings.length +
     (filters.nonSmoker ? 1 : 0) +

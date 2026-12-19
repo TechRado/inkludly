@@ -5,6 +5,13 @@ import { CigaretteOff, PawPrint, MapPin, Home, RotateCcw, Heart } from "lucide-r
 import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
+import {
+  SITTER_GRUPPE_FILTER_DEFAULT,
+  SITTER_GRUPPE_FILTER_HINT,
+  SITTER_GRUPPE_FILTER_LABEL,
+  SITTER_GRUPPE_FILTER_OPTIONS,
+  type SitterGruppeFilter,
+} from "@/lib/sitterGruppe";
 
 // Grouped diagnosis competencies — matches CareNeedsSelector
 const CARE_COMPETENCY_GROUPS = [
@@ -71,6 +78,8 @@ const SETTINGS = [
 
 export interface SitterFilters {
   radius: string;
+  // Fachkraft, Privatperson oder beide (Standard).
+  gruppe: SitterGruppeFilter;
   careNeeds: string[];
   settings: string[];
   nonSmoker: boolean;
@@ -80,6 +89,7 @@ export interface SitterFilters {
 
 export const INITIAL_FILTERS: SitterFilters = {
   radius: "all",
+  gruppe: SITTER_GRUPPE_FILTER_DEFAULT,
   careNeeds: [],
   settings: [],
   nonSmoker: false,
@@ -184,6 +194,7 @@ export default function SitterSearchFilters({ filters, onChange, onReset, showFa
 
   const activeCount =
     (filters.radius !== "all" ? 1 : 0) +
+    (filters.gruppe !== SITTER_GRUPPE_FILTER_DEFAULT ? 1 : 0) +
     filters.careNeeds.length +
     filters.settings.length +
     (filters.nonSmoker ? 1 : 0) +
@@ -222,6 +233,35 @@ export default function SitterSearchFilters({ filters, onChange, onReset, showFa
             <SelectItem value="30">Bis 30 km</SelectItem>
           </SelectContent>
         </Select>
+      </div>
+
+      {/* Fachkraft oder Privatperson */}
+      <div className="space-y-1.5">
+        <Label id="filter-gruppe-label" className="text-xs font-semibold text-muted-foreground">
+          {SITTER_GRUPPE_FILTER_LABEL}
+        </Label>
+        <div role="radiogroup" aria-labelledby="filter-gruppe-label" className="flex flex-wrap gap-1.5">
+          {SITTER_GRUPPE_FILTER_OPTIONS.map((opt) => {
+            const active = filters.gruppe === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => onChange({ ...filters, gruppe: opt.value })}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border ${
+                  active
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-background text-muted-foreground border-border hover:border-primary/50"
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-xs text-muted-foreground">{SITTER_GRUPPE_FILTER_HINT}</p>
       </div>
 
       {/* Diagnose-Gruppen */}
