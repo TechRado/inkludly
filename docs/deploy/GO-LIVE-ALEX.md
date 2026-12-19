@@ -18,7 +18,9 @@ Weg zum Lovable-Chat: den Text aus dem Kasten unverändert senden. Nichts dazusc
 
 Stimmt ein Wert nicht, oder kommt ein Fehler: STOPP. Nicht noch einmal Run. Nicht den nächsten Schritt. Nichts selbst zurücksetzen. Den Text oder Screenshot an die Qualitätskontrolle schicken.
 
-Rückweg nur, wenn die Qualitätskontrolle es sagt. Dann die genannte Rollback-Datei im SQL-Editor. Danach die Versionszeile löschen, falls sie da ist. Die Dateien vom 17.12. und 18.12. schreiben die Versionszeile nicht selbst.
+Rückweg nur, wenn die Qualitätskontrolle es sagt. Dann die genannte Rollback-Datei im SQL-Editor.
+
+Versionsliste: Wer eine Migration im SQL-Editor ausführt, bekommt keine Zeile in supabase_migrations.schema_migrations. Das DELETE aus schema_migrations beim Rückweg ist nur nötig, wenn Lovable die Datei als Migration geführt hat. 0 gelöschte Zeilen sind kein Fehler. Die Dateien vom 17.12., 18.12. und 19.12. schreiben die Versionszeile nicht selbst.
 
 CERTIFICATE_AI_REVIEW_ENABLED nicht setzen. Kein Geheimnis in den Chat, nicht ins Repo, nicht in diese Anleitung.
 
@@ -86,6 +88,7 @@ Rückweg Funktion: nur auf Ansage. Im Lovable-Chat die beiden Funktionen auf den
 3. Erwartet: jede Zeile ok = true. Nur zeitplan darf false sein, wenn Schritt 1b nötig war.
 4. Die Zeilen heißen: frist_fuehrungszeugnis_7_tage, spalte_erinnerung, zeitplan, radius_max_50, faehigkeiten_kann_ich, suche_mit_faehigkeiten, nachweis_vermerke, nachweis_stichtag, loeschen_mit_vermerk, haken_funktion.
 5. Steht irgendwo false, außer zeitplan nach Schritt 1b: STOPP. Datei 08 nicht noch einmal. Ergebnis an die Qualitätskontrolle.
+6. Das Ergebnis von 08b an die Qualitätskontrolle schicken. Ohne diese Freigabe nicht mit Teil 4a anfangen.
 
 Rückweg Teil 3, nur auf Ansage, in dieser Reihenfolge:
 - supabase/rollbacks/20261216001400_rollback.sql
@@ -104,7 +107,9 @@ Functions: keine.
 DB-Änderung: ja. Nur Policies und Rechte. Keine Daten.
 Commit: 518aae5. Darin #126, #127, #129, #130, #132.
 Risiko: Ein übersehener App-Weg bekommt einen Rechtefehler. Altkonten ohne Rolle können nach 0500 nichts Neues anlegen. Darum zuerst die Zählung.
-Rückweg: je Datei die Rollback-Datei in supabase/rollbacks/, danach die Versionszeile löschen. Keine Daten betroffen.
+Rückweg: je Datei die Rollback-Datei in supabase/rollbacks/. Die Versionszeile nur löschen, wenn Lovable die Datei als Migration geführt hat. 0 Zeilen sind kein Fehler. Keine Daten betroffen.
+
+Bedingungen der Qualitätskontrolle: Teil 3 muss fertig sein. Datei 08a muss ok = true gezeigt haben. CERTIFICATE_AI_REVIEW_ENABLED nicht setzen. 08b muss an die Qualitätskontrolle gegangen sein. Die Zählung vor den fünf Dateien muss viermal 0 ergeben. Sonst STOPP.
 
 Reihenfolge der Dateien:
 1. supabase/migrations/20261217000100_matching_nur_mit_login.sql
@@ -237,7 +242,9 @@ Functions: keine.
 DB-Änderung: ja.
 Commit: cbfd215. Darin #148, #149, #150, #151, #152, #156, #158, #159, #161, #162, #164.
 Risiko: Die Sortierung der Suche ändert sich. Sitter ohne Login seit 60 Tagen verschwinden aus der Suche. Der erste Lauf der Löschfrist löscht überfällige Führungszeugnis-Vermerke. Das ist gewollt und kommt nicht zurück. Ohne 01300 kann in der Vorschau niemand buchen, die Vorschau hat den neuen App-Stand schon.
-Rückweg: je Datei die Rollback-Datei, danach Versionszeile löschen. Bei 00700, 01000, 01300 und 18000100 zuerst das Frontend zurück. Gelöschte Vermerke aus 18000200 kommen nicht zurück.
+Rückweg: je Datei die Rollback-Datei. Die Versionszeile nur löschen, wenn Lovable die Datei als Migration geführt hat. 0 Zeilen sind kein Fehler. Bei 00700, 01000, 01300 und 18000100 zuerst das Frontend zurück. Gelöschte Vermerke aus 18000200 kommen nicht zurück. Rückweg Pflicht: zuerst 18000300, dann 18000200. Grund: der Rollback von 18000200 löscht sitter_letzte_taetigkeit, und 18000300 braucht diese Funktion.
+
+Bedingungen der Qualitätskontrolle: Teil 3 muss fertig sein. Datei 08a muss ok = true gezeigt haben. CERTIFICATE_AI_REVIEW_ENABLED nicht setzen. 08b muss an die Qualitätskontrolle gegangen sein. Teil 4a muss fertig sein.
 
 Die Dateien 20261217000600 bis 20261218000300 haben ältere Zeitstempel als 20261218000400 bis 0700. Heute nur diese elf, streng nach Zeitstempel. 00400 bis 00700 gehören zu Teil 5.
 
@@ -455,9 +462,10 @@ WHERE greatest(s.viewed_at::timestamptz,
       < now() - interval '6 months';
 ```
 
-6. Die Zahl an die Qualitätskontrolle. Kein Sollwert in der Notiz. Fehler bei der Abfrage: STOPP.
-7. Anderer Kontrollwert: STOPP.
-8. Rückweg: supabase/rollbacks/20261218000200_rollback.sql, danach die Versionszeile 20261218000200 löschen. Schon gelöschte Vermerke kommen nicht zurück. Diese Rollback-Datei löscht auch sitter_letzte_taetigkeit. Deshalb 18000300 zuerst zurücknehmen, falls 18000300 schon lief.
+6. Die Zahl sofort an die Qualitätskontrolle schicken. Kein Sollwert in der Notiz. Fehler bei der Abfrage: STOPP.
+7. Auf die Freigabe warten. Die erste Löschung kommt mit dem ersten Lauf um 04:45 MEZ. Vor diesem Lauf muss die Freigabe da sein. Ohne Freigabe nicht mit 18000300 anfangen.
+8. Anderer Kontrollwert: STOPP.
+9. Rückweg: zuerst 18000300 zurück, falls 18000300 schon lief. Dann supabase/rollbacks/20261218000200_rollback.sql. Die Versionszeile nur löschen, wenn Lovable die Datei als Migration geführt hat. Schon gelöschte Vermerke kommen nicht zurück. Der Rollback von 18000200 löscht sitter_letzte_taetigkeit. Deshalb ist 18000300 zuerst Pflicht.
 
 ### Teil 4b, vor Datei 18000300: inaktive Sitter zählen (nur lesen)
 
@@ -473,34 +481,47 @@ WHERE greatest(coalesce(u.last_sign_in_at, '-infinity'),
       < now() - interval '60 days';
 ```
 
-Die Zahl an die Qualitätskontrolle. Fehler: STOPP. Datei 18000300 erst nach Freigabe.
+Die Zahl noch einmal an die Qualitätskontrolle schicken. Das ist die zweite Meldung, nach der Zahl aus 18000200. Fehler: STOPP. Datei 18000300 erst nach Freigabe.
 
 ### Teil 4b, Datei 18000300
 
 1. SQL-Editor. Datei supabase/migrations/20261218000300_inaktive_sitter_ausblenden.sql komplett kopieren, Run.
-2. Die Notiz hat keine Kontrolle danach. Erwartet hier nur: kein Fehler. Fehler: STOPP.
-3. Rückweg: supabase/rollbacks/20261218000300_rollback.sql, danach die Versionszeile 20261218000300 löschen. Die Suche ist danach wieder wie nach 01200. Nichts wurde gelöscht.
+2. Kein Fehler: weiter zur Kontrolle. Fehler: STOPP.
+3. Kontrolle, nur lesen:
+
+```sql
+SELECT public.sitter_inaktiv_nach_tagen() AS tage,
+       has_function_privilege('anon', 'public.sitter_letzte_taetigkeit(uuid)', 'EXECUTE') AS anon_ok,
+       has_function_privilege('authenticated', 'public.sitter_letzte_taetigkeit(uuid)', 'EXECUTE') AS auth_ok;
+```
+
+4. Erwartet: tage = 60, anon_ok = false, auth_ok = false.
+5. Anderer Wert: STOPP.
+6. Rückweg: supabase/rollbacks/20261218000300_rollback.sql. Die Versionszeile nur löschen, wenn Lovable die Datei als Migration geführt hat. Die Suche ist danach wieder wie nach 01200. Nichts wurde gelöscht. Wenn auch 18000200 zurück soll: zuerst dieser Rückweg, dann 18000200.
 
 Teil 5 erst nach Freigabe.
 
-## Teil 5: vier Migrationen und die Function delete-own-account (#183)
+## Teil 5: Migrationen und die Function delete-own-account (#183)
+
+Warnung: 18000500, die Nachzug-Datei 20261219000100 und delete-own-account nur, wenn die Qualitätskontrolle den Nachzug freigegeben hat. Sonst Teil 5 am Montag überspringen.
 
 Functions: neu delete-own-account. verify_jwt bleibt an.
-DB-Änderung: ja.
-Commit: 4e887c3. Darin #165, #166, #167, #168.
-Risiko: Nach 00600 können Familien nur Sitter mit eingesehenem Führungszeugnis anfragen. Testsitter ohne Vermerk sind dann in der Vorschau nicht anfragbar. Konto löschen ist für echte Konten endgültig. In der Vorschau nur mit Testkonto.
-Rückweg: Function delete-own-account im Lovable-Chat entfernen lassen. Dann je Datei die Rollback-Datei, danach Versionszeile löschen. Gelöschte Konten kommen nicht zurück.
+DB-Änderung: ja. Dazu die neue Datei 20261219000100.
+Commit: der Stand dieses Pull Requests, sobald er auf main ist. Die vier Dateien aus #183 liegen schon auf 4e887c3.
+Risiko: Nach 00600 können Familien nur Sitter mit eingesehenem Führungszeugnis anfragen. Testsitter ohne Vermerk sind dann in der Vorschau nicht anfragbar. Konto löschen ist für echte Konten endgültig. In der Vorschau nur mit Testkonto. Ohne 20261219000100 bleiben private Sitter-Daten nach dem Löschen liegen.
+Rückweg: Function delete-own-account im Lovable-Chat entfernen lassen. Dann je Datei die Rollback-Datei. Zuerst 20261219000100, dann 18000500. Die Versionszeile nur löschen, wenn Lovable die Datei als Migration geführt hat. Gelöschte Konten kommen nicht zurück.
 
 Reihenfolge:
 1. supabase/migrations/20261218000400_meldungen.sql
 2. supabase/migrations/20261218000500_konto_selbst_loeschen.sql
-3. Edge Function delete-own-account
-4. supabase/migrations/20261218000600_anfrage_nur_mit_fuehrungszeugnis.sql
-5. supabase/migrations/20261218000700_antwortzeit.sql
+3. supabase/migrations/20261219000100_konto_loeschen_private_sitter.sql
+4. Edge Function delete-own-account
+5. supabase/migrations/20261218000600_anfrage_nur_mit_fuehrungszeugnis.sql
+6. supabase/migrations/20261218000700_antwortzeit.sql
 
-Zuerst die Migration 00500, dann die Function. Ohne Migration antwortet die Function mit Fehler und löscht nichts.
+Zuerst 00500, dann der Nachzug, dann die Function. Ohne 00500 antwortet die Function mit Fehler und löscht nichts. Ohne den Nachzug bleiben private Sitter-Daten liegen.
 
-Chat-Text aus #183, ohne Website-Schritt. Nur nutzen, wenn die Qualitätskontrolle den Chat-Weg sagt. Der Issue-Text spielt alle vier Dateien und danach die Function. Die Function darf erst nach 00500. Deshalb Hauptweg: SQL-Editor, nach 00500 die Function, dann 00600 und 00700.
+Chat-Text aus #183, ohne Website-Schritt. Der Issue-Text kennt den Nachzug noch nicht. Deshalb Hauptweg: SQL-Editor, Datei für Datei. Den Chat-Text nur nutzen, wenn die Qualitätskontrolle den Chat-Weg sagt, und danach den Nachzug extra einspielen.
 
 ```text
 Bitte wende diese vier Migrationsdateien aus dem Repository unverändert und in dieser Reihenfolge auf die Datenbank an:
@@ -512,7 +533,7 @@ Danach deploye die Edge Function supabase/functions/delete-own-account unveränd
 Ändere nichts an den Dateien, an anderem Code oder an Daten. Die Website bleibt offline. Schalte die Website nicht frei. Sag mir, ob jeder Schritt ohne Fehler durchlief.
 ```
 
-Wenn der Chat-Weg genutzt wird: die Function trotzdem erst nach 00500 prüfen. Die vier Kontrollen danach trotzdem laufen lassen.
+Wenn der Chat-Weg genutzt wird: nach 00500 zuerst supabase/migrations/20261219000100_konto_loeschen_private_sitter.sql, dann die Function. Die Kontrollen danach trotzdem laufen lassen. Ohne Freigabe des Nachzugs den Chat-Text nicht senden.
 
 ### Teil 5, Datei 18000400
 
@@ -540,7 +561,25 @@ SELECT has_function_privilege('authenticated', 'public.konto_daten_loeschen(uuid
 
 3. Erwartet: auth_ok = false, service_ok = true.
 4. Anderer Wert: STOPP. Function noch nicht deployen.
-5. Rückweg: zuerst Function entfernen, falls sie schon da ist. Dann Frontend zurück. Dann supabase/rollbacks/20261218000500_rollback.sql, danach die Versionszeile 20261218000500 löschen.
+5. Rückweg: zuerst Function entfernen, falls sie schon da ist. Dann den Nachzug 20261219000100 zurück, falls er schon lief. Dann Frontend zurück. Dann supabase/rollbacks/20261218000500_rollback.sql. Die Versionszeile nur löschen, wenn Lovable die Datei als Migration geführt hat.
+
+### Teil 5, Datei 20261219000100
+
+Nur nach Freigabe der Qualitätskontrolle. Nach 00500, vor der Function.
+
+1. SQL-Editor. Datei supabase/migrations/20261219000100_konto_loeschen_private_sitter.sql komplett kopieren, Run.
+2. Kein Fehler: weiter zur Kontrolle. Fehler: STOPP. Function noch nicht deployen.
+3. Kontrolle, nur lesen:
+
+```sql
+SELECT pg_get_functiondef('public.konto_daten_loeschen(uuid)'::regprocedure) LIKE '%sitter_profiles_private%' AS private_dabei,
+       has_function_privilege('authenticated', 'public.konto_daten_loeschen(uuid)', 'EXECUTE') AS auth_ok,
+       has_function_privilege('service_role', 'public.konto_daten_loeschen(uuid)', 'EXECUTE') AS service_ok;
+```
+
+4. Erwartet: private_dabei = true, auth_ok = false, service_ok = true.
+5. Anderer Wert: STOPP. Function noch nicht deployen.
+6. Rückweg: zuerst Function entfernen, falls sie schon da ist. Dann supabase/rollbacks/20261219000100_rollback.sql. Das stellt die Funktion auf den Stand von 0500 zurück. Die Versionszeile nur löschen, wenn Lovable die Datei als Migration geführt hat.
 
 ### Teil 5, Function delete-own-account
 
@@ -570,14 +609,31 @@ Die Zahl an die Qualitätskontrolle. Fehler: STOPP. Datei 18000600 erst nach Fre
 ### Teil 5, Datei 18000600
 
 1. SQL-Editor. Datei supabase/migrations/20261218000600_anfrage_nur_mit_fuehrungszeugnis.sql komplett kopieren, Run.
-2. Die Notiz hat keine Kontrolle danach. Erwartet hier nur: kein Fehler. Fehler: STOPP.
-3. Rückweg: supabase/rollbacks/20261218000600_rollback.sql, danach die Versionszeile 20261218000600 löschen. Keine Daten betroffen.
+2. Kein Fehler: weiter zur Kontrolle. Fehler: STOPP.
+3. Kontrolle, nur lesen:
+
+```sql
+SELECT tgname, tgenabled FROM pg_trigger WHERE tgrelid = 'public.bookings'::regclass AND tgname = 'trg_booking_nur_mit_fuehrungszeugnis';
+```
+
+4. Erwartet: eine Zeile, tgenabled = O.
+5. Anderer Wert oder keine Zeile: STOPP.
+6. Rückweg: supabase/rollbacks/20261218000600_rollback.sql. Die Versionszeile nur löschen, wenn Lovable die Datei als Migration geführt hat. Keine Daten betroffen.
 
 ### Teil 5, Datei 18000700
 
 1. SQL-Editor. Datei supabase/migrations/20261218000700_antwortzeit.sql komplett kopieren, Run.
-2. Die Notiz hat keine Kontrolle danach. Erwartet hier nur: kein Fehler. Fehler: STOPP.
-3. Rückweg: supabase/rollbacks/20261218000700_rollback.sql, danach die Versionszeile 20261218000700 löschen. Keine Daten betroffen.
+2. Kein Fehler: weiter zur Kontrolle. Fehler: STOPP.
+3. Kontrolle, nur lesen:
+
+```sql
+SELECT has_function_privilege('anon', 'public.sitter_antwortzeit(uuid)', 'EXECUTE') AS anon_ok,
+       has_function_privilege('authenticated', 'public.sitter_antwortzeit(uuid)', 'EXECUTE') AS auth_ok;
+```
+
+4. Erwartet: anon_ok = false, auth_ok = true.
+5. Anderer Wert: STOPP.
+6. Rückweg: supabase/rollbacks/20261218000700_rollback.sql. Die Versionszeile nur löschen, wenn Lovable die Datei als Migration geführt hat. Keine Daten betroffen.
 
 Danach ist der Abend zu Ende. Die Website bleibt offline. Klick-Test nur in der Lovable-Vorschau, und nur wenn die Qualitätskontrolle ihn freigibt.
 
