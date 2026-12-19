@@ -51,8 +51,8 @@ export const RULES_2027: CareBudgetRules = {
     // Quelle: BMG-FAQ PNOG, Übertragung nicht verbrauchter Quartalsbeträge "künftig nicht vorgesehen".
     // OFFEN bis Bundesrat 18.12.2026.
     carryOver: false,
-    // TODO(verify): Die BMG-FAQ nennt für Pflegegrad 1 im Besitzstand keine eigene Höhe.
-    // Annahme: gleicher Betrag wie Pflegegrad 2 bis 5. Offene Frage F4 an Alex (Spec Rechner v1.3).
+    // Quelle: § 144 Abs. 8 SGB XI n.F., BR-Drs. 727/26(B).
+    // Status bleibt vorläufig, bis der Text im BGBl steht.
     pg1PerQuarter: 393,
     // Quelle: BMG-FAQ PNOG, wer 2026 Anspruch hatte, behält ihn in Pflegegrad 1 "bis zum 30. Juni 2028".
     // OFFEN bis Bundesrat 18.12.2026.
