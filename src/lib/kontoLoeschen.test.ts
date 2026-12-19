@@ -6,6 +6,8 @@ import {
   KONTO_BUCKETS,
   bestaetigungOk,
   eigenePfade,
+  eigenerRelativerPfad,
+  istUnterordner,
 } from "../../supabase/functions/_shared/kontoLoeschen";
 import { exportDateiname, sammleEigeneDaten } from "./datenExport";
 
@@ -30,12 +32,23 @@ describe("Konto löschen, Logik der Edge Function", () => {
     expect([...KONTO_BUCKETS].sort()).toEqual(["avatars", "billing-pdfs", "sitter-documents"]);
   });
 
+  it("Unterordner und Pfade bleiben im eigenen Ordner", () => {
+    expect(istUnterordner({ name: "fz", id: null })).toBe(true);
+    expect(istUnterordner({ name: "a.pdf", id: "abc" })).toBe(false);
+    expect(eigenerRelativerPfad("", "fz")).toBe("fz");
+    expect(eigenerRelativerPfad("fz", "kind.pdf")).toBe("fz/kind.pdf");
+    expect(eigenerRelativerPfad("fz", "../x")).toBeNull();
+    expect(eigenerRelativerPfad("..", "x")).toBeNull();
+  });
+
   it("Function nimmt den Nutzer aus dem Login, nie aus dem Body, und blockt Admins", () => {
     const src = readFileSync(resolve("supabase/functions/delete-own-account/index.ts"), "utf8");
     expect(src).toMatch(/auth\.getUser\(\)/);
     expect(src).not.toMatch(/body\.userId|body\.user_id/);
     expect(src).toMatch(/rpc\("is_admin"/);
     expect(src.indexOf('rpc("konto_daten_loeschen"')).toBeLessThan(src.indexOf("auth.admin.deleteUser"));
+    expect(src).toMatch(/dateienImOrdner/);
+    expect(src).toMatch(/audit_logs fehlgeschlagen/);
     // Keine Inhalte in Logs.
     for (const zeile of src.split("\n").filter((z) => z.includes("console."))) {
       expect(zeile).not.toMatch(/email|name|message\b|body/i);

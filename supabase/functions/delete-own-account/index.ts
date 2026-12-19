@@ -1,6 +1,12 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { corsHeadersFor } from "../_shared/certificateVerification.ts";
-import { KONTO_BUCKETS, KONTO_FEHLER, bestaetigungOk, eigenePfade } from "../_shared/kontoLoeschen.ts";
+import {
+  KONTO_BUCKETS,
+  KONTO_FEHLER,
+  bestaetigungOk,
+  eigenerRelativerPfad,
+  istUnterordner,
+} from "../_shared/kontoLoeschen.ts";
 
 // Konto selbst löschen (F7). Reihenfolge:
 // 1. Aufrufer aus dem JWT, nie aus dem Body.
@@ -17,18 +23,45 @@ function json(req: Request, body: unknown, status = 200): Response {
   });
 }
 
+async function dateienImOrdner(
+  service: SupabaseClient,
+  bucket: string,
+  userId: string,
+  relativ: string,
+): Promise<string[]> {
+  const wurzel = relativ ? `${userId}/${relativ}` : userId;
+  const dateien: string[] = [];
+  let offset = 0;
+  for (let runde = 0; runde < 50; runde++) {
+    const { data, error } = await service.storage.from(bucket).list(wurzel, { limit: 100, offset });
+    if (error || !data || data.length === 0) break;
+    for (const eintrag of data) {
+      const next = eigenerRelativerPfad(relativ, eintrag.name);
+      if (!next) continue;
+      if (istUnterordner(eintrag)) {
+        dateien.push(...(await dateienImOrdner(service, bucket, userId, next)));
+      } else {
+        dateien.push(`${userId}/${next}`);
+      }
+    }
+    if (data.length < 100) break;
+    offset += data.length;
+  }
+  return dateien;
+}
+
 async function dateienLoeschen(service: SupabaseClient, userId: string): Promise<number> {
   let geloescht = 0;
   for (const bucket of KONTO_BUCKETS) {
-    for (let runde = 0; runde < 20; runde++) {
-      const { data, error } = await service.storage.from(bucket).list(userId, { limit: 100 });
-      if (error || !data || data.length === 0) break;
-      const pfade = eigenePfade(userId, data.map((d) => d.name));
-      if (pfade.length === 0) break;
-      const { error: rmError } = await service.storage.from(bucket).remove(pfade);
-      if (rmError) break;
-      geloescht += pfade.length;
-      if (data.length < 100) break;
+    const pfade = await dateienImOrdner(service, bucket, userId, "");
+    for (let i = 0; i < pfade.length; i += 100) {
+      const teil = pfade.slice(i, i + 100);
+      const { error: rmError } = await service.storage.from(bucket).remove(teil);
+      if (rmError) {
+        console.error("delete-own-account: datei loeschen fehlgeschlagen");
+        break;
+      }
+      geloescht += teil.length;
     }
   }
   return geloescht;
@@ -77,13 +110,16 @@ Deno.serve(async (req) => {
     return json(req, { error: KONTO_FEHLER.fehler }, 500);
   }
 
-  await service.from("audit_logs").insert({
+  const { error: auditError } = await service.from("audit_logs").insert({
     user_id: userId,
     action: "self_delete_user",
     target_type: "user",
     target_id: userId,
     metadata: { zeilen: zaehler ?? {}, dateien },
   });
+  if (auditError) {
+    console.error("delete-own-account: audit_logs fehlgeschlagen", auditError.code ?? "");
+  }
 
   return json(req, { success: true });
 });

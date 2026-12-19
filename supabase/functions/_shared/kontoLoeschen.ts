@@ -20,6 +20,22 @@ export function eigenePfade(userId: string, namen: string[]): string[] {
     .map((n) => `${userId}/${n}`);
 }
 
+export type SpeicherEintrag = { name: string; id?: string | null };
+
+/** true, wenn der Eintrag ein Unterordner ist. Dateien haben eine id. */
+export function istUnterordner(eintrag: SpeicherEintrag): boolean {
+  return !eintrag.id;
+}
+
+/** Relativer Pfad unter dem Nutzerordner, ohne Ausbruch nach oben. */
+export function eigenerRelativerPfad(praefix: string, name: string): string | null {
+  if (typeof name !== "string" || name.length === 0 || name.includes("/") || name === "." || name === "..") {
+    return null;
+  }
+  if (praefix.includes("..") || praefix.startsWith("/") || praefix.includes("//")) return null;
+  return praefix ? `${praefix}/${name}` : name;
+}
+
 /** Antworttexte ohne interne Details. */
 export const KONTO_FEHLER = {
   unauthorized: "Bitte melde dich an.",

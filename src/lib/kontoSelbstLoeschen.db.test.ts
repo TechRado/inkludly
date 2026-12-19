@@ -27,6 +27,8 @@ const m0600 = read("supabase/migrations/20261216000600_fuehrungszeugnis_sighting
 const m1300 = read("supabase/migrations/20261216001300_sitter_delete_with_sighting.sql");
 const MIGRATION = read("supabase/migrations/20261218000500_konto_selbst_loeschen.sql");
 const ROLLBACK = read("supabase/rollbacks/20261218000500_rollback.sql");
+const FIX = read("supabase/migrations/20261219000100_konto_loeschen_private_sitter.sql");
+const FIX_ROLLBACK = read("supabase/rollbacks/20261219000100_rollback.sql");
 
 async function asJwt(db: PGlite, role: string, sub: string | null, sql: string) {
   await db.exec("BEGIN");
@@ -187,5 +189,98 @@ describe("Konto selbst löschen (F7)", () => {
   it("Rollback entfernt die Funktion", async () => {
     await db.exec(ROLLBACK);
     await expect(db.query(`SELECT public.konto_daten_loeschen('${ANDERE}')`)).rejects.toThrow(/does not exist/);
+  });
+});
+
+describe("Konto löschen, Nachzug private Sitter-Daten (20261219000100)", () => {
+  let db: PGlite;
+  const SITTER2 = "44444444-4444-4444-8444-444444444444";
+  const SITTER2_PROFIL = "44444444-0000-4000-8000-000000000001";
+  const SITTER2_SP = "44444444-0000-4000-8000-000000000002";
+  const ANDERE2 = "55555555-5555-4555-8555-555555555555";
+
+  beforeAll(async () => {
+    db = new PGlite();
+    await db.exec(`
+      CREATE ROLE anon NOINHERIT;
+      CREATE ROLE authenticated NOINHERIT;
+      CREATE ROLE service_role NOINHERIT;
+      CREATE SCHEMA IF NOT EXISTS auth;
+      GRANT USAGE ON SCHEMA auth, public TO anon, authenticated, service_role;
+      CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid
+      LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+      CREATE OR REPLACE FUNCTION public.is_admin(_user_id uuid) RETURNS boolean
+      LANGUAGE sql STABLE AS $$ SELECT false $$;
+      CREATE TABLE auth.users (id uuid PRIMARY KEY);
+      CREATE TABLE public.profiles (
+        id uuid PRIMARY KEY, user_id uuid NOT NULL UNIQUE REFERENCES auth.users(id) ON DELETE CASCADE
+      );
+      CREATE TABLE public.sitter_profiles (
+        id uuid PRIMARY KEY, profile_id uuid NOT NULL UNIQUE REFERENCES public.profiles(id) ON DELETE CASCADE
+      );
+      CREATE TABLE public.sitter_profiles_private (
+        sitter_profile_id uuid PRIMARY KEY, user_id uuid NOT NULL, tax_id text, email text, phone text
+      );
+      CREATE TABLE public.sitter_profile_views (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        sitter_profile_id uuid NOT NULL, viewer_user_id uuid
+      );
+      CREATE TABLE public.billing_cancellations (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        sitter_profile_id uuid NOT NULL, parent_id uuid NOT NULL
+      );
+      CREATE TABLE public.billing_submissions (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        sitter_profile_id uuid NOT NULL
+      );
+      CREATE TABLE public.conversations (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), parent_id uuid NOT NULL, sitter_user_id uuid NOT NULL);
+      CREATE TABLE public.bookings (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), parent_id uuid NOT NULL, sitter_profile_id uuid NOT NULL);
+      CREATE TABLE public.profiles_private (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL);
+    `);
+    await db.exec(MIGRATION);
+    await db.exec(FIX);
+    await db.exec(FIX);
+    await db.exec(`
+      INSERT INTO auth.users VALUES ('${SITTER2}'), ('${ANDERE2}');
+      INSERT INTO public.profiles VALUES ('${SITTER2_PROFIL}', '${SITTER2}');
+      INSERT INTO public.sitter_profiles VALUES ('${SITTER2_SP}', '${SITTER2_PROFIL}');
+      INSERT INTO public.sitter_profiles_private (sitter_profile_id, user_id, tax_id, email, phone)
+        VALUES ('${SITTER2_SP}', '${SITTER2}', '[TEST]', '[TEST]', '[TEST]');
+      INSERT INTO public.sitter_profile_views (sitter_profile_id, viewer_user_id)
+        VALUES ('${SITTER2_SP}', '${ANDERE2}'), ('${SITTER2_SP}', NULL);
+      INSERT INTO public.billing_cancellations (sitter_profile_id, parent_id)
+        VALUES ('${SITTER2_SP}', '${ANDERE2}');
+      INSERT INTO public.billing_submissions (sitter_profile_id) VALUES ('${SITTER2_SP}');
+      INSERT INTO public.profiles_private (user_id) VALUES ('${SITTER2}');
+    `);
+    await db.exec(`GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;`);
+  }, 30_000);
+
+  it("vorher: private Sitter-Zeile und die Tabellen ohne CASCADE sind da", async () => {
+    expect(await count(db, `public.sitter_profiles_private WHERE user_id = '${SITTER2}'`)).toBe(1);
+    expect(await count(db, `public.sitter_profile_views WHERE sitter_profile_id = '${SITTER2_SP}'`)).toBe(2);
+    expect(await count(db, `public.billing_cancellations WHERE sitter_profile_id = '${SITTER2_SP}'`)).toBe(1);
+    expect(await count(db, `public.billing_submissions WHERE sitter_profile_id = '${SITTER2_SP}'`)).toBe(1);
+  });
+
+  it("nach dem Löschen des Sitter-Kontos sind die privaten Zeilen weg", async () => {
+    await asJwt(db, "service_role", null, `SELECT public.konto_daten_loeschen('${SITTER2}')`);
+    expect(await count(db, `public.sitter_profiles WHERE id = '${SITTER2_SP}'`)).toBe(0);
+    expect(await count(db, `public.sitter_profiles_private WHERE user_id = '${SITTER2}'`)).toBe(0);
+    expect(await count(db, `public.sitter_profiles_private WHERE sitter_profile_id = '${SITTER2_SP}'`)).toBe(0);
+    expect(await count(db, `public.sitter_profile_views WHERE sitter_profile_id = '${SITTER2_SP}'`)).toBe(0);
+    expect(await count(db, `public.billing_cancellations WHERE sitter_profile_id = '${SITTER2_SP}'`)).toBe(0);
+    expect(await count(db, `public.billing_submissions WHERE sitter_profile_id = '${SITTER2_SP}'`)).toBe(0);
+    expect(await count(db, `public.profiles_private WHERE user_id = '${SITTER2}'`)).toBe(0);
+  });
+
+  it("Rückweg stellt die Funktion von 0500 wieder her", async () => {
+    await db.exec(FIX_ROLLBACK);
+    const def = await db.query<{ d: string }>(
+      `SELECT pg_get_functiondef('public.konto_daten_loeschen(uuid)'::regprocedure) AS d`,
+    );
+    expect(def.rows[0].d).not.toMatch(/sitter_profiles_private/);
+    await db.exec(ROLLBACK);
+    await expect(db.query(`SELECT public.konto_daten_loeschen('${ANDERE2}')`)).rejects.toThrow(/does not exist/);
   });
 });
