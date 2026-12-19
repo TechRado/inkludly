@@ -1,29 +1,29 @@
 # inkludly Status
 
-Stand: 17.12.2026, 19:35. Zuletzt geändert von: Claude.
+Stand: 19.12.2026, 12:30. Zuletzt geändert von: Grok.
 
 Diese Datei ist die eine Wahrheit zum Projektstand. Claude und Grok lesen sie zu Beginn jeder Sitzung und aktualisieren sie nach jedem Merge. Das Dashboard in Claude zeigt denselben Inhalt.
 
 ## Muss Alex etwas tun?
 
-Heute ab 21 Uhr: Go-live Teil 3 (17.12. abends) in `docs/deploy/GO-LIVE-ALEX.md`. Datei 08 im SQL-Editor, zwei Server-Funktionen im Lovable-Chat, Kontrolle 08b.
+Mo 21.12. ab 21 Uhr: Teil 3, Teil 4 und Teil 5 in `docs/deploy/GO-LIVE-ALEX.md`. Datei 08, die Migrationen vom 17.12. und 18.12., die Server-Funktionen. Die Website bleibt offline.
 
 ## Letzte Übergabe
 
-18.12., 14:55, Coder. Erledigt: Ursache für den lokalen vitest-Abbruch gefunden (nwsapi 2.2.27, Selektor ":modal" ruft sich selbst auf), Fix per nwsapi 2.2.28 in PR #185 (#147). Offen: QK und Merge. Nächster Schritt: QK prüft den PR.
+19.12., 12:30, Grok. Erledigt: eine Abend-Anleitung für Teil 3 bis 5 in `docs/deploy/GO-LIVE-ALEX.md`, STATUS auf 19.12. Offen: nichts davon ist live. Teil 3, 4 und 5 fehlen in der Datenbank. Nächster Schritt: Alex spielt die Pakete am Mo 21.12. ab 21 Uhr ein.
+
+18.12., 13:00, Claude (Coder). Erledigt: alle Coder-PRs vom 17. und 18.12. sind gemergt (Sicherheitslücken, Ranking, Kennenlernen, Löschfrist Führungszeugnis, inaktive Sitter ausblenden, Meldefunktion, Konto löschen, Antwortzeit, Anfrage nur mit Führungszeugnis, live-smoke pausiert). Offen: nichts davon ist live, die Seite ist offline. Nächster Schritt: Einspiel-Liste aller neuen Migrationen auf main für einen Lovable-Abend.
 
 18.12., 12:45, Claude (Eltern- und Sitter-Dashboard). Erledigt: Vergleich beider Konten (Bericht in den Projektdateien unter berichte/), PR #174 mit klaren Fehlern und Gründer-Story in Alex' Worten für Eltern. Offen: Trust-Score ohne Prozent, Sichtbarkeits-Hinweis für Sitter. Nächster Schritt: QK und Merge von #174.
-
-18.12., 12:25, Claude. Erledigt: Fehler beim Passwort-Zurücksetzen ("Lock ... stole it") behoben, Ursache war useAuth (PR offen). Offen: Merge, danach in der Lovable-Vorschau Passwort zurücksetzen testen. Nächster Schritt: Alex prüft, ob er mit dem neuen Passwort ins Admin-Konto kommt.
 
 ## Was ist wo?
 
 | Ebene | Stand |
 | --- | --- |
-| main (GitHub) | alles bis #91 (17.12.). Code für Nachweise, Matching und 7-Tage-Frist ist auf main, die Datenbank dazu kommt heute Abend mit Datei 08. Bis dahin zeigt die Lovable-Vorschau Fehler. |
-| Live-Datenbank | Teil 1 (01, 02, 0300, 0600) und Teil 2 (04, 07) eingespielt, beide Kontrollen bestanden (16.12.) |
-| Live-Server-Funktionen | Stand Teil 1. Der GitHub-Workflow deployt nichts (keine Secrets) und meldet das jetzt als "skipped" (#74). Deployt wird nur über den Lovable-Chat. |
-| Live-Website | offline seit 17.12. (Unpublish in Lovable). Bleibt offline bis zur Launch-Freigabe durch Alex. Getestet wird in der Lovable-Vorschau. |
+| main (GitHub) | af05c1c (19.12., #185). Code für Teil 3, 4 und 5 liegt auf main. Die Datenbank dazu fehlt noch. Die Lovable-Vorschau zeigt deshalb Fehler. |
+| Live-Datenbank | Teil 1 (01, 02, 0300, 0600) und Teil 2 (04, 07) eingespielt, beide Kontrollen bestanden (16.12.). Teil 3, Teil 4 und Teil 5 fehlen. |
+| Live-Server-Funktionen | Stand Teil 1. purge-fuehrungszeugnis-copies und verify-certificate müssen mit Teil 3 neu deployt werden. delete-own-account kommt mit Teil 5. Der GitHub-Workflow deployt nichts (keine Secrets) und meldet das als "skipped" (#74). Deployt wird nur über den Lovable-Chat. |
+| Live-Website | offline seit 17.12. Bleibt offline bis zur Launch-Freigabe durch Alex. Getestet wird in der Lovable-Vorschau. |
 | Nur in PRs | siehe "Offene Pull Requests" |
 
 Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), z. B. die Typdatei nach SQL-Änderungen. Agenten pushen nie direkt auf main.
@@ -32,40 +32,65 @@ Hinweis: Lovable schreibt selbst direkt auf main (Autor gpt-engineer-app[bot]), 
 
 | Was | Wer | Stand |
 | --- | --- | --- |
-| Go-live Teil 3: Datei 08, Funktionen, Kontrolle 08b | Alex klickt, Claude prüft | heute ab 21 Uhr |
-| Klick-Test in der Lovable-Vorschau | Claude | nach Teil 3 |
-| live-smoke bis zum Launch ausgesetzt, Variable LIVE_SMOKE_ENABLED (#105) | Coder | PR #125, wartet auf QK |
-| 9 Sicherheitslücken aus der RLS-Übersicht (#114 bis #122) | Coder | offen |
-| Lokaler vitest-Abbruch "Timeout calling onTaskUpdate" (#147) | Coder | PR #185, wartet auf QK |
+| Abend-Anleitung Teil 3 bis 5 | Grok | PR #187, wartet auf QK |
+| Go-live Teil 3, 4 und 5 | Alex klickt, Qualitätskontrolle prüft | Mo 21.12. ab 21 Uhr, nach Merge der Anleitung |
+| Suche: Filter Fachkraft oder Privatperson, Vorstellungstext (#184) | Claude | Entwurf. Nicht mergen, bis Alex vier Fragen beantwortet |
 
 ## Als Nächstes
 
 | Termin | Was | Wer |
 | --- | --- | --- |
-| 17.12., ab 21 Uhr | DB-Paket einspielen, danach Klick-Test in der Vorschau | Alex klickt, Claude prüft |
-| Tag danach | Supabase Security Advisor, Screenshot an Claude | Alex |
-| 19.12. bis 30.12. | RLS-Prüfung aller Tabellen, Optionen-Papier Gesundheitsdaten, Rechner-Kern 2027 | Claude, Alex frei |
-| 19.12. | Bundesratsbeschluss vom 18.12. gegen Rechnerwerte prüfen | Claude |
-| 22.12. | Übergabe an das Grok-Team (Entwurf im Claude-Projekt: "Übergabe Grok 2026-12-17") | Claude |
+| Mo 21.12. oder Di 22.12., ab 21 Uhr | Teil 3, 4 und 5 einspielen, danach Klick-Test in der Vorschau | Alex klickt, Qualitätskontrolle prüft |
+| 22.12. | Grok übernimmt | Grok |
 | 23.12. bis 01.01. | frei | |
 | 02.01. | Entscheidung Gesundheitsdaten, Rechtstexte lesen | Alex |
-| ab 05.01. | Sitter-Akquise-Plan (Wachstum) | Team |
+| ab 05.01. | Sitter-Akquise-Plan | Team |
+| Januar | Design PR 1 | Team |
 | 20.01. | Termin Anwältin | Alex |
 | 12.03. | Go/No-go: 50 Sitter, 100 Familien, 1.000 Besucher pro Monat, 10 Anfragen | Alex |
-| Launch | erst nach Freigabe durch Alex: Publish in Lovable, Klick-Test live | Alex |
+| Launch | erst nach Freigabe durch Alex: Website einschalten, Klick-Test live, LIVE_SMOKE_ENABLED=true | Alex |
 
 ## Offene Pull Requests
 
 | Nr | Thema | Empfehlung |
 | --- | --- | --- |
-| #107 | Go-live Teil 3: Datenbank-Paket 08 | mergen vor 21 Uhr |
-| #185 | Tests: nwsapi 2.2.28 gegen vitest-Timeout (#147) | QK, dann mergen |
+| #187 | Abend-Anleitung Teil 3 bis 5 und STATUS 19.12. | QK |
+| #184 | Suche: Filter Fachkraft oder Privatperson, Vorstellungstext Pflicht | Entwurf. Nicht mergen vor Alex' vier Antworten |
+| #160 | STATUS 18.12. mittags | überholt durch den STATUS-Stand 19.12. Nicht extra mergen |
+| #128 | Design-Critique der Landingpage | Januar, mit Design |
 | #21 | Functions-Deploy: Migrationssperre | warten, solange keine Deploy-Secrets gesetzt werden |
 | #28 | DB-Hotfix Familien-Abschluss und Terminende (Migration) | neu aufsetzen und QK |
 | #26 | KI-Vorschlag serverseitig annehmen (Migration, CI rot, Konflikte) | später |
 | #14, #16, #17 | Design v1.1 | warten auf Design PR 1 (Januar), #14 hat Konflikte |
 
+## Offen für Alex
+
+Nur Alex entscheidet. Aus #184, nicht mergen bevor die Antworten da sind:
+
+1. Ausweis für alle Sitter Bedingung für Anfragen, wie beim Führungszeugnis? Dann eigener PR mit Migration.
+2. 150 Zeichen Mindestlänge für den Vorstellungstext? Sitter ohne Text aus der Suche nehmen, mit Migration?
+3. Zählen Ergo, Logo, Physio, Integrationshelfer und laufende Ausbildungen als Fachkraft? Heute nur Sonderpäd., Heilpäd., HEP, Pflegefachkraft, Erzieher, abgeschlossen und eingesehen.
+4. Das Wort Fachkraft an etwa 20 Stellen durch Sitter ersetzen? Dann eigener PR.
+
+Weiter offen, nur Alex: Teil 3 bis 5 freigeben und am Abend einspielen. Scout-Idee #186. Erinnerungsmail an inaktive Sitter nach 45 Tagen, Vorschlag. Mareike und Verein erst nach Zustimmung. Launch-Freigabe.
+
 ## Erledigt
+
+### 18.12.2026
+
+Gemergt, Code auf main, Datenbank erst mit Teil 3 bis 5:
+
+Sicherheit: #148 fremde Rollen nicht abfragbar, #149 Bewertungen ohne Eltern-IDs, #150 Profil-Aufrufe nur eigene ID, #151 private Profiltabellen nur eigenes Profil, #152 Benachrichtigungen feste Texte, #156 Sichtvermerke nicht per TRUNCATE.
+
+Funktionen: #158 Ranking (eingesehene Praxis und Bedarf), #159 Kennenlernen Pflicht und unbezahlt, #161 Referenzen für Eltern, #162 Führungszeugnis-Vermerke 6 Monate nach letzter Tätigkeit gelöscht, #164 inaktive Sitter nach 60 Tagen aus der Suche, #165 Meldefunktion, #166 Konto löschen und Datenexport, #167 Anfragen nur mit eingesehenem Führungszeugnis, #168 Antwortzeit.
+
+Fehler und Texte: #173 Passwort-Reset, #174 Gründer-Story im Eltern-Dashboard und Fehleranzeige, #153 Sitterprofil beim ersten Öffnen, #154 Meine Buchungen ohne Knopf im Knopf, #155 Admin sagt eingesehen statt geprüft, #157 totes Referenz-Abzeichen entfernt, #125 Live-Prüfung pausiert.
+
+#174 ist danach gemergt (4e887c3). Passwort-Reset und Dashboard-Texte sind auf main. Live erst, wenn die Website wieder an ist.
+
+### 19.12.2026
+
+Gemergt: #185. Lokaler vitest-Abbruch behoben (nwsapi 2.2.28).
 
 ### 17.12.2026
 
@@ -75,7 +100,7 @@ Gemergt: #37, #71, #73, #74, #82, #83, #84, #86, #88, #91, #93, #123, #124, #136
 - `npm ci` läuft wieder, altes Lockfile `bun.lockb` entfernt.
 - Deploy-Workflow meldet "skipped" statt "success", wenn er nichts deployt.
 - Code auf main, live erst nach Teil 3: Nachweise (Ausweis, Praxis, Ausbildung) werden eingesehen und gelöscht, unbearbeitete nach 7 Tagen (Entscheidung Alex 17.12.). Führungszeugnis ebenfalls 7 Tage, Erinnerung nach 3 Tagen. Suche nur passende Sitter bis 50 km, Vorauswahl 5. Fähigkeiten-Katalog für Kind und Sitter. Haken nur mit Ausweis, Führungszeugnis und Praxis. Sitter mit Sichtvermerk lässt sich löschen.
-- Neu: Übersicht, wer welche Tabelle lesen und ändern darf (`docs/sicherheit/rls-uebersicht.md`). 9 Lücken als Issues #114 bis #122.
+- Neu: Übersicht, wer welche Tabelle lesen und ändern darf (`docs/sicherheit/rls-uebersicht.md`). 9 Lücken als Issues #114 bis #122. Die Rechte-Migrationen dazu sind auf main (#126, #127, #129, #130, #132), live erst mit Teil 4a.
 - Neu: Rechner-Kern 2027 mit Tests, für Nutzer unsichtbar (Flag aus). Pflegegrad 5: 4.572 Euro für Betreuung, nicht 5.111. Werte vorläufig bis Bundesrat 18.12.
 - Neu: Familien können Sittern direkt aus dem Profil schreiben. Startseite und Registrierung sagen "Kostenlos für Familien und Sitter. Kein Abo."
 - Neu: Feedback-Dialog mit Alex' Text, ohne Antwortzeit-Versprechen. Alex wird bei neuem Feedback noch nicht benachrichtigt, nur im Admin-Bereich sichtbar.
@@ -85,7 +110,7 @@ Gemergt: #37, #71, #73, #74, #82, #83, #84, #86, #88, #91, #93, #123, #124, #136
 
 Gemergt: #8, #9, #10, #11, #12, #13, #19, #24, #25, #27, #29, #30, #31, #32, #36, #42, #43, #45, #46, #48, #49, #53, #55, #56, #58, #60, #65, #67, #35, #39.
 
-Was die App jetzt anders macht (vollständig nach Teil 2 und Publish):
+Was die App jetzt anders macht (vollständig nach Teil 2 und dem Einschalten der Website):
 
 - Niemand kann sich bei der Anmeldung selbst zum Admin machen. Nur die Rollen Eltern und Fachkraft sind möglich.
 - Führungszeugnis wird nur eingesehen. Die Datei wird nach dem Sichtvermerk gelöscht, unbearbeitete nach spätestens 30 Tagen. Die KI gibt nichts mehr frei.
@@ -101,12 +126,12 @@ Was die App jetzt anders macht (vollständig nach Teil 2 und Publish):
 | Nr | Feature | Stand |
 | --- | --- | --- |
 | F1 | Keine Paywall vor dem Kontakt | erledigt (#136): Chat ohne Sperre per Test belegt, Knopf "Nachricht schreiben" im Sitter-Profil, Satz auf Startseite und Registrierung |
-| F2 | "Zuletzt aktiv", inaktive Profile ausblenden | nicht gebaut, geplant als Q1-5 (Februar) |
-| F3 | Prüf-Badges mit Datum | teilweise: Badge "Führungszeugnis eingesehen am" mit Datum da, weitere Badges Q1-4 |
-| F4 | Antwortquote, Antwortzeit, Erinnerung | nicht gebaut |
-| F5 | Matching nach Diagnose und Erfahrung | teilweise: Matching nach Pflegebedarf da, Diagnose und Erfahrung fehlen, Q1-3 |
-| F6 | Meldefunktion, Kennenlern-Hinweis | nicht gebaut, Kennenlerntermin ist Q1-6 |
-| F7 | Support ohne Antwortzeit, persönlich von Alex (Entscheidung 17.12.) | erledigt (#138) |
+| F2 | "Zuletzt aktiv", inaktive Profile ausblenden | Code auf main (#164). Live erst mit Teil 4b. Hinweis im Sitter-Bereich fehlt noch (#163) |
+| F3 | Prüf-Badges mit Datum | teilweise: Badge "Führungszeugnis eingesehen am" mit Datum da. Anfrage nur mit eingesehenem Führungszeugnis auf main (#167), live erst mit Teil 5 |
+| F4 | Antwortquote, Antwortzeit, Erinnerung | Antwortzeit auf main (#168), live erst mit Teil 5. Erinnerung fehlt |
+| F5 | Matching nach Diagnose und Erfahrung | teilweise: Matching nach Pflegebedarf da, Ranking nach eingesehener Praxis auf main (#158), live erst mit Teil 4b. Diagnose fehlt, Q1-3 |
+| F6 | Meldefunktion, Kennenlern-Hinweis | Meldefunktion auf main (#165), live erst mit Teil 5. Kennenlernen Pflicht auf main (#159), live erst mit Teil 4b |
+| F7 | Support ohne Antwortzeit, persönlich von Alex (Entscheidung 17.12.) | erledigt (#138). Konto löschen und Datenexport auf main (#166), live erst mit Teil 5 |
 | G1 | Regeln für spätere Bezahlung | nur Regeln, ab Q2 |
 
 ## Später wieder einbauen
@@ -117,9 +142,11 @@ Was die App jetzt anders macht (vollständig nach Teil 2 und Publish):
 
 Format: Datum, Uhrzeit, wer, drei Zeilen (erledigt, offen, muss Alex etwas tun).
 
-- 17.12., 12:55, Claude: Sechs Nacht-PRs geprüft und gemergt, Datenbank-Paket 08 gebaut (#107). Alex: heute ab 21 Uhr Teil 3.
-- 17.12., 11:20, Claude: #73, #74, #83 gemergt, #5 geschlossen. Website offline bis Launch. Offen: QK der sechs Nacht-PRs, DB-Paket. Alex: ab 21 Uhr DB-Paket freigeben und Run klicken.
-- 16.12., 17:30, Claude: 25 PRs gemergt, vor allem Sicherheit und Rechtstexte. Go-live Teil 1 live, Teil 2 offen. Alex: Teil 2 abschließen.
+- 19.12., 12:30, Grok: Abend-Anleitung für Teil 3 bis 5 und STATUS 19.12. Offen: Pakete nicht live. Alex: Mo 21.12. ab 21 Uhr die Anleitung klicken.
+- 18.12., 13:00, Claude: Coder-PRs vom 17. und 18.12. gemergt. Nichts davon live. Alex: später ein Abend für die Migrationen.
+- 17.12., 12:55, Claude: Sechs Nacht-PRs geprüft und gemergt, Datenbank-Paket 08 gebaut (#107). Alex: damals Teil 3, der Abend ist verschoben.
+- 17.12., 11:20, Claude: #73, #74, #83 gemergt, #5 geschlossen. Website offline bis Launch.
+- 16.12., 17:30, Claude: 25 PRs gemergt, vor allem Sicherheit und Rechtstexte. Go-live Teil 1 live, Teil 2 offen.
 
 ## Regeln für alle Agenten
 
